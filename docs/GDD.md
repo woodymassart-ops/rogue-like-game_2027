@@ -71,8 +71,7 @@ Les créatures-mythes que l'Église invoque : **le seigneur gobelin Gabou**, **l
 Des morts qui refusent de partir, retenus par un regret (comme le drakéide réveillé de sa stase). Ils peuplent certains mondes-épreuves : ennemis, alliés recrutables, ou boss.
 
 ### Pourquoi les deux héros s'allient
-**Proposition** : la porte du Labyrinthe **ne s'ouvre qu'à deux voix**. Le Silence étouffe une voix seule ; deux voix qui parlent ensemble le percent. C'est l'image centrale du jeu : *on ne traverse pas le Silence seul*.
-- Les héros sont membres de **l'Ordre du Dernier Rempart**, fondé pour combattre les cultes.
+**Décision de Woody (2026-12-12)** : les héros sont membres de **l'Ordre du Dernier Rempart**, fondé pour combattre les cultes, et l'Ordre les envoie **en mission ensemble** dans le Labyrinthe. (La proposition « la porte ne s'ouvre qu'à deux voix » n'a pas été retenue.)
 - Chaque duo de héros a une raison personnelle d'y aller (voir tableau). Les duos sont pensés pour le contraste, source d'humour et d'émotion : le noble et l'ancien esclave, le bavard et le silencieux…
 - En **solo**, le héros est accompagné d'un compagnon non joueur qui « prête sa voix » (simple texte d'ambiance, sans mécanique supplémentaire au prototype).
 
@@ -395,6 +394,14 @@ Victoire contre Varimas = fin de la run du prototype (écran de victoire). Voile
 ---
 
 ## 10. Questions ouvertes pour Woody
+
+**Réponses de Woody (2026-12-12)** :
+- Q1 : héros **sur le plateau**.
+- Q2 et Q3 : **Voile commun**, **bourses séparées** avec dons.
+- Q9 : duo de référence **Auron + Peikko**.
+- Q10 : l'alliance passe par **l'Ordre du Dernier Rempart**, qui envoie les héros en mission ensemble. Cette réponse **remplace** la porte « à deux voix » de la section 2.
+
+Q4 à Q8 : la recommandation du game-designer s'applique **par défaut** au prototype, jusqu'à ce que Woody en décide autrement.
 
 | # | Question | Options | Recommandation du game-designer |
 |---|---|---|---|

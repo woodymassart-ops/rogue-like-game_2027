@@ -18,4 +18,5 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - 2026-12-12 — Coop : duo uniquement (2 joueurs sur un plateau commun) ; l'ouverture à plus de joueurs pourra être étudiée plus tard — **Woody**
 - 2026-12-12 — Durée d'une run : 45 à 60 minutes (une longue expédition, environ 20 rounds et plus). Conséquence : sauvegarde et reprise en cours de run obligatoires (mobile, coop) — **Woody** (conséquence notée par Claude Code)
 - 2026-12-12 — Direction artistique : B « Épopée 16 bits », pixel art 32×32 (`docs/ART.md`) — **Woody**
+- 2026-12-12 — GDD v1 : héros sur le plateau ; duo de référence Auron + Peikko (Auron seul au prototype) ; Voile (vie) commun et bourses de lueurs séparées avec dons ; alliance des héros par l'Ordre du Dernier Rempart. Q4 à Q8 du GDD : la recommandation du game-designer s'applique par défaut — **Woody**
 - 2026-12-11 — Déterminisme multiplateforme : générateur aléatoire maison (pas `System.Random`) et pas de `float`/`double` dans la résolution du combat et de l'économie, pour un résultat identique sur PC et mobile ARM — **Claude Code**
