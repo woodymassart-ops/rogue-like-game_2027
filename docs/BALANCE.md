@@ -1,0 +1,420 @@
+# BALANCE — Chiffrage du prototype
+
+Tenu par l'agent `balance-designer`. Version **v1** du 2026-12-12 (tâche #032, partie chiffrage).
+Statut : **proposition**, à valider par Woody, puis à vérifier par l'outil de simulation et le playtest (#033).
+Périmètre : **prototype solo** — Auron, 10 unités, 3 synergies, le Manoir des Haukke en 7 rounds (`docs/GDD.md` §9).
+
+Légende : **[Règle ajoutée]** = le GDD ne disait rien ou laissait « à équilibrer » ; j'ai choisi le plus simple. À confirmer par le `game-designer`.
+
+---
+
+## 1. Contraintes et formules de base
+
+### 1.1 Contraintes
+- **Entiers uniquement.** Aucune décimale, ni dans le combat, ni dans l'économie. Les probabilités sont des entiers **sur 100**. Les divisions sont des **divisions entières arrondies vers le bas** (7 / 2 = 3).
+- Tout doit se calculer **à la main** avec une feuille et un crayon : peu de formules, des nombres petits (PV de 20 à 300, attaques de 3 à 13).
+- Hasard : seulement la boutique et la règle locale du Manoir (tirés de la graine). **Aucun hasard en combat** au prototype (pas de coup critique, pas d'esquive aléatoire).
+
+### 1.2 Dégâts
+```
+dégâts subis = max(1, valeur de dégâts − armure de la cible)
+```
+- L'armure s'applique à **chaque** instance de dégâts (attaque, compétence, zone), sauf au Silence (§7).
+- Les **boucliers** absorbent les dégâts **après** l'armure. Ils durent jusqu'à la fin du combat et se cumulent. [Règle ajoutée]
+- Les **soins** ne dépassent jamais les PV max.
+- « Moitié de ses PV » se teste sans division : `PV × 2 ≤ PV max`. « Un tiers » : `PV × 3 ≤ PV max`.
+
+### 1.3 Frise d'initiative (le temps en « tics »)
+- Chaque unité a une **Vitesse** V. Son **délai** D vaut `120 / V`. Vitesses autorisées au prototype : **3, 4, 5, 6** → délais **40, 30, 24, 20** (tous entiers et pairs).
+- **Début du combat** : chaque unité a une attente égale à son délai (les plus rapides agissent en premier).
+- Après un **Offensif** (ou une action spéciale comme le Coup du roi) : attente = D.
+- Après une **Ultime** : attente = `D + D / 2` → 60, 45, 36, 30.
+- **Étourdissement de N tics** : on ajoute N à l'attente de la cible (cumulable).
+- **Égalité de temps** : alternance des camps **en commençant par le joueur**, puis colonne la plus à gauche. [Règle ajoutée : le GDD dit « alternance des camps » sans dire qui commence.]
+
+### 1.4 Mana
+| Règle | Valeur |
+|---|---|
+| Gain par **Offensif** (action normale) | **+10** |
+| Gain par **coup reçu** (une instance de dégâts ; une zone = 1 coup par unité touchée) | **+5** (élite et gardien : **+2**) |
+| Gain après une **Ultime** | 0 (la jauge retombe à 0) |
+| Coup **esquivé ou annulé** | ne compte pas comme coup reçu (pas de mana) |
+| Mana au-delà du maximum | perdu |
+| **Vol de mana X** | la cible perd X (au plus ce qu'elle a), le voleur gagne autant |
+| Mana de départ | 0, sauf mention (synergie gobelin, Miguel, Sceau, passif d'Auron) |
+
+**Défensif** [Règle ajoutée, la plus simple] : il se teste **au moment où sa condition se produit** ; s'il reste assez de mana, il se déclenche et coûte son prix ; sinon il est **raté**. Dans les deux cas, il ne se teste **qu'une fois par combat**.
+**Ultime** : dès que la jauge est pleine, elle part au **prochain tour** de l'unité, à la place de l'Offensif (GDD §4.4).
+
+### 1.5 Rang conseillé
+Une unité placée hors de son rang conseillé a **−2 en attaque** (minimum 1) pour ses Offensifs. Ses compétences ne changent pas. [Règle ajoutée : le GDD parle d'une « pénalité » sans la chiffrer.]
+Une unité de corps à corps placée au rang arrière frappe quand même le rang avant ennemi (avec la pénalité).
+
+### 1.6 Montée en étoiles (fusion)
+| Grandeur | ★ | ★★ | ★★★ |
+|---|---|---|---|
+| PV, attaque | ×1 | **×2** | **×4** |
+| Dégâts, soins, boucliers, vol de mana, statistiques d'invocation des compétences | ×1 | **×2** | **×4** |
+| Durées (étourdissement, provocation, cache, charme…) | base | **+10 tics** | **+20 tics** |
+| Bonus d'armure temporaire (Peau de roche) | +4 | +6 | +8 |
+| Malus d'attaque infligé (Chanson moqueuse) | −2 | −3 | −4 |
+| Armure, vitesse, mana max, coût du Défensif | inchangés | inchangés | inchangés |
+
+*Pourquoi ×2 (et non ×1,8 comme dans d'autres jeux)* : entier, calculable de tête, et une ★★ coûte 3 achats mais **une seule case** du plateau ; le ×2 récompense la fusion sans écraser le jeu. Au prototype, la ★★★ (9 exemplaires) est quasi inatteignable : ses valeurs sont données pour mémoire.
+
+### 1.7 Indice de force (pour comparer deux camps à la main)
+```
+IF = (somme des PV du camp) × (somme des DPT du camp) / 100
+DPT d'une unité = attaque × vitesse   (dégâts d'Offensif sur 120 tics, sans armure)
+```
+Un camp dont l'IF vaut le double de l'autre gagne en général nettement. L'IF ignore les compétences, l'armure, les boucliers et les synergies : c'est un **repère**, pas un résultat. L'outil de simulation donnera le vrai résultat.
+
+---
+
+## 2. Unités
+
+### 2.1 Tableau des statistiques (★)
+Rang : A = avant, R = arrière. Portée : CàC = corps à corps (vise le rang avant ennemi), Dist = à distance (vise par défaut la cible en face au rang avant).
+
+| # | Unité | Race / élément | Rang | Coût | PV | Atq | Arm | V (D) | Portée | Mana max | Coût Déf. | DPT | IF seul |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Raider Brok | Nain / Terre | A | 2 | 60 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 18 |
+| 2 | Thierry | Wombrat / Terre | A | 1 | 45 | 5 | 0 | 6 (20) | CàC | 50 | 15 | 30 | 13 |
+| 3 | Ignaf Silarrosse | Géant / Terre | A | 3 | 90 | 10 | 2 | 3 (40) | CàC | 70 | 20 | 30 | 27 |
+| 4 | Haraald Féfroi | Nain / Terre | A | 1 | 55 | 3 | 2 | 4 (30) | CàC | 50 | 15 | 12 | 6 |
+| 5 | Nox | Gobelin / Néant | A | 3 | 50 | 8 | 0 | 6 (20) | CàC | 50 | 20 | 48 | 24 |
+| 6 | Dorchadas | Humain / Néant | R | 2 | 35 | 6 | 0 | 5 (24) | Dist | 60 | 20 | 30 | 10 |
+| 7 | Crocs-de-Suie | Gobelin / Néant | R | 1 | 30 | 5 | 0 | 5 (24) | Dist | 50 | 15 | 25 | 7 |
+| 8 | Brikk la Clé | Hobgobelin / Terre | R | 2 | 40 | 5 | 0 | 5 (24) | Dist | 60 | 20 | 25 | 10 |
+| 9 | Dagslys | Humain / Céleste | R | 2 | 35 | 4 | 0 | 5 (24) | Dist | 60 | 20 | 20 | 7 |
+| 10 | Miguel Karolos | Humain / Abyssal | R | 3 | 45 | 5 | 0 | 5 (24) | Dist | 70 | 10 | 25 | 11 |
+| H | **Auron Steinhart** (héros) | Humain / Céleste | A | — | 70 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 21 |
+
+Mana : **+10 par Offensif, +5 par coup reçu** pour toutes ces unités (aucune exception au prototype). Mana de départ 0, sauf **Miguel : 10** (pour que son Défensif marche dès le premier coup).
+
+*Pourquoi ces valeurs* : les unités de l'arrière ont un IF plus faible parce qu'elles sont protégées et portent les compétences les plus utiles (soins, vol de mana, zone, invocation). Les coût 3 ont l'IF le plus haut (Ignaf, Nox) ou la compétence la plus forte (Miguel). Haraald est faible en dégâts mais il est le meilleur protecteur à coût 1. Nox est le seul inspiré des chiffres D100 « gros dégâts, peu de PV » ; Ignaf reprend le géant lent et massif ; Raider le guerrier solide et équilibré.
+
+### 2.2 Compétences chiffrées (★ / ★★ / ★★★)
+
+**1. Raider Brok**
+- Offensif — *Coup de hache* : Atq à la cible CàC.
+- Défensif — *Mur de terre* : condition **sa moitié de PV** ; bouclier **15 / 30 / 60** sur lui et sur un voisin (allié adjacent du même rang le plus blessé ; à défaut, celui derrière lui).
+- Ultime — *Tourbillon enragé* : **8 / 16 / 32** à chaque ennemi du rang avant (s'il est vide : du rang arrière).
+
+**2. Thierry**
+- Offensif — *Coup de lance* : Atq à la cible CàC.
+- Défensif — *Roulade* : condition **sa moitié de PV** ; annule entièrement le **prochain coup** reçu.
+- Ultime — *Charge de Razolnilas* : **12 / 24 / 48** à l'ennemi avant **et** à l'ennemi arrière de la colonne de sa cible.
+
+**3. Ignaf Silarrosse**
+- Offensif — *Poing de roche* : Atq à la cible CàC.
+- Défensif — *Peau de roche* : condition **sa moitié de PV** ; armure **+4 / +6 / +8** pendant **40 / 50 / 60** tics.
+- Ultime — *Éboulement d'Onyxguard* : **6 / 12 / 24** et étourdissement **20 / 30 / 40** tics à chaque ennemi du rang avant.
+
+**4. Haraald Féfroi**
+- Offensif — *Coup de bouclier* : Atq à la cible CàC.
+- Défensif — *Provocation* : condition **un allié adjacent (orthogonal) passe à la moitié de ses PV** ; pendant **40 / 50 / 60** tics, toutes les attaques et compétences **à cible unique** des ennemis le visent.
+- Ultime — *Rempart* : bouclier **10 / 20 / 40** sur chaque allié du rang avant (lui compris).
+
+**5. Nox**
+- Offensif — *Dague du Néant* : Atq à la cible CàC, **vole 5 / 10 / 20 mana**.
+- Défensif — *Voix intérieure* : condition **le premier coup qui le mettrait à 0 PV** ; ce coup est annulé.
+- Ultime — *Annihilation téléportée* : **20 / 40 / 80** à l'ennemi qui a le **moins de PV actuels** (tous rangs ; égalité : colonne la plus à gauche, rang avant d'abord). Nox revient ensuite sur sa case. [Règle ajoutée]
+
+**6. Dorchadas**
+- Offensif — *Trait d'ombre* : Atq à distance.
+- Défensif — *Silence* : condition **la première Ultime ennemie qui le touche** ; ses effets sur Dorchadas sont annulés.
+- Ultime — *Voile noir* : **10 / 20 / 40** et **vide le mana** de l'ennemi qui en a le plus (s'il n'y en a aucun avec du mana : la cible en face).
+
+**7. Crocs-de-Suie**
+- Offensif — *Bombe artisanale* : Atq à distance.
+- Défensif — *Fumigène* : condition **sa moitié de PV** ; **caché 24 / 34 / 44** tics (les attaques à cible unique choisissent une autre cible s'il en existe une ; les zones le touchent).
+- Ultime — *Grand pétard* : **10 / 20 / 40** sur sa cible et **5 / 10 / 20** sur les cases orthogonalement voisines (gauche, droite, autre rang même colonne).
+
+**8. Brikk la Clé**
+- Offensif — *Clé à molette lancée* : Atq à distance.
+- Défensif — *Réparation* : condition **un allié adjacent (invocation comprise) passe à la moitié de ses PV** ; soin **15 / 30 / 60**.
+- Ultime — *Piège à ressort* : le **prochain ennemi qui fait une attaque au corps à corps** subit, après son attaque, **8 / 16 / 32** dégâts et un étourdissement de **30 / 40 / 50** tics. Les pièges se cumulent (un piège par attaque). [Règle ajoutée : il n'y a pas de déplacement au prototype, « qui avance » devient « qui attaque au corps à corps ».]
+
+**9. Dagslys**
+- Offensif — *Rayon de lumière* : Atq à distance.
+- Défensif — *Prière* : condition **un allié passe au tiers de ses PV** ; soin **20 / 40 / 80** sur cet allié.
+- Ultime — *Aube* : soin **12 / 24 / 48** sur tous les alliés ; **+6 / +12 / +24** si **Dorchadas** est sur le plateau au début du combat (lien fraternel).
+
+**10. Miguel Karolos**
+- Offensif — *Chanson moqueuse* : Atq à distance ; la cible a **−2 / −3 / −4 en attaque** jusqu'à la fin du combat (non cumulable : seul le malus le plus fort compte ; attaque minimum 1).
+- Défensif — *Esquive de comptoir* : condition **le premier coup qui le vise** ; ce coup est annulé (coût 10, mana de départ 10).
+- Ultime — *Appel des profondeurs* : invoque un **Rejeton des profondeurs** (PV **30 / 60 / 120**, Atq **5 / 10 / 20**, Arm 1, V 5, CàC, sans mana) sur la case libre la plus à gauche du rang avant (sinon du rang arrière ; s'il n'y a aucune case libre, le soin est doublé), puis soin **8 / 16 / 32** sur tous les alliés.
+
+**H. Auron Steinhart (héros)** — il ne fusionne pas ; il progressera aux grandes haltes (hors prototype). Les compétences de combat du héros ne sont pas dans le GDD : proposition simple. [Règle ajoutée]
+- Offensif — *Épée d'argent* : Atq à la cible CàC.
+- Défensif — *Garde du Faucon* : condition **sa moitié de PV** ; bouclier **20**.
+- Ultime — *Essence partagée* : **14** à sa cible et soin **10** sur l'allié qui a perdu le plus de PV.
+- Passif : les unités qui portent un objet commencent le combat avec **+20 mana**.
+- Pouvoir actif (préparation, **gratuit, une fois par round**) — *Lien d'essence* : anime un objet équipé ; il devient un **Objet animé** pour le prochain combat (PV **20**, Atq **4**, Arm **1**, V 4, CàC, sans mana), placé par le joueur sur une case libre. Si l'objet est une vraie relique : **+10 PV, +2 Atq**. Le porteur garde son objet. L'Objet animé est une invocation : il ne compte ni dans la limite d'unités ni pour la victoire.
+- **Objet de départ** : Auron commence la run avec la **Broche du Faucon doré** (aucun bonus, invendable), pour que *Lien d'essence* serve dès le round 1 — sinon il n'aurait aucun objet avant le round 7. [Règle ajoutée]
+
+### 2.3 Reliques du prototype (butin de l'élite, choix de 1 parmi 3)
+| Relique | Effet |
+|---|---|
+| *Razolnilas* | +3 Atq (Thierry : +5, c'est sa lance) |
+| Sceau de contrôle | +20 mana au départ (cumulable avec le passif d'Auron) |
+| Orbe abyssale | +20 PV |
+Une unité porte au plus 3 objets. Retirer ou déplacer un objet en préparation est gratuit au prototype.
+
+---
+
+## 3. Synergies du prototype
+
+Une synergie compte les unités **différentes** (deux Thierry = 1). Auron compte pour Humain / Céleste (inactives au prototype).
+Paliers adaptés au prototype : Néant et Peuple gobelin n'ont que **3** unités, donc paliers **2 / 3** au lieu de 2 / 4 / 6. [Règle ajoutée, le GDD laisse les paliers « à équilibrer »]
+
+| Synergie | Unités | Palier | Effet |
+|---|---|---|---|
+| **Terre** | Brok, Thierry, Ignaf, Haraald, Brikk | **2** | Les unités Terre **du rang avant** commencent le combat avec un bouclier de **8** |
+| | | **4** | Ce bouclier passe à **18** |
+| **Néant** | Nox, Dorchadas, Crocs-de-Suie | **2** | Les Offensifs des unités Néant visent **le rang arrière ennemi en priorité** (en face, puis le plus proche) et **volent 3 mana** |
+| | | **3** | Vol de **6 mana** et **+2 Atq** pour les unités Néant |
+| **Peuple gobelin** | Nox, Crocs-de-Suie, Brikk | **2** | Les gobelins commencent avec **10 mana** ; quand un gobelin allié tombe, **tous les alliés** gagnent **15 mana** |
+| | | **3** | **20 mana** au départ ; **30 mana** à la mort d'un gobelin allié |
+
+*Pourquoi* : Terre 4 est le « mur » (4 × 18 = 72 PV de bouclier au rang avant) mais coûte 4 cases sur 6. Néant est le contre des Ultimes ennemies (Ysold, Varimas, spectres) : avec 2 unités Néant qui frappent la même cible, son mana monte environ **deux fois moins vite** (voir simulation 4). Le vol de mana n'a aucun effet sur un ennemi sans mana (squelettes, slimes). Peuple gobelin récompense les sacrifices du rang arrière et accélère les Ultimes.
+
+---
+
+## 4. Économie
+
+### 4.1 Revenu par round (lueurs d'éther)
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 (et tentatives suivantes) |
+|---|---|---|---|---|---|---|---|
+| Revenu de base | **6** | 4 | 4 | 5 | 5 | 5 | 6 |
+
+Versé au début de chaque préparation, **victoire ou défaite**. S'y ajoutent, gagnés au round précédent :
+| Source | Valeur |
+|---|---|
+| Bonus de victoire | **+1** |
+| Lueurs des vaincus | **+1 par 2 ennemis tombés** (division entière), **max 3**. Les petits slimes et les invocations ne comptent pas. Élite et gardien vaincus : **+3** fixes |
+| Série (victoires **ou** défaites consécutives) | 2 ou 3 de suite : **+1** ; 4 et plus : **+2** |
+| **Intérêts** | **+1 par tranche de 10 lueurs** possédées au début de la préparation (avant le revenu), **plafond +3** (atteint à 30 lueurs) |
+
+Revenu typique d'un joueur qui gagne : 6, 6, 8, 9, 10, 11, 12 → **environ 62 lueurs** sur la run, intérêts non compris.
+
+### 4.2 Boutique
+| Paramètre | Valeur |
+|---|---|
+| Taille de l'offre | **5** unités |
+| Relance | **1** lueur |
+| Verrouillage | gratuit |
+| Banc | **6** places |
+| Achat | coût de l'unité (1, 2 ou 3) |
+| Vente ★ | **coût − 1**, minimum 1 (coût 1 → 1, coût 2 → 1, coût 3 → 2) |
+| Vente ★★ | **2 × coût** (coût 1 → 2, coût 2 → 4, coût 3 → 6) |
+| Vente ★★★ | **6 × coût** |
+
+**Réserve commune** (exemplaires de chaque unité) : coût 1 → **10**, coût 2 → **8**, coût 3 → **6**. Une unité vendue retourne dans la réserve (une ★★ rend 3 exemplaires).
+
+**Tirage d'une case** [Règle ajoutée] : (1) on tire un nombre de 1 à 100 pour la rareté selon le tableau ci-dessous ; (2) on tire une unité de cette rareté, chaque exemplaire restant dans la réserve ayant le même poids. Si la rareté est épuisée, on prend la rareté inférieure.
+
+### 4.3 Rang de l'avant-poste
+| Rang | Unités sur le plateau (héros et invocations non compris) | Coût de montée vers ce rang | Coût 1 | Coût 2 | Coût 3 |
+|---|---|---|---|---|---|
+| 1 (départ) | **2** | — | 75 | 25 | 0 |
+| 2 | **3** | 5 | 60 | 35 | 5 |
+| 3 | **4** | 7 | 45 | 40 | 15 |
+| 4 | **5** | 8 | 30 | 45 | 25 |
+| 5 (max prototype) | **6** | 10 | 20 | 45 | 35 |
+
+(Les trois dernières colonnes : chances sur 100 de chaque coût en boutique.)
+
+« Il monte aussi un peu tout seul » (GDD §6.3) : **le coût de la prochaine montée baisse de 1 à chaque préparation** où l'on ne monte pas (minimum 1). [Règle ajoutée : plus simple qu'une barre d'expérience, et calculable de tête.]
+Exemple : montée au rang 2 au round 2 = 5 − 1 = **4** ; au rang 3 au round 3 = 7 ; au rang 4 au round 5 = 8 − 1 = 7 ; au rang 5 au round 7 = 10 − 1 = 9. Total ≈ 27 lueurs, soit ~40 % du revenu de la run.
+
+Plateau au rang 5 : 6 unités + Auron + Objet animé = **8 cases**, le plateau 2 × 4 est plein.
+
+---
+
+## 5. Le Voile (vie)
+
+| Paramètre | Valeur |
+|---|---|
+| Voile de départ (prototype solo) | **20** |
+| Défaite **normale** (rounds 1 à 5) | **2 + 1 par ennemi encore debout** (un ennemi ★★ compte 2) — **max 8** |
+| Défaite contre l'**élite** (round 6) | **4 + 1 par ennemi encore debout** (Ysold compte 3) — **max 10** |
+| Défaite contre le **gardien** (round 7 et suivants) | **6 + 1 par serviteur encore debout** (Varimas est compris dans les 6) — **max 10** |
+| **Défaite atténuée** (limite absolue du Silence) | moitié de la perte calculée (arrondie vers le bas), **minimum 1** |
+| Voile à 0 | fin de la run |
+
+Défaite contre le gardien : nouvelle tentative au round suivant, gardien intact, revenu de base 6 (GDD §4.7, Q8).
+*Pourquoi 20* : ~4 points par défaite normale → on peut perdre environ 2 rounds normaux **et** une fois contre Varimas, mais pas 5 rounds de suite. La hausse « plus on avance, plus ça coûte » (GDD §4.7) s'appliquera aux mondes 2 et 3 (proposition : +1 à la base par monde), sans objet au prototype.
+
+---
+
+## 6. Le Manoir des Haukke : les ennemis
+
+### 6.1 Fiches
+| Ennemi | Rang | PV | Atq | Arm | V (D) | Portée | Mana | DPT | Particularité |
+|---|---|---|---|---|---|---|---|---|---|
+| Squelette guerrier | A | 30 | 5 | 1 | 4 (30) | CàC | — | 20 | — |
+| Squelette archer | R | 24 | 5 | 0 | 5 (24) | Dist | — | 25 | — |
+| Slime | A | 30 | 4 | 0 | 4 (30) | CàC | — | 16 | En tombant : **2 petits slimes** (PV 8, Atq 3, V 4, CàC) sur sa case et la case libre la plus proche (même rang d'abord, puis même colonne de l'autre rang) ; un seul s'il n'y a pas de place |
+| Spectre (Restant) | A | 40 | 6 | 0 | 5 (24) | CàC | 80 | 30 | Offensif : **vole 10 mana**. Ultime *Plainte* : **5** à chaque unité du rang avant du joueur |
+| Alchimiste de l'Église | R | 30 | 3 | 0 | 5 (24) | Dist | 40 | 15 | Ultime *Élixir noir* : **+3 Atq** à tous ses alliés (cumulable, jusqu'à la fin du combat) et soin **10** sur chacun |
+| **Ysold la succube** (élite) | R | 140 | 7 | 1 | 5 (24) | Dist | 60, départ 20 | 35 | voir 6.3 |
+| **Varimas, duc des Haukke** (gardien) | R | 300 | 10 | 2 | 5 (24) | Dist | 80 | 50 | voir 6.4 |
+| Tour d'os | A | 80 | 6 | 3 | 3 (40) | CàC | — | 18 | — |
+| Pion d'ébène | A | 35 | 5 | 1 | 4 (30) | CàC | — | 20 | — |
+| Fou d'ébène | R | 30 | 6 | 0 | 5 (24) | Dist | — | 30 | Vise l'unité du rang arrière du joueur qui a le moins de PV |
+
+Un ennemi **★★** suit la même règle que les unités du joueur (PV et Atq ×2). Les ennemis à mana gagnent +10 par action et +5 par coup reçu (+2 pour l'élite et le gardien).
+
+### 6.2 Les 7 rounds
+Positions : A1…A4 = rang avant, colonnes 1 à 4 ; R1…R4 = rang arrière.
+
+| Round | Composition | PV total | DPT total | IF ennemi |
+|---|---|---|---|---|
+| 1 | 3 squelettes guerriers (A1, A2, A3) | 90 | 60 | **54** |
+| 2 | 3 squelettes guerriers (A1, A2, A3) + 2 squelettes archers (R2, R3) | 138 | 110 | **151** |
+| 3 | 4 slimes (A1 à A4) + 1 squelette archer (R2) | 208 (petits slimes compris) | ~90 → 120 | **~210** |
+| 4 | Spectre (A1), squelette guerrier (A2), spectre (A3), squelette guerrier (A4) + 2 squelettes archers (R2, R3) | 188 | 150 | **282** + Plaintes |
+| 5 | Spectre (A1), squelette guerrier ★★ (A2, A3), slime (A4) + squelette archer (R1), **alchimiste** (R2), squelette archer (R4) | 284 | 191 | **542** + Élixirs |
+| 6 | **Ysold** (R2) + spectre (A1), squelette guerrier ★★ (A2, A3), spectre (A4) | 340 | 175 | **595** + Charme |
+| 7 | **Varimas** (R2) + Fou d'ébène (R3) + Pions (A1, A3, A4) + Tour d'os (A2) | 515 | 158 | **813** + Coup du roi, Échec et mat |
+
+**Règle locale « Le duc aime les coups audacieux »** [Règle ajoutée] : au début de la préparation des rounds 2 à 6, la graine tire un nombre de 1 à 100 ; sur **1 à 50**, une colonne ennemie (tirée parmi celles qui ont au moins une unité) **échange ses deux cases**. C'est visible dans l'aperçu. Une unité ennemie déplacée hors de son rang subit la pénalité du §1.5 (un archer au rang avant frappe à 3).
+
+### 6.3 Élite : Ysold la succube
+- Offensif — *Baiser volé* : 7 à distance, **vole 5 mana**.
+- Défensif — *Voile de séduction* : condition **sa moitié de PV** (70) ; bouclier **25**, coût 20.
+- Ultime — *Charme* : l'unité du joueur qui a la **plus forte attaque** (égalité : la plus à gauche, rang avant d'abord) **change de camp pendant 40 tics**. Pendant le charme, elle reste sur sa case, **personne ne peut la cibler**, ses Offensifs visent ses anciens alliés (mêmes règles de ciblage, appliquées à son propre camp), et elle ne lance ni Défensif ni Ultime. Si tous les ennemis tombent, le charme cesse et c'est une victoire ; si toutes les autres unités du joueur tombent, c'est une défaite. [Règle ajoutée]
+- Rythme : mana 20 au départ, +10 par action → Charme **au 5e tour d'Ysold (tic 120)** si personne ne lui vole de mana.
+
+### 6.4 Gardien : Varimas, duc des Haukke
+- Offensif — *Main du joueur d'échecs* : 10 à distance.
+- **Coup du roi** : à ses **3e, 6e, 9e… actions**, à la place de l'Offensif (la frise l'annonce) — il choisit la colonne où l'unité du joueur **au rang arrière a le moins de PV actuels** (égalité : la plus à gauche ; une colonne sans unité arrière n'est pas choisie) et **échange les deux cases de cette colonne** (avant ↔ arrière, même si l'avant est vide). Pas de dégâts ; il gagne quand même ses +10 mana ; délai normal (24). Si son Ultime est prête au moment d'un Coup du roi, l'Ultime passe d'abord et le Coup du roi a lieu à l'action suivante.
+- Défensif — *Roque* : condition **sa moitié de PV** (150) ; s'il reste une Tour d'os, il **échange sa place avec elle** (il passe au rang avant : le corps à corps peut le frapper) ; bouclier **30**. Coût 20.
+- Ultime — *Échec et mat* : **30** dégâts sur l'**unité isolée** (aucun allié vivant sur une case orthogonalement voisine) ; s'il y en a plusieurs, la moins en PV ; s'il n'y en a aucune, l'unité du joueur la moins en PV.
+- Rythme : sans vol de mana, +10 par action et ~+4 par tour en coups reçus → **Échec et mat vers sa 6e action (tic ~144)**, puis toutes les ~6 actions.
+
+---
+
+## 7. Limite de durée : « le Silence tombe »
+
+| Paramètre | Valeur |
+|---|---|
+| Le Silence tombe | au **tic 300** (≈ 12 actions d'une unité de vitesse 5) |
+| Puis | une **vague** tous les **20 tics** (tic 300, 320, 340…) |
+| Dégâts de la vague n | **2 × n** à **toutes** les unités des deux camps : 2, 4, 6, 8… (ignore l'armure et les boucliers ; ne donne pas de mana) |
+| Limite absolue | **tic 500** (10 vagues, 110 dégâts cumulés) : s'il reste des unités dans les deux camps → **défaite atténuée** |
+| Les deux camps vidés par la même vague | défaite atténuée |
+
+**Écart assumé avec le GDD** : le GDD parle d'un « nombre d'actions ». Je compte en **tics** de la frise, car le nombre d'actions dépend du nombre d'unités (un combat à 16 unités en fait deux fois plus qu'un combat à 8) ; en tics, la limite est la même pour tous les rounds. Une vague tous les 20 tics ≈ « à chaque action » d'une unité rapide.
+*Pourquoi 300* : les combats normaux visés durent **150 à 250 tics** (round 1 : ~170 tics, gardien : ~240). Le Silence ne doit intervenir que dans les combats bloqués (deux murs de tanks) ou perdus d'avance.
+
+---
+
+## 8. Courbe de difficulté
+
+### 8.1 Plateau attendu du joueur (achats raisonnables, pas optimaux)
+| Round | Rang | Plateau type (+ Auron + Objet animé) | PV | DPT | IF joueur | IF ennemi | Rapport ennemi / joueur |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | Thierry, Haraald | 190 | 88 | **167** | 54 | **0,32** → facile (tutoriel) |
+| 2 | 2 | + Dorchadas | 225 | 118 | **265** | 151 | **0,57** |
+| 3 | 3 | + Crocs-de-Suie (Néant 2) | 255 | 143 | **364** | ~210 | **0,58** |
+| 4 | 3 | Thierry ★★ | 300 | 173 | **519** | 282 | **0,54** + mana volé |
+| 5 | 4 | + Raider Brok (Terre 3 → palier 2) | 360 | 203 | **730** | 542 | **0,74** → premier vrai test |
+| 6 | 4 | Haraald ★★ (+ synergies) | 415 | 215 | **892** | 595 | **0,67** + Charme ≈ 0,8 |
+| 7 | 5 | + Ignaf, *Razolnilas* sur Thierry | 505 | 263 | **1 328** | 813 | **0,61** + mécaniques ≈ 0,9 |
+
+(Les rapports sont écrits avec une virgule pour la lecture ; le moteur, lui, compare des entiers : `IF ennemi × 100 / IF joueur`.)
+
+**Lecture** : l'IF du joueur ne compte ni les Ultimes ni les boucliers de Terre ni les synergies, qui valent en pratique **+30 à +50 %**. Un rapport affiché de 0,6 correspond donc à un combat gagné avec des pertes ; 0,8 à 0,9 (élite et gardien, avec leurs mécaniques) à un combat **serré** qu'une bonne composition gagne.
+- **Rounds 1-2** : on gagne même avec des achats maladroits. On apprend à placer.
+- **Rounds 3-4** : il faut des dégâts de zone (slimes) et comprendre le mana (spectres). Un joueur qui n'a pas monté son avant-poste commence à perdre.
+- **Round 5** : premier mur. Si l'alchimiste n'est pas tué vite, ses Élixirs (+3 Atq à 6 ennemis ≈ +90 DPT) retournent le combat. C'est la leçon « Néant vise le soutien ».
+- **Round 6** : le Charme est annoncé ; Néant ou une Ultime de Dorchadas bien synchronisée l'annule.
+- **Round 7** : le boss. Il faut une équipe qui tient même réorganisée par le Coup du roi.
+
+### 8.2 Simulations à la main
+
+**Simulation 1 — Round 1 : Auron + Thierry ★ + Haraald ★ + Objet animé contre 3 squelettes guerriers** (calcul complet)
+Placement : joueur A1 Thierry, A2 Auron, A3 Haraald, A4 Objet animé ; ennemis A1, A2, A3 (S1, S2, S3), chacun en face.
+Dégâts par coup : Thierry → S 4, Auron → S 5, Haraald → S 2, Objet → S 3 ; S → Thierry 5, S → Auron 4, S → Haraald 3.
+| Tic | Événements (ordre : joueur d'abord en cas d'égalité) | Après |
+|---|---|---|
+| 20, 40 | Thierry frappe S1 | S1 22 |
+| 24, 48 | Auron frappe S2 | S2 20 |
+| 30, 60, 90 | Haraald et Objet frappent S3 ; les squelettes frappent en face | S3 15 ; Thierry 30, Auron 58, Haraald 46 au tic 90 |
+| 60, 80 | Thierry frappe S1 ; **sa jauge est pleine au tic 80** (10 × 4 actions + 5 × 2 coups) | S1 14 |
+| 72, 96 | Auron frappe S2 | S2 10 |
+| 100 | **Ultime de Thierry** (12 − 1 = 11) | S1 3 |
+| 120 | Auron frappe S2 (jauge pleine) ; Haraald et Objet frappent S3 (jauge de Haraald pleine) ; squelettes frappent | S2 5, S3 10 ; Thierry 25, Auron 54, Haraald 43 |
+| 130 | Thierry frappe S1 | **S1 tombe** |
+| 144 | **Ultime d'Auron** : 14 − 1 = 13 sur S2 ; soin 10 sur Thierry (20 PV perdus) | **S2 tombe** ; Thierry 35 |
+| 150 | Thierry frappe S3 (6) ; S3 frappe Haraald (40) ; **Ultime de Haraald** : bouclier 10 au rang avant ; Objet frappe S3 | S3 3 |
+| 170 | Thierry frappe S3 | **S3 tombe — victoire au tic 170** |
+Résultat : **victoire en 170 tics, aucune perte**, 3 Ultimes vues (le joueur découvre la jauge). Revenu au début du round 2 : 4 (base) + 1 (victoire) + 1 (3 tombés / 2) = **6 lueurs**.
+
+**Simulation 2 — Round 2 : Auron + Thierry + Haraald + Dorchadas + Objet contre 3 guerriers + 2 archers** (estimation)
+- DPT du joueur contre armure 1 ≈ 4×6 + 5×5 + 2×4 + 5×5 + 3×4 = **94 par 120 tics** (~0,8 par tic), plus les Ultimes de Thierry (~tic 80), Auron (~tic 120), Dorchadas (~tic 120).
+- Rang avant ennemi (90 PV) détruit vers le **tic 110** ; les archers (48 PV, arrière) ensuite, vers le **tic 170-180**.
+- Dégâts reçus : ~110 DPT au départ, ~50 après la chute des guerriers → environ **90 dégâts** au total, répartis sur le rang avant. L'Objet animé (20 PV) tombe probablement ; Thierry finit vers 15-20 PV.
+- **Victoire attendue vers le tic 175, 0 à 1 perte.** Sans la montée au rang 2 (pas de Dorchadas) : DPT ~69, combat vers le tic 230, Thierry tombe : victoire de justesse. → Le round 2 apprend que monter l'avant-poste paie.
+
+**Simulation 3 — Round 3 : la valeur des zones contre les slimes**
+- 4 slimes (30 PV) qui tombent donnent 8 petits slimes (8 PV, Atq 3). Sans zone, il faut **8 coups de plus** pour les finir et le DPT ennemi **monte** de 64 à 96 pendant ce temps.
+- Le *Tourbillon enragé* de Raider (8) tue **d'un coup tous les petits slimes du rang avant** ; le *Grand pétard* de Crocs-de-Suie (10 + 5 aux voisins) tue un petit slime et blesse les autres ; la *Charge* de Thierry (12) touche aussi l'archer derrière.
+- Avec Crocs-de-Suie (plateau type du round 3) : victoire attendue vers le **tic 170**, avec l'Objet animé et parfois Thierry perdus. Sans aucune zone : vers le **tic 220**, deux pertes, combat serré. → Écart voulu : la zone n'est pas obligatoire mais elle se voit.
+
+**Simulation 4 — Round 6 : Néant contre le Charme d'Ysold** (calcul du mana)
+Plateau : Dorchadas (R2) et Crocs-de-Suie (R1), Néant 2 actif : leurs Offensifs visent Ysold (rang arrière) et volent 3 mana chacun.
+- **Sans Néant** : Ysold 20 → 30, 40, 50, 60 aux tics 24, 48, 72, 96 → **Charme au tic 120** sur la plus forte attaque (Thierry ★★, 10) : 2 attaques de 10 sur ses alliés.
+- **Avec Néant** : par tranche de 24 tics, Ysold gagne +10 (action) +2 +2 (deux coups reçus) −3 −3 (vols) = **+8** → 28, 36, 44, 52, **60 au tic 120** → Charme prévu au **tic 144**.
+- Dorchadas, lui, gagne 10 + 3 = 13 par action → 13, 26, 39, 52, **60 au tic 120** → Ultime au **tic 144**. À égalité de temps, **le joueur agit d'abord** : *Voile noir* vide la jauge d'Ysold **avant** qu'elle charme. Le Charme est repoussé au tic ~264.
+- → Une synergie bien choisie **annule** la menace annoncée. C'est la leçon du round 6 ; elle dépend de la règle d'égalité du §1.3 (à surveiller).
+
+**Simulation 5 — Round 7 : Varimas** (estimation)
+Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4 Auron ; R1 Crocs-de-Suie, R2 Dorchadas, R3 Dagslys, R4 Objet animé. Terre 3 (palier 2 : boucliers 8), Néant 2, lien Dagslys-Dorchadas.
+- DPT du joueur ≈ 245 par 120 tics, ~210 après armure → **~1,75 par tic**, +30 % avec les Ultimes. Ennemis : 515 PV → fin attendue vers le **tic 230-250**, avant le Silence (300).
+- **Coup du roi** aux tics **72, 144, 216** : au tic 72, la colonne au plus faible arrière est R1 (Crocs, 30) → Crocs passe en A1 face à un Pion (et frappe à 3), Thierry ★★ passe derrière (frappe à 13 − 2 = 11). Le joueur qui a mis son unité la plus fragile derrière son meilleur tank en souffre ; celui qui a équilibré ses colonnes non.
+- **Échec et mat** : sans Néant, mana de Varimas +10 par action et +2 × ~2 coups = +14 → plein vers sa **6e action (tic 144)** — conflit avec le Coup du roi : l'Ultime passe d'abord (30 sur l'unité isolée ou la plus faible : souvent Crocs, qui tombe → Peuple gobelin non actif ici). Avec Néant (Dorchadas et Crocs sur lui, −6 par tranche) : +8 par action → plein au **tic 240**, soit **une Ultime de moins** dans le combat.
+- **Roque** vers la moitié de ses PV (~tic 170) : Varimas passe au rang avant, bouclier 30 ; tout le corps à corps du joueur le frappe enfin.
+- → **Victoire attendue vers le tic 240 avec 2 à 3 pertes** pour ce plateau ; un plateau sans Néant ni Terre perd souvent, ou arrive au Silence.
+
+---
+
+## 9. Hypothèses à vérifier en playtest (et par l'outil de simulation)
+
+1. **Durée des combats** : 150 à 250 tics visés (round 1 ≈ 170). À l'écran, à vitesse ×1, cela doit faire **20 à 40 secondes**. Si c'est trop long, réduire tous les PV de 20 % plutôt que toucher aux délais.
+2. **Round 1 trop facile ?** Rapport 0,32 : voulu (tutoriel), mais si le joueur ne voit aucun danger, passer les squelettes à 34 PV.
+3. **Objet animé gratuit** chaque round : peut rendre les rounds 1-3 triviaux. Repli : coût de 1 lueur, ou PV 15.
+4. **Gain de mana +5 par coup reçu** : les tanks lancent-ils leur Ultime trop tôt ? Repli : +4.
+5. **Défensif « raté si pas assez de mana »** : trop punitif ? Repli : le Défensif attend d'avoir le mana (une fois par combat).
+6. **Économie** : ~62 lueurs sur la run. Le joueur doit pouvoir faire **1 à 2 unités ★★** et monter au rang 4 ou 5, pas plus. Surveiller la valeur des intérêts (le plafond +3 ne sera sans doute jamais atteint en 7 rounds : est-ce que le joueur épargne quand même ?).
+7. **Baisse de 1 du coût de montée par round** : la montée au rang 2 au round 2 (4 lueurs) doit être le choix le plus courant mais pas automatique.
+8. **Néant** : un vol de 3 mana par coup divise par ~2 la vitesse des Ultimes ennemies. Si le Charme et l'Échec et mat ne partent plus jamais, réduire à 2.
+9. **Terre 4** (72 PV de bouclier) contre le Silence et les murs de tanks : vérifier qu'une équipe « tout Terre » ne finit pas en défaite atténuée systématique.
+10. **Élixir noir cumulable** : si l'alchimiste survit à 2 Élixirs, le round 5 est-il perdu d'avance ? Il doit être dur, pas injouable.
+11. **Charme** : 40 tics sur la plus forte attaque, est-ce lisible et pas frustrant ? Repli : 30 tics.
+12. **Coup du roi** : la règle de choix de colonne (« arrière le plus faible ») doit être comprise en lisant la frise ; à vérifier sur Woody.
+13. **Règle d'égalité « le joueur d'abord »** : elle avantage le joueur dans les courses de mana (simulation 4). À garder si le playtest la juge juste.
+14. **Pénalité de rang −2 Atq** : assez visible pour que le joueur respecte les rangs, pas assez pour interdire les essais.
+15. **Voile 20** : perdre 2 rounds normaux + une fois contre Varimas doit laisser une chance ; 5 défaites normales doivent tuer.
+
+---
+
+## 10. Règles ajoutées à faire valider par le game-designer (récapitulatif)
+- Égalité de frise : le joueur commence l'alternance.
+- Défensif testé une fois par combat, raté si le mana manque.
+- Boucliers jusqu'à la fin du combat, cumulables ; armure avant bouclier.
+- Pénalité hors rang : −2 Atq sur l'Offensif.
+- Compétences de combat d'Auron, Broche du Faucon doré de départ, Objet animé.
+- Paliers 2 / 3 pour Néant et Peuple gobelin au prototype.
+- Montée de l'avant-poste par coût dégressif (−1 par round) au lieu d'une expérience.
+- Piège de Brikk : « qui attaque au corps à corps » au lieu de « qui avance ».
+- Limite de durée en tics (et non en nombre d'actions).
+- Règle locale du Manoir : 50 chances sur 100 qu'une colonne ennemie s'inverse (rounds 2 à 6).
+
+---
+
+## Journal des ajustements
+- 2026-12-12 — v1 : premier chiffrage complet du prototype (unités, synergies, économie, Voile, ennemis du Manoir, Silence, courbe et 5 simulations à la main) — **balance-designer**, tâche #032.
