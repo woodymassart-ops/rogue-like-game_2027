@@ -35,8 +35,9 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Relecture Codex (2026-12-11), 1er passage **À corriger** : chevauchement game-designer / balance-designer, frontières outils / build / tests et dossier `Scenes/`, tâche #026 (GDD, tests séparés en #028), `float`/`double` interdits aussi dans l'économie. Tout corrigé ; 2e passage : #028 manquante et alignement `float`/`double` → corrigés, fusion.
 
 ## Phase 1 — Concept (le brainstorming avec Woody, nourri par les propositions des rôles)
-- [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
-- [À faire] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **Claude (designer)**
+- [Terminé] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
+  - 2026-12-12 : univers des JDR de Woody + touche FF10, combat hybride 2 rangs, coop duo, run de 45–60 min, art « Épopée 16 bits » 32×32 (voir `docs/DECISIONS.md`, `docs/sources/`).
+- [En cours] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **game-designer**
 - [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple), sur brief de l'`art-director` (#015) — **ChatGPT (via Woody)**
 - [Terminé] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
 - [Terminé] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
