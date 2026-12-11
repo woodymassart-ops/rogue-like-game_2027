@@ -15,7 +15,7 @@ Les deux IA travaillent sur ce dépôt ensemble, sous la direction de Woody (le 
 | Rôle | Qui | Domaine et dossiers |
 |---|---|---|
 | Pilotage, brainstorming, décisions | Claude (chat claude.ai) avec Woody | `docs/` |
-| **Coordination, intégration dans Unity, git** | **Claude Code (agent principal)** | tout |
+| **Coordination, intégration dans Unity, git, scènes** | **Claude Code (agent principal)** | tout, et `Assets/_Project/Scenes/` (les autres rôles y demandent leurs modifications via `TASKS.md`) |
 | Production (planning, jalons, périmètre, risques) | agent `producer` | `TASKS.md`, `docs/PLANNING.md` |
 | Game design (concept, règles, boucle de jeu) | agent `game-designer` | `docs/GDD.md` |
 | Systèmes et équilibrage (économie, chiffres, difficulté) | agent `balance-designer` | `docs/BALANCE.md`, valeurs dans `Assets/_Project/Data/` |
@@ -39,7 +39,7 @@ Les agents Claude sont définis dans `.claude/agents/`, les personas de Codex da
 
 ## Répartition de la charge (quotas)
 - Claude (forfait Pro de Woody) et Codex (compte ChatGPT de Woody) ont des **quotas séparés**. Par défaut, **la réalisation lourde va à Codex** ; Claude Code garde la coordination, les décisions d'architecture, l'intégration dans Unity et les relectures.
-- **Claude Code vérifie sa consommation au début de chaque tâche** : au-dessus de ~70 % de sa fenêtre de 5 heures, il confie à Codex tout ce qui peut l'être ; au-dessus de ~90 %, il écrit une **note de passage de relais** en tête de `TASKS.md` (où on en est, branche, prochaine étape) et s'arrête proprement.
+- **Claude Code vérifie sa consommation au début de chaque tâche** (outil de suivi d'usage de l'application Claude : fenêtres de 5 heures et de 7 jours ; si la mesure est indisponible, il délègue par défaut à Codex et écrit la note de relais à la fin de chaque tâche) : au-dessus de ~70 % de sa fenêtre de 5 heures, il confie à Codex tout ce qui peut l'être ; au-dessus de ~90 %, il écrit une **note de passage de relais** en tête de `TASKS.md` (où on en est, branche, prochaine étape) et s'arrête proprement.
 - Si Claude n'est plus disponible, Woody peut lancer Codex lui-même avec « Lis AGENTS.md et TASKS.md, puis reprends la note de passage de relais ».
 ## Connexion Claude Code ↔ Codex
 - Claude Code appelle Codex **en ligne de commande** avec `codex exec` (la commande `codex mcp-server` est absente de la version installée, Codex 0.177.1) :

@@ -17,7 +17,7 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que Codex répond via `codex exec` en lecture seule (lui demander de résumer AGENTS.md) — **Claude Code** — `claude/006-codex-exec`
   - Fait le 2026-12-11 : Node.js v26 déjà présent, Codex CLI 0.177.1 installé, déjà connecté au compte ChatGPT de Woody. `codex mcp-server` n'existe plus : avec l'accord de Woody, passage à `codex exec` (`.mcp.json` supprimé, `CLAUDE.md`/`AGENTS.md`/`docs/TEAM.md`/`docs/DECISIONS.md` mis à jour). Test réussi : Codex a résumé `AGENTS.md` en lecture seule.
   - Relecture Codex (2026-12-11) : **À corriger** — `CLAUDE.md`/`AGENTS.md` demandaient à Codex de mettre `TASKS.md` à jour même en relecture. Corrigé en #009 : consignes distinctes réalisation / relecture.
-- [À faire] #007 — Vérifier que les 5 agents de `.claude/agents/` sont reconnus (`/agents`) — **Claude Code**
+- [À faire] #007 — Vérifier que les 13 agents de `.claude/agents/` sont reconnus (`/agents`, dans une nouvelle session ouverte sur ce dossier) et noter le résultat ici — **Claude Code**
 - [Terminé] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
   - Codex a créé la structure, les sept `.asmdef`, le marqueur Gameplay et les deux tests NUnit, puis ajouté le Test Framework 1.9.0. Fichiers et dépendances vérifiés statiquement. Génération des `.meta`, compilation et exécution des tests à valider dans Unity par Claude Code.
   - Validé par Claude Code le 2026-12-11 dans Unity 7000.0.0a23 (batchmode) : `.meta` générés, compilation sans erreur, tests EditMode 1/1 et PlayMode 1/1 réussis.
@@ -45,10 +45,10 @@ Remarques de relecture : en sous-liste sous la tâche.
 
 ## Phase 2 — Fondations (à détailler après le GDD)
 - [À faire] #020 — Modèle de données : unités, objets, synergies (ScriptableObjects) — **Codex**
-- [À faire] #021 — Moteur de combat au tour par tour en C# pur, déterministe — **Claude (gameplay)**
+- [À faire] #021 — Moteur de combat au tour par tour en C# pur, déterministe (après #026) — **Claude (gameplay)**
 - [À faire] #022 — Tests EditMode du moteur de combat — **Codex**
-- [À faire] #023 — Boutique et économie — **Claude (gameplay)**
+- [À faire] #023 — Boutique et économie (après #026) — **Claude (gameplay)**
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
-- [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable) + tests de reproductibilité ; ne dépend pas du GDD — **gameplay-programmer** (tests : Codex)
+- [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable), en C# pur dans Gameplay ; ne dépend pas du GDD — **gameplay-programmer**
 - [À faire] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)**
