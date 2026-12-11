@@ -52,7 +52,8 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #023 — Boutique et économie (après #026) — **Claude (gameplay)**
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
-- [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable), en C# pur dans Gameplay ; ne dépend pas du GDD — **gameplay-programmer**
+- [À relire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable), en C# pur dans Gameplay ; ne dépend pas du GDD — **Codex (réalisation confiée par Claude Code)** — `codex/026-rng`
+  - Codex : PCG32 XSH-RR en C# pur, tirages bornés par rejet, sous-flux FNV-1a et état restaurable. Tests EditMode de référence ajoutés (six sorties publiées et quatre calculées depuis le code C officiel, restauration, indépendance et bornes). Compilation C# avec contrôle des débordements et essai autonome sous .NET réussis. Validation Unity et génération des `.meta` par Claude Code. La campagne multiplateforme reste en #028.
 - [À faire] #028 — Tests de reproductibilité du générateur (même graine ⇒ même suite, état sauvegardé puis restauré, sous-flux indépendants) (après #026) — **Codex (tests)**
 - [À faire] #029 — Plateau et placement des unités (après #011, #021) — **gameplay-programmer**
 - [À faire] #030 — UI minimale du prototype : boutique, plateau, combat, fin de partie (après #029) — **ui-developer**
