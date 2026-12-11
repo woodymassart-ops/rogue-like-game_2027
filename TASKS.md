@@ -59,4 +59,7 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #031 — Scène de prototype jouable de bout en bout (après #030) — **Claude Code**
 - [À faire] #032 — 8 à 10 unités de test en données (après #020 et #011) — **balance-designer**
 - [À faire] #033 — Plan de playtest du prototype solo, puis compte rendu du playtest de Woody (après #031) — **qa-tester**
-- [À faire] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)**
+- [Terminé] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)** — `codex/027-build-pc`
+  - Codex : point d'entrée Windows x64 et script PowerShell 5.1 ajoutés. Version temporaire restaurée après la build. Succès, arrêt au premier échec et -SkipTests vérifiés avec Unity simulé. Validation Unity par Claude Code.
+  - Validé par Claude Code le 2026-12-11 : `build.ps1 -Version 0.1.0` → tests EditMode/PlayMode OK, build Windows OK (`Builds\Windows\Rogue Like Game.exe`), `bundleVersion` restaurée. Relecture code-reviewer : **OK pour fusion** ; suggestions reportées en #034.
+- [À faire] #034 — Améliorations de build.ps1 issues de la relecture : `$proc.Handle` (ExitCode PS 5.1), message clair si tests échoués (code 2) ou éditeur déjà ouvert, chemin de l'exe recalculé plutôt que lu dans le log, sous-dossiers de résultats horodatés — **Codex (build)**
