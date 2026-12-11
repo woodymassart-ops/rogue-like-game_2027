@@ -119,7 +119,11 @@ namespace RogueLikeGame.Gameplay.Random
             return items[NextInt(items.Count)];
         }
 
-        /// <summary>Starts a child stream from the seed and parent stream identity.</summary>
+        /// <summary>
+        /// Starts a child stream from the parent seed, stream identity, and key,
+        /// independently of the parent's draw position. Include the round or combat
+        /// number in the key when a distinct stream is needed for each round or combat.
+        /// </summary>
         public Pcg32 Fork(string key)
         {
             if (key == null)
@@ -137,7 +141,7 @@ namespace RogueLikeGame.Gameplay.Random
                     hash = (hash ^ value) * FnvPrime;
             }
 
-            return new Pcg32(_seed, hash);
+            return new Pcg32(_seed ^ hash, hash);
         }
 
         private uint NextBelow(uint bound)
