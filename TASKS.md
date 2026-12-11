@@ -18,7 +18,12 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À relire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
   - Codex a créé la structure, les sept `.asmdef`, le marqueur Gameplay et les deux tests NUnit, puis ajouté le Test Framework 1.9.0. Fichiers et dépendances vérifiés statiquement. Génération des `.meta`, compilation et exécution des tests à valider dans Unity par Claude Code.
   - Validé par Claude Code le 2026-12-11 dans Unity 7000.0.0a23 (batchmode) : `.meta` générés, compilation sans erreur, tests EditMode 1/1 et PlayMode 1/1 réussis.
-- [À faire] #005 — Relire #004 — **Claude**
+- [Terminé] #005 — Relire #004 — **Claude**
+  - Verdict du code-reviewer (2026-12-11) : **OK pour fusion**, rien de bloquant. Dépendances des asmdef conformes, `.meta` complets, aucun avertissement venant du projet.
+  - Suggestion 1 : le test EditMode protège peu (une classe vide ne crée pas de référence à UnityEngine même sans `noEngineReferences`) → tester directement l'asmdef ou passer par `CompilationPipeline` (voir #008).
+  - Suggestion 2 : `rootNamespace` `RogueLikeGame.Editor` masque `UnityEditor.Editor` (erreur CS0118 sur les inspecteurs personnalisés) → renommer en `RogueLikeGame.EditorTools` avant les premiers outils (voir #008).
+  - Hors périmètre, sans effet : Unity a réordonné deux `rid` dans `UniversalRenderPipelineGlobalSettings.asset` et créé `ProjectSettings/SceneTemplateSettings.json`.
+- [À faire] #008 — Suites de la relecture de #004 : renommer l'assembly et le namespace Editor en `RogueLikeGame.EditorTools` ; rendre le test d'architecture Gameplay réellement protecteur — **Codex**
 
 ## Phase 1 — Concept (après le brainstorming avec Woody)
 - [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
