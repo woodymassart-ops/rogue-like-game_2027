@@ -1,6 +1,6 @@
 {
-  "name": "RogueLikeGame.Editor",
-  "rootNamespace": "RogueLikeGame.Editor",
+  "name": "RogueLikeGame.EditorTools",
+  "rootNamespace": "RogueLikeGame.EditorTools",
   "references": [
     "RogueLikeGame.Gameplay",
     "RogueLikeGame.Data"

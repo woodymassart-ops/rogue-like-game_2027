@@ -24,10 +24,12 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #005 — Relire #004 — **Claude**
   - Verdict du code-reviewer (2026-12-11) : **OK pour fusion**, rien de bloquant. Dépendances des asmdef conformes, `.meta` complets, aucun avertissement venant du projet.
   - Suggestion 1 : le test EditMode protège peu (une classe vide ne crée pas de référence à UnityEngine même sans `noEngineReferences`) → tester directement l'asmdef ou passer par `CompilationPipeline` (voir #008).
-  - Suggestion 2 : `rootNamespace` `RogueLikeGame.Editor` masque `UnityEditor.Editor` (erreur CS0118 sur les inspecteurs personnalisés) → renommer en `RogueLikeGame.EditorTools` avant les premiers outils (voir #008).
+  - Suggestion 2 : l'ancien namespace des outils d'éditeur masque `UnityEditor.Editor` (erreur CS0118 sur les inspecteurs personnalisés) → renommer en `RogueLikeGame.EditorTools` avant les premiers outils (voir #008).
   - Hors périmètre, sans effet : Unity a réordonné deux `rid` dans `UniversalRenderPipelineGlobalSettings.asset` et créé `ProjectSettings/SceneTemplateSettings.json`.
 - [Terminé] #009 — Corrections issues de la relecture croisée de #003/#005b/#006 par Codex — **Claude Code** — `claude/009-corrections-relecture`
-- [À faire] #008 — Suites de la relecture de #004 : renommer l'assembly et le namespace Editor en `RogueLikeGame.EditorTools` ; rendre le test d'architecture Gameplay réellement protecteur — **Codex**
+- [Terminé] #008 — Suites de la relecture de #004 : renommer l'assembly et le namespace Editor en `RogueLikeGame.EditorTools` ; rendre le test d'architecture Gameplay réellement protecteur — **Codex**
+  - Assembly et namespace renommés, `.meta` conservé à l'identique. Les tests EditMode lisent les asmdef pour vérifier les dépendances exactes et l'interdiction des références moteur de Gameplay. Vérifications statiques réussies. Compilation et exécution dans Unity à valider par Claude Code.
+  - Validé et relu par Claude Code le 2026-12-11 : compilation OK, EditMode 6/6, PlayMode 1/1. Relecture : **OK pour fusion**. Le test lit les `.asmdef` (plus fiable que la classe marqueur) et vérifie les dépendances exactes des 5 assemblies.
 
 ## Phase 1 — Concept (après le brainstorming avec Woody)
 - [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
