@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 
 [CmdletBinding()]
 param(
@@ -16,22 +16,34 @@ function Invoke-Unity {
     $logPath = Join-Path $runDirectory "$Stage.log"
     $arguments = @('-batchmode', '-projectPath', ('"{0}"' -f $PSScriptRoot),
         '-logFile', ('"{0}"' -f $logPath)) + $UnityArguments
-    Write-Host "Unity $Stage - log $logPath"
+    Write-Host "Unity $Stage - journal $logPath"
 
     $proc = Start-Process -FilePath $UnityPath -ArgumentList $arguments -WindowStyle Hidden -PassThru
     try {
+        # PS 5.1 doit conserver le handle. Attendre uniquement Unity, sans le client de licence.
+        $null = $proc.Handle
         $proc.WaitForExit()
-        if ($proc.ExitCode -ne 0) {
-            throw "Unity $Stage failed (exit code $($proc.ExitCode)). See $logPath"
-        }
+        $unityExitCode = $proc.ExitCode
     }
     finally {
         $proc.Dispose()
     }
+
+    if ($unityExitCode -eq 0) { return }
+
+    $lockPattern = 'another Unity instance is running with this project open|Cannot open project in use|project is already open in another Unity instance'
+    if ((Test-Path -LiteralPath $logPath -PathType Leaf) -and
+        (Select-String -LiteralPath $logPath -Pattern $lockPattern -Quiet)) {
+        throw "Ce projet est déjà ouvert dans Unity. Fermez l'éditeur et relancez le script. Voir $logPath"
+    }
+    if ($unityExitCode -eq 2 -and $UnityArguments -contains '-runTests') {
+        throw "Tests $Stage échoués (code Unity 2). Voir $runDirectory pour les résultats et le journal."
+    }
+    throw "Échec de Unity à l'étape $Stage (code $unityExitCode). Voir $logPath"
 }
 
-$testsStatus = if ($SkipTests) { 'Skipped' } else { 'Not run' }
-$buildStatus = 'Not run'
+$testsStatus = if ($SkipTests) { 'ignorés' } else { 'non lancés' }
+$buildStatus = 'non lancé'
 $executablePath = '-'
 $exitCode = 1
 
@@ -40,17 +52,18 @@ try {
         $versionFile = Join-Path $PSScriptRoot 'ProjectSettings\ProjectVersion.txt'
         $editorVersion = [regex]::Match((Get-Content -LiteralPath $versionFile -Raw), '(?m)^m_EditorVersion:[ \t]+(\S+)').Groups[1].Value
         if (-not $editorVersion) {
-            throw "Could not read the Unity editor version from $versionFile"
+            throw "Impossible de lire la version de Unity dans $versionFile"
         }
         $UnityPath = "C:\Program Files\Unity\Hub\Editor\$editorVersion\Editor\Unity.exe"
     }
     if (-not (Test-Path -LiteralPath $UnityPath -PathType Leaf)) {
-        throw "Unity editor not found at $UnityPath. Supply its path with -UnityPath."
+        throw "Unity introuvable à cet emplacement : $UnityPath. Indiquez le chemin de Unity.exe avec -UnityPath."
     }
     $UnityPath = (Get-Item -LiteralPath $UnityPath).FullName
 
-    $runDirectory = Join-Path $PSScriptRoot ('Builds\TestResults\' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $runDirectory -Force | Out-Null
+    $runName = (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss') + '_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $runDirectory = Join-Path $PSScriptRoot "Builds\TestResults\$runName"
+    New-Item -ItemType Directory -Path $runDirectory | Out-Null
 
     if (-not $SkipTests) {
         $testsStatus = 'KO'
@@ -61,12 +74,12 @@ try {
                 '-testResults', ('"{0}"' -f $resultsPath))
 
             if (-not (Test-Path -LiteralPath $resultsPath -PathType Leaf)) {
-                throw "Unity $platform produced no results. See $(Join-Path $runDirectory "$platform.log")"
+                throw "Aucun résultat pour les tests $platform. Voir $(Join-Path $runDirectory "$platform.log")"
             }
             [xml]$results = Get-Content -LiteralPath $resultsPath -Raw
             if ($results.DocumentElement.Name -ne 'test-run' -or
                 $results.DocumentElement.GetAttribute('result') -ne 'Passed') {
-                throw "Unity $platform tests did not pass. See $resultsPath"
+                throw "Tests $platform échoués. Voir $resultsPath"
             }
         }
         $testsStatus = 'OK'
@@ -80,12 +93,22 @@ try {
     }
     Invoke-Unity 'Windows' $buildArguments
 
-    $buildLog = Join-Path $runDirectory 'Windows.log'
-    $output = Select-String -LiteralPath $buildLog -Pattern '^Windows executable: (.+)$' | Select-Object -Last 1
-    if (-not $output -or -not (Test-Path -LiteralPath $output.Matches[0].Groups[1].Value -PathType Leaf)) {
-        throw "Windows build did not report an existing executable. See $buildLog"
+    $settings = Join-Path $PSScriptRoot 'ProjectSettings\ProjectSettings.asset'
+    $product = Select-String -LiteralPath $settings -Encoding UTF8 -Pattern '^\s*productName:\s*(.+)$' | Select-Object -First 1
+    if (-not $product) {
+        throw "Nom du produit introuvable dans $settings"
     }
-    $executablePath = $output.Matches[0].Groups[1].Value
+    $productName = $product.Matches[0].Groups[1].Value.Trim()
+    if ($productName -match '^".*"$') {
+        $productName = ConvertFrom-Json -InputObject $productName
+    } elseif ($productName -match "^'(.*)'$") {
+        $productName = $Matches[1].Replace("''", "'")
+    }
+    $outputDirectory = Join-Path $PSScriptRoot 'Builds\Windows'
+    $executablePath = Join-Path $outputDirectory "$productName.exe"
+    if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
+        throw "Exécutable Windows introuvable : $executablePath. Voir $(Join-Path $runDirectory 'Windows.log')"
+    }
     $buildStatus = 'OK'
     $exitCode = 0
 }
@@ -93,7 +116,7 @@ catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
 }
 finally {
-    Write-Host "Tests: $testsStatus | Build: $buildStatus | Executable: $executablePath"
+    Write-Host "Tests : $testsStatus | Build : $buildStatus | Exécutable : $executablePath"
 }
 
 exit $exitCode
