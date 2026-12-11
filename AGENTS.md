@@ -10,22 +10,37 @@ Les deux IA travaillent sur ce dépôt ensemble, sous la direction de Woody (le 
 - Le concept détaillé est dans `docs/GDD.md` (rempli après le brainstorming).
 
 ## Qui fait quoi
-| Domaine | Responsable | Dossier |
+**Woody est le directeur créatif** : il tranche toutes les décisions de design, d'art, de son, de nom et de publication. Chaque rôle est **indépendant** : il a son domaine, ses dossiers et ses livrables, et passe par `TASKS.md` pour demander quelque chose à un autre rôle. La présentation complète de l'équipe est dans `docs/TEAM.md`.
+
+| Rôle | Qui | Domaine et dossiers |
 |---|---|---|
-| Pilotage, brainstorming, décisions, vérification dans l'éditeur | Claude (chat claude.ai) avec Woody | `docs/` |
-| **Coordination de l'équipe, intégration, git** | **Claude Code (agent principal)** | tout |
-| Game design (règles, unités, synergies, équilibrage) | agent `game-designer` | `docs/` |
+| Pilotage, brainstorming, décisions | Claude (chat claude.ai) avec Woody | `docs/` |
+| **Coordination, intégration dans Unity, git** | **Claude Code (agent principal)** | tout |
+| Production (planning, jalons, périmètre, risques) | agent `producer` | `TASKS.md`, `docs/PLANNING.md` |
+| Game design (concept, règles, boucle de jeu) | agent `game-designer` | `docs/GDD.md` |
+| Systèmes et équilibrage (économie, chiffres, difficulté) | agent `balance-designer` | `docs/BALANCE.md`, valeurs dans `Assets/_Project/Data/` |
+| Narration (univers, textes, localisation) | agent `narrative-designer` | `docs/NARRATIVE.md` |
+| Direction artistique (style, palette, briefs, validation) | agent `art-director` | `docs/ART.md`, `docs/briefs/art/` |
+| Production des visuels | ChatGPT (via Woody) ou pack d'assets, sur brief de l'`art-director` | `Assets/_Project/Art/` |
+| Intégration graphique (import, pixel perfect, animations, VFX) | agent `technical-artist` | `Assets/_Project/Art/`, `Assets/_Project/VFX/` |
+| Son et musique | agent `audio-designer` | `docs/AUDIO.md`, `Assets/_Project/Audio/` |
 | Gameplay (combat, plateau, boutique, IA ennemie) | agent `gameplay-programmer` | `Assets/_Project/Scripts/Gameplay/` |
 | Coop / réseau | agent `network-programmer` | `Assets/_Project/Scripts/Network/` |
 | UI / UX (PC + mobile) | agent `ui-developer` | `Assets/_Project/Scripts/UI/`, `Assets/_Project/UI/` |
+| QA et playtests (plans de test, bugs) | agent `qa-tester` | `docs/QA/` |
+| Marketing et communauté | agent `marketing-community` | `docs/marketing/` |
 | Relecture du code de Codex | agent `code-reviewer` | — |
-| **Outils & données** (ScriptableObjects, éditeurs de données, outils d'équilibrage) | **Codex** | `Assets/_Project/Scripts/Data/`, `Assets/_Project/Editor/` |
-| **Tests automatisés** | **Codex** | `Assets/_Project/Tests/` |
-| **Relecture du code des agents Claude** | **Codex** | — |
-| Direction artistique (concepts pixel art, palette, univers) | ChatGPT, via Woody | `docs/ART.md`, `Assets/_Project/Art/` |
+| **Outils et données** | **Codex** — persona `docs/roles/codex-tools-programmer.md` | `Assets/_Project/Scripts/Data/`, `Assets/_Project/Editor/` |
+| **Tests automatisés** | **Codex** — persona `docs/roles/codex-test-engineer.md` | `Assets/_Project/Tests/` |
+| **Build et release** | **Codex** — persona `docs/roles/codex-build-engineer.md` | scripts de build, `CHANGELOG.md` |
+| **Relecture du code des agents Claude** | **Codex** — persona `docs/roles/codex-reviewer.md` | — |
 
-Les agents Claude sont définis dans `.claude/agents/`. Ne modifie pas un dossier dont tu n'es pas responsable sans l'écrire dans `TASKS.md` d'abord.
+Les agents Claude sont définis dans `.claude/agents/`, les personas de Codex dans `docs/roles/`. Tous les rôles peuvent écrire du code dans leur domaine. Ne modifie pas un dossier dont tu n'es pas responsable sans l'écrire dans `TASKS.md` d'abord.
 
+## Répartition de la charge (quotas)
+- Claude (forfait Pro de Woody) et Codex (compte ChatGPT de Woody) ont des **quotas séparés**. Par défaut, **la réalisation lourde va à Codex** ; Claude Code garde la coordination, les décisions d'architecture, l'intégration dans Unity et les relectures.
+- **Claude Code vérifie sa consommation au début de chaque tâche** : au-dessus de ~70 % de sa fenêtre de 5 heures, il confie à Codex tout ce qui peut l'être ; au-dessus de ~90 %, il écrit une **note de passage de relais** en tête de `TASKS.md` (où on en est, branche, prochaine étape) et s'arrête proprement.
+- Si Claude n'est plus disponible, Woody peut lancer Codex lui-même avec « Lis AGENTS.md et TASKS.md, puis reprends la note de passage de relais ».
 ## Connexion Claude Code ↔ Codex
 - Claude Code appelle Codex **en ligne de commande** avec `codex exec` (la commande `codex mcp-server` est absente de la version installée, Codex 0.177.1) :
   - travail : `codex exec -C "<dossier du projet>" -s workspace-write "<consigne>"` ;
@@ -45,10 +60,10 @@ Les agents Claude sont définis dans `.claude/agents/`. Ne modifie pas un dossie
 6. En cas de désaccord ou de doute sur le design : on demande à Woody.
 
 ## Conventions de code (C#)
-- Espace de noms racine : `RogueLikeGame` (`RogueLikeGame.Gameplay`, `RogueLikeGame.Data`, `RogueLikeGame.Network`, `RogueLikeGame.UI`).
+- Espace de noms racine : `RogueLikeGame` (`RogueLikeGame.Gameplay`, `RogueLikeGame.Data`, `RogueLikeGame.Network`, `RogueLikeGame.UI`, `RogueLikeGame.EditorTools`).
 - Un **Assembly Definition** par dossier de scripts (`Gameplay`, `Data`, `Network`, `UI`, `Editor`, `Tests`).
 - **Logique de jeu séparée de Unity** : les règles (combat, économie, boutique) sont en C# pur, sans `MonoBehaviour`, pour être testables et rejouables de façon déterministe (indispensable pour la coop).
-- Aléatoire : toujours via un générateur à graine partagée (`System.Random` injecté), jamais `UnityEngine.Random` dans la logique.
+- Aléatoire : toujours via un **générateur maison déterministe** à graine partagée, injecté (pas `System.Random`, dont l'algorithme n'est pas garanti d'un runtime .NET à l'autre ; jamais `UnityEngine.Random` dans la logique).
 - Données (unités, objets, synergies) en **ScriptableObjects** dans `Assets/_Project/Data/`.
 - Nommage : `PascalCase` pour les types et méthodes, `_camelCase` pour les champs privés, `[SerializeField] private` plutôt que des champs publics.
 - Pas de `Debug.Log` laissé dans le code fusionné. Pas de code mort.
@@ -64,7 +79,7 @@ Assets/_Project/
   Art/         (sprites pixel art)
   UI/          (UXML/USS ou prefabs)
   Scenes/
-docs/          (GDD.md, DECISIONS.md, TEAM.md)
+docs/          (GDD.md, DECISIONS.md, TEAM.md, PLANNING.md, BALANCE.md, NARRATIVE.md, ART.md, AUDIO.md, QA/, marketing/, briefs/, roles/)
 TASKS.md
 ```
 

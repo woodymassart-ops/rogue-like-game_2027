@@ -31,10 +31,17 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Assembly et namespace renommés, `.meta` conservé à l'identique. Les tests EditMode lisent les asmdef pour vérifier les dépendances exactes et l'interdiction des références moteur de Gameplay. Vérifications statiques réussies. Compilation et exécution dans Unity à valider par Claude Code.
   - Validé et relu par Claude Code le 2026-12-11 : compilation OK, EditMode 6/6, PlayMode 1/1. Relecture : **OK pour fusion**. Le test lit les `.asmdef` (plus fiable que la classe marqueur) et vérifie les dépendances exactes des 5 assemblies.
 
-## Phase 1 — Concept (après le brainstorming avec Woody)
+- [À relire] #013 — Équipe complète : 8 nouveaux agents Claude, 4 personas Codex (`docs/roles/`), règle de quota, conventions de déterminisme multiplateforme — **Claude Code** — `claude/013-equipe-complete`
+
+## Phase 1 — Concept (le brainstorming avec Woody, nourri par les propositions des rôles)
 - [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
 - [À faire] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **Claude (designer)**
-- [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple) — **ChatGPT (direction artistique)**
+- [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple), sur brief de l'`art-director` (#015) — **ChatGPT (via Woody)**
+- [À faire] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
+- [À faire] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
+- [À faire] #016 — Proposer 3 pistes d'univers (ton, factions, conséquences sur les mécaniques) pour le brainstorming — **narrative-designer**
+- [À faire] #017 — Proposer 3 identités sonores, après le choix d'univers et d'art — **audio-designer**
+- [À faire] #018 — Positionnement et pitch (1 phrase, 1 paragraphe), après le GDD — **marketing-community**
 
 ## Phase 2 — Fondations (à détailler après le GDD)
 - [À faire] #020 — Modèle de données : unités, objets, synergies (ScriptableObjects) — **Codex**
@@ -43,3 +50,5 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #023 — Boutique et économie — **Claude (gameplay)**
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
+- [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable) + tests de reproductibilité ; ne dépend pas du GDD — **gameplay-programmer** (tests : Codex)
+- [À faire] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)**
