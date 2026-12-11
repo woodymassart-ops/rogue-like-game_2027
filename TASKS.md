@@ -38,9 +38,10 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
 - [À faire] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **Claude (designer)**
 - [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple), sur brief de l'`art-director` (#015) — **ChatGPT (via Woody)**
-- [À faire] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
-- [À faire] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
-- [À faire] #016 — Proposer 3 pistes d'univers (ton, factions, conséquences sur les mécaniques) pour le brainstorming — **narrative-designer**
+- [Terminé] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
+- [Terminé] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
+- [Terminé] #016 — Proposer 3 pistes d'univers (ton, factions, conséquences sur les mécaniques) pour le brainstorming — **narrative-designer**
+  - #014 : `docs/PLANNING.md` écrit (7 jalons S/M/L, chemin critique, 8 risques, décisions attendues de Woody). #015 : `docs/ART.md`, 3 directions (A « Figurines de poche » 24×24 recommandée, B « Épopée 16 bits », C « Arcade contrastée »). #016 : `docs/NARRATIVE.md`, 3 univers (A « Les Veilleurs du Brasier » recommandé, B « Sous la Souche », C « L'Arche de Ferraille ») — 2026-12-11, à présenter à Woody pour #010.
 - [À faire] #017 — Proposer 3 identités sonores, après le choix d'univers et d'art — **audio-designer**
 - [À faire] #018 — Positionnement et pitch (1 phrase, 1 paragraphe), après le GDD — **marketing-community**
 
@@ -53,4 +54,9 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
 - [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable), en C# pur dans Gameplay ; ne dépend pas du GDD — **gameplay-programmer**
 - [À faire] #028 — Tests de reproductibilité du générateur (même graine ⇒ même suite, état sauvegardé puis restauré, sous-flux indépendants) (après #026) — **Codex (tests)**
+- [À faire] #029 — Plateau et placement des unités (après #011, #021) — **gameplay-programmer**
+- [À faire] #030 — UI minimale du prototype : boutique, plateau, combat, fin de partie (après #029) — **ui-developer**
+- [À faire] #031 — Scène de prototype jouable de bout en bout (après #030) — **Claude Code**
+- [À faire] #032 — 8 à 10 unités de test en données (après #020 et #011) — **balance-designer**
+- [À faire] #033 — Plan de playtest du prototype solo, puis compte rendu du playtest de Woody (après #031) — **qa-tester**
 - [À faire] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)**
