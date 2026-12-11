@@ -1,0 +1,58 @@
+# Unity — dossiers générés (ne jamais commiter)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]in/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Unity 7 (CoreCLR) — fichiers de solution/projet régénérés par l'éditeur
+*.gen.csproj
+*.csproj
+*.slnx
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+/global.json
+/NuGet.config
+obj/
+bin/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.DotSettings.user
+
+# Unity — divers
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Paramètres locaux de Claude Code
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

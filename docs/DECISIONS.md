@@ -1,0 +1,11 @@
+# DECISIONS — Journal des décisions
+
+Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
+
+- 2026-12-11 — Moteur : Unity 7.0 Alpha (7000.0.0a23), repli possible sur 6.7 LTS — choix de Woody, Unity 7 annoncé comme continuation directe de Unity 6 — **Woody**
+- 2026-12-11 — Genre : auto-battler roguelike coop au tour par tour (à la The Bazaar / TFT), 2D pixel art — **Woody**
+- 2026-12-11 — Plateformes : PC Windows, puis Android et iOS — **Woody**
+- 2026-12-11 — Architecture : logique de jeu en C# pur, déterministe, à graine partagée ; Unity n'affiche que l'état — permet tests rapides et coop par échange d'actions — **Claude**, validé par **Woody**
+- 2026-12-11 — Ordre : tranche jouable solo avant la coop — **Claude**, validé par **Woody**
+- 2026-12-11 — Organisation : Claude Code + Codex sur le même dépôt, une branche par tâche, relecture croisée, `TASKS.md` partagé — **Woody / Claude**
+- 2026-12-11 — Équipe : 5 agents Claude Code (.claude/agents) coordonnés par Claude Code ; Codex appelé via MCP (codex mcp-server, .mcp.json) pour outils, données, tests et relecture croisée — **Woody / Claude**

@@ -1,0 +1,30 @@
+# Fins de ligne normalisées (Claude Code et Codex sur le même dépôt)
+* text=auto
+
+*.cs      text diff=csharp
+*.md      text
+*.json    text
+*.asmdef  text
+*.uxml    text
+*.uss     text
+*.shader  text
+
+# Fichiers YAML de Unity : texte, fusion prudente
+*.unity   text merge=unityyamlmerge eol=lf
+*.prefab  text merge=unityyamlmerge eol=lf
+*.asset   text merge=unityyamlmerge eol=lf
+*.meta    text eol=lf
+*.mat     text merge=unityyamlmerge eol=lf
+*.anim    text merge=unityyamlmerge eol=lf
+*.controller text merge=unityyamlmerge eol=lf
+
+# Binaires
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.aseprite binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary

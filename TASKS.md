@@ -1,0 +1,30 @@
+# TASKS.md — Tableau des tâches partagé (Claude + Codex)
+
+Statuts : `À faire` · `En cours` · `À relire` · `Terminé` · `Bloqué`
+Format : `- [statut] #ID — titre — **responsable** — branche`
+Remarques de relecture : en sous-liste sous la tâche.
+
+## Phase 0 — Mise en place
+- [Terminé] #001 — Installer Unity 7.0 Alpha (7000.0.0a23) + modules Android/iOS + Visual Studio (via Unity Hub, dans C:\Program Files\Unity\…) — **Claude (chat)**
+- [À relire] #002 — Créer le projet Unity 2D (URP) dans ce dossier, qui contient déjà les fichiers de coordination (ne pas les supprimer). L'éditeur 7000.0.0a23 est installé — **Claude Code**
+  - Fait le 2026-12-11 en ligne de commande avec le template officiel « Universal 2D » 9.0.1 (2D Renderer, URP 17.7.0, Input System 7.0.0). Création sans erreur ; URP assigné à tous les niveaux de qualité ; fichiers de coordination intacts. Pas de branche : git pas encore installé (#003). À ouvrir une fois dans l'éditeur par Woody pour valider.
+- [À relire] #003 — Initialiser git + `.gitignore` Unity + premier commit (inclure les fichiers de coordination) — **Claude Code**
+  - Fait le 2026-12-11 : Git 2.56.1 installé (winget), dépôt initialisé sur `main`, `.gitignore` (Unity + fichiers régénérés par Unity 7/CoreCLR : `*.gen.csproj`, `*.slnx`, `global.json`, `NuGet.config`) et `.gitattributes` (fins de ligne, YAML Unity, binaires). Identité git réglée pour ce dépôt seulement. Pas encore de dépôt distant (GitHub…) : à décider par Woody.
+- [À faire] #005b — Installer la configuration d'équipe préparée dans `setup/` : copier `setup/claude-agents/*.md` vers `.claude/agents/` et `setup/mcp.json` vers `.mcp.json` (avec l'accord de Woody), puis supprimer `setup/` — **Claude Code**
+- [À faire] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que le serveur MCP `codex` répond (lui demander de résumer AGENTS.md) — **Claude Code**
+- [À faire] #007 — Vérifier que les 5 agents de `.claude/agents/` sont reconnus (`/agents`) — **Claude Code**
+- [À faire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via MCP) — **Codex** — `codex/004-structure`
+- [À faire] #005 — Relire #004 — **Claude**
+
+## Phase 1 — Concept (après le brainstorming avec Woody)
+- [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
+- [À faire] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **Claude (designer)**
+- [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple) — **ChatGPT (direction artistique)**
+
+## Phase 2 — Fondations (à détailler après le GDD)
+- [À faire] #020 — Modèle de données : unités, objets, synergies (ScriptableObjects) — **Codex**
+- [À faire] #021 — Moteur de combat au tour par tour en C# pur, déterministe — **Claude (gameplay)**
+- [À faire] #022 — Tests EditMode du moteur de combat — **Codex**
+- [À faire] #023 — Boutique et économie — **Claude (gameplay)**
+- [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
+- [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
