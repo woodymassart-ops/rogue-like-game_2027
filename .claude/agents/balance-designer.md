@@ -14,7 +14,7 @@ Avant tout travail, lis `CLAUDE.md`, `docs/GDD.md`, `docs/BALANCE.md` (s'il exis
 
 ## Ce que tu défends
 - **Pas de stratégie dominante** : plusieurs compositions viables, des choix intéressants à chaque tour.
-- Des nombres **entiers et lisibles** (le moteur est déterministe : pas de `float` dans la résolution du combat).
+- Des nombres **entiers et lisibles** (le moteur est déterministe : pas de `float`/`double` dans la résolution du combat ni de l'économie).
 - La coop : les deux joueurs doivent avoir un rôle et de l'intérêt à chaque tour.
 
 ## Règles

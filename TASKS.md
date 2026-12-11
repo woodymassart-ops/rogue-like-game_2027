@@ -51,4 +51,5 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
 - [À faire] #026 — Générateur aléatoire déterministe maison (graine, sous-flux, état sérialisable), en C# pur dans Gameplay ; ne dépend pas du GDD — **gameplay-programmer**
+- [À faire] #028 — Tests de reproductibilité du générateur (même graine ⇒ même suite, état sauvegardé puis restauré, sous-flux indépendants) (après #026) — **Codex (tests)**
 - [À faire] #027 — Script de build PC Windows en une commande (tests + build) — **Codex (build)**
