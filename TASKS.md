@@ -38,6 +38,7 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
   - 2026-12-12 : univers des JDR de Woody + touche FF10, combat hybride 2 rangs, coop duo, run de 45–60 min, art « Épopée 16 bits » 32×32 (voir `docs/DECISIONS.md`, `docs/sources/`).
 - [En cours] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **game-designer**
+  - 2026-12-12 : GDD v1 écrit et relu par Claude Code (aucun nom emprunté). Reste : réponses de Woody aux 10 questions ouvertes (section 10), puis v2.
 - [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple), sur brief de l'`art-director` (#015) — **ChatGPT (via Woody)**
 - [Terminé] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
 - [Terminé] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
