@@ -9,7 +9,8 @@
 *.uss     text
 *.shader  text
 
-# Fichiers YAML de Unity : texte, fusion prudente
+# Fichiers YAML de Unity : texte. Le pilote « unityyamlmerge » n'est actif que s'il est
+# configuré localement (UnityYAMLMerge, livré avec l'éditeur) ; sinon git fait sa fusion texte habituelle.
 *.unity   text merge=unityyamlmerge eol=lf
 *.prefab  text merge=unityyamlmerge eol=lf
 *.asset   text merge=unityyamlmerge eol=lf

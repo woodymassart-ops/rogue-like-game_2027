@@ -27,12 +27,13 @@ Les deux IA travaillent sur ce dépôt ensemble, sous la direction de Woody (le 
 Les agents Claude sont définis dans `.claude/agents/`. Ne modifie pas un dossier dont tu n'es pas responsable sans l'écrire dans `TASKS.md` d'abord.
 
 ## Connexion Claude Code ↔ Codex
-- Claude Code appelle Codex **en ligne de commande** avec `codex exec` (la commande `codex mcp-server` n'existe plus depuis Codex 0.177) :
+- Claude Code appelle Codex **en ligne de commande** avec `codex exec` (la commande `codex mcp-server` est absente de la version installée, Codex 0.177.1) :
   - travail : `codex exec -C "<dossier du projet>" -s workspace-write "<consigne>"` ;
   - relecture : `codex exec -C "<dossier du projet>" -s read-only "<consigne>"`.
 - **Git autour d'un appel à Codex** : Claude Code crée la branche `codex/<id>-<sujet>` avant l'appel, puis commite le travail de Codex après l'appel (message préfixé `[Codex]`). Le bac à sable de Codex peut empêcher l'écriture dans `.git/`.
 - **Claude Code est le coordinateur** : il donne à Codex ses tâches (outils, données, tests) et lui demande les relectures. Chaque demande à Codex cite l'identifiant de la tâche (`#020…`) et lui rappelle de lire `AGENTS.md` et `TASKS.md`.
-- **Codex, quand tu es appelé par Claude Code** : travaille uniquement sur la tâche demandée, sur la branche `codex/<id>-<sujet>` déjà créée par Claude Code (ne change pas de branche et ne commite pas : Claude Code le fait), mets `TASKS.md` à jour, puis réponds avec un résumé court (fichiers modifiés, tests lancés et résultat, points d'attention).
+- **Codex, quand Claude Code te confie une tâche de réalisation** : travaille uniquement sur la tâche demandée, sur la branche `codex/<id>-<sujet>` déjà créée par Claude Code (ne change pas de branche et ne commite pas : Claude Code le fait), mets `TASKS.md` à jour, puis réponds avec un résumé court (fichiers modifiés, tests lancés et résultat, points d'attention).
+- **Codex, quand Claude Code te demande une relecture** (`-s read-only`) : examine la branche ou les commits indiqués, ne modifie aucun fichier (pas même `TASKS.md`), et réponds avec un verdict **OK pour fusion** / **À corriger** et des remarques précises (fichier, problème, correction), en séparant le bloquant des suggestions. Claude Code reporte le verdict dans `TASKS.md`.
 - Les deux IA ne se voient pas l'une l'autre en dehors de ces appels : **tout ce qui doit durer va dans les fichiers** (`TASKS.md`, `docs/DECISIONS.md`, `docs/GDD.md`).
 
 ## Méthode de travail

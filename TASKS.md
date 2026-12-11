@@ -6,16 +6,19 @@ Remarques de relecture : en sous-liste sous la tâche.
 
 ## Phase 0 — Mise en place
 - [Terminé] #001 — Installer Unity 7.0 Alpha (7000.0.0a23) + modules Android/iOS + Visual Studio (via Unity Hub, dans C:\Program Files\Unity\…) — **Claude (chat)**
-- [À relire] #002 — Créer le projet Unity 2D (URP) dans ce dossier, qui contient déjà les fichiers de coordination (ne pas les supprimer). L'éditeur 7000.0.0a23 est installé — **Claude Code**
+- [Terminé] #002 — Créer le projet Unity 2D (URP) dans ce dossier, qui contient déjà les fichiers de coordination (ne pas les supprimer). L'éditeur 7000.0.0a23 est installé — **Claude Code**
   - Fait le 2026-12-11 en ligne de commande avec le template officiel « Universal 2D » 9.0.1 (2D Renderer, URP 17.7.0, Input System 7.0.0). Création sans erreur ; URP assigné à tous les niveaux de qualité ; fichiers de coordination intacts. Pas de branche : git pas encore installé (#003). À ouvrir une fois dans l'éditeur par Woody pour valider.
-- [À relire] #003 — Initialiser git + `.gitignore` Unity + premier commit (inclure les fichiers de coordination) — **Claude Code**
+- [Terminé] #003 — Initialiser git + `.gitignore` Unity + premier commit (inclure les fichiers de coordination) — **Claude Code**
   - Fait le 2026-12-11 : Git 2.56.1 installé (winget), dépôt initialisé sur `main`, `.gitignore` (Unity + fichiers régénérés par Unity 7/CoreCLR : `*.gen.csproj`, `*.slnx`, `global.json`, `NuGet.config`) et `.gitattributes` (fins de ligne, YAML Unity, binaires). Identité git réglée pour ce dépôt seulement. Pas encore de dépôt distant (GitHub…) : à décider par Woody.
-- [À relire] #005b — Installer la configuration d'équipe préparée dans `setup/` : copier `setup/claude-agents/*.md` vers `.claude/agents/` et `setup/mcp.json` vers `.mcp.json` (avec l'accord de Woody), puis supprimer `setup/` — **Claude Code** — `claude/005b-setup`
+  - Relecture Codex (2026-12-11) : **OK pour fusion**. Suggestion appliquée en #009 : commentaire sur le pilote `unityyamlmerge` dans `.gitattributes`.
+- [Terminé] #005b — Installer la configuration d'équipe préparée dans `setup/` : copier `setup/claude-agents/*.md` vers `.claude/agents/` et `setup/mcp.json` vers `.mcp.json` (avec l'accord de Woody), puis supprimer `setup/` — **Claude Code** — `claude/005b-setup`
   - Fait le 2026-12-11 avec l'accord de Woody. Correction : `code-reviewer` n'a pas d'outil d'édition, il renvoie donc son verdict au coordinateur, qui l'écrit dans `TASKS.md` ; outil `PowerShell` ajouté (PC Windows) pour `git diff` et les tests.
-- [À relire] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que le serveur MCP `codex` répond (lui demander de résumer AGENTS.md) — **Claude Code** — `claude/006-codex-exec`
+  - Relecture Codex (2026-12-11) : **À corriger** — frontmatter YAML invalide (`: ` non cité dans `description`), aussi présent dans `network-programmer.md`. Corrigé en #009 (descriptions des 5 agents entre guillemets) ; le relecteur ne lance plus Unity lui-même.
+- [Terminé] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que Codex répond via `codex exec` en lecture seule (lui demander de résumer AGENTS.md) — **Claude Code** — `claude/006-codex-exec`
   - Fait le 2026-12-11 : Node.js v26 déjà présent, Codex CLI 0.177.1 installé, déjà connecté au compte ChatGPT de Woody. `codex mcp-server` n'existe plus : avec l'accord de Woody, passage à `codex exec` (`.mcp.json` supprimé, `CLAUDE.md`/`AGENTS.md`/`docs/TEAM.md`/`docs/DECISIONS.md` mis à jour). Test réussi : Codex a résumé `AGENTS.md` en lecture seule.
+  - Relecture Codex (2026-12-11) : **À corriger** — `CLAUDE.md`/`AGENTS.md` demandaient à Codex de mettre `TASKS.md` à jour même en relecture. Corrigé en #009 : consignes distinctes réalisation / relecture.
 - [À faire] #007 — Vérifier que les 5 agents de `.claude/agents/` sont reconnus (`/agents`) — **Claude Code**
-- [À relire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
+- [Terminé] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
   - Codex a créé la structure, les sept `.asmdef`, le marqueur Gameplay et les deux tests NUnit, puis ajouté le Test Framework 1.9.0. Fichiers et dépendances vérifiés statiquement. Génération des `.meta`, compilation et exécution des tests à valider dans Unity par Claude Code.
   - Validé par Claude Code le 2026-12-11 dans Unity 7000.0.0a23 (batchmode) : `.meta` générés, compilation sans erreur, tests EditMode 1/1 et PlayMode 1/1 réussis.
 - [Terminé] #005 — Relire #004 — **Claude**
@@ -23,6 +26,7 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Suggestion 1 : le test EditMode protège peu (une classe vide ne crée pas de référence à UnityEngine même sans `noEngineReferences`) → tester directement l'asmdef ou passer par `CompilationPipeline` (voir #008).
   - Suggestion 2 : `rootNamespace` `RogueLikeGame.Editor` masque `UnityEditor.Editor` (erreur CS0118 sur les inspecteurs personnalisés) → renommer en `RogueLikeGame.EditorTools` avant les premiers outils (voir #008).
   - Hors périmètre, sans effet : Unity a réordonné deux `rid` dans `UniversalRenderPipelineGlobalSettings.asset` et créé `ProjectSettings/SceneTemplateSettings.json`.
+- [Terminé] #009 — Corrections issues de la relecture croisée de #003/#005b/#006 par Codex — **Claude Code** — `claude/009-corrections-relecture`
 - [À faire] #008 — Suites de la relecture de #004 : renommer l'assembly et le namespace Editor en `RogueLikeGame.EditorTools` ; rendre le test d'architecture Gameplay réellement protecteur — **Codex**
 
 ## Phase 1 — Concept (après le brainstorming avec Woody)
