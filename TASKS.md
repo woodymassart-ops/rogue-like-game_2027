@@ -31,7 +31,8 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Assembly et namespace renommés, `.meta` conservé à l'identique. Les tests EditMode lisent les asmdef pour vérifier les dépendances exactes et l'interdiction des références moteur de Gameplay. Vérifications statiques réussies. Compilation et exécution dans Unity à valider par Claude Code.
   - Validé et relu par Claude Code le 2026-12-11 : compilation OK, EditMode 6/6, PlayMode 1/1. Relecture : **OK pour fusion**. Le test lit les `.asmdef` (plus fiable que la classe marqueur) et vérifie les dépendances exactes des 5 assemblies.
 
-- [À relire] #013 — Équipe complète : 8 nouveaux agents Claude, 4 personas Codex (`docs/roles/`), règle de quota, conventions de déterminisme multiplateforme — **Claude Code** — `claude/013-equipe-complete`
+- [Terminé] #013 — Équipe complète : 8 nouveaux agents Claude, 4 personas Codex (`docs/roles/`), règle de quota, conventions de déterminisme multiplateforme — **Claude Code** — `claude/013-equipe-complete`
+  - Relecture Codex (2026-12-11), 1er passage **À corriger** : chevauchement game-designer / balance-designer, frontières outils / build / tests et dossier `Scenes/`, tâche #026 (GDD, tests séparés en #028), `float`/`double` interdits aussi dans l'économie. Tout corrigé ; 2e passage : #028 manquante et alignement `float`/`double` → corrigés, fusion.
 
 ## Phase 1 — Concept (le brainstorming avec Woody, nourri par les propositions des rôles)
 - [À faire] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
