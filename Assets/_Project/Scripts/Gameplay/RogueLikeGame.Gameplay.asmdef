@@ -1,0 +1,6 @@
+{
+  "name": "RogueLikeGame.Gameplay",
+  "rootNamespace": "RogueLikeGame.Gameplay",
+  "references": [],
+  "noEngineReferences": true
+}

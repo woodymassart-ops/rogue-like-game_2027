@@ -1,0 +1,11 @@
+{
+  "name": "RogueLikeGame.Editor",
+  "rootNamespace": "RogueLikeGame.Editor",
+  "references": [
+    "RogueLikeGame.Gameplay",
+    "RogueLikeGame.Data"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

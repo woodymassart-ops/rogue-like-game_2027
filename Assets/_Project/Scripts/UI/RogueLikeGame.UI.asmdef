@@ -1,0 +1,8 @@
+{
+  "name": "RogueLikeGame.UI",
+  "rootNamespace": "RogueLikeGame.UI",
+  "references": [
+    "RogueLikeGame.Gameplay",
+    "RogueLikeGame.Data"
+  ]
+}

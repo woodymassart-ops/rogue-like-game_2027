@@ -15,7 +15,9 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À relire] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que le serveur MCP `codex` répond (lui demander de résumer AGENTS.md) — **Claude Code** — `claude/006-codex-exec`
   - Fait le 2026-12-11 : Node.js v26 déjà présent, Codex CLI 0.177.1 installé, déjà connecté au compte ChatGPT de Woody. `codex mcp-server` n'existe plus : avec l'accord de Woody, passage à `codex exec` (`.mcp.json` supprimé, `CLAUDE.md`/`AGENTS.md`/`docs/TEAM.md`/`docs/DECISIONS.md` mis à jour). Test réussi : Codex a résumé `AGENTS.md` en lecture seule.
 - [À faire] #007 — Vérifier que les 5 agents de `.claude/agents/` sont reconnus (`/agents`) — **Claude Code**
-- [À faire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
+- [À relire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
+  - Codex a créé la structure, les sept `.asmdef`, le marqueur Gameplay et les deux tests NUnit, puis ajouté le Test Framework 1.9.0. Fichiers et dépendances vérifiés statiquement. Génération des `.meta`, compilation et exécution des tests à valider dans Unity par Claude Code.
+  - Validé par Claude Code le 2026-12-11 dans Unity 7000.0.0a23 (batchmode) : `.meta` générés, compilation sans erreur, tests EditMode 1/1 et PlayMode 1/1 réussis.
 - [À faire] #005 — Relire #004 — **Claude**
 
 ## Phase 1 — Concept (après le brainstorming avec Woody)

@@ -1,0 +1,19 @@
+{
+  "name": "RogueLikeGame.Tests.PlayMode",
+  "rootNamespace": "RogueLikeGame.Tests.PlayMode",
+  "references": [
+    "RogueLikeGame.Gameplay",
+    "RogueLikeGame.Data",
+    "RogueLikeGame.UI",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false
+}
