@@ -114,6 +114,7 @@ On retrouve partout la même idée : **des cultes et des forces occultes qui pro
 - 2023 : le **culte de Gabou** invoque des légendes pour faire tomber le **voile** et laisser entrer le **Chaos** ; les héros traversent **le Labyrinthe**.
 
 ## 5. Pistes pour le jeu (à discuter avec Woody)
+- **Touche FF10** demandée par Woody : voir `docs/sources/INSPIRATIONS.md` (cycle de la calamité, religion qui ment, pèlerinage, lueurs d'âmes, ton doux-amer).
 - **Antagoniste** : le Silence (ou le Chaos), une force qui éteint le monde ; ses cultes en sont les agents.
 - **Structure de run** : le **Labyrinthe**, chaque round étant un monde-épreuve, avec l'**avant-poste** comme boutique entre les rounds.
 - **Synergies** : les **éléments** (Terre, Néant, Abyssal, Céleste, Cristallisation, Poison, Nature, Flamme…) et les **races** (nains, gnomes, gobelins, wombrats, géants…).
