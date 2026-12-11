@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+
+namespace RogueLikeGame.Gameplay.Combat
+{
+    /// <summary>Résultat vu du camp des joueurs.</summary>
+    public enum CombatOutcome
+    {
+        Victory = 0,
+        Defeat = 1,
+
+        /// <summary>Égalité (limite de durée ou élimination mutuelle) : « défaite atténuée » côté run (GDD §4.6).</summary>
+        Draw = 2
+    }
+
+    public enum CombatEndReason
+    {
+        /// <summary>Un camp n'a plus aucune unité non invoquée debout.</summary>
+        Elimination = 0,
+
+        /// <summary>Les deux camps ont perdu leur dernière unité non invoquée pendant la même résolution.</summary>
+        MutualElimination = 1,
+
+        /// <summary>CombatSettings.MaxActions atteint avec des unités debout des deux côtés.</summary>
+        TimeLimit = 2
+    }
+
+    /// <summary>Fiche d'une unité du combat : identité, position de départ et état final.</summary>
+    public sealed class CombatUnitInfo
+    {
+        internal CombatUnitInfo(int id, UnitDefinition definition, CombatSide side, BoardRow startRow, int startColumn,
+            bool isSummon, int summonerId, int finalHealth)
+        {
+            Id = id;
+            Definition = definition;
+            Side = side;
+            StartRow = startRow;
+            StartColumn = startColumn;
+            IsSummon = isSummon;
+            SummonerId = summonerId;
+            FinalHealth = finalHealth;
+        }
+
+        /// <summary>Identifiant utilisé dans les événements : rang dans la liste CombatResult.Units.</summary>
+        public int Id { get; }
+        public UnitDefinition Definition { get; }
+        public CombatSide Side { get; }
+        public BoardRow StartRow { get; }
+        public int StartColumn { get; }
+        public bool IsSummon { get; }
+
+        /// <summary>Identifiant de l'invocateur, ou -1.</summary>
+        public int SummonerId { get; }
+        public int FinalHealth { get; }
+        public bool IsAlive { get { return FinalHealth > 0; } }
+    }
+
+    public sealed class CombatResult
+    {
+        internal CombatResult(CombatOutcome outcome, CombatEndReason endReason, int actionCount,
+            IReadOnlyList<CombatEvent> events, IReadOnlyList<CombatUnitInfo> units)
+        {
+            Outcome = outcome;
+            EndReason = endReason;
+            ActionCount = actionCount;
+            Events = events;
+            Units = units;
+            Fingerprint = CombatFingerprint.Compute(events);
+        }
+
+        public CombatOutcome Outcome { get; }
+        public CombatEndReason EndReason { get; }
+
+        /// <summary>Nombre de tours joués (tours passés et tours perdus au Silence compris).</summary>
+        public int ActionCount { get; }
+
+        public IReadOnlyList<CombatEvent> Events { get; }
+
+        /// <summary>Unités du combat, invocations comprises, indexées par identifiant.</summary>
+        public IReadOnlyList<CombatUnitInfo> Units { get; }
+
+        /// <summary>Empreinte FNV-1a 64 du journal (voir CombatFingerprint).</summary>
+        public ulong Fingerprint { get; }
+
+        /// <summary>Unités non invoquées encore debout dans un camp (pour la perte de Voile, GDD §4.7).</summary>
+        public int CountSurvivors(CombatSide side)
+        {
+            int count = 0;
+            for (int i = 0; i < Units.Count; i++)
+            {
+                CombatUnitInfo unit = Units[i];
+                if (unit.Side == side && !unit.IsSummon && unit.IsAlive)
+                    count++;
+            }
+
+            return count;
+        }
+    }
+}

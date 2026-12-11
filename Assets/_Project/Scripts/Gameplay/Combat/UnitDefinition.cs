@@ -1,0 +1,84 @@
+using System;
+
+namespace RogueLikeGame.Gameplay.Combat
+{
+    /// <summary>
+    /// Définition immuable d'une unité pour le combat (statistiques entières et trois compétences).
+    /// Les données de jeu (ScriptableObjects de RogueLikeGame.Data) seront converties vers ce type.
+    /// </summary>
+    public sealed class UnitDefinition
+    {
+        public UnitDefinition(string id, string name, Race race, Element element,
+            int maxHealth, int attack, int speed,
+            int armor = 0, int maxMana = 0, int startingMana = 0, int critChancePercent = 0,
+            SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null)
+        {
+            if (string.IsNullOrEmpty(id))
+                throw new ArgumentException("A unit needs an id.", nameof(id));
+            if (maxHealth <= 0)
+                throw new ArgumentOutOfRangeException(nameof(maxHealth), "Max health must be positive.");
+            if (attack < 0)
+                throw new ArgumentOutOfRangeException(nameof(attack), "Attack cannot be negative.");
+            if (speed <= 0)
+                throw new ArgumentOutOfRangeException(nameof(speed), "Speed must be positive.");
+            if (armor < 0)
+                throw new ArgumentOutOfRangeException(nameof(armor), "Armor cannot be negative.");
+            if (maxMana < 0)
+                throw new ArgumentOutOfRangeException(nameof(maxMana), "Max mana cannot be negative.");
+            if (startingMana < 0 || startingMana > maxMana)
+                throw new ArgumentOutOfRangeException(nameof(startingMana), "Starting mana must be in [0, maxMana].");
+            if (critChancePercent < 0 || critChancePercent > 100)
+                throw new ArgumentOutOfRangeException(nameof(critChancePercent), "Crit chance must be in [0, 100].");
+
+            offensive = offensive ?? SkillDefinition.BasicMeleeAttack;
+            if (offensive.Trigger != SkillTrigger.EveryTurn)
+                throw new ArgumentException("The offensive skill must use the EveryTurn trigger.", nameof(offensive));
+            if (defensive != null && !defensive.IsReaction)
+                throw new ArgumentException("The defensive skill must use a reaction trigger.", nameof(defensive));
+            if (ultimate != null && ultimate.Trigger != SkillTrigger.ManaFull)
+                throw new ArgumentException("The ultimate skill must use the ManaFull trigger.", nameof(ultimate));
+            if (ultimate != null && maxMana == 0)
+                throw new ArgumentException("A unit with an ultimate needs a mana gauge.", nameof(ultimate));
+
+            Id = id;
+            Name = string.IsNullOrEmpty(name) ? id : name;
+            Race = race;
+            Element = element;
+            MaxHealth = maxHealth;
+            Attack = attack;
+            Speed = speed;
+            Armor = armor;
+            MaxMana = maxMana;
+            StartingMana = startingMana;
+            CritChancePercent = critChancePercent;
+            Offensive = offensive;
+            Defensive = defensive;
+            Ultimate = ultimate;
+        }
+
+        /// <summary>Identifiant stable (clé de données), distinct du nom affiché.</summary>
+        public string Id { get; }
+        public string Name { get; }
+        public Race Race { get; }
+        public Element Element { get; }
+        public int MaxHealth { get; }
+        public int Attack { get; }
+
+        /// <summary>Vitesse : délai entre deux actions = coût de l'action × vitesse de référence / Speed.</summary>
+        public int Speed { get; }
+
+        /// <summary>Réduction fixe de chaque coup reçu d'une unité (un coup inflige toujours au moins 1).</summary>
+        public int Armor { get; }
+
+        /// <summary>Taille de la jauge ; l'Ultime part quand elle est pleine. 0 = pas de jauge.</summary>
+        public int MaxMana { get; }
+        public int StartingMana { get; }
+
+        /// <summary>Chance de coup critique en pourcentage entier, tirée sur le sous-flux « combat/crit ».</summary>
+        public int CritChancePercent { get; }
+
+        public SkillDefinition Offensive { get; }
+        public SkillDefinition Defensive { get; }
+        public SkillDefinition Ultimate { get; }
+    }
+}
