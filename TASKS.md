@@ -12,9 +12,10 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Fait le 2026-12-11 : Git 2.56.1 installé (winget), dépôt initialisé sur `main`, `.gitignore` (Unity + fichiers régénérés par Unity 7/CoreCLR : `*.gen.csproj`, `*.slnx`, `global.json`, `NuGet.config`) et `.gitattributes` (fins de ligne, YAML Unity, binaires). Identité git réglée pour ce dépôt seulement. Pas encore de dépôt distant (GitHub…) : à décider par Woody.
 - [À relire] #005b — Installer la configuration d'équipe préparée dans `setup/` : copier `setup/claude-agents/*.md` vers `.claude/agents/` et `setup/mcp.json` vers `.mcp.json` (avec l'accord de Woody), puis supprimer `setup/` — **Claude Code** — `claude/005b-setup`
   - Fait le 2026-12-11 avec l'accord de Woody. Correction : `code-reviewer` n'a pas d'outil d'édition, il renvoie donc son verdict au coordinateur, qui l'écrit dans `TASKS.md` ; outil `PowerShell` ajouté (PC Windows) pour `git diff` et les tests.
-- [À faire] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que le serveur MCP `codex` répond (lui demander de résumer AGENTS.md) — **Claude Code**
+- [À relire] #006 — Connexion Codex : installer Node.js si absent, `npm install -g @openai/codex`, faire lancer `codex login` par Woody, redémarrer la session, puis vérifier que le serveur MCP `codex` répond (lui demander de résumer AGENTS.md) — **Claude Code** — `claude/006-codex-exec`
+  - Fait le 2026-12-11 : Node.js v26 déjà présent, Codex CLI 0.177.1 installé, déjà connecté au compte ChatGPT de Woody. `codex mcp-server` n'existe plus : avec l'accord de Woody, passage à `codex exec` (`.mcp.json` supprimé, `CLAUDE.md`/`AGENTS.md`/`docs/TEAM.md`/`docs/DECISIONS.md` mis à jour). Test réussi : Codex a résumé `AGENTS.md` en lecture seule.
 - [À faire] #007 — Vérifier que les 5 agents de `.claude/agents/` sont reconnus (`/agents`) — **Claude Code**
-- [À faire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via MCP) — **Codex** — `codex/004-structure`
+- [À faire] #004 — Créer la structure `Assets/_Project/` et les Assembly Definitions (après #002 et #006, confiée via `codex exec`) — **Codex** — `codex/004-structure`
 - [À faire] #005 — Relire #004 — **Claude**
 
 ## Phase 1 — Concept (après le brainstorming avec Woody)

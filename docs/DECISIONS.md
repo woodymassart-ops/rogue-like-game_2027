@@ -9,3 +9,4 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - 2026-12-11 — Ordre : tranche jouable solo avant la coop — **Claude**, validé par **Woody**
 - 2026-12-11 — Organisation : Claude Code + Codex sur le même dépôt, une branche par tâche, relecture croisée, `TASKS.md` partagé — **Woody / Claude**
 - 2026-12-11 — Équipe : 5 agents Claude Code (.claude/agents) coordonnés par Claude Code ; Codex appelé via MCP (codex mcp-server, .mcp.json) pour outils, données, tests et relecture croisée — **Woody / Claude**
+- 2026-12-11 — Connexion Codex : `codex exec` en ligne de commande au lieu de MCP (remplace la décision précédente sur ce point). Claude Code crée la branche `codex/…` avant l'appel et commite après — `codex mcp-server` n'existe plus dans Codex 0.177.1 ; `codex exec` est plus simple et ne demande pas de redémarrage — **Claude Code**, validé par **Woody**
