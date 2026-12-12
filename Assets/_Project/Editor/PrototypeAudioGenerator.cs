@@ -8,6 +8,14 @@ using UnityEngine.Audio;
 
 namespace RogueLikeGame.EditorTools
 {
+    // En batch, FirstImport est désactivé et la banque versionnée peut être ancienne.
+    internal sealed class PrototypeAudioBuild : UnityEditor.Build.IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+        public void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report) =>
+            PrototypeAudioGenerator.EnsureBank();
+    }
+
     public static class PrototypeAudioGenerator
     {
         private const string Root = "Assets/_Project/Audio/";
@@ -24,9 +32,13 @@ namespace RogueLikeGame.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (!EditorApplication.isPlayingOrWillChangePlaymode &&
-                    File.Exists(PrototypeSynth.PathFor(Sound.Defeat, 1)) && (!File.Exists(BankPath) || Stale()))
-                    Build(false);
+                    File.Exists(PrototypeSynth.PathFor(Sound.Defeat, 1))) EnsureBank();
             };
+        }
+
+        internal static void EnsureBank()
+        {
+            if (!File.Exists(BankPath) || Stale()) Build(false);
         }
 
         private static void Build(bool render)
@@ -77,7 +89,7 @@ namespace RogueLikeGame.EditorTools
         public static string ClipPath(Sound sound, int take)
         {
             // Musiques ACE-Step 1.5 (MIT) : Music/<nom>.ogg prime sur la boucle de synthé.
-            if (sound == Sound.Preparation || sound == Sound.Combat)
+            if (sound >= Sound.Preparation && sound < Sound.Victory)
             {
                 string music = Root + "Music/" + Path.GetFileNameWithoutExtension(PrototypeSynth.PathFor(sound, 1)) + ".ogg";
                 if (File.Exists(music)) return music;

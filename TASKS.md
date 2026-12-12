@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #051 — Musiques titre et boss, textes des Éveils — Codex (Audio, Editor, UI, Data, tests, docs) — `codex/051-musiques-eveils`
+  - Quatre boucles 8-bit, fondu de 1,5 s et thème du boss selon FinalRound. Catalogue français de 30 Éveils et Ultimes, effets paramétrés et documentation synchronisée.
+  - Roslyn hors Unity et FinalRoundUsesBossMusic sous .NET OK. 30 textes vérifiés, effets sur 3 lignes maximum à 300 px avec Pixelify Sans. À contrôler dans Unity en 720p, écouter les transitions et vérifier la banque régénérée. Les deux .meta des anciens chemins AceStep restent à rapprocher des OGG déplacés avant import. Les noms entrent dans la signature de RunEngine, vérifier la compatibilité des sauvegardes.
+
 - [À relire] #050 — Gel intermittent au démarrage Windows avec `-autoshot` — Codex (gameplay, QA, Scripts/UI) — `codex/050-gel-demarrage`
   - Gel après 05-resultat / mise en page, splash écarté. FinishReplay annule replay et animations avant Capture. Cause toujours à confirmer. Reconstruction différée après la fin de trame, rappels de taille limités à 8 par élément et par trame, pointillés et replay bornés, prévision limitée à la préparation. PCG32 lève une exception après 256 rejets (Gameplay sans Unity).
   - Roslyn hors Unity OK (2 CS0649 PrototypeSoundBank), 2 tests de prévision exécutés sous .NET avec succès dont plateau vide et phases inactives. Claude Code : lancer EditMode puis 30 lancements Windows -autoshot, vérifier toutes les captures et sorties, conserver Player.log. Si gel, relever le dernier [Boot] (minuteur indépendant de 15 s pendant la mise en page) et capturer la pile du thread principal.

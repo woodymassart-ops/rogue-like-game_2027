@@ -61,8 +61,11 @@ namespace RogueLikeGame.UI
         }
 
         private readonly PrototypeSoundBank _bank;
-        private readonly AudioSource _music, _jingle;
-        private readonly AudioLowPassFilter _filter;
+        private readonly AudioSource _jingle;
+        private AudioSource _music, _outgoing;
+        private float _gain = .31623f, _fadeIn, _fadeOut;
+        private bool _result;
+        private AudioLowPassFilter _filter, _outgoingFilter;
         private readonly AudioSource[] _voices = new AudioSource[16];
         private readonly Sound[] _sounds = new Sound[16];
         private readonly float[] _started = new float[16];
@@ -101,7 +104,9 @@ namespace RogueLikeGame.UI
                 return source;
             }
             _music = Source(1);
-            _music.loop = true;
+            _outgoing = Source(1);
+            _music.loop = _outgoing.loop = true;
+            _outgoingFilter = _outgoing.gameObject.AddComponent<AudioLowPassFilter>();
             _filter = _music.gameObject.AddComponent<AudioLowPassFilter>();
             _jingle = Source(1);
             _jingle.volume = .5f;
@@ -116,6 +121,9 @@ namespace RogueLikeGame.UI
             if (_bank) _bank.Group(0).audioMixer.SetFloat(Parameters[i], Decibels(value));
         }
 
+        public static Sound CombatTheme(int round, int finalRound) =>
+            round >= finalRound ? Sound.Boss : Sound.Combat;
+
         public void Theme(Sound theme)
         {
             if (!_bank) return;
@@ -124,10 +132,24 @@ namespace RogueLikeGame.UI
             _area = _impacted = _ended = false;
             _fast.Clear();
             _coins = 0;
-            _death = _duckUntil = 0;
+            _death = 0;
             _jingle.Stop();
-            _filter.cutoffFrequency = _cutoff = 22000;
-            _music.clip = _bank.Clip(theme);
+            _result = false;
+            _cutoff = 22000;
+            var clip = _bank.Clip(theme);
+            if (_music.isPlaying && _music.clip == clip) return;
+            // Une transition interrompue conserve la piste la plus audible.
+            bool reverse = _outgoing.isPlaying && _outgoing.clip == clip;
+            if (reverse || _fadeIn >= _fadeOut)
+            {
+                (_music, _outgoing) = (_outgoing, _music);
+                (_filter, _outgoingFilter) = (_outgoingFilter, _filter);
+                (_fadeIn, _fadeOut) = (_fadeOut, _fadeIn);
+            }
+            if (reverse) return;
+            _fadeIn = 0;
+            _filter.cutoffFrequency = _cutoff;
+            _music.clip = clip;
             _music.volume = 0;
             _music.Play();
         }
@@ -135,7 +157,7 @@ namespace RogueLikeGame.UI
         public void Result(CombatOutcome outcome, int loss, int coins)
         {
             if (!_bank) return;
-            _music.Stop();
+            _result = true;
             if (!_ended) Play(CmbEnd);
             if (loss > 0) Play(RunVeilLoss);
             _coins = coins;
@@ -160,8 +182,14 @@ namespace RogueLikeGame.UI
             float dt = Time.unscaledDeltaTime;
             _filter.cutoffFrequency = Mathf.MoveTowards(_filter.cutoffFrequency, _cutoff, dt * 20000);
             bool duck = now < _duckUntil;
-            _music.volume = Mathf.MoveTowards(_music.volume, duck ? .2f : .31623f,
+            _gain = Mathf.MoveTowards(_gain, duck ? .2f : .31623f,
                 dt * (duck ? 12 : now < _release ? .26f : .21f));
+            _fadeIn = Mathf.MoveTowards(_fadeIn, _result ? 0 : 1, _result ? dt : dt / 1.5f);
+            _fadeOut = Mathf.MoveTowards(_fadeOut, 0, dt / 1.5f);
+            _music.volume = _gain * _fadeIn;
+            _outgoing.volume = _gain * _fadeOut;
+            if (_fadeOut == 0 && _outgoing.isPlaying) _outgoing.Stop();
+            if (_result && _fadeIn == 0 && _music.isPlaying) _music.Stop();
         }
 
         public void Replay(CombatResult combat, int from, int to, int speed)

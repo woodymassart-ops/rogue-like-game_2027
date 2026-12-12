@@ -424,7 +424,13 @@ Woody a autorisé les packs **Kenney sous licence CC0** (2026-12-12) : `digital-
 
 **Niveaux** : gain linéaire seulement (aucune compression, aucun filtre, canaux et fréquence conservés, réencodage Vorbis q6), calculé par famille pour viser un RMS cible avec une crête plafonnée à -1 dBFS et un gain limité à ±12 dB : impacts et combat -18 dBFS, retours du joueur (boutique, plateau, run) -16, interface -20, jingles -16. Les sons très percussifs restent sous la cible (plafond de crête). Le `loudnorm` d'ffmpeg n'a pas été utilisé : il est peu fiable sur des sons de moins de 0,4 s et passe en mode dynamique, ce qui modifie le son.
 
-**Restent en synthé** : `CmbSwingLight` (aucun « fouet » court dans les packs ; il joue à chaque attaque), `CmbEnd` (aucun roulement ; il précède déjà le jingle de fin) et les musiques `Preparation` et `Combat` (les packs n'ont pas de boucles).
+**Restent en synthé** les effets `CmbSwingLight` et `CmbEnd` ainsi que les jingles.
+
+## 8. Musiques intégrées (#051)
+
+Les quatre boucles 8-bit ont été générées par IA en local avec ACE-Step 1.5 (code et poids sous licence MIT). Contenu à déclarer sur Steam.
+Dans `Audio/Music/`, le titre utilise `mus_titre.ogg`, la préparation `mus_preparation.ogg` et le combat `mus_combat.ogg`. Au dernier round, `mus_boss.ogg` remplace le thème de combat dès le début du replay.
+Deux sources du bus Music assurent un fondu enchaîné de 1,5 s sous le même ducking. Au résultat, la boucle s’éteint en 1 s sous le jingle éventuel.
 
 | Effet (`Sound`) | Fichiers (`SFX/Kenney/`) | Sources Kenney | Pack | Famille, gain |
 |---|---|---|---|---|

@@ -88,6 +88,8 @@ namespace RogueLikeGame.Tests.EditMode
                     Assert.IsNotEmpty(UiText.T(key + ".bio"));
                     Assert.IsNotEmpty(UiText.T(key + ".line"));
                 }
+                else if (Regex.IsMatch(key, @"^[a-z-]+\.\d$"))
+                    Assert.IsNotEmpty(RogueLikeGame.Data.PrototypeAwakenings.Flavor(key), key); // Éveils : textes dans PrototypeAwakenings
                 else Assert.IsNotEmpty(UiText.T(key, 1, 2, 3, 4, 5));
                 count++;
             }

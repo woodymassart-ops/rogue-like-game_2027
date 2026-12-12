@@ -94,7 +94,7 @@ namespace RogueLikeGame.UI
 
         private void Title()
         {
-            _audio.Theme(Sound.Preparation);
+            _audio.Theme(Sound.Titre);
             Boot("Title / construction du menu");
             ClearPage();
             _page.AddToClassList("home");

@@ -25,11 +25,40 @@ namespace RogueLikeGame.Data
 
         private static readonly SkillEffect[] None = new SkillEffect[0];
 
-        private static AwakeningDefinition Make(string id, string name, string description, SkillSlot slot,
+        private static AwakeningDefinition Make(string id, SkillSlot slot,
             TargetRule? targeting = null, int extraTargets = 0, int extraCharges = 0, int durationBonus = 0,
-            SkillEffect[] effects = null, int startingMana = 0, SkillDefinition granted = null) =>
-            new AwakeningDefinition(id, name, description, slot, targeting, extraTargets, extraCharges, durationBonus,
+            SkillEffect[] effects = null, int startingMana = 0, SkillDefinition granted = null)
+        {
+            var text = French[id];
+            var reaction = granted?.Effects[0];
+            string description = id switch
+            {
+                "brok.1" => string.Format(text.effect, extraTargets),
+                "brok.2" => string.Format(text.effect, extraCharges),
+                "thierry.2" => string.Format(text.effect, startingMana, granted.ManaCost),
+                "ignaf.1" => string.Format(text.effect, effects[0].Flat),
+                "ignaf.2" => string.Format(text.effect, reaction.StatAmount, reaction.Flat + durationBonus, granted.ManaCost),
+                "ignaf.3" => string.Format(text.effect, durationBonus),
+                "haraald.1" => string.Format(text.effect, reaction.Flat + durationBonus, granted.ManaCost),
+                "haraald.2" => string.Format(text.effect, reaction.Flat, effects[0].Flat, granted.ManaCost),
+                "nox.2" => string.Format(text.effect, startingMana),
+                "dorchadas.2" => string.Format(text.effect, granted.ManaCost),
+                "crocs.1" => string.Format(text.effect, extraTargets),
+                "crocs.2" => string.Format(text.effect, startingMana, reaction.Flat, granted.ManaCost),
+                "crocs.3" => string.Format(text.effect, effects[0].Flat),
+                "brikk.1" => string.Format(text.effect, extraTargets),
+                "brikk.2" => string.Format(text.effect, effects[0].Flat),
+                "brikk.3" => string.Format(text.effect, reaction.Flat, granted.Effects[1].Flat),
+                "dagslys.2" => string.Format(text.effect, effects[0].Flat),
+                "dagslys.3" => string.Format(text.effect, effects[0].Flat),
+                "miguel.1" => string.Format(text.effect, -effects[0].StatAmount, effects[0].Flat),
+                "miguel.2" => string.Format(text.effect, extraCharges, granted.ManaCost),
+                "miguel.3" => string.Format(text.effect, effects[0].StatAmount, effects[0].Flat),
+                _ => text.effect
+            };
+            return new AwakeningDefinition(id, text.name, description, slot, targeting, extraTargets, extraCharges, durationBonus,
                 effects ?? None, startingMana, granted);
+        }
 
         private static SkillDefinition Reaction(string name, SkillTrigger trigger, int manaCost, params SkillEffect[] effects)
         {
@@ -38,97 +67,103 @@ namespace RogueLikeGame.Data
                 threshold ? 1 : 0, threshold ? 2 : 0);
         }
 
-        // TODO narrative — noms et descriptions provisoires (aucun nom de Warcraft, Final Fantasy ou Tolkien).
+        // Catalogue partagé avec l’UI (Data ne dépend pas de UiText). Clé stable par Éveil.
+        public static string Flavor(string id) => French.TryGetValue(id, out var text) ? text.flavor : "";
+
+        private static readonly Dictionary<string, (string name, string flavor, string effect)> French = new()
+        {
+            ["brok.1"] = ("Fer du caveau", "La pierre rend le coup.", "La hache frappe aussi {0} voisin de la cible."),
+            ["brok.2"] = ("Mur des défunts", "Les morts font bloc.", "Mur de terre gagne {0} charge de plus."),
+            ["brok.3"] = ("Valse des os", "Les dalles tremblent.", "Le tourbillon frappe les deux rangs ennemis."),
+            ["thierry.1"] = ("Pointe du glas", "La cloche choisit son mort.", "La lance vise l’ennemi qui a le moins de PV."),
+            ["thierry.2"] = ("Pas du spectre", "La mort trébuche.", "+{0} mana au départ. À mi-vie ou moins, esquive le prochain coup ({1} mana)."),
+            ["thierry.3"] = ("Brèche du chœur", "Les bancs volent en éclats.", "La charge traverse deux colonnes ennemies."),
+            ["ignaf.1"] = ("Glas de pierre", "Le poing sonne les vêpres.", "Le poing étourdit sa cible pendant {0} tics."),
+            ["ignaf.2"] = ("Peau de gisant", "Le marbre prend vie.", "À mi-vie ou moins, +{0} en armure pendant {1} tics ({2} mana)."),
+            ["ignaf.3"] = ("Chute de la nef", "La voûte cède enfin.", "L’étourdissement d’Éboulement dure {0} tics de plus."),
+            ["haraald.1"] = ("Vœu de garde", "Nul ne tombe seul.", "Un allié à mi-vie ou moins déclenche Provocation pour {0} tics ({1} mana)."),
+            ["haraald.2"] = ("Fer des grilles", "La herse se referme.", "Allié à mi-vie ou moins : provoque {0} tics et donne {1} de bouclier aux voisins ({2} mana)."),
+            ["haraald.3"] = ("Enceinte sacrée", "Les portes tiennent bon.", "Rempart protège les deux rangs alliés."),
+            ["nox.1"] = ("Dague de velours", "Le rideau frémit à peine.", "La dague vise en priorité le rang arrière."),
+            ["nox.2"] = ("Sursis", "Le tombeau attendra.", "+{0} mana au départ. Esquive le premier coup mortel."),
+            ["nox.3"] = ("Soif du caveau", "La lame boit la lumière.", "Annihilation vide aussi le mana de la cible."),
+            ["dorchadas.1"] = ("Œil du vitrail", "Le verre épie les vivants.", "Trait d’ombre vise l’ennemi qui a le plus de mana."),
+            ["dorchadas.2"] = ("Chœur muet", "Même l’écho se tait.", "Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime ({0} mana)."),
+            ["dorchadas.3"] = ("Nuit sans lune", "Les cierges s’éteignent.", "Voile noir vide le mana d’une colonne ennemie."),
+            ["crocs.1"] = ("Éclat de lustre", "Le cristal pleut sur le bal.", "La bombe touche aussi {0} voisin de la cible."),
+            ["crocs.2"] = ("Suie de minuit", "Il ne reste que la fumée.", "+{0} mana au départ. Aux premiers dégâts reçus, se cache {1} tics ({2} mana)."),
+            ["crocs.3"] = ("Bal des braises", "Le bal finit en cendres.", "Grand pétard étourdit les ennemis de la zone pendant {0} tics."),
+            ["brikk.1"] = ("Clé du caveau", "Deux crânes, un seul tintement.", "La clé frappe aussi {0} voisin de la cible."),
+            ["brikk.2"] = ("Sceau de fonte", "La fissure se referme.", "Réparation ajoute {0} de bouclier."),
+            ["brikk.3"] = ("Mors de fer", "Le parquet a des dents.", "Le piège inflige {0} dégâts à un ennemi au contact et l’étourdit {1} tics."),
+            ["dagslys.1"] = ("Feu du vitrail", "La lumière rend justice.", "Le rayon vise l’ennemi qui a le plus d’ATQ."),
+            ["dagslys.2"] = ("Psaume des veilles", "Une voix répond au froid.", "Prière rend aussi {0} PV aux voisins."),
+            ["dagslys.3"] = ("Aube de nacre", "La crypte voit le jour.", "Aube donne aussi {0} de bouclier à tous les alliés."),
+            ["miguel.1"] = ("Marche funèbre", "Le duc déteste ce refrain.", "La chanson réduit l’ATQ de la cible de {0} pendant {1} tics."),
+            ["miguel.2"] = ("Rappel du bal", "Le barde salue deux fois.", "Esquive de comptoir gagne {0} charge de plus ({1} mana par esquive)."),
+            ["miguel.3"] = ("Orgue des abysses", "La mer chante sous la nef.", "Appel des profondeurs donne aussi +{0} en armure à tous les alliés pendant {1} tics."),
+        };
+
         private static readonly Dictionary<string, Set> Sets = new Dictionary<string, Set>
         {
             ["brok"] = new Set(
-                Make("brok.1", "Hache folle", "Coup de hache : frappe aussi un voisin de la cible.",
-                    SkillSlot.Offensive, extraTargets: 1),
-                Make("brok.2", "Tête de mule", "Mur de terre : se déclenche une 2e fois, au coup reçu suivant.",
-                    SkillSlot.Defensive, extraCharges: 1),
-                Make("brok.3", "Cyclone", "Tourbillon enragé : frappe les deux rangs ennemis.",
-                    SkillSlot.Ultimate, TargetRule.EnemyAll)),
+                Make("brok.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("brok.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("brok.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
 
             ["thierry"] = new Set(
-                Make("thierry.1", "Le téméraire", "Coup de lance : vise l'ennemi le plus affaibli.",
-                    SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
-                Make("thierry.2", "Le paresseux", "+20 mana au départ. Roulade : sous la moitié de ses PV, esquive le coup suivant.",
-                    SkillSlot.Defensive, startingMana: 20,
+                Make("thierry.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+                Make("thierry.2", SkillSlot.Defensive, startingMana: 20,
                     granted: Reaction("Roulade", SkillTrigger.SelfHealthAtOrBelow, 15, SkillEffect.NegateNextHit())),
-                Make("thierry.3", "Percée", "Charge de Razolnilas : traverse deux colonnes.",
-                    SkillSlot.Ultimate, TargetRule.EnemyTwoColumns)),
+                Make("thierry.3", SkillSlot.Ultimate, TargetRule.EnemyTwoColumns)),
 
             ["ignaf"] = new Set(
-                Make("ignaf.1", "Poing sonnant", "Poing de roche : étourdit la cible 10 tics.",
-                    SkillSlot.Offensive, effects: new[] { SkillEffect.Stun(10) }),
-                Make("ignaf.2", "Granit", "Peau de roche : sous la moitié de ses PV, +6 armure pendant 90 tics.",
-                    SkillSlot.Defensive, durationBonus: 30,
+                Make("ignaf.1", SkillSlot.Offensive, effects: new[] { SkillEffect.Stun(10) }),
+                Make("ignaf.2", SkillSlot.Defensive, durationBonus: 30,
                     granted: Reaction("Peau de roche", SkillTrigger.SelfHealthAtOrBelow, 20, SkillEffect.ArmorBuff(6, 60))),
-                Make("ignaf.3", "Séisme", "Éboulement : l'étourdissement dure 20 tics de plus.",
-                    SkillSlot.Ultimate, durationBonus: 20)),
+                Make("ignaf.3", SkillSlot.Ultimate, durationBonus: 20)),
 
             ["haraald"] = new Set(
-                Make("haraald.1", "Bouclier vivant", "Provocation : quand un allié tombe sous la moitié de ses PV, provoque 100 tics.",
-                    SkillSlot.Defensive, durationBonus: 40,
+                Make("haraald.1", SkillSlot.Defensive, durationBonus: 40,
                     granted: Reaction("Provocation", SkillTrigger.AllyHealthAtOrBelow, 10, SkillEffect.Taunt(60))),
-                Make("haraald.2", "Forge de campagne", "Provocation (60 tics) : donne aussi 12 de bouclier à ses voisins.",
-                    SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12, EffectScope.AdjacentAllies) },
+                Make("haraald.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12, EffectScope.AdjacentAllies) },
                     granted: Reaction("Provocation", SkillTrigger.AllyHealthAtOrBelow, 10, SkillEffect.Taunt(60))),
-                Make("haraald.3", "Citadelle", "Rempart : protège aussi le rang arrière.",
-                    SkillSlot.Ultimate, TargetRule.AllyAll)),
+                Make("haraald.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
 
             ["nox"] = new Set(
-                Make("nox.1", "Traque", "Dague du Néant : vise d'abord le rang arrière.",
-                    SkillSlot.Offensive, TargetRule.EnemyBackRowFirst),
-                Make("nox.2", "Voix intérieure", "+10 mana au départ. Esquive le premier coup qui l'aurait tué.",
-                    SkillSlot.Defensive, startingMana: 10,
+                Make("nox.1", SkillSlot.Offensive, TargetRule.EnemyBackRowFirst),
+                Make("nox.2", SkillSlot.Defensive, startingMana: 10,
                     granted: Reaction("Voix intérieure", SkillTrigger.LethalHit, 0, SkillEffect.NegateNextHit())),
-                Make("nox.3", "Lame muette", "Annihilation : vide aussi le mana de la cible.",
-                    SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(int.MaxValue) })),
+                Make("nox.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(int.MaxValue) })),
 
             ["dorchadas"] = new Set(
-                Make("dorchadas.1", "Ombre portée", "Trait d'ombre : vise l'ennemi au mana le plus haut.",
-                    SkillSlot.Offensive, TargetRule.EnemyHighestMana),
-                Make("dorchadas.2", "Silence fraternel", "Silence : contre la première Ultime qui le vise, protège aussi ses voisins.",
-                    SkillSlot.Defensive, effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.AdjacentAllies) },
+                Make("dorchadas.1", SkillSlot.Offensive, TargetRule.EnemyHighestMana),
+                Make("dorchadas.2", SkillSlot.Defensive, effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.AdjacentAllies) },
                     granted: Reaction("Silence", SkillTrigger.FirstEnemyUltimate, 10, SkillEffect.NegateNextUltimate())),
-                Make("dorchadas.3", "Éclipse", "Voile noir : vide le mana de toute une colonne.",
-                    SkillSlot.Ultimate, TargetRule.EnemyColumn)),
+                Make("dorchadas.3", SkillSlot.Ultimate, TargetRule.EnemyColumn)),
 
             ["crocs"] = new Set(
-                Make("crocs.1", "Mèche courte", "Bombe artisanale : éclabousse aussi un voisin.",
-                    SkillSlot.Offensive, extraTargets: 1),
-                Make("crocs.2", "Planque", "+15 mana au départ. Fumigène : se cache 30 tics dès le premier coup reçu.",
-                    SkillSlot.Defensive, startingMana: 15,
+                Make("crocs.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("crocs.2", SkillSlot.Defensive, startingMana: 15,
                     granted: Reaction("Fumigène", SkillTrigger.FirstDamageTaken, 15, SkillEffect.Stealth(30))),
-                Make("crocs.3", "Feu d'artifice", "Grand pétard : étourdit la zone 12 tics.",
-                    SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(12) })),
+                Make("crocs.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(12) })),
 
             ["brikk"] = new Set(
-                Make("brikk.1", "Ricochet", "Clé à molette : rebondit sur un voisin.",
-                    SkillSlot.Offensive, extraTargets: 1),
-                Make("brikk.2", "Rivets", "Réparation : ajoute 12 de bouclier.",
-                    SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12) }),
-                Make("brikk.3", "Étau", "Piège à ressort : étourdit l'ennemi en face 30 tics et le blesse.",
-                    SkillSlot.Ultimate, granted: new SkillDefinition("Piège à ressort", SkillTrigger.ManaFull,
+                Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12) }),
+                Make("brikk.3", SkillSlot.Ultimate, granted: new SkillDefinition("Piège à ressort", SkillTrigger.ManaFull,
                         TargetRule.EnemyMelee, new[] { SkillEffect.Damage(0, 12), SkillEffect.Stun(30) }))),
 
             ["dagslys"] = new Set(
-                Make("dagslys.1", "Clarté", "Rayon de lumière : vise l'ennemi à la plus forte attaque.",
-                    SkillSlot.Offensive, TargetRule.EnemyHighestAttack),
-                Make("dagslys.2", "Litanie", "Prière : soigne aussi ses voisins de 10 PV.",
-                    SkillSlot.Defensive, effects: new[] { SkillEffect.Heal(0, 10, EffectScope.AdjacentAllies) }),
-                Make("dagslys.3", "Aurore", "Aube : donne aussi 16 de bouclier à tous les alliés.",
-                    SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 16) })),
+                Make("dagslys.1", SkillSlot.Offensive, TargetRule.EnemyHighestAttack),
+                Make("dagslys.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Heal(0, 10, EffectScope.AdjacentAllies) }),
+                Make("dagslys.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 16) })),
 
             ["miguel"] = new Set(
-                Make("miguel.1", "Huées", "Chanson moqueuse : la cible perd 2 d'attaque pendant 40 tics.",
-                    SkillSlot.Offensive, effects: new[] { SkillEffect.AttackBuff(-2, 40) }),
-                Make("miguel.2", "Tournée générale", "Esquive de comptoir : esquive le premier coup, puis un autre plus tard.",
-                    SkillSlot.Defensive, extraCharges: 1,
+                Make("miguel.1", SkillSlot.Offensive, effects: new[] { SkillEffect.AttackBuff(-2, 40) }),
+                Make("miguel.2", SkillSlot.Defensive, extraCharges: 1,
                     granted: Reaction("Esquive de comptoir", SkillTrigger.FirstHitReceived, 10, SkillEffect.NegateNextHit())),
-                Make("miguel.3", "Marée haute", "Appel des profondeurs : les alliés gagnent aussi 3 d'armure pendant 60 tics.",
-                    SkillSlot.Ultimate, effects: new[] { SkillEffect.ArmorBuff(3, 60) })),
+                Make("miguel.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ArmorBuff(3, 60) })),
         };
 
         /// <summary>Les Éveils de l'unité, ou null si elle n'en a pas (héros, ennemis, invocations).</summary>

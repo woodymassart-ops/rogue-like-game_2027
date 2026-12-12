@@ -306,7 +306,44 @@ Si le joueur n’a plus de lueurs ou vend son achat, la bulle 1 ou 2 revient ave
 
 ---
 
-## 6. Points de vigilance
+## 6. Éveils et Ultimes transcendées
+
+Les clés .1 et .2 désignent les choix à deux étoiles, .3 l’Ultime à trois étoiles. Valeurs du catalogue français de `PrototypeAwakenings` au 12 décembre 2026.
+
+| Clé | Nom | Ambiance | Effet |
+|---|---|---|---|
+| `brok.1` | Fer du caveau | La pierre rend le coup. | La hache frappe aussi 1 voisin de la cible. |
+| `brok.2` | Mur des défunts | Les morts font bloc. | Mur de terre gagne 1 charge de plus. |
+| `brok.3` | Valse des os | Les dalles tremblent. | Le tourbillon frappe les deux rangs ennemis. |
+| `thierry.1` | Pointe du glas | La cloche choisit son mort. | La lance vise l’ennemi qui a le moins de PV. |
+| `thierry.2` | Pas du spectre | La mort trébuche. | +20 mana au départ. À mi-vie ou moins, esquive le prochain coup (15 mana). |
+| `thierry.3` | Brèche du chœur | Les bancs volent en éclats. | La charge traverse deux colonnes ennemies. |
+| `ignaf.1` | Glas de pierre | Le poing sonne les vêpres. | Le poing étourdit sa cible pendant 10 tics. |
+| `ignaf.2` | Peau de gisant | Le marbre prend vie. | À mi-vie ou moins, +6 en armure pendant 90 tics (20 mana). |
+| `ignaf.3` | Chute de la nef | La voûte cède enfin. | L’étourdissement d’Éboulement dure 20 tics de plus. |
+| `haraald.1` | Vœu de garde | Nul ne tombe seul. | Un allié à mi-vie ou moins déclenche Provocation pour 100 tics (10 mana). |
+| `haraald.2` | Fer des grilles | La herse se referme. | Allié à mi-vie ou moins : provoque 60 tics et donne 12 de bouclier aux voisins (10 mana). |
+| `haraald.3` | Enceinte sacrée | Les portes tiennent bon. | Rempart protège les deux rangs alliés. |
+| `nox.1` | Dague de velours | Le rideau frémit à peine. | La dague vise en priorité le rang arrière. |
+| `nox.2` | Sursis | Le tombeau attendra. | +10 mana au départ. Esquive le premier coup mortel. |
+| `nox.3` | Soif du caveau | La lame boit la lumière. | Annihilation vide aussi le mana de la cible. |
+| `dorchadas.1` | Œil du vitrail | Le verre épie les vivants. | Trait d’ombre vise l’ennemi qui a le plus de mana. |
+| `dorchadas.2` | Chœur muet | Même l’écho se tait. | Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime (10 mana). |
+| `dorchadas.3` | Nuit sans lune | Les cierges s’éteignent. | Voile noir vide le mana d’une colonne ennemie. |
+| `crocs.1` | Éclat de lustre | Le cristal pleut sur le bal. | La bombe touche aussi 1 voisin de la cible. |
+| `crocs.2` | Suie de minuit | Il ne reste que la fumée. | +15 mana au départ. Aux premiers dégâts reçus, se cache 30 tics (15 mana). |
+| `crocs.3` | Bal des braises | Le bal finit en cendres. | Grand pétard étourdit les ennemis de la zone pendant 12 tics. |
+| `brikk.1` | Clé du caveau | Deux crânes, un seul tintement. | La clé frappe aussi 1 voisin de la cible. |
+| `brikk.2` | Sceau de fonte | La fissure se referme. | Réparation ajoute 12 de bouclier. |
+| `brikk.3` | Mors de fer | Le parquet a des dents. | Le piège inflige 12 dégâts à un ennemi au contact et l’étourdit 30 tics. |
+| `dagslys.1` | Feu du vitrail | La lumière rend justice. | Le rayon vise l’ennemi qui a le plus d’ATQ. |
+| `dagslys.2` | Psaume des veilles | Une voix répond au froid. | Prière rend aussi 10 PV aux voisins. |
+| `dagslys.3` | Aube de nacre | La crypte voit le jour. | Aube donne aussi 16 de bouclier à tous les alliés. |
+| `miguel.1` | Marche funèbre | Le duc déteste ce refrain. | La chanson réduit l’ATQ de la cible de 2 pendant 40 tics. |
+| `miguel.2` | Rappel du bal | Le barde salue deux fois. | Esquive de comptoir gagne 1 charge de plus (10 mana par esquive). |
+| `miguel.3` | Orgue des abysses | La mer chante sous la nef. | Appel des profondeurs donne aussi +3 en armure à tous les alliés pendant 60 tics. |
+
+## 7. Points de vigilance
 - **Éther** : ce terme du lore est celui de Woody (JDR et GDD). Un terme voisin existe dans d’autres jeux. Le joueur ne voit que « lueurs » dans ces textes ; à reconsidérer avant toute communication publique.
 - **Noms provisoires** : Crocs-de-Suie et Brikk la Clé sont des noms provisoires du GDD (à valider par Woody).
 - **Nouveau** : écran titre, options, phrases d’ambiance de fin de run, tutoriel et dialogues ne sont pas dans le prototype ; ils demandent une tâche UI et une table de localisation.

@@ -12,4 +12,4 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 - **Kenney** (www.kenney.nl) : effets sonores et jingles des packs Digital Audio, Impact Sounds, Interface Sounds, Music Jingles, RPG Audio et UI Audio. Licence CC0 1.0 (crédit facultatif). Fichiers dans `Assets/_Project/Audio/SFX/Kenney/`, licence dans `LICENSE-Kenney.txt`.
 
 ## Musique
-- Musiques provisoires générées en local avec **ACE-Step 1.5** (code et poids sous licence MIT, https://github.com/ACE-Music/ACE-Step-1.5). Préparation (`mus_preparation.ogg`), combat (`mus_combat.ogg`), titre et boss en réserve (`Audio/Music/AceStep/`). Prompts : `docs/sources/audio/gen_music.py`. Contenu généré par IA, à déclarer sur Steam.
+- Quatre musiques 8-bit générées par IA en local avec [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) (code et poids sous licence MIT). Le dossier `Audio/Music/` contient `mus_titre.ogg`, `mus_preparation.ogg`, `mus_combat.ogg` et `mus_boss.ogg`. Prompts dans `docs/sources/audio/gen_music.py`. Contenu à déclarer sur Steam.

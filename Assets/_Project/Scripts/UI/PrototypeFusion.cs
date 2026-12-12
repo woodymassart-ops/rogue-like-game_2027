@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
@@ -197,10 +198,15 @@ namespace RogueLikeGame.UI
                 Text(card, option.Name, "gold name");
                 Text(card, T(SlotKey(option.Slot)), "muted slot");
                 Text(card, option.Description, "detail wrap");
+                Text(card, PrototypeAwakenings.Flavor(option.Id), "muted detail wrap");
             }
             var transcendence = _run.Engine.Transcendence(unit.Id);
             if (transcendence != null)
+            {
                 Text(modal, T(unit.Stars >= 3 ? "ui.awakening.transcended" : "ui.awakening.next", transcendence.Name), "small");
+                Text(modal, transcendence.Description, "detail center wrap");
+                Text(modal, PrototypeAwakenings.Flavor(transcendence.Id), "muted detail center wrap");
+            }
             var later = Click(modal, T("ui.awakening.later"), CloseAwakening, "choice later");
             modal.schedule.Execute(() => row.Q<Button>()?.Focus());
             overlay.RegisterCallback<NavigationCancelEvent>(_ => later.Focus());

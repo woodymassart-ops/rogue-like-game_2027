@@ -26,7 +26,7 @@ namespace RogueLikeGame.UI
 
         private void BeginReplay()
         {
-            _audio.Theme(Sound.Combat);
+            _audio.Theme(PrototypeAudio.CombatTheme(State.Round, _run.Engine.FinalRound));
             Header();
             _banner.parent.AddToClassList("combatHeader");
             var bar = Box(_page, "row timeline");

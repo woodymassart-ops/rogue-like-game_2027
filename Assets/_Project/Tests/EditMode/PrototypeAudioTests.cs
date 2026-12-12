@@ -12,6 +12,15 @@ namespace RogueLikeGame.Tests.EditMode
     public class PrototypeAudioTests
     {
         [Test]
+        public void FinalRoundUsesBossMusic()
+        {
+            Assert.AreEqual(Sound.Combat, PrototypeAudio.CombatTheme(6, 7));
+            Assert.AreEqual(Sound.Boss, PrototypeAudio.CombatTheme(7, 7));
+            Assert.AreEqual("Assets/_Project/Audio/Music/mus_boss.ogg", PrototypeAudioGenerator.ClipPath(Sound.Boss, 1));
+            Assert.AreEqual("Assets/_Project/Audio/Music/mus_titre.ogg", PrototypeAudioGenerator.ClipPath(Sound.Titre, 1));
+        }
+
+        [Test]
         public void EffectsAreRepeatablePcmAndTakesDiffer()
         {
             var names = new HashSet<string>();

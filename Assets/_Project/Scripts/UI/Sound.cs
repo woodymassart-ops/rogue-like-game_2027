@@ -39,6 +39,6 @@ namespace RogueLikeGame.UI
         RunRoundLoss,
         ShopLock,
         ShopUnlock,
-        Preparation, Combat, Victory, Defeat
+        Preparation, Combat, Titre, Boss, Victory, Defeat
     }
 }

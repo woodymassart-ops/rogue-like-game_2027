@@ -123,7 +123,7 @@ namespace RogueLikeGame.EditorTools
 
         private static float[] Score(Sound sound, uint seed)
         {
-            bool combat = sound == Combat;
+            bool combat = sound == Combat || sound == Boss;
             double beat = 60.0 / (combat ? 112 : sound == Defeat ? 60 : 84);
             int steps = combat ? 8 : 6;
             double step = beat / (combat ? 2 : 3);
