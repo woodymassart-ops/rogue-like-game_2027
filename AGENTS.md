@@ -85,3 +85,19 @@ TASKS.md
 
 ## Ne jamais commiter
 `Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, `UserSettings/` (voir `.gitignore`).
+
+## Skills à lire avant de travailler (`.claude/skills/`)
+Chaque rôle lit le `SKILL.md` des skills de sa ligne **avant** de commencer une tâche de son domaine, et applique leurs règles (Codex compris : lis-les dans le dépôt).
+
+| Rôle | Skills |
+|---|---|
+| game-designer | roguelike, card-game (fusion, Éveils, boutique), rpg (statistiques, compétences), prototype-fast |
+| balance-designer | rpg, roguelike |
+| gameplay-programmer | roguelike (graines, ordre des tours), game-ai (IA ennemie), save-systems (sauvegarde de run), unity-scriptableobjects |
+| ui-developer | game-ui-ux, game-feel |
+| technical-artist | unity-animation, shader-programming (flash d'impact, dissolution, contour de sélection), game-feel, performance-optimization |
+| art-director | create-game-assets, generate2dsprite, generate2dmap, video2dsprite, codeart2d (seulement sur demande) |
+| audio-designer | audio-design |
+| network-programmer | roguelike (déterminisme), save-systems |
+| producer, build | unity-build-pipeline, unity-build-size (mobile), steam-publish |
+| qa-tester | game-ui-ux (accessibilité), performance-optimization |
