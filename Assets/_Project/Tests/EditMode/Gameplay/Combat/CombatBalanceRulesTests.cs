@@ -35,7 +35,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Assert.That(hits.Select(e => e.Amount), Is.EqualTo(new[] { expected, expected }));
         }
 
-        [Test, Ignore("Bug : DealDamage ignore une attaque de valeur brute 0 avant le minimum de 1 de BALANCE §1.2.")]
+        [Test]
         public void ZeroAttackStillDealsMinimumDamage()
         {
             var result = Duel(Fighter(attack: 0), Fighter());
