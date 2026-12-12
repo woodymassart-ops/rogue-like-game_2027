@@ -202,7 +202,7 @@ namespace RogueLikeGame.UI
                     overhead.style.opacity = 1 - fall;
                 }
             }
-            box.RegisterCallback<GeometryChangedEvent>(_ => Draw());
+            OnSizeChanged(box, _ => Draw());
             if (piece != null && (hit || attack || dying)) _animate += Draw;
             else box.schedule.Execute(Draw).Every(125);
             return true;

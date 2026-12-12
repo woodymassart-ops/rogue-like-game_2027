@@ -186,10 +186,16 @@ namespace RogueLikeGame.UI
         {
             Vector2 path = b - a;
             float length = path.magnitude;
+            const int maxDashes = 1024;
+            if (float.IsNaN(length) || length > 52 + 14 * maxDashes)
+            {
+                Debug.LogError($"Trait de visée hors limites ({length} px)");
+                return;
+            }
             if (length < 30) return;
             Vector2 dir = path / length, side = new Vector2(-dir.y, dir.x);
             Vector2 tip = b - dir * 14;
-            for (float d = 18; d < length - 34; d += 14)
+            for (int d = 18; d < length - 34; d += 14)
             {
                 Vector2 p = a + dir * d, q = a + dir * Mathf.Min(d + 8, length - 34);
                 Segment(paint, p, q, 7, Fade(Ink, alpha));

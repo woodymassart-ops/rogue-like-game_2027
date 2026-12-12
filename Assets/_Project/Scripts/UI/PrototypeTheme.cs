@@ -29,7 +29,7 @@ namespace RogueLikeGame.UI
             _page = Box(scroll.contentContainer, "page");
             _tip = Box(root, "tip");
             _tip.pickingMode = PickingMode.Ignore;
-            _tip.RegisterCallback<GeometryChangedEvent>(e => PositionTip(e.newRect.size));
+            OnSizeChanged(_tip, PositionTip);
             HideTip();
             root.RegisterCallback<PointerDownEvent>(_ => HideTip(), TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationCancelEvent>(_ => HideTip());
@@ -59,6 +59,22 @@ namespace RogueLikeGame.UI
             root.schedule.Execute(Resize).Every(200);
         }
 
+        private static void OnSizeChanged(VisualElement element, System.Action<Vector2> resize)
+        {
+            int frame = -1, passes = 0;
+            element.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                if (e.oldRect.size == e.newRect.size) return;
+                if (frame != Time.frameCount)
+                {
+                    frame = Time.frameCount;
+                    passes = 0;
+                }
+                if (++passes <= 8) resize(e.newRect.size);
+                else if (passes == 9) Debug.LogError($"Mise en page instable après 8 passes : {element}");
+            });
+        }
+
         private void OnDestroy()
         {
             if (_panel != null) _panel.scale = _originalScale;
@@ -79,6 +95,7 @@ namespace RogueLikeGame.UI
         private void Title()
         {
             _audio.Theme(Sound.Preparation);
+            Boot("Title / construction du menu");
             ClearPage();
             _page.AddToClassList("home");
             var menu = Box(_page, "menu");

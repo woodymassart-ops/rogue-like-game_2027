@@ -44,6 +44,21 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void ForecastSkipsEmptyBoardAndInactivePhases()
+        {
+            var state = _engine.Create(17);
+            state.Players[0].Units.Clear();
+            var wave = new[] { new RunEnemy(new UnitPlacement(Unit("tank"), CombatSide.Enemy, BoardRow.Front, 0), 1) };
+            Assert.IsEmpty(_engine.ForecastTurnOrder(state, wave, 6));
+            state.Players[0].Units.Add(new RunUnit { Id = "a", InstanceId = state.NextUnitId++, OnBench = false });
+            foreach (var phase in new[] { RunPhase.Combat, RunPhase.Won, RunPhase.Lost })
+            {
+                state.Phase = phase;
+                Assert.IsEmpty(_engine.ForecastTurnOrder(state, wave, 6));
+            }
+        }
+
+        [Test]
         public void ForecastMatchesCombatAndLeavesTheBoardUntouched()
         {
             foreach (ulong seed in new ulong[] { 0, 17, ulong.MaxValue })

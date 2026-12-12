@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #050 — Gel intermittent au démarrage Windows avec `-autoshot` — Codex (gameplay, QA, Scripts/UI) — `codex/050-gel-demarrage`
+  - Gel après 05-resultat / mise en page, splash écarté. FinishReplay annule replay et animations avant Capture. Cause toujours à confirmer. Reconstruction différée après la fin de trame, rappels de taille limités à 8 par élément et par trame, pointillés et replay bornés, prévision limitée à la préparation. PCG32 lève une exception après 256 rejets (Gameplay sans Unity).
+  - Roslyn hors Unity OK (2 CS0649 PrototypeSoundBank), 2 tests de prévision exécutés sous .NET avec succès dont plateau vide et phases inactives. Claude Code : lancer EditMode puis 30 lancements Windows -autoshot, vérifier toutes les captures et sorties, conserver Player.log. Si gel, relever le dernier [Boot] (minuteur indépendant de 15 s pendant la mise en page) et capturer la pile du thread principal.
+
 - [À relire] #049 — Colonnes de préparation en 720p et 1080p — Codex (ui-developer) — `codex/049-colonnes-720` — Largeurs contrôlées avec les métriques Pixelify Sans hors Unity. Rendu à confirmer en jeu.
 
 - [À relire] #048 — Pixelify Sans — Codex (UI, Editor, Scripts/UI, crédits et décision) — `codex/048-typo`

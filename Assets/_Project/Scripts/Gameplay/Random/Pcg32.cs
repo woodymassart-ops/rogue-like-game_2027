@@ -148,13 +148,13 @@ namespace RogueLikeGame.Gameplay.Random
         {
             // Drop 2^32 % bound values so each remainder has the same number of preimages.
             uint threshold = unchecked(0u - bound) % bound;
-            uint value;
-            do
+            // Acceptance probability is at least 1/2. Never substitute a biased draw.
+            for (int attempt = 0; attempt < 256; attempt++)
             {
-                value = NextUInt();
-            } while (value < threshold);
-
-            return value % bound;
+                uint value = NextUInt();
+                if (value >= threshold) return value % bound;
+            }
+            throw new InvalidOperationException("PCG32: 256 consecutive rejected draws.");
         }
     }
 }

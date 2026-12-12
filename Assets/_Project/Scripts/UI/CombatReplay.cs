@@ -102,7 +102,7 @@ namespace RogueLikeGame.UI
                     (next.Type == Damage || next.Type == Heal) && !_struck.Contains(next.Target);
                 if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
                     (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == Damage || next.Type == Heal))) break;
-            } while (true);
+            } while (Cursor < _result.Events.Count);
             Message = string.Join("   /   ", messages);
             return true;
         }

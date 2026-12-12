@@ -23,8 +23,18 @@ namespace RogueLikeGame.UI
             StartCoroutine(Shots(args[index + 1]));
         }
 
+        private const int TimeoutSeconds = 15;
+
+        // Une autre coroutine peut encore avancer si la fin de trame ne vient pas.
+        private IEnumerator FrameTimeout(string step)
+        {
+            yield return new WaitForSecondsRealtime(TimeoutSeconds);
+            Fail($"Fin de trame absente après {TimeoutSeconds} s ({step})");
+        }
+
         private IEnumerator Shots(string folder)
         {
+            Boot("Autoshot / dossier");
             try
             {
                 folder = Path.GetFullPath(folder);
@@ -38,14 +48,27 @@ namespace RogueLikeGame.UI
             }
             IEnumerator Capture(string name)
             {
-                yield return null;
-                // Les cases viennent d’être mises en page : recalculer la ruée et les effets avant la capture.
+                Boot($"{name} / mise en page");
+                var timeout = StartCoroutine(FrameTimeout(name));
+                // Ce diagnostic reste actif même si le thread principal ne reprend plus la coroutine.
+                using (var watchdog = new System.Threading.Timer(_ =>
+                    Debug.LogError($"[Boot] {name} / mise en page sans reprise après {TimeoutSeconds} s"),
+                    null, TimeoutSeconds * 1000, System.Threading.Timeout.Infinite))
+                {
+                    yield return null;
+                }
+                Boot($"{name} / reprise de trame");
                 if (_replay != null) { UpdateStrike(); _animate?.Invoke(); }
+                Boot($"{name} / attente de fin de trame");
                 yield return new WaitForEndOfFrame();
+                StopCoroutine(timeout);
+                Boot($"{name} / capture");
                 var texture = ScreenCapture.CaptureScreenshotAsTexture();
                 try
                 {
+                    Boot($"{name} / écriture PNG");
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
+                    Boot($"{name} / enregistré");
                 }
                 catch (Exception error)
                 {
@@ -53,10 +76,23 @@ namespace RogueLikeGame.UI
                     Application.Quit(1);
                 }
                 finally { Destroy(texture); }
+                // Ne pas reconstruire la page depuis la phase de rendu de WaitForEndOfFrame.
+                yield return null;
             }
 
             // Le fondu du splash est composé après l'UI, même en fin de trame.
-            while (!UnityEngine.Rendering.SplashScreen.isFinished) yield return null;
+            Boot("Attente de SplashScreen.isFinished");
+            double deadline = Time.realtimeSinceStartupAsDouble + TimeoutSeconds;
+            while (!UnityEngine.Rendering.SplashScreen.isFinished)
+            {
+                if (Time.realtimeSinceStartupAsDouble >= deadline)
+                {
+                    Fail($"SplashScreen toujours actif après {TimeoutSeconds} s");
+                    yield break;
+                }
+                yield return null;
+            }
+            Boot("SplashScreen terminé");
             yield return Capture("01-titre");
             bool hadPreference = PlayerPrefs.HasKey(TutorialKey);
             int previous = PlayerPrefs.GetInt(TutorialKey);
@@ -88,7 +124,10 @@ namespace RogueLikeGame.UI
             yield return Capture("03-placement");
             Send(Command.Ready(0, State.Round));
             if (_replay == null) { Application.Quit(1); yield break; }
-            while (_replay.Cursor < _run.Combat.Events.Count / 2 && _replay.Step()) { }
+            int halfway = _run.Combat.Events.Count / 2;
+            for (int step = 0; step < halfway && _replay.Cursor < halfway; step++)
+                if (!_replay.Step()) break;
+            if (_replay.Cursor < halfway) { Fail("replay bloqué avant la mi-combat"); yield break; }
             _age = _elapsed = .15f;
             DrawFrame();
             _animate?.Invoke();
@@ -118,7 +157,8 @@ namespace RogueLikeGame.UI
 
         private static void Fail(string reason)
         {
-            Console.Error.WriteLine("autoshot : " + reason);
+            Boot("Échec autoshot / " + reason);
+            Debug.LogError("autoshot : " + reason);
             Application.Quit(1);
         }
 
@@ -174,8 +214,10 @@ namespace RogueLikeGame.UI
             bool Seek(Func<bool> found)
             {
                 _replay = new CombatReplay(_run.Combat);
-                while (_replay.Step())
+                int limit = _run.Combat.Events.Count;
+                for (int step = 0; step < limit && _replay.Step(); step++)
                     if (found()) return true;
+                if (_replay.Cursor < limit) Fail("recherche bloquée dans le replay");
                 return false;
             }
             void Pose(float strike, float age)
@@ -281,6 +323,7 @@ namespace RogueLikeGame.UI
             yield return capture("02b3-fusion");
             float limit = Time.realtimeSinceStartup + 3;
             while (_fusionOverlay != null && Time.realtimeSinceStartup < limit) yield return null;
+            if (_fusionOverlay != null) { Fail("Fusion toujours active après 3 s"); yield break; }
             if (_awakeningOverlay == null) { Application.Quit(1); yield break; }
             yield return capture("02c-eveil");
             var awakened = RunEngine.PendingAwakenings(Player).FirstOrDefault();
@@ -297,9 +340,11 @@ namespace RogueLikeGame.UI
                 Portrait(ghost, misplaced.Id);
                 var line = Text(ghost, "", "roleLine");
                 // Laisser passer deux mises en page : les cases viennent d’être recréées par ChooseAwakening.
+                var timeout = StartCoroutine(FrameTimeout("glissement"));
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 yield return null;
+                StopCoroutine(timeout);
                 if (tile != null)
                 {
                     var local = _page.WorldToLocal(tile.Cell.worldBound.center);

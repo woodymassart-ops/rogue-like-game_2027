@@ -31,17 +31,42 @@ namespace RogueLikeGame.UI
         }
 
         private PrototypeAudio _audio;
+        private static bool _traceBoot;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void BeforeScene()
+        {
+            _traceBoot = Array.IndexOf(Environment.GetCommandLineArgs(), "-autoshot") >= 0;
+            Boot("BeforeSceneLoad");
+        }
+
+        internal static void Boot(string step)
+        {
+            if (_traceBoot) Debug.Log($"[Boot] {DateTime.UtcNow:O} {step}");
+        }
+
+        private void Awake() => Boot("PrototypeGameController.Awake");
+        private void OnEnable() => Boot("PrototypeGameController.OnEnable");
+
         private void Start()
         {
+            Boot("Start / audio");
             _audio = new PrototypeAudio(gameObject);
+            Boot("UIDocument / racine");
             var root = GetComponent<UIDocument>().rootVisualElement;
+            Boot("UI Toolkit / styles");
             root.styleSheets.Add(_styles);
             root.AddToClassList("night");
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Boot("SetupPage");
             SetupPage(root);
+            Boot("CreateRun");
             CreateRun(17);
+            Boot("Title / musique");
             Title();
+            Boot("StartShots");
             StartShots();
+            Boot("Fin de Start");
         }
 
         private void Restart(ulong seed)

@@ -82,12 +82,14 @@ namespace RogueLikeGame.UI
 
         public PrototypeAudio(GameObject owner)
         {
+            PrototypeGameController.Boot("Resources.Load / PrototypeSoundBank");
             _bank = Resources.Load<PrototypeSoundBank>("PrototypeSoundBank");
             if (!_bank)
             {
                 Debug.LogWarning("Audio absent. Utiliser Rogue Like Game/Audio/Générer les sons du prototype.");
                 return;
             }
+            PrototypeGameController.Boot("Banque chargée / création des sources audio");
             if (!UnityEngine.Object.FindAnyObjectByType<AudioListener>()) owner.AddComponent<AudioListener>();
             AudioSource Source(int bus)
             {
@@ -104,6 +106,7 @@ namespace RogueLikeGame.UI
             _jingle = Source(1);
             _jingle.volume = .5f;
             for (int i = 0; i < _voices.Length; i++) _voices[i] = Source(2);
+            PrototypeGameController.Boot("AudioMixer / volumes");
             for (int i = 0; i < Parameters.Length; i++) Apply(i, Volume(i));
         }
 

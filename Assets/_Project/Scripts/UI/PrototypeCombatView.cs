@@ -159,6 +159,7 @@ namespace RogueLikeGame.UI
 
         private void Forecast(Command move = null)
         {
+            if (State.Phase != RunPhase.Preparation) return;
             var turns = _run.Forecast(6, move);
             bool ghost = move != null && turns.Count > 0;
             if (move != null && !ghost) turns = _run.Forecast(6);

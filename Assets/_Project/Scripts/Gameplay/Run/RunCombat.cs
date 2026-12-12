@@ -30,7 +30,7 @@ namespace RogueLikeGame.Gameplay.Run
             RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null)
         {
             var turns = new List<(int, long, UnitPlacement)>();
-            if (count <= 0) return turns;
+            if (count <= 0 || state.Phase != RunPhase.Preparation) return turns;
             var preview = state.ForForecast(move);
             if (move != null && (move.Kind != CommandKind.MoveUnit || !Apply(preview, move).Success))
                 return turns;
