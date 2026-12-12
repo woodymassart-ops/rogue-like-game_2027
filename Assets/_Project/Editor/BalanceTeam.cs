@@ -35,34 +35,11 @@ namespace RogueLikeGame.EditorTools
 
             Row(CombatSide.Player, BoardRow.Front, "thierry", "auron", "haraald", "objet-anime");
             Row(CombatSide.Player, BoardRow.Back, null, "dorchadas", "crocs");
-            const CombatSide enemy = CombatSide.Enemy;
-            switch (round)
+            foreach (var cell in PrototypeManor.Wave(round))
             {
-                case 1:
-                case 2:
-                    Row(enemy, BoardRow.Front, "guerrier", "guerrier", "guerrier");
-                    if (round == 2) Row(enemy, BoardRow.Back, null, "archer", "archer");
-                    break;
-                case 3:
-                    Row(enemy, BoardRow.Front, "slime", "slime", "slime", "slime");
-                    Row(enemy, BoardRow.Back, null, "archer");
-                    break;
-                case 4:
-                    Row(enemy, BoardRow.Front, "spectre", "guerrier", "spectre", "guerrier");
-                    Row(enemy, BoardRow.Back, null, "archer", "archer");
-                    break;
-                case 5:
-                case 6:
-                    Row(enemy, BoardRow.Front, "spectre", "guerrier", "guerrier", round == 5 ? "slime" : "spectre");
-                    team.At(enemy, BoardRow.Front, 1).Stars = team.At(enemy, BoardRow.Front, 2).Stars = 2;
-                    if (round == 5) Row(enemy, BoardRow.Back, "archer", "alchimiste", null, "archer");
-                    else Row(enemy, BoardRow.Back, null, "ysold");
-                    break;
-                case 7:
-                    Row(enemy, BoardRow.Front, "pion", "tour", "pion", "pion");
-                    Row(enemy, BoardRow.Back, null, "varimas", "fou");
-                    break;
-                default: throw new ArgumentOutOfRangeException(nameof(round));
+                var target = team.At(CombatSide.Enemy, cell.row, cell.column);
+                target.Id = cell.id;
+                target.Stars = cell.stars;
             }
             return team;
         }

@@ -20,3 +20,5 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - 2026-12-12 — Direction artistique : B « Épopée 16 bits », pixel art 32×32 (`docs/ART.md`) — **Woody**
 - 2026-12-12 — GDD v1 : héros sur le plateau ; duo de référence Auron + Peikko (Auron seul au prototype) ; Voile (vie) commun et bourses de lueurs séparées avec dons ; alliance des héros par l'Ordre du Dernier Rempart. Q4 à Q8 du GDD : la recommandation du game-designer s'applique par défaut — **Woody**
 - 2026-12-11 — Déterminisme multiplateforme : générateur aléatoire maison (pas `System.Random`) et pas de `float`/`double` dans la résolution du combat et de l'économie, pour un résultat identique sur PC et mobile ARM — **Claude Code**
+
+- 2026-12-12 — #030 utilise UI Toolkit avec un UIDocument, des vues dynamiques en C# et une feuille USS. Un même panneau adapte les cases cliquables à la résolution et prend en charge souris et toucher. — **Codex**

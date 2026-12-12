@@ -72,7 +72,10 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Compilation C# avec contrôle des débordements et neuf cas RNG exécutés avec succès sous .NET. Claude Code doit lancer la suite EditMode sous Unity pour valider notamment l'aller-retour `JsonUtility`.
   - Validé et relu par Claude Code le 2026-12-11 : EditMode 16/16 (dont aller-retour `JsonUtility`) ; `RngState` en champs, graine des sous-flux dérivée du hachage, doc de `Fork`. **OK pour fusion**.
 - [À faire] #029 — Plateau et placement des unités (après #011, #021) — **gameplay-programmer**
-- [À faire] #030 — UI minimale du prototype : boutique, plateau, combat, fin de partie (après #029) — **ui-developer**
+- [Terminé] #030 — UI minimale du prototype : boutique, plateau, combat, fin de partie (après #029) — **Codex (ui-developer)** — `codex/030-ui`
+  - UI Toolkit, graine initiale 17, choix et équipement de relique, relecture du journal et bilan. Compositions partagées entre Data et BalanceTeam, paliers de synergie exposés par RunEngine. Choix technique dans docs/DECISIONS.md.
+  - Hors Unity, compilation séparée des 6 assemblies avec les DLL 7000.0.0a23 réussie. 5 tests de présentation et 24 tests de run réussis sous .NET avec substituts Unity et prototype en mémoire. Les 7 empreintes et les états finaux des unités concordent.
+  - #031 — Après import, lancer `RogueLikeGame.EditorTools.PrototypeSceneBuilder.Create` (menu ou `-executeMethod`) avant PlayMode. Génère Prototype.unity en tête des Build Settings et PrototypePanel.asset. Claude Code doit vérifier les .meta, les tests Unity et l’affichage en 1280×720 et 1920×1080.
 - [À faire] #031 — Scène de prototype jouable de bout en bout (après #030) — **Claude Code**
 - [À faire] #032 — 8 à 10 unités de test en données (après #020 et #011) — **balance-designer**
 - [À faire] #033 — Plan de playtest du prototype solo, puis compte rendu du playtest de Woody (après #031) — **qa-tester**

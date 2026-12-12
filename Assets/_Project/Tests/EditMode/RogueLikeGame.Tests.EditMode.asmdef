@@ -3,6 +3,7 @@
   "rootNamespace": "RogueLikeGame.Tests.EditMode",
   "references": [
     "RogueLikeGame.Gameplay",
+    "RogueLikeGame.UI",
     "RogueLikeGame.Data",
     "RogueLikeGame.EditorTools",
     "UnityEngine.TestRunner",

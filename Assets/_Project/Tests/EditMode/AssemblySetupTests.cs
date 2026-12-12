@@ -25,7 +25,7 @@ namespace RogueLikeGame.Tests.EditMode
         [TestCase("Scripts/Data", Data, Gameplay)]
         [TestCase("Scripts/Network", "RogueLikeGame.Network", Gameplay)]
         [TestCase("Scripts/UI", "RogueLikeGame.UI", Gameplay, Data)]
-        [TestCase("Editor", "RogueLikeGame.EditorTools", Gameplay, Data)]
+        [TestCase("Editor", "RogueLikeGame.EditorTools", Gameplay, Data, "RogueLikeGame.UI")]
         public void AssemblyDeclaresExactlyItsAllowedDependencies(
             string directory, string assemblyName, params string[] expectedReferences)
         {

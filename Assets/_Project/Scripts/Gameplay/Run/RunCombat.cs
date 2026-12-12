@@ -56,14 +56,20 @@ namespace RogueLikeGame.Gameplay.Run
             return setup;
         }
 
+        private static bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin;
+
+        public static (int earth, int abyss, int goblins) SynergyTiers(IEnumerable<UnitDefinition> deployed)
+        {
+            var distinct = deployed.GroupBy(x => x.Id).Select(x => x.First()).ToList();
+            int Tier(int count, int top) => count >= top ? top : count >= 2 ? 2 : 0;
+            return (Tier(distinct.Count(x => x.Element == Element.Earth), 4),
+                Tier(distinct.Count(x => x.Element == Element.Void), 3), Tier(distinct.Count(Goblin), 3));
+        }
+
         private static List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
             List<(RunUnit unit, PlayerState owner)> deployed)
         {
-            bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin;
-            var distinct = board.Select(x => x.Definition).GroupBy(x => x.Id).Select(x => x.First()).ToList();
-            int earth = distinct.Count(x => x.Element == Element.Earth);
-            int abyss = distinct.Count(x => x.Element == Element.Void);
-            int goblins = distinct.Count(Goblin);
+            var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
             bool auron = deployed.Any(x => x.unit.Hero && x.unit.Id == "auron");
             var bonuses = new List<CombatStartModifier>();
             for (int i = 0; i < board.Count; i++)

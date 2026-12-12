@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.Gameplay.Combat;
+using static RogueLikeGame.Gameplay.Combat.CombatEventType;
+
+namespace RogueLikeGame.UI
+{
+    // Projection du journal. Les valeurs finales de CombatUnitInfo ne sont jamais affichées en avance.
+    public sealed class CombatReplay
+    {
+        public sealed class Piece
+        {
+            public UnitDefinition Unit { get; }
+            public int Id { get; }
+            public CombatSide Side { get; }
+            public BoardRow Row { get; internal set; }
+            public int Column { get; internal set; }
+            public int Health, Maximum, Mana, Shield;
+            public bool Dead;
+            public string Impact { get; internal set; }
+            internal readonly Dictionary<string, long> Until = new Dictionary<string, long>();
+            public string Status(long time) => string.Join(" · ", Until.Where(x => x.Value > time).Select(x => x.Key));
+
+            internal Piece(CombatUnitInfo info)
+            {
+                Unit = info.Definition;
+                Id = info.Id;
+                Side = info.Side;
+                Health = Maximum = Unit.MaxHealth;
+                Mana = Unit.StartingMana;
+            }
+        }
+
+        private readonly CombatResult _result;
+        private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
+        public IEnumerable<Piece> Pieces => _pieces.Values;
+        public int Cursor { get; private set; }
+        public long Time { get; private set; }
+        public int Actor { get; private set; } = -1;
+        public string Message { get; private set; }
+        public CombatReplay(CombatResult result) => _result = result;
+
+        public static IEnumerable<(int actor, long time, SkillSlot? slot)> Upcoming(
+            IReadOnlyList<CombatEvent> events, int cursor, int count = 8)
+        {
+            for (int i = cursor; i < events.Count && count > 0; i++)
+            {
+                var turn = events[i];
+                if (turn.Type != TurnStarted) continue;
+                SkillSlot? slot = null;
+                for (int j = i + 1; j < events.Count && events[j].Type != TurnStarted; j++)
+                    if (events[j].Type == SkillUsed && events[j].Actor == turn.Actor)
+                    {
+                        slot = events[j].Slot;
+                        break;
+                    }
+                yield return (turn.Actor, turn.Time, slot);
+                count--;
+            }
+        }
+
+        // Une étape visible regroupe les changements simultanés (notamment les échanges de cases).
+        public bool Step()
+        {
+            if (Cursor == _result.Events.Count) return false;
+            foreach (var piece in Pieces) piece.Impact = null;
+            var messages = new List<string>();
+            do
+            {
+                var e = _result.Events[Cursor++];
+                Time = e.Time;
+                Apply(e, messages);
+                if (Cursor == _result.Events.Count) break;
+                var next = _result.Events[Cursor];
+                if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
+                    (messages.Count > 0 && (next.Type == SkillUsed || next.Type == Damage || next.Type == Heal))) break;
+            } while (true);
+            Message = string.Join("   /   ", messages);
+            return true;
+        }
+
+        private void Apply(CombatEvent e, List<string> messages)
+        {
+            _pieces.TryGetValue(e.Target, out var p);
+            switch (e.Type)
+            {
+                case UnitPlaced:
+                case Summoned:
+                    int id = e.Type == UnitPlaced ? e.Actor : e.Target;
+                    p = new Piece(_result.Units[id]);
+                    _pieces.Add(id, p);
+                    goto case PositionChanged;
+                case PositionChanged:
+                    p.Row = e.Row;
+                    p.Column = e.Column;
+                    break;
+                case TurnStarted:
+                    Actor = e.Actor;
+                    _pieces[Actor].Until.Remove("Caché jusqu’au tour");
+                    break;
+                case SkillUsed:
+                    var unit = _pieces[e.Actor].Unit;
+                    string skill = e.Slot switch
+                    {
+                        SkillSlot.Ultimate => unit.Ultimate?.Name,
+                        SkillSlot.Defensive => unit.Defensive?.Name,
+                        SkillSlot.Periodic => unit.Periodic?.Name,
+                        SkillSlot.OnDeath => unit.OnDeath?.Name ?? "Dernier souffle",
+                        _ => unit.Offensive?.Name
+                    };
+                    messages.Add($"{unit.Name} · {skill}");
+                    break;
+                case Damage:
+                    p.Health = e.After;
+                    p.Shield -= e.Absorbed;
+                    p.Impact = $"−{e.Amount}";
+                    messages.Add($"{p.Unit.Name}  −{e.Amount} PV" + (e.Absorbed > 0 ? $"  −{e.Absorbed} bouclier" : ""));
+                    break;
+                case Heal:
+                    p.Health = e.After;
+                    p.Impact = $"+{e.Amount}";
+                    messages.Add($"{p.Unit.Name}  +{e.Amount} PV");
+                    break;
+                case ShieldGained: p.Shield = e.After; break;
+                case ManaChanged: p.Mana = e.After; break;
+                case Stunned: p.Until["Étourdi"] = e.After; break;
+                case UnitDied:
+                    p.Dead = true;
+                    messages.Add("K.O. " + p.Unit.Name);
+                    break;
+                case SilenceTick:
+                    Actor = -1;
+                    messages.Add($"Silence · vague {e.WaveNumber}");
+                    break;
+                case DefensiveFailed:
+                    messages.Add(_pieces[e.Actor].Unit.Name + " · mana insuffisant");
+                    break;
+                case StatChanged:
+                    if (e.Stat == UnitStat.MaxHealth)
+                    {
+                        p.Maximum += e.Amount;
+                        p.Health += e.Amount;
+                    }
+                    else
+                    {
+                        string stat = e.Stat == UnitStat.Attack ? "ATQ" : "ARM";
+                        p.Until[$"{stat} {e.Amount:+0;-0}"] = e.Value3 == 0 ? long.MaxValue : Time + e.Value3;
+                    }
+                    break;
+                case StatusApplied:
+                case EffectNegated:
+                    string label = e.Status switch
+                    {
+                        CombatStatus.Taunt => "Provocation", CombatStatus.Charm => "Charmé",
+                        CombatStatus.Stealth => e.Value2 == 0 ? "Caché jusqu’au tour" : "Caché",
+                        CombatStatus.HitNegation => "Esquive", _ => "Anti-ultime"
+                    };
+                    bool charges = e.Status == CombatStatus.HitNegation || e.Status == CombatStatus.UltimateWard;
+                    p.Until[label] = charges ? (e.Value3 > 0 ? long.MaxValue : 0)
+                        : e.Value3 == 0 ? long.MaxValue : e.Value3;
+                    if (e.Type == EffectNegated) messages.Add(p.Unit.Name + " · effet annulé");
+                    break;
+            }
+        }
+    }
+}

@@ -3,6 +3,7 @@
   "rootNamespace": "RogueLikeGame.EditorTools",
   "references": [
     "RogueLikeGame.Gameplay",
+    "RogueLikeGame.UI",
     "RogueLikeGame.Data"
   ],
   "includePlatforms": [
