@@ -8,6 +8,7 @@ namespace RogueLikeGame.UI
     {
         private readonly Dictionary<string, Sprite[]> _portraits = new Dictionary<string, Sprite[]>();
         private static readonly int[] IdleCycle = { 0, 0, 1, 2, 0, 0 };
+        private static readonly int[] GlowX = { -1, -1, -1, 0, 0, 1, 1, 1 }, GlowY = { -1, 0, 1, -1, 1, -1, 0, 1 };
 
 
         private readonly Dictionary<Texture2D, int> _feet = new Dictionary<Texture2D, int>();
@@ -109,13 +110,26 @@ namespace RogueLikeGame.UI
             bool hit = piece?.Hit == true, attack = piece?.Acting == true, dying = piece?.Dying == true;
             bool flash = _flash && PresentationMath.Flash(_reduced, hit);
             bool single = frames[0] == frames[1] && frames[0] == frames[2];
+            // Pose dessinée optionnelle ({id}_attack, {id}_ultimate) : remplace le sprite pendant l'élan.
+            var special = attack ? StrikePose(id, _replay != null && _replay.Caster == piece.Id &&
+                _replay.CastSlot == Gameplay.Combat.SkillSlot.Ultimate) : null;
             // Une seule échelle pour toutes les poses, marges transparentes exclues en bas.
             int maxWidth = 0, maxHeight = 0;
-            foreach (var frame in frames)
+            foreach (var frame in special == null ? frames : new List<Sprite>(frames) { special }.ToArray())
             {
                 maxWidth = Mathf.Max(maxWidth, frame.texture.width);
                 maxHeight = Mathf.Max(maxHeight, frame.texture.height - Feet(frame.texture));
             }
+            // Halo de l'attaquant : silhouette dorée décalée d'un pixel de sprite dans les huit directions, sous le sprite.
+            var glow = new List<Image>();
+            if (attack && onboard)
+                for (int i = 0; i < 8; i++)
+                {
+                    var ring = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+                    ring.AddToClassList("sprite");
+                    box.Insert(0, ring);
+                    glow.Add(ring);
+                }
             // Sur le plateau, un pixel de sprite vaut un pixel logique du décor (×2 en 720p, ×3 en 1080p).
             int cap = onboard ? _boardScale : piece != null ? 2 : 1;
 
@@ -123,8 +137,9 @@ namespace RogueLikeGame.UI
             {
                 float age = piece == null ? 1 : _age;
                 int tick = Mathf.FloorToInt(Time.unscaledTime * 8);
-                int pose = dying || (hit && age < .12f) ? 4 : attack && age < .18f ? 3 : IdleCycle[tick % IdleCycle.Length];
-                var texture = frames[pose].texture;
+                // Élan : anticipation (pose de repos ou pose dessinée), puis frappe (pose 3) à partir de 0,3 s.
+                int pose = dying || (hit && age < .12f) ? 4 : attack && age >= .3f ? 3 : IdleCycle[tick % IdleCycle.Length];
+                var texture = attack && special != null && pose != 4 ? special.texture : frames[pose].texture;
                 int feet = Feet(texture);
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
@@ -141,20 +156,37 @@ namespace RogueLikeGame.UI
                 }
                 image.scaleMode = ScaleMode.StretchToFill;
                 float t = Mathf.Clamp01(age / .22f);
-                int recoil = hit && !_reduced ? Mathf.RoundToInt((enemy ? 1 : -1) * 6 * (1 - t)) : 0;
+                // Recul : la cible est repoussée vers l'arrière de son camp (vers le haut pour l'ennemi), puis revient.
+                int recoil = hit && !_reduced ? Mathf.RoundToInt(4 * scale * (1 - t) * (1 - t)) * (enemy ? 1 : -1) : 0;
                 bool bounce = single && pose < 3;
                 int width = texture.width * scale;
                 int height = texture.height * scale;
                 int lift = bounce && height - feet * scale < h ? (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale : 0;
                 float fall = dying ? Mathf.Clamp01(age / .34f) : 0;
-                lift += Mathf.RoundToInt((attack ? 7 * Mathf.Sin(t * Mathf.PI) : 0) - fall * fall * h * .65f);
-                image.image = flash && _elapsed < .05f ? Mask(texture) : texture;
+                lift += Mathf.RoundToInt(-fall * fall * h * .65f);
+                image.image = flash && _elapsed < .09f ? Mask(texture) : texture;
                 image.style.width = width / _pixels;
                 image.style.height = height / _pixels;
-                image.style.left = Mathf.Clamp((w - width) / 2 + recoil, 0, w - width) / _pixels;
-                int bottom = Mathf.Min(lift - feet * scale, h - height);
+                int left = Mathf.Clamp((w - width) / 2, 0, w - width);
+                image.style.left = left / _pixels;
+                int bottom = Mathf.Min(lift - feet * scale, h - height) + recoil;
                 image.style.bottom = bottom / _pixels;
                 image.style.opacity = 1 - fall;
+                bool lit = attack && age < PresentationMath.Wind + .1f;
+                for (int i = 0; i < glow.Count; i++)
+                {
+                    var ring = glow[i];
+                    ring.style.display = lit ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (!lit) continue;
+                    int dx = GlowX[i], dy = GlowY[i];
+                    ring.image = Mask(texture);
+                    float pulse = _reduced ? 1 : .75f + .25f * Mathf.Sin(age * 30);
+                    ring.tintColor = new Color(1f, .86f, .45f, pulse);
+                    ring.style.width = width / _pixels;
+                    ring.style.height = height / _pixels;
+                    ring.style.left = (left + dx * scale) / _pixels;
+                    ring.style.bottom = (bottom + dy * scale) / _pixels;
+                }
                 if (overhead != null)
                 {
                     // Ancrage stable : la tête de la pose de repos, pour que les barres ne sautent pas à chaque frame.

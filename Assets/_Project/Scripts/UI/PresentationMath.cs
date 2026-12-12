@@ -20,5 +20,56 @@ namespace RogueLikeGame.UI
 
         public static bool Shake(bool reduced, bool heavy, bool ultimate) => !reduced && (heavy || ultimate);
         public static bool Flash(bool reduced, bool hit) => !reduced && hit;
+
+        // --- Rythme du combat (secondes à ×1 ; ×2 et ×4 divisent par la vitesse) ---
+
+        /// <summary>Durée de l'élan : anticipation (0 à 0,3 s) puis frappe ou vol du projectile (jusqu'à 0,6 s).</summary>
+        public const float Wind = .6f;
+
+        /// <summary>Durée d'une étape du replay : élan, impact (plus long pour une Ultime) ou simple mise à jour.</summary>
+        public static float StepSeconds(bool casting, bool impact, bool ultimate) =>
+            casting ? Wind : impact ? (ultimate ? .75f : .5f) : .36f;
+
+        /// <summary>Cut-in d'Ultime en temps réel : 0,8 s à ×1, 0,4 s à ×2, absent à ×4 et en effets réduits.</summary>
+        public static float CutInSeconds(int speed, bool reduced) =>
+            reduced || speed >= 4 ? 0 : speed >= 2 ? .4f : .8f;
+
+        /// <summary>
+        /// Part de la distance vers la cible parcourue par l'attaquant à l'instant t de l'action (négatif = recul
+        /// d'anticipation). Mêlée : recul, ruée jusqu'à mi-chemin à la fin de l'élan, retour pendant l'impact.
+        /// Distance : léger recul puis petit coup de rein au lâcher du projectile.
+        /// </summary>
+        public static float Lunge(float t, bool melee)
+        {
+            if (t <= 0) return 0;
+            if (melee)
+            {
+                if (t < .3f) return -.08f * EaseOut(t / .3f);
+                if (t < Wind) { float u = (t - .3f) / .3f; return -.08f + .58f * u * u; }
+                if (t < Wind + .25f) { float u = (t - Wind) / .25f; return .5f * (1 - u) * (1 - u); }
+                return 0;
+            }
+            if (t < .25f) return -.05f * EaseOut(t / .25f);
+            if (t < .32f) return -.05f + .09f * (t - .25f) / .07f;
+            if (t < .5f) return .04f * (1 - (t - .32f) / .18f);
+            return 0;
+        }
+
+        /// <summary>Avancement du projectile (0 au lâcher, 1 à l'impact) ; négatif avant le lâcher ou après l'impact.</summary>
+        public static float Flight(float t)
+        {
+            if (t < .25f || t >= Wind) return -1;
+            float u = (t - .25f) / (Wind - .25f);
+            return u * u * (3 - 2 * u) * .3f + u * .7f;
+        }
+
+        /// <summary>Opacité du trait de visée : apparaît au début de l'élan et s'efface à l'impact.</summary>
+        public static float AimAlpha(float t) =>
+            t < 0 || t >= Wind ? 0 : t < .1f ? t / .1f : t < .5f ? 1 : (Wind - t) / .1f;
+
+        /// <summary>Souffle de la zone d'une Ultime après l'impact : 0 au contact, 1 à la fin ; négatif hors fenêtre.</summary>
+        public static float Blast(float t) => t < Wind || t >= Wind + .7f ? -1 : (t - Wind) / .7f;
+
+        private static float EaseOut(float u) => 1 - (1 - u) * (1 - u);
     }
 }

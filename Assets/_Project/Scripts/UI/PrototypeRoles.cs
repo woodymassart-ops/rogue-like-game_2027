@@ -28,7 +28,7 @@ namespace RogueLikeGame.UI
         private VisualElement _aim;
         private Vector2 _aimFrom, _aimTo;
         private bool _aiming;
-        private int _remindedRound;
+        private int _remindedRound, _relicRemindedRound;
 
         private int Capacity => Player.Rank + 1;
         private int FreePlaces => Mathf.Max(0, Capacity - Deployed);
@@ -188,6 +188,14 @@ namespace RogueLikeGame.UI
                 _remindedRound = State.Round;
                 _audio.Play(Sound.ShopDenied);
                 _notice.text = T(FreePlaces == 1 ? "ui.ready.confirm.one" : "ui.ready.confirm.many", FreePlaces);
+                return;
+            }
+            // Relique sans porteur sur le plateau : un rappel, puis le second appui part quand même.
+            if (RelicUnworn && _relicRemindedRound != State.Round)
+            {
+                _relicRemindedRound = State.Round;
+                _audio.Play(Sound.ShopDenied);
+                _notice.text = T("ui.relic.unworn_reminder");
                 return;
             }
             Send(Command.Ready(0, State.Round));

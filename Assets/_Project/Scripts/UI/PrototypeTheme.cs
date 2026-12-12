@@ -72,7 +72,9 @@ namespace RogueLikeGame.UI
             _page.RemoveFromClassList("home");
         }
 
-        private void FocusFirst() => _page.schedule.Execute(() => _page.Q<Button>()?.Focus());
+        // Premier bouton utile : jamais « Recommencer », qui efface la partie.
+        private void FocusFirst() => _page.schedule.Execute(() =>
+            _page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy).First()?.Focus());
 
         private void Title()
         {
@@ -121,24 +123,6 @@ namespace RogueLikeGame.UI
             if (art != null) Add(parent, new Image { image = art, pickingMode = PickingMode.Ignore }, "icon");
         }
 
-        private void Tier(VisualElement parent, string icon, string key, int value, int top, int first, int last, int firstBonus, int lastBonus)
-        {
-            var line = Box(parent, "row tier");
-            Icon(line, icon);
-            string prefix = "synergy." + key;
-            int goal = value < 2 ? 2 : top;
-            // Une ligne qui tient dans la colonne : nom réductible (points de suspension) et palier court à droite.
-            Text(line, T(prefix + ".name") + $" {value}/{goal}", (value >= 2 ? "gold" : "copy") + " tierName");
-            if (value < top) Text(line, T("ui.synergy.next_short", goal), "muted tierNext");
-            else Glyph(line, PrototypeGlyphs.Check, 2);
-            Tooltip(line, true, false, () =>
-            {
-                Text(_tip, T(prefix + ".tier1", first, firstBonus), "detail");
-                Text(_tip, T(prefix + ".tier2", last, lastBonus), "detail");
-                if (key == "gobelins") Text(_tip, T(prefix + ".note"), "detail");
-            });
-        }
-
         private void PositionTip(Vector2 size)
         {
             if (_owner == null || size.x <= 0 || size.y <= 0) return;
@@ -147,6 +131,13 @@ namespace RogueLikeGame.UI
             float top = (Screen.height - safe.yMax) / _pixels;
             float bottom = (Screen.height - safe.yMin) / _pixels;
             float y = rect.yMin - top >= size.y ? rect.yMin - size.y : rect.yMax;
+            // Synergies : la bulle descend sur l'étal, à droite de la colonne, pour laisser voir le plateau illuminé.
+            if (_owner.ClassListContains("family"))
+            {
+                _tip.style.left = Mathf.Max(safe.xMin / _pixels, rect.xMin);
+                _tip.style.top = Mathf.Max(top, bottom - size.y - 4);
+                return;
+            }
             _tip.style.left = Mathf.Clamp(rect.center.x - size.x / 2, safe.xMin / _pixels, safe.xMax / _pixels - size.x);
             _tip.style.top = Mathf.Clamp(y, top, bottom - size.y);
         }

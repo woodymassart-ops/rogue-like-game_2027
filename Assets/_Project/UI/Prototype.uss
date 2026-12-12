@@ -29,21 +29,12 @@
 .main { height: 414px; }
 .dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
-.steps { height: 24px; flex-shrink: 0; }
-.team { margin: 0; padding: 0; height: 22px; flex-shrink: 0; }
-.bench { height: 108px; flex-shrink: 0; flex-wrap: wrap; }
-.bench .cell { height: 48px; flex-basis: 66px; padding: 0; overflow: hidden; }
-.tiers { height: 66px; flex-shrink: 0; background-color: rgba(23,21,47,0.72); font-size: 16px; }
-.tiers .gold { font-size: 16px; }
-.sidebar { height: 414px; padding: 6px 8px; }
+.team { margin: 0; padding: 0; flex-shrink: 0; flex-wrap: wrap; }
+.bench { height: 156px; flex-shrink: 0; flex-wrap: wrap; }
+.bench .cell { height: 46px; flex-basis: 60px; padding: 0; overflow: hidden; }
+.sidebar { height: 414px; padding: 6px 4px; }
 .seed { width: 162px; font-size: 16px; height: 44px; }
-.sidebar .seed { width: 104px; }
-.sidebar .seedLabel { display: none; }
 .sidebar { overflow: hidden; }
-.sidebar .steps { height: 34px; flex-wrap: wrap; }
-.sidebar .steps .copy, .sidebar .steps .gold { font-size: 13px; margin: 0; padding: 0; }
-.sidebar .tiers, .sidebar .tiers .gold, .sidebar .tiers .muted, .sidebar .tiers .copy { font-size: 13px; }
-.sidebar .tiers .icon { width: 16px; height: 16px; }
 .seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
 .controls { height: 50px; }
 .action {
@@ -82,7 +73,6 @@
 .primary { background-image: resource("Manor/Uncommon"); color: #ffdf87; font-size: 21px; height: 48px; }
 .refresh { width: 140px; }
 .upgrade { width: 268px; }
-.tier { height: 22px; }
 .offers { height: 174px; }
 .card { height: 170px; margin: 2px 3px; padding: 5px; overflow: hidden; }
 .card .count, .card .skill { height: 16px; margin: 0; padding: 0; font-size: 15px; flex-shrink: 0; }
@@ -167,7 +157,7 @@
 .summary, .menu { -unity-background-image-tint-color: rgba(255,255,255,0.9); }
 
 /* Plateau : une image à échelle entière, des cases transparentes par-dessus (plateau-grille.json). */
-.boardArea { flex-shrink: 0; align-items: center; margin-right: 8px; }
+.boardArea { flex-shrink: 0; align-items: center; margin: 0 4px; }
 .field { align-items: center; justify-content: center; }
 .plateau { flex-shrink: 0; }
 .plateauClip { position: absolute; top: 0; overflow: hidden; }
@@ -214,7 +204,7 @@
 .hint { color: #ffda83; font-size: 16px; -unity-font-style: bold; white-space: normal; -unity-text-align: middle-center; }
 .team .teamLabel { font-size: 14px; margin: 0 4px 0 0; padding: 0; white-space: nowrap; }
 .teamDots { flex-grow: 1; margin-right: 4px; }
-.dot { width: 10px; height: 10px; margin: 0 2px 0 0; border-width: 2px; border-color: #9deff2; background-color: rgba(16,21,46,0.9); }
+.dot { width: 9px; height: 9px; margin: 0 2px 0 0; border-width: 2px; border-color: #9deff2; background-color: rgba(16,21,46,0.9); }
 .dot.on { background-color: #ffda83; border-color: #ffda83; }
 .dot.closed { border-color: #4b4466; background-color: rgba(16,12,30,0.9); }
 .dots { position: absolute; top: 6px; right: 8px; }
@@ -273,10 +263,107 @@
 .aim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .turnMarks { position: absolute; left: 4px; bottom: 3px; flex-direction: row; align-items: center; }
 .turnMarks .glyph { margin-right: 2px; }
-.tier .tierName { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0 0 0 2px; }
-.tier .tierNext { flex-shrink: 0; margin: 0 0 0 6px; padding: 0; }
-.tier .glyph { margin-left: 6px; }
 .pendingAwakening { border-width: 3px; border-color: #ffda83; color: #ffda83; white-space: normal; }
 .tipStars { margin-left: 6px; }
 .red.detail { color: #ffac99; }
 .tile.good .lockMark, .tile.bad .lockMark { display: none; }
+
+/* #045 : colonne des synergies à gauche du plateau (à la TFT), colonne de droite resserrée. */
+.families {
+    width: 116px; height: 414px; flex-shrink: 0; padding: 6px 5px;
+    background-image: resource("Manor/Panel");
+    -unity-slice-left: 9; -unity-slice-right: 9; -unity-slice-top: 9; -unity-slice-bottom: 9;
+    -unity-background-image-tint-color: rgba(255,255,255,0.8);
+}
+.familiesTitle { font-size: 13px; margin: 0 0 4px 0; padding: 0; -unity-text-align: middle-center; }
+.familyList { flex-grow: 1; }
+.familyEmpty { font-size: 13px; white-space: normal; -unity-text-align: upper-center; margin: 6px 0 0 0; }
+.family { margin: 0 0 5px 0; padding: 3px 3px 2px 3px; background-color: rgba(16,12,34,0.85); border-width: 2px; border-color: #3b3360; }
+.family:hover, .family:focus { border-color: #9deff2; }
+.family.active { border-color: #ffda83; background-color: rgba(70,46,18,0.88); }
+.family.pulse { border-color: #fff1a8; background-color: rgba(255,218,131,0.5); }
+.familyTop { height: 26px; }
+.familyCrest { width: 24px; height: 24px; margin-right: 3px; align-items: center; justify-content: center; background-color: rgba(8,6,20,0.8); border-width: 2px; border-color: #4b4466; flex-shrink: 0; }
+.family.active .familyCrest { border-color: #ffda83; background-color: #6b4a1c; }
+.familyCrest .icon { width: 16px; height: 16px; margin: 0; }
+.familyCount { font-size: 16px; margin: 0; padding: 0; white-space: nowrap; }
+.familyPips { flex-grow: 1; justify-content: flex-end; }
+.familyPip {
+    width: 16px; height: 18px; margin: 0 0 0 2px; padding: 0; font-size: 12px; -unity-text-align: middle-center;
+    color: #8c84a8; background-color: rgba(10,8,24,0.95); border-width: 1px; border-color: #4b4466;
+}
+.familyPip.lit { color: #2a1430; background-color: #ffda83; border-color: #fff1a8; -unity-text-outline-width: 0; text-shadow: 0 0 0 rgba(0,0,0,0); -unity-font-style: bold; }
+.familyName { font-size: 13px; margin: 3px 0 0 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.familySeed { flex-shrink: 0; }
+.familySeed .controls { flex-direction: column; height: auto; align-items: stretch; }
+.familySeed .seedLabel { display: none; }
+.familySeed .seed { width: auto; height: 36px; margin: 2px 0; font-size: 15px; }
+.familySeed .action { margin: 2px 0; font-size: 14px; }
+.tile.family, .cell.family { border-width: 3px; border-color: #ffb54a; background-color: rgba(255,181,74,0.26); }
+.detail.tierOn { color: #ffda83; -unity-font-style: bold; }
+.detail.tierOff { color: #b9b2cf; }
+.familyBadge { padding: 1px; margin: 0 2px 0 0; border-width: 2px; border-color: rgba(0,0,0,0); flex-shrink: 0; }
+.familyBadge .icon { width: 16px; height: 16px; margin: 0; }
+.familyBadge.boost { border-color: #ffda83; background-color: rgba(255,218,131,0.32); }
+.boostText { font-size: 12px; color: #ffda83; margin: 0 1px 0 2px; padding: 0; -unity-font-style: bold; }
+
+.steps { font-size: 13px; white-space: normal; margin: 0 0 2px 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.team .teamDots { flex-grow: 1; margin: 0; }
+.sidebar .action { font-size: 14px; white-space: normal; }
+.sidebar .sale { white-space: normal; }
+.sidebar .cancel { width: 44px; flex-grow: 0; flex-shrink: 0; }
+.sidebar .error { font-size: 13px; }
+.relicLine { flex-shrink: 0; }
+.relicTop { height: 22px; }
+.relicBearer { flex-grow: 1; flex-shrink: 1; min-width: 0; font-size: 13px; margin: 0 0 0 2px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar .relicButton { font-size: 13px; }
+
+/* Récompense de l'élite : cartes de relique, confirmation, puis porteur. */
+.awakening .action.awakeningCard.relicCard { width: 230px; height: 230px; margin: 0 8px; }
+.awakening .action.awakeningCard.selected { border-width: 4px; border-color: #ffda83; background-image: resource("Manor/Uncommon"); }
+.awakeningArt .relicIcon { width: 48px; height: 48px; }
+.relicCard .detail { font-size: 16px; }
+.relicFooter { justify-content: center; margin-top: 6px; }
+.relicFooter .later { width: 200px; flex-grow: 0; }
+.relicFooter .relicConfirm { width: 320px; flex-grow: 0; }
+.bearers { justify-content: center; flex-wrap: wrap; margin: 10px 0 4px 0; }
+.awakening .action.bearer {
+    width: 132px; height: 136px; margin: 4px; padding: 4px; flex-direction: column; justify-content: flex-end;
+    background-image: resource("Manor/Common");
+}
+.awakening .action.bearer.selected { border-width: 3px; border-color: #ffda83; }
+.bearer .portrait { width: 100px; height: 88px; }
+.bearer .name { width: 120px; font-size: 14px; height: 18px; }
+
+/* Bilan : gains en icônes, titre de fin de partie. */
+.gains { justify-content: center; }
+.gainText { margin: 0 20px 0 4px; padding: 0; }
+.ending .endTitle { font-size: 32px; -unity-text-align: middle-center; }
+
+/* Combat : couche d'effets et cut-in d'Ultime. */
+.cutIn { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.cutVeil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(6,4,18,0.66); }
+.cutBand {
+    position: absolute; left: 0; right: 0; top: 262px; height: 180px; padding: 0 110px;
+    background-color: rgba(17,12,38,0.96); border-top-width: 4px; border-bottom-width: 4px; border-color: #ffda83;
+}
+.cutBand.foe { flex-direction: row-reverse; border-color: #ff6b78; }
+.cutArt { width: 280px; height: 172px; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+.cutSprite { flex-shrink: 0; }
+.cutWords { flex-grow: 1; padding: 0 28px; justify-content: center; }
+.cutBand.foe .cutWords { align-items: flex-end; }
+.cutTag { font-size: 16px; letter-spacing: 6px; margin: 0; padding: 0; }
+.cutName { font-size: 42px; margin: 0; padding: 0; -unity-text-outline: 2px #481d43; text-shadow: 2px 4px 0 #0e0921; }
+.cutUnit { font-size: 20px; margin: 0; padding: 0; }
+
+/* Les grandes silhouettes du rang du fond ne débordent plus sur le bandeau ni sur la frise. */
+.main, .field { overflow: hidden; }
+.summary > .title { -unity-text-align: middle-center; }
+.summary.compact { width: 540px; min-height: 0; padding: 22px 28px; justify-content: flex-start; }
+.sellHead { height: 92px; margin-bottom: 8px; }
+.sellHead .portrait { width: 96px; height: 88px; margin-right: 12px; }
+.sellButtons { margin-top: 12px; }
+.compact .detail { margin: 4px 0; }
+.restart.armed { border-width: 2px; border-color: #ffac99; color: #ffac99; }
+.turn .count { margin-top: 16px; }
+.turnMark { top: 3px; font-size: 13px; }

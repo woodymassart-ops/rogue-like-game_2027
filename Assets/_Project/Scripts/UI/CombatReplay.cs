@@ -40,6 +40,16 @@ namespace RogueLikeGame.UI
         private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
         public IEnumerable<Piece> Pieces => _pieces.Values;
         public bool Ultimate { get; private set; }
+        /// <summary>Vrai à l'étape qui contient l'annonce d'une compétence (élan de l'attaquant).</summary>
+        public bool Casting { get; private set; }
+        /// <summary>Lanceur de l'action en cours, conservé pendant ses impacts jusqu'au tour suivant ; -1 sinon.</summary>
+        public int Caster { get; private set; } = -1;
+        public SkillSlot CastSlot { get; private set; }
+        private readonly List<int> _castTargets = new List<int>();
+        /// <summary>Unités touchées par l'action en cours (dégâts, soins, boucliers, états), lues dans le journal.</summary>
+        public IReadOnlyList<int> CastTargets => _castTargets;
+        private bool _volley;
+        private readonly HashSet<int> _struck = new HashSet<int>();
         public int Cursor { get; private set; }
         public long Time { get; private set; }
         public int Actor { get; private set; } = -1;
@@ -69,7 +79,8 @@ namespace RogueLikeGame.UI
         public bool Step()
         {
             if (Cursor == _result.Events.Count) return false;
-            Ultimate = false;
+            Ultimate = Casting = false;
+            _struck.Clear();
             foreach (var piece in Pieces)
             {
                 piece.Impact = null;
@@ -83,13 +94,43 @@ namespace RogueLikeGame.UI
                 var e = _result.Events[Cursor++];
                 Time = e.Time;
                 Apply(e, messages);
-                if (Cursor == _result.Events.Count) break;
+                // L'annonce d'une compétence forme sa propre étape : c'est l'élan, les impacts suivent.
+                if (Cursor == _result.Events.Count || e.Type == SkillUsed) break;
                 var next = _result.Events[Cursor];
+                // Une compétence de zone touche toutes ses cibles dans la même étape (une fois chacune).
+                bool volley = _volley && next.ActionIndex == e.ActionIndex && next.Actor == Caster &&
+                    (next.Type == Damage || next.Type == Heal) && !_struck.Contains(next.Target);
                 if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
-                    (messages.Count > 0 && (next.Type == SkillUsed || next.Type == Damage || next.Type == Heal))) break;
+                    (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == Damage || next.Type == Heal))) break;
             } while (true);
             Message = string.Join("   /   ", messages);
             return true;
+        }
+
+        private void EndAction()
+        {
+            Caster = -1;
+            _castTargets.Clear();
+            _volley = false;
+        }
+
+        // Cibles de l'action : tout ce que le lanceur touche avant le tour suivant ou la compétence suivante.
+        private void BeginAction(CombatEvent cast)
+        {
+            Casting = true;
+            Caster = cast.Actor;
+            CastSlot = cast.Slot;
+            _castTargets.Clear();
+            for (int i = Cursor; i < _result.Events.Count; i++)
+            {
+                var e = _result.Events[i];
+                if (e.Type == TurnStarted || e.Type == SilenceTick || e.Type == SkillUsed || e.ActionIndex != cast.ActionIndex) break;
+                bool touch = e.Type == Damage || e.Type == Heal || e.Type == ShieldGained || e.Type == Stunned ||
+                    e.Type == StatusApplied || e.Type == StatChanged || e.Type == EffectNegated;
+                if (touch && e.Actor == cast.Actor && e.Target >= 0 && !_castTargets.Contains(e.Target)) _castTargets.Add(e.Target);
+            }
+            if (_castTargets.Count == 0 && cast.Target >= 0) _castTargets.Add(cast.Target);
+            _volley = _castTargets.Count > 1;
         }
 
         private void Apply(CombatEvent e, List<string> messages)
@@ -108,11 +149,13 @@ namespace RogueLikeGame.UI
                     p.Column = e.Column;
                     break;
                 case TurnStarted:
+                    EndAction();
                     Actor = e.Actor;
                     _pieces[Actor].Until.Remove(T("ui.hidden_turn"));
                     break;
                 case SkillUsed:
                     Ultimate |= e.Slot == SkillSlot.Ultimate;
+                    BeginAction(e);
                     _pieces[e.Actor].Acting = true;
                     var unit = _pieces[e.Actor].Unit;
                     string skill = e.Slot switch
@@ -126,6 +169,7 @@ namespace RogueLikeGame.UI
                     messages.Add(T("ui.combat.log.skill", unit.Name, skill));
                     break;
                 case Damage:
+                    _struck.Add(e.Target);
                     p.Hit = true;
                     p.Critical = (e.Flags & CombatEventFlags.Critical) != 0;
                     p.Heavy = p.Critical || e.Amount * 4L >= p.Maximum;
@@ -136,6 +180,7 @@ namespace RogueLikeGame.UI
                     messages.Add(T("ui.combat.log.damage", p.Unit.Name, e.Amount) + (e.Absorbed > 0 ? "  " + T("ui.combat.log.shield_absorb", e.Absorbed) : ""));
                     break;
                 case Heal:
+                    _struck.Add(e.Target);
                     p.Health = e.After;
                     p.Impact = $"+{e.Amount}";
                     messages.Add(T("ui.combat.log.heal", p.Unit.Name, e.Amount));
@@ -148,6 +193,7 @@ namespace RogueLikeGame.UI
                     messages.Add(T("ui.combat.ko", p.Unit.Name));
                     break;
                 case SilenceTick:
+                    EndAction();
                     Actor = -1;
                     messages.Add(T("ui.combat.log.silence", e.WaveNumber));
                     break;

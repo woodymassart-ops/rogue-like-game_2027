@@ -46,10 +46,13 @@ namespace RogueLikeGame.UI
             {
                 bool enemy = side == CombatSide.Enemy;
                 var camp = Camp(board, enemy, "arena");
+                if (enemy) _enemyCamp = camp;
+                else _allyCamp = camp;
                 foreach (var rank in Ranks(enemy))
                     for (int i = 0; i < columns; i++)
                         _slots.Add(new CombatSlot(Tile(camp, enemy, rank, i, "duel"), side, rank, i));
             }
+            PrepareStrikes(board);
             var controls = Box(_page, "row controls");
             _log = Text(controls, "", "message grow");
             _speedLabel = Text(controls, T("ui.combat.speed", _speed), "muted");
@@ -61,9 +64,11 @@ namespace RogueLikeGame.UI
                 }, "refresh");
             Click(controls, T("ui.combat.skip"), FinishReplay, "upgrade");
             _replay = new CombatReplay(_run.Combat);
-            _remaining = 2.5f;
+            CloseCutIn();
             AdvanceReplay();
             DrawFrame();
+            BeginStrike();
+            _remaining = 2.5f;
             _lesson = Preparation.CombatLesson(_lesson);
             if (_lesson == Lesson.Timeline)
             {
@@ -95,28 +100,47 @@ namespace RogueLikeGame.UI
             float dt = Time.unscaledDeltaTime;
             _elapsed += dt;
             _slide = Mathf.Max(0, _slide - dt * 5);
-            if (_freeze > 0) _freeze--;
+            if (_cutInLeft > 0)
+            {
+                // Le cut-in suspend le replay (temps réel, raccourci par la vitesse choisie).
+                _cutInLeft = Mathf.Min(_cutInLeft, PresentationMath.CutInSeconds(_speed, _reduced)) - dt;
+                DrawCutIn(1 - Mathf.Max(0, _cutInLeft) / Mathf.Max(.01f, _cutInLength));
+                if (_cutInLeft <= 0) CloseCutIn();
+            }
+            else if (_freeze > 0) _freeze--;
             else
             {
                 _remaining -= dt * _speed;
                 _age += dt * _speed;
+                _strikeAge += dt * _speed;
                 if (_remaining <= 0)
                 {
                     if (!AdvanceReplay()) { FinishReplay(); return; }
-                    _remaining = .42f;
-                    _age = _elapsed = 0;
-                    _freeze = _replay.Pieces.Any(p => p.Dying || p.Critical) ? 3 : 0;
-                    _shake = PresentationMath.Shake(_reduced, _replay.Pieces.Any(p => p.Heavy || p.Dying), _replay.Ultimate);
-                    _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
-                    if (_flash) _nextFlash = Time.unscaledTime + .34f;
-                    DrawFrame();
+                    NextFrame();
                 }
             }
+            UpdateStrike();
             float force = _shake ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
             _field.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
             _timeline.style.translate = new Translate(188 * _slide * _slide, 0, 0);
             _animate?.Invoke();
+        }
+
+        /// <summary>Après une étape : durée de l'étape, arrêt sur image, secousse, flash, dessin et nouvelle action.</summary>
+        private void NextFrame()
+        {
+            bool impact = _replay.Pieces.Any(p => p.Hit || p.Impact != null || p.ShieldDelta != 0);
+            bool ultimate = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
+            _remaining = PresentationMath.StepSeconds(_replay.Casting, impact, ultimate);
+            _age = _elapsed = 0;
+            _freeze = _replay.Pieces.Any(p => p.Dying || p.Critical) ? 3 : 0;
+            bool blast = ultimate && !_replay.Casting && _replay.Pieces.Any(p => p.Hit);
+            _shake = PresentationMath.Shake(_reduced, _replay.Pieces.Any(p => p.Heavy || p.Dying), blast);
+            _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
+            if (_flash) _nextFlash = Time.unscaledTime + .34f;
+            DrawFrame();
+            BeginStrike();
         }
 
         private void Timeline()
@@ -204,6 +228,7 @@ namespace RogueLikeGame.UI
                     continue;
                 }
                 var content = Box(cell, "fighterContent onboard");
+                _bodies[p.Id] = content;
                 Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
                 Inspect(content, p.Unit, piece: p);
                 // Barres compactes en haut à gauche de la case : vie (bouclier en surimpression), mana, états.
@@ -274,22 +299,35 @@ namespace RogueLikeGame.UI
             int round = State.Round;
             var result = _run.Finish();
             _audio.Result(_run.Combat.Outcome, _run.VeilLost, _run.Income);
+            CloseCutIn();
+            _strike = null;
             _animate = null;
             ClearPage();
             FocusFirst();
             var panel = Box(_page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
-            string outcome = _run.Combat.Outcome switch
+            Summary(panel, round, _run.Combat.Outcome);
+        }
+
+        /// <summary>Bilan d'un round, ou fin de la partie (victoire ou défaite) quand la phase n'est plus la préparation.</summary>
+        private void Summary(VisualElement panel, int round, CombatOutcome result)
+        {
+            string outcome = result switch
             {
                 CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
             };
             Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
-            Text(panel, T("ui.result.veil_lost", _run.VeilLost) + "    " + T("ui.result.lueurs_gained", _run.Income), "gold");
+            var gains = Box(panel, "row gains");
+            Icon(gains, "Veil");
+            Text(gains, T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");
+            Icon(gains, "Light");
+            Text(gains, T("ui.result.lueurs_gained", _run.Income), "gold gainText");
             _lesson = Preparation.ResultLesson(_lesson);
             if (_lesson == Lesson.Result) Bubble(panel);
             if (State.Phase == RunPhase.Preparation)
             {
                 Text(panel, T("ui.result.flavor." + outcome), "detail");
+                if (Player.RelicPending) Text(panel, T("ui.relic.reward"), "hint");
                 Click(panel, T("ui.result.next", State.Round), () =>
                 {
                     if (_lesson == Lesson.Result) CompleteTutorial();
@@ -299,7 +337,8 @@ namespace RogueLikeGame.UI
             else
             {
                 string key = State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
-                Text(panel, T(key + "title"), "title");
+                panel.AddToClassList("ending");
+                Text(panel, T(key + "title"), "title endTitle");
                 Text(panel, T(key + "body"), "detail");
                 Text(panel, T(key + "veil", State.Veil), "muted");
                 Click(panel, T("ui.end.retry"), () => Restart(State.Seed), "primary");

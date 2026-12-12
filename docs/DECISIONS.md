@@ -31,3 +31,5 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - **Décor** : option A, l'estrade de marbre façon échiquier hanté, avec le salon des Haukke en parallaxe, sur une grille logique de 640×360 (docs/briefs/art/plateau-manoir.md).
 - **Ensuite** : la frise prévisionnelle (l'ordre d'action visible pendant la préparation).
 — Woody (« Oui, go » sur la recommandation de l'atelier)
+
+- 2026-12-12 — #045 Lisibilité (UI Toolkit, inchangé) : synergies dans une colonne à gauche du plateau, lues dans les `SynergyData` (une unité compte une fois, plateau seul, comme `RunCombat.SynergyTiers`) ; la graine et « Recommencer » (avec confirmation) passent en bas de cette colonne. Attaques montrées par le code sans toucher au combat : étape d'élan séparée dans `CombatReplay` (0,6 s à ×1), projectile selon la règle de ciblage (`StrikeStyle`), impacts d'une compétence de zone groupés, cut-in d'Ultime de 0,8 s (0,4 s à ×2, aucun à ×4 ni en effets réduits). Poses dessinées optionnelles `Resources/PrototypeUnits/{id}_attack` et `{id}_ultimate`. Relique de l'élite : choix puis confirmation, puis porteur. — **Claude (ui-developer)**

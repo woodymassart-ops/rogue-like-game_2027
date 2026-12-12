@@ -1,0 +1,368 @@
+using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.Gameplay.Combat;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static RogueLikeGame.UI.UiText;
+
+namespace RogueLikeGame.UI
+{
+    // Voir les attaques (#045) : l'attaquant s'illumine et prend son élan, un trait montre la cible, les projectiles
+    // voyagent, l'impact flashe ; une Ultime ouvre un cut-in puis souffle sur les cases touchées. Tout est lu dans
+    // CombatReplay (Caster, CastTargets) : aucune règle n'est recalculée ici.
+    public sealed partial class PrototypeGameController
+    {
+        private sealed class Strike
+        {
+            public int Caster;
+            public SkillSlot Slot;
+            public StrikeKind Kind;
+            public CombatSide Side;
+            public Element Element;
+            public int[] Targets;
+        }
+
+        private VisualElement _fx, _allyCamp, _enemyCamp, _cutIn, _lunging;
+        private readonly Dictionary<int, VisualElement> _bodies = new Dictionary<int, VisualElement>();
+        private Strike _strike;
+        private float _strikeAge, _cutInLeft, _cutInLength;
+
+        // Couleur des sorts et des zones par élément du lanceur.
+        private static Color32 ElementColor(Element element) => element switch
+        {
+            Element.Earth => new Color32(232, 170, 92, 255),
+            Element.Void => new Color32(184, 128, 255, 255),
+            Element.Celestial => new Color32(255, 230, 140, 255),
+            Element.Abyssal => new Color32(120, 200, 255, 255),
+            Element.Flame => new Color32(255, 138, 74, 255),
+            Element.Nature => new Color32(126, 224, 138, 255),
+            _ => new Color32(232, 222, 255, 255)
+        };
+
+        private static readonly Color32 Ink = new Color32(17, 12, 38, 230);
+        private static readonly Color32 AllyAim = new Color32(255, 218, 131, 255);
+        private static readonly Color32 FoeAim = new Color32(255, 107, 120, 255);
+
+        /// <summary>Couche transparente au-dessus du plateau de combat : traits, projectiles, zones.</summary>
+        private void PrepareStrikes(VisualElement board)
+        {
+            _bodies.Clear();
+            _strike = null;
+            _lunging = null;
+            _strikeAge = 0;
+            _fx = Box(board, "aim fx");
+            _fx.pickingMode = PickingMode.Ignore;
+            _fx.generateVisualContent += PaintStrike;
+        }
+
+        private CombatSlot SlotOf(int id)
+        {
+            var piece = _replay?.Pieces.FirstOrDefault(p => p.Id == id);
+            return piece == null ? null : _slots.Find(s => s.Side == piece.Side && s.Row == piece.Row && s.Column == piece.Column);
+        }
+
+        // Milieu du corps : la silhouette se tient au bas de la case et déborde vers le haut.
+        private Vector2 Chest(int id)
+        {
+            var slot = SlotOf(id);
+            if (slot == null || _fx == null) return Vector2.zero;
+            var bound = slot.Cell.worldBound;
+            return _fx.WorldToLocal(new Vector2(bound.center.x, bound.yMax - 24 * Logical));
+        }
+
+        private Rect TileRect(int id)
+        {
+            var slot = SlotOf(id);
+            if (slot == null) return default;
+            var bound = slot.Cell.worldBound;
+            Vector2 min = _fx.WorldToLocal(bound.min), max = _fx.WorldToLocal(bound.max);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        /// <summary>Après chaque étape : une nouvelle action commence l'élan (et le cut-in d'une Ultime).</summary>
+        private void BeginStrike()
+        {
+            if (_replay.Casting)
+            {
+                var caster = _run.Combat.Units[_replay.Caster];
+                _strike = new Strike
+                {
+                    Caster = _replay.Caster, Slot = _replay.CastSlot, Side = caster.Side,
+                    Element = caster.Definition.Element, Kind = StrikeStyle.Of(caster.Definition, _replay.CastSlot),
+                    Targets = _replay.CastTargets.ToArray()
+                };
+                _strikeAge = 0;
+                // Le camp qui agit passe devant, pour que la ruée ne passe pas sous les silhouettes d'en face.
+                (caster.Side == CombatSide.Enemy ? _enemyCamp : _allyCamp)?.BringToFront();
+                _fx?.BringToFront();
+                _cutInLength = _cutInLeft = _replay.CastSlot == SkillSlot.Ultimate ? PresentationMath.CutInSeconds(_speed, _reduced) : 0;
+                if (_cutInLeft > 0) OpenCutIn(caster.Definition);
+            }
+            else if (_replay.Caster < 0 && _strike != null)
+            {
+                _strike = null;
+                _allyCamp?.BringToFront();
+                _fx?.BringToFront();
+            }
+        }
+
+        /// <summary>À chaque trame : ruée de l'attaquant (translation de son contenu) et repeinte de la couche d'effets.</summary>
+        private void UpdateStrike()
+        {
+            VisualElement body = null;
+            Vector2 offset = Vector2.zero;
+            if (_strike != null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
+                _strike.Kind != StrikeKind.Support)
+            {
+                Vector2 from = Chest(_strike.Caster), to = Chest(_strike.Targets[0]);
+                Vector2 path = to - from;
+                if (path.magnitude > 200) path = path.normalized * 200;
+                offset = path * PresentationMath.Lunge(_strikeAge, _strike.Kind == StrikeKind.Melee);
+            }
+            if (_lunging != null && _lunging != body) _lunging.style.translate = new Translate(0, 0, 0);
+            _lunging = body;
+            if (body != null) body.style.translate = new Translate(Mathf.Round(offset.x), Mathf.Round(offset.y), 0);
+            _fx?.MarkDirtyRepaint();
+        }
+
+        private void PaintStrike(MeshGenerationContext context)
+        {
+            if (_strike == null || _cutInLeft > 0) return;
+            var paint = context.painter2D;
+            float t = _strikeAge;
+            Vector2 from = Chest(_strike.Caster);
+            bool friendly = _strike.Kind == StrikeKind.Support;
+            var color = friendly ? new Color32(140, 255, 170, 255) : ElementColor(_strike.Element);
+            if (_strike.Slot == SkillSlot.Ultimate)
+                foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
+            float aim = PresentationMath.AimAlpha(t);
+            float flight = PresentationMath.Flight(t);
+            foreach (int target in _strike.Targets)
+            {
+                if (target == _strike.Caster) continue;
+                Vector2 to = Chest(target);
+                if (aim > 0 && !friendly)
+                    AimLine(paint, from, to, _strike.Side == CombatSide.Enemy ? FoeAim : AllyAim, aim);
+                if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
+                    Projectile(paint, _strike.Kind, from, to, flight, color);
+            }
+        }
+
+        private static Color32 Fade(Color32 color, float alpha) =>
+            new Color32(color.r, color.g, color.b, (byte)Mathf.Clamp(color.a * alpha, 0, 255));
+
+        private static void Segment(Painter2D paint, Vector2 a, Vector2 b, float width, Color32 color)
+        {
+            paint.lineWidth = width;
+            paint.strokeColor = color;
+            paint.BeginPath();
+            paint.MoveTo(a);
+            paint.LineTo(b);
+            paint.Stroke();
+        }
+
+        private static void Triangle(Painter2D paint, Vector2 a, Vector2 b, Vector2 c, Color32 color)
+        {
+            paint.fillColor = color;
+            paint.BeginPath();
+            paint.MoveTo(a);
+            paint.LineTo(b);
+            paint.LineTo(c);
+            paint.ClosePath();
+            paint.Fill();
+        }
+
+        private static void Disc(Painter2D paint, Vector2 center, float radius, Color32 color)
+        {
+            paint.fillColor = color;
+            paint.BeginPath();
+            paint.Arc(center, radius, Angle.Degrees(0), Angle.Degrees(360));
+            paint.ClosePath();
+            paint.Fill();
+        }
+
+        // Trait pointillé et pointe de flèche, du lanceur vers la cible.
+        private static void AimLine(Painter2D paint, Vector2 a, Vector2 b, Color32 color, float alpha)
+        {
+            Vector2 path = b - a;
+            float length = path.magnitude;
+            if (length < 30) return;
+            Vector2 dir = path / length, side = new Vector2(-dir.y, dir.x);
+            Vector2 tip = b - dir * 14;
+            for (float d = 18; d < length - 34; d += 14)
+            {
+                Vector2 p = a + dir * d, q = a + dir * Mathf.Min(d + 8, length - 34);
+                Segment(paint, p, q, 7, Fade(Ink, alpha));
+                Segment(paint, p, q, 4, Fade(color, alpha));
+            }
+            Triangle(paint, tip + dir * 2, tip - dir * 17 + side * 10, tip - dir * 17 - side * 10, Fade(Ink, alpha));
+            Triangle(paint, tip, tip - dir * 14 + side * 7, tip - dir * 14 - side * 7, Fade(color, alpha));
+        }
+
+        private static void Projectile(Painter2D paint, StrikeKind kind, Vector2 a, Vector2 b, float u, Color32 color)
+        {
+            Vector2 path = b - a;
+            Vector2 p = Vector2.Lerp(a, b, u);
+            Vector2 dir = path.sqrMagnitude > 1 ? path.normalized : Vector2.up;
+            if (kind == StrikeKind.Bomb)
+            {
+                // Lob : arc au-dessus de la ligne droite.
+                float lift = (16 + path.magnitude * .12f) * 4 * u * (1 - u);
+                p.y -= lift;
+                Vector2 next = Vector2.Lerp(a, b, Mathf.Min(1, u + .05f));
+                next.y -= (16 + path.magnitude * .12f) * 4 * (u + .05f) * (1 - u - .05f);
+                dir = (next - p).sqrMagnitude > .01f ? (next - p).normalized : dir;
+            }
+            Vector2 side = new Vector2(-dir.y, dir.x);
+            // Halo clair sous chaque projectile : il se détache sur les silhouettes sombres.
+            Disc(paint, p, 17, Fade(new Color32(255, 244, 214, 255), .22f));
+            Disc(paint, p, 11, Fade(new Color32(255, 244, 214, 255), .3f));
+            switch (kind)
+            {
+                case StrikeKind.Spear:
+                    Segment(paint, p - dir * 42, p + dir * 2, 7, Ink);
+                    Segment(paint, p - dir * 42, p, 4, new Color32(222, 230, 242, 255));
+                    Triangle(paint, p + dir * 12, p - dir * 2 + side * 7, p - dir * 2 - side * 7, Ink);
+                    Triangle(paint, p + dir * 9, p + side * 4.5f, p - side * 4.5f, new Color32(240, 246, 255, 255));
+                    break;
+                case StrikeKind.Arrow:
+                    Segment(paint, p - dir * 22, p, 5, Ink);
+                    Segment(paint, p - dir * 22, p, 2, new Color32(214, 170, 112, 255));
+                    Triangle(paint, p + dir * 8, p - dir * 2 + side * 5, p - dir * 2 - side * 5, new Color32(206, 210, 222, 255));
+                    Segment(paint, p - dir * 22, p - dir * 28 + side * 5, 2, new Color32(250, 246, 236, 255));
+                    Segment(paint, p - dir * 22, p - dir * 28 - side * 5, 2, new Color32(250, 246, 236, 255));
+                    break;
+                case StrikeKind.Bomb:
+                    float r = 8 * (1 + .45f * Mathf.Sin(u * Mathf.PI));
+                    Disc(paint, p, r + 2.5f, new Color32(255, 236, 190, 255));
+                    Disc(paint, p, r + 1, Ink);
+                    Disc(paint, p, r, new Color32(64, 52, 88, 255));
+                    Disc(paint, p + new Vector2(-2, -2), 2, new Color32(140, 128, 170, 255));
+                    Disc(paint, p + new Vector2(5, -8), Mathf.Repeat(Time.unscaledTime * 12, 2) < 1 ? 3.5f : 2.5f, new Color32(255, 220, 110, 255));
+                    break;
+                default:
+                    // Sort ou soutien : orbe lumineuse et traînée.
+                    for (int i = 3; i >= 1; i--)
+                        Disc(paint, p - dir * (9 * i), 6 - i, Fade(color, .55f - .12f * i));
+                    Disc(paint, p, 11, Fade(color, .35f));
+                    Disc(paint, p, 7, Ink);
+                    Disc(paint, p, 6, color);
+                    Disc(paint, p, 2.5f, new Color32(255, 255, 255, 255));
+                    break;
+            }
+        }
+
+        // Zone d'une Ultime : cases ciblées soulignées pendant l'élan, puis souffle qui s'étend à l'impact.
+        private void Zone(Painter2D paint, Rect rect, Color32 color, float t)
+        {
+            if (rect.width <= 0) return;
+            void Frame(Rect r, float width, Color32 c)
+            {
+                paint.lineWidth = width;
+                paint.strokeColor = c;
+                paint.BeginPath();
+                paint.MoveTo(new Vector2(r.xMin, r.yMin));
+                paint.LineTo(new Vector2(r.xMax, r.yMin));
+                paint.LineTo(new Vector2(r.xMax, r.yMax));
+                paint.LineTo(new Vector2(r.xMin, r.yMax));
+                paint.ClosePath();
+                paint.Stroke();
+            }
+            void Fill(Rect r, Color32 c)
+            {
+                paint.fillColor = c;
+                paint.BeginPath();
+                paint.MoveTo(new Vector2(r.xMin, r.yMin));
+                paint.LineTo(new Vector2(r.xMax, r.yMin));
+                paint.LineTo(new Vector2(r.xMax, r.yMax));
+                paint.LineTo(new Vector2(r.xMin, r.yMax));
+                paint.ClosePath();
+                paint.Fill();
+            }
+            float blast = PresentationMath.Blast(t);
+            if (t < PresentationMath.Wind)
+            {
+                float pulse = _reduced ? .6f : .45f + .35f * Mathf.Sin(t * 22);
+                Fill(rect, Fade(color, .2f * pulse));
+                Frame(rect, 3, Fade(color, pulse));
+            }
+            else if (blast >= 0)
+            {
+                float grow = 18 * Mathf.Sqrt(blast);
+                Fill(rect, Fade(color, .5f * (1 - blast)));
+                Frame(new Rect(rect.x - grow, rect.y - grow * .5f, rect.width + grow * 2, rect.height + grow), 4, Fade(color, 1 - blast));
+                Frame(rect, 2, Fade(new Color32(255, 255, 255, 255), 1 - blast));
+            }
+        }
+
+        // --- Cut-in d'Ultime : écran assombri, bandeau avec le portrait et le nom de l'Ultime ---
+
+        private void OpenCutIn(UnitDefinition unit)
+        {
+            CloseCutIn();
+            bool enemy = _strike?.Side == CombatSide.Enemy;
+            _cutIn = Box(_page, "cutIn");
+            _cutIn.pickingMode = PickingMode.Ignore;
+            Box(_cutIn, "cutVeil").pickingMode = PickingMode.Ignore;
+            var band = Box(_cutIn, enemy ? "row cutBand foe" : "row cutBand");
+            band.pickingMode = PickingMode.Ignore;
+            var art = Box(band, "cutArt");
+            var sprite = StrikePose(unit.Id, true) ?? Frames(unit.Id)[3];
+            if (sprite != null)
+            {
+                var image = Add(art, new Image { image = sprite.texture, scaleMode = ScaleMode.StretchToFill,
+                    pickingMode = PickingMode.Ignore }, "cutSprite");
+                int k = _boardScale + 1;
+                image.style.width = sprite.texture.width * k / _pixels;
+                image.style.height = sprite.texture.height * k / _pixels;
+                if (enemy && !FacingLeft.Contains(unit.Id.Replace("-elite", "")))
+                    image.style.scale = new Scale(new Vector3(-1, 1, 1));
+            }
+            var words = Box(band, "cutWords");
+            Text(words, T("ui.combat.cutin"), "muted cutTag");
+            Text(words, unit.Ultimate?.Name ?? "", "title cutName");
+            Text(words, unit.Name, "gold cutUnit");
+            DrawCutIn(0);
+        }
+
+        /// <summary>Progression 0 → 1 : le bandeau glisse, tient, puis s'efface ; le voile suit.</summary>
+        private void DrawCutIn(float progress)
+        {
+            if (_cutIn == null) return;
+            var band = _cutIn.Q(className: "cutBand");
+            float enter = Mathf.Clamp01(progress / .2f);
+            float leave = Mathf.Clamp01((progress - .8f) / .2f);
+            float slide = (1 - enter) * (1 - enter);
+            bool enemy = band.ClassListContains("foe");
+            band.style.translate = new Translate(Mathf.Round((enemy ? 1 : -1) * 1256 * slide), 0, 0);
+            band.style.opacity = 1 - leave;
+            _cutIn.Q(className: "cutVeil").style.opacity = Mathf.Min(1, progress / .12f) * (1 - leave);
+        }
+
+        private void CloseCutIn()
+        {
+            _cutIn?.RemoveFromHierarchy();
+            _cutIn = null;
+            _cutInLeft = 0;
+        }
+
+        // --- Poses dessinées optionnelles : Resources/PrototypeUnits/{id}_attack et {id}_ultimate ---
+
+        private readonly Dictionary<string, Sprite> _strikePoses = new Dictionary<string, Sprite>();
+
+        /// <summary>Pose d'attaque (ou d'Ultime, à défaut d'attaque) si le fichier existe, sinon null.</summary>
+        private Sprite StrikePose(string id, bool ultimate)
+        {
+            Sprite Load(string suffix)
+            {
+                string key = id + "_" + suffix;
+                if (_strikePoses.TryGetValue(key, out var sprite)) return sprite;
+                sprite = Resources.Load<Sprite>("PrototypeUnits/" + key) ??
+                    (id.EndsWith("-elite") ? Resources.Load<Sprite>("PrototypeUnits/" + id.Replace("-elite", "") + "_" + suffix) : null);
+                _strikePoses.Add(key, sprite);
+                return sprite;
+            }
+            return ultimate ? Load("ultimate") ?? Load("attack") : Load("attack");
+        }
+    }
+}

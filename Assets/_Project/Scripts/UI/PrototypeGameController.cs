@@ -57,6 +57,9 @@ namespace RogueLikeGame.UI
             _seed = seed.ToString();
             _selected = null;
             _replay = null;
+            _synergyReached.Clear();
+            _synergyPrimed = false;
+            _relicPromptRound = 0;
             _run = new SoloRun(PrototypeManor.CreateEngine(_database), seed,
                 round => PrototypeManor.Enemies(_database, round));
         }
@@ -87,11 +90,26 @@ namespace RogueLikeGame.UI
             Text(row, T("ui.title.seed"), "muted seedLabel");
             var input = Add(row, new TextField { value = _seed, maxLength = 20 }, "seed");
             input.RegisterValueChangedCallback(e => _seed = e.newValue);
-            Click(row, T("ui.hud.restart"), () =>
+            // Recommencer efface la partie en cours : un premier appui demande confirmation pendant 3 s.
+            float armed = -10;
+            Button restart = null;
+            restart = Click(row, T("ui.hud.restart"), () =>
             {
-                if (ulong.TryParse(input.value, out ulong value)) Restart(value);
-                else _notice.text = T("ui.hud.seed_invalid");
-            });
+                if (!ulong.TryParse(input.value, out ulong value)) { _notice.text = T("ui.hud.seed_invalid"); return; }
+                if (Time.unscaledTime - armed > 3)
+                {
+                    armed = Time.unscaledTime;
+                    restart.text = T("ui.hud.restart_confirm");
+                    restart.AddToClassList("armed");
+                    restart.schedule.Execute(() =>
+                    {
+                        restart.text = T("ui.hud.restart");
+                        restart.RemoveFromClassList("armed");
+                    }).StartingIn(3000);
+                    return;
+                }
+                Restart(value);
+            }, "grow restart");
         }
 
         private void Header()
@@ -173,6 +191,7 @@ namespace RogueLikeGame.UI
             _audio.Theme(Sound.Preparation);
             Header();
             var main = Box(_page, "row main");
+            Families(main);
             var board = Plateau(main, Columns);
             _enemies = Camp(board, true, "preview");
             var wave = PrototypeManor.Wave(State.Round).ToArray();
@@ -195,11 +214,12 @@ namespace RogueLikeGame.UI
             _allies = Camp(board, false, "allies");
             PrepareAim(board);
             var side = Box(main, "sidebar grow");
-            SeedControls(side);
             _guide = Box(side, "guide");
             _shop = Box(_page, "shop");
             RefreshPreparation(true);
             FocusFirst();
+            // La récompense de l'élite s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
+            if (Player.RelicPending && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
         }
 
         private void RefreshPreparation(bool economy)
@@ -223,52 +243,40 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < Columns; i++) Slot(_allies, rank, i, false);
             var side = _guide;
             side.Clear();
-            var steps = Box(side, "row steps");
             var active = NoBudget ? Step.Ready : Current;
-            foreach (Step step in Enum.GetValues(typeof(Step)))
+            // Étapes en une ligne riche qui passe à la ligne entre les mots (l'étape en cours en or).
+            string StepText(Step step)
             {
-                if (step != Step.Buy) Text(steps, " → ");
-                Text(steps, T(step == Step.Buy ? "ui.buy" : step == Step.Place ? "ui.place" : "ui.ready.button"),
-                    step == active ? "gold" : "copy");
+                string text = T(step == Step.Buy ? "ui.buy" : step == Step.Place ? "ui.place" : "ui.ready.button");
+                return step == active ? "<color=#ffda83><b>" + text + "</b></color>" : text;
             }
+            // Rappel des étapes au début de la partie seulement : la place va ensuite à la relique et aux rappels.
+            if (guiding || State.Round <= 2)
+                Text(side, string.Join("  ›  ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             TeamLine(side);
             var bench = Box(side, "row bench");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
-            var units = Player.Units.Where(u => !u.OnBench).Select(u => u.Id).Distinct()
-                .Select(id => DataFor(id).ToDefinition()).ToList();
-            var tiers = Box(side, "tiers");
-            Tier(tiers, "Earth", "terre", units.Count(u => u.Element == Element.Earth), 4, 8, 18, 0, 0);
-            Tier(tiers, "Void", "neant", units.Count(u => u.Element == Element.Void), 3, 3, 6, 0, 2);
-            Tier(tiers, "Rarity", "gobelins", units.Count(u => u.Race == Race.Goblin || u.Race == Race.Hobgoblin), 3, 10, 20, 15, 30);
+            RefreshSynergies();
             Banner();
-            if (Player.RelicPending)
-            {
-                var choices = Box(side, "row controls");
-                foreach (Relic relic in Enum.GetValues(typeof(Relic)))
-                    Click(choices, RelicName(relic), () => Send(Command.ChooseRelic(0, State.Round, relic)), "grow wrap");
-            }
-            else if (RunEngine.PendingAwakenings(Player).Count > 0)
+            RelicLine(side);
+            if (!Player.RelicPending && RunEngine.PendingAwakenings(Player).Count > 0)
             {
                 var unit = RunEngine.PendingAwakenings(Player)[0];
                 var row = Box(side, "row controls");
                 Click(row, T("ui.awakening.open", DataFor(unit.Id).DisplayName), () => ShowAwakening(unit), "grow pendingAwakening");
             }
-            else
+            else if (!Player.RelicPending)
             {
                 var actions = Box(side, "row controls");
                 var sale = Click(actions, _selected == null ? T("ui.drop") : T("ui.sell.button", _run.Sale(_selected)),
-                    () => Sell(_selected));
+                    () => Sell(_selected), "grow sale");
                 sale.SetEnabled(_selected != null && !_selected.Hero);
                 Drop(sale, Sell);
                 if (_selected != null)
-                    Click(actions, T("ui.sell.cancel"), () => { _selected = null; RefreshPreparation(false); });
-                if (Player.Relics.Count > 0)
                 {
-                    var bearer = Player.Units.Find(u => u.InstanceId == Player.RelicBearerId);
-                    var equip = Box(side, "row controls");
-                    Text(equip, RelicName(Player.Relics[0]) + " · " + (bearer == null ? T("ui.relic.bearer_free") : DataFor(bearer.Id).DisplayName), "small grow");
-                    if (_selected != null)
-                        Click(equip, T("ui.relic.equip"), () => Send(Command.EquipRelic(0, State.Round, _selected.InstanceId)), "choice");
+                    var cancel = Click(actions, "", () => { _selected = null; RefreshPreparation(false); }, "cancel");
+                    Glyph(cancel, PrototypeGlyphs.Cross, 2);
+                    cancel.tooltip = T("ui.sell.cancel");
                 }
             }
             bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
@@ -280,11 +288,6 @@ namespace RogueLikeGame.UI
             if (economy) { _shop.Clear(); Shop(); }
             _shop.EnableInClassList("target", _lesson == Lesson.Buy && !NoBudget);
         }
-
-        private string RelicName(Relic relic) => _database.FindById(relic switch
-        {
-            Relic.ControlSeal => "sceau", Relic.AbyssalOrb => "orbe", _ => "razolnilas"
-        }).DisplayName;
 
         // Colonnes du camp lues depuis le moteur (une largeur par joueur).
         private int Columns => RunEngine.ColumnsPerPlayer * State.Players.Length;
@@ -380,7 +383,7 @@ namespace RogueLikeGame.UI
                 var details = Box(heading, "grow");
                 Text(details, data.DisplayName, "name count");
                 var element = Box(details, "row");
-                Icon(element, data.Element.ToString());
+                FamilyBadges(element, def);
                 Text(element, T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element)), "tag grow count");
                 bool front = data.RecommendedRow == BoardRow.Front;
                 Text(card, T("ui.board.stats", def.MaxHealth, def.Attack) + " · " +

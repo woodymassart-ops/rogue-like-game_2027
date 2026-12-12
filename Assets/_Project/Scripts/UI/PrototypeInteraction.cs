@@ -130,22 +130,32 @@ namespace RogueLikeGame.UI
         private void Sell(RunUnit unit)
         {
             if (unit == null || unit.Hero) { _notice.text = T("error.sell_impossible"); return; }
+            HideTip();
             var overlay = Box(_page.parent, "veil");
             _page.SetEnabled(false);
-            var modal = Box(overlay, "summary");
+            var modal = Box(overlay, "summary compact");
             string name = DataFor(unit.Id).DisplayName + Stars(unit.Stars);
-            var prompt = Text(modal, T("ui.confirm", name), "gold");
+            // Fenêtre compacte : portrait, nom, gain annoncé, puis le compte à rebours sur « Annuler ».
+            var heading = Box(modal, "row sellHead");
+            Portrait(heading, unit.Id);
+            var words = Box(heading, "grow");
+            Text(words, name, "title");
+            if (unit.Stars > 1) StarRow(words, unit.Stars, 2);
+            int value = _run.Sale(unit);
+            Text(words, value == 1 ? T("ui.sell.value.one") : T("ui.sell.value", value), "gold");
+            var prompt = Text(modal, T("ui.confirm", name), "detail center");
             void Close()
             {
                 overlay.RemoveFromHierarchy();
                 _page.SetEnabled(true);
                 FocusFirst();
             }
-            var cancel = Click(modal, T("ui.sell.cancel"), Close, "choice");
+            var buttons = Box(modal, "row sellButtons");
+            var cancel = Click(buttons, T("ui.sell.cancel"), Close, "grow choice");
             cancel.Focus();
             void Delay()
             {
-                prompt.text = T("ui.sell.button", _run.Sale(unit));
+                prompt.text = T("ui.sell.pending");
                 float end = Time.realtimeSinceStartup + 3;
                 void Tick()
                 {
@@ -161,12 +171,12 @@ namespace RogueLikeGame.UI
             else
             {
                 Button confirm = null;
-                confirm = Click(modal, T("ui.sell.button", _run.Sale(unit)), () =>
+                confirm = Click(buttons, T("ui.sell.button", _run.Sale(unit)), () =>
                 {
                     confirm.RemoveFromHierarchy();
                     cancel.Focus();
                     Delay();
-                }, "primary");
+                }, "grow primary");
             }
         }
     }
