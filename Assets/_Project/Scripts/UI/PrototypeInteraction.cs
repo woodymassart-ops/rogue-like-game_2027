@@ -1,0 +1,166 @@
+using System;
+using System.Linq;
+using RogueLikeGame.Gameplay.Run;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static RogueLikeGame.UI.UiText;
+
+namespace RogueLikeGame.UI
+{
+    public sealed partial class PrototypeGameController
+    {
+        private const string TutorialKey = "Manor.Peikko.Done";
+        private Lesson _lesson;
+        private bool _retry;
+        private static readonly string[] Lessons = { "", "tuto.01.buy", "tuto.02.place", "tuto.03.ranks",
+            "tuto.04.preview", "tuto.05.ready", "tuto.06.timeline", "tuto.07.result" };
+
+        private bool NoBudget => Current == Step.Buy &&
+            !Player.Offers.Any(id => !string.IsNullOrEmpty(id) && DataFor(id).Cost <= Player.Lueurs);
+
+        private void Observe(bool ally)
+        {
+            _lesson = Preparation.Advance(_lesson, Current, ally, !ally);
+            if (!ally)
+            {
+                _selected = null;
+                RefreshPreparation(false);
+            }
+        }
+
+        private void CompleteTutorial()
+        {
+            _lesson = Lesson.Off;
+            PlayerPrefs.SetInt(TutorialKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        private void Bubble(VisualElement parent)
+        {
+            var line = Box(parent, "row bubble");
+            var copy = Box(line, "grow");
+            string message = T(_retry && _lesson == Lesson.Buy ? "tuto.retry" : Lessons[(int)_lesson]);
+            if (_lesson == Lesson.Buy && NoBudget) message = T("ui.no_budget");
+            if (_lesson == Lesson.Ranks) message += " " + T("ui.inspect");
+            if (_lesson == Lesson.Preview) message += " " + T("ui.preview");
+            Text(copy, "Peikko · " + message, "detail");
+            Click(line, T("ui.skip"), () =>
+            {
+                bool preparing = _lesson < Lesson.Timeline;
+                CompleteTutorial();
+                line.RemoveFromHierarchy();
+                if (preparing) RefreshPreparation(false);
+                else if (_replay != null) { _timeline.parent.RemoveFromClassList("target"); _field.RemoveFromClassList("dim"); Banner(); }
+            }, "skip");
+        }
+
+        private readonly System.Collections.Generic.List<VisualElement> _destinations =
+            new System.Collections.Generic.List<VisualElement>();
+
+        private void Drop(VisualElement target, Action<RunUnit> action)
+        {
+            target.userData = action;
+            _destinations.Add(target);
+        }
+
+        private void Drag(VisualElement cell, RunUnit unit, Action select)
+        {
+            int pointer = -1;
+            Vector2 start = default;
+            VisualElement target = null, ghost = null;
+            void Reset()
+            {
+                target?.RemoveFromClassList("hoverDrop");
+                ghost?.RemoveFromHierarchy();
+                target = ghost = null;
+                pointer = -1;
+            }
+            cell.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0 || !e.isPrimary || pointer != -1) return;
+                pointer = e.pointerId;
+                start = e.position;
+                cell.CapturePointer(pointer);
+                e.StopPropagation();
+            });
+            cell.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (pointer != e.pointerId || unit == null) return;
+                Vector2 pos = e.position;
+                if (ghost == null)
+                {
+                    if ((pos - start).sqrMagnitude < 64) return;
+                    HideTip();
+                    ghost = Box(_page, "ghost");
+                    Portrait(ghost, unit.Id);
+                }
+                var local = _page.WorldToLocal(pos);
+                ghost.style.left = local.x + 10;
+                ghost.style.top = local.y + 10;
+                target?.RemoveFromClassList("hoverDrop");
+                target = _destinations.Find(x => x.worldBound.Contains(pos));
+                target?.AddToClassList("hoverDrop");
+                e.StopPropagation();
+            });
+            cell.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (pointer != e.pointerId) return;
+                bool dragging = ghost != null;
+                var destination = dragging ? _destinations.Find(x => x.worldBound.Contains(e.position)) : null;
+                cell.ReleasePointer(pointer);
+                Reset();
+                e.StopPropagation();
+                if (!dragging && cell.worldBound.Contains(e.position)) select();
+                else if (dragging && destination != null && destination != cell)
+                    ((Action<RunUnit>)destination.userData)(unit);
+            });
+            cell.RegisterCallback<PointerCancelEvent>(_ => Reset());
+            cell.RegisterCallback<PointerCaptureOutEvent>(_ => Reset());
+            cell.RegisterCallback<DetachFromPanelEvent>(_ => Reset());
+        }
+
+        // La commande part seulement à l'expiration. Aucun état du moteur à restaurer.
+        private void Sell(RunUnit unit)
+        {
+            if (unit == null || unit.Hero) { _notice.text = T("error.sell_impossible"); return; }
+            var overlay = Box(_page.parent, "veil");
+            _page.SetEnabled(false);
+            var modal = Box(overlay, "summary");
+            string name = DataFor(unit.Id).DisplayName + Stars(unit.Stars);
+            var prompt = Text(modal, T("ui.confirm", name), "gold");
+            void Close()
+            {
+                overlay.RemoveFromHierarchy();
+                _page.SetEnabled(true);
+                FocusFirst();
+            }
+            var cancel = Click(modal, T("ui.sell.cancel"), Close, "choice");
+            cancel.Focus();
+            void Delay()
+            {
+                prompt.text = T("ui.sell.button", _run.Sale(unit));
+                float end = Time.realtimeSinceStartup + 3;
+                void Tick()
+                {
+                    int left = Mathf.CeilToInt(end - Time.realtimeSinceStartup);
+                    if (left > 0) { cancel.text = T("ui.undo", name, left); return; }
+                    Close();
+                    Send(Command.Sell(0, State.Round, unit.InstanceId));
+                }
+                Tick();
+                modal.schedule.Execute(Tick).Every(100);
+            }
+            if (unit.Stars < 2) Delay();
+            else
+            {
+                Button confirm = null;
+                confirm = Click(modal, T("ui.sell.button", _run.Sale(unit)), () =>
+                {
+                    confirm.RemoveFromHierarchy();
+                    cancel.Focus();
+                    Delay();
+                }, "primary");
+            }
+        }
+    }
+}

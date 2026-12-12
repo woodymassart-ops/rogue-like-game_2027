@@ -53,15 +53,19 @@ namespace RogueLikeGame.UI
             return frames;
         }
 
+        // Identifiants de base des PNG déjà dessinés vers la gauche.
+        private static readonly HashSet<string> FacingLeft = new HashSet<string> { "tour", "pion" };
+
         private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null)
         {
             var frames = Frames(id);
             if (frames[0] == null) return false;
 
             var box = Box(parent, piece == null ? "portrait" : "portrait battle");
-            if (piece == null && parent.ClassListContains("enemy") && frames[0].rect.height > 64)
-                box.AddToClassList("large");
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
+            bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy");
+            if (enemy && !FacingLeft.Contains(id.Replace("-elite", "")))
+                image.style.scale = new Scale(new Vector3(-1, 1, 1));
             image.scaleMode = ScaleMode.StretchToFill;
             bool hit = piece?.Hit == true, attack = piece?.Acting == true, dying = piece?.Dying == true;
             bool flash = _flash && PresentationMath.Flash(_reduced, hit);
@@ -79,21 +83,27 @@ namespace RogueLikeGame.UI
                 // La marge transparente varie parfois entre les poses. Garder la même échelle.
                 var basis = frames[0].texture;
                 int scale = PresentationMath.Scale(basis.width, basis.height - Feet(basis), w, h);
+                if (parent.ClassListContains("turn") || parent.ClassListContains("heading") || parent.parent?.ClassListContains("bench") == true)
+                {
+                    image.scaleMode = ScaleMode.ScaleToFit;
+                    image.image = texture;
+                    image.style.width = box.contentRect.width;
+                    image.style.height = box.contentRect.height;
+                    return;
+                }
                 float t = Mathf.Clamp01(age / .22f);
-                float pulse = (hit ? -.22f : attack ? .22f : 0) * (1 - t) * Mathf.Cos(t * 7);
+                int recoil = hit && !_reduced ? Mathf.RoundToInt((enemy ? 1 : -1) * 6 * (1 - t)) : 0;
                 bool bounce = single && pose < 3;
-                if (bounce && tick % 6 == 0) pulse -= .04f;
-                float stretch = 1 + pulse;
-                int width = Mathf.RoundToInt(texture.width * scale / stretch);
-                int height = Mathf.RoundToInt(texture.height * scale * stretch);
+                int width = texture.width * scale;
+                int height = texture.height * scale;
                 int lift = bounce && height - feet * scale < h ? (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale : 0;
                 float fall = dying ? Mathf.Clamp01(age / .34f) : 0;
                 lift += Mathf.RoundToInt((attack ? 7 * Mathf.Sin(t * Mathf.PI) : 0) - fall * fall * h * .65f);
                 image.image = flash && _elapsed < .05f ? Mask(texture) : texture;
                 image.style.width = width / _pixels;
                 image.style.height = height / _pixels;
-                image.style.left = ((w - width) / 2) / _pixels;
-                image.style.bottom = (lift - Mathf.RoundToInt(feet * scale * stretch)) / _pixels;
+                image.style.left = ((w - width) / 2 + recoil) / _pixels;
+                image.style.bottom = (lift - feet * scale) / _pixels;
                 image.style.opacity = 1 - fall;
             }
             box.RegisterCallback<GeometryChangedEvent>(_ => Draw());

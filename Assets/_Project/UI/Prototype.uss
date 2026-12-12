@@ -12,7 +12,7 @@
 .viewport { position: absolute; }
 .canvas { flex-direction: column; align-items: center; justify-content: center; }
 .page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
-.page.home { width: 508px; height: 344px; }
+.page.home { width: 508px; height: 420px; }
 .row { flex-direction: row; align-items: center; }
 .grow, .cell, .fighter { flex-grow: 1; flex-basis: 0; min-width: 0; }
 
@@ -23,24 +23,26 @@
     -unity-slice-top: 9;
     -unity-slice-bottom: 9;
 }
-.header { height: 54px; padding: 0 18px; }
+.header { height: 66px; padding: 0 12px; }
 .title, .gold, .divider, .message, .logo { color: #ffda83; -unity-font-style: bold; }
 .title { font-size: 24px; }
 .gold { font-size: 18px; }
 .muted, .crest { color: #9deff2; -unity-font-style: bold; }
 .red { color: #ffac99; -unity-font-style: bold; }
-.main { height: 420px; }
-.board { width: 836px; margin-right: 10px; }
-.rank { height: 74px; }
-.compact .rank { height: 72px; }
-.compact .rank.tall { height: 130px; }
-.compact .tall .cell { height: 124px; }
-.compact .tall .large { width: 120px; height: 120px; }
-.axis { width: 64px; font-size: 15px; }
+.main { height: 414px; }
+.board { max-height: 414px; width: 836px; margin-right: 10px; }
+.rank { height: 97px; }
+.axis { width: 68px; height: 30px; font-size: 16px; background-color: #17152f; -unity-text-align: middle-center; }
+.dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
-.bench { height: 72px; }
-.sidebar { height: 410px; padding: 10px 14px; }
-.seed { width: 162px; font-size: 14px; height: 44px; }
+.steps { height: 24px; flex-shrink: 0; }
+.team { margin: 0; padding: 0; font-size: 16px; height: 22px; white-space: nowrap; }
+.bench { height: 56px; flex-shrink: 0; }
+.bench .cell { height: 50px; padding: 0; overflow: hidden; }
+.tiers { height: 66px; flex-shrink: 0; background-color: #17152f; font-size: 16px; }
+.tiers .gold { font-size: 16px; }
+.sidebar { height: 414px; padding: 6px 12px; }
+.seed { width: 162px; font-size: 16px; height: 44px; }
 .seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
 .controls { height: 50px; }
 .action {
@@ -65,49 +67,50 @@
     padding: 2px 5px;
     justify-content: center;
 }
-.cell { height: 68px; }
+.cell { height: 93px; }
 .enemy { background-image: resource("Manor/Enemy"); }
 .icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 2px; }
 .portrait { width: 68px; height: 64px; flex-shrink: 0; overflow: hidden; }
-.bench .portrait { width: 64px; }
-.battle { width: 122px; height: 120px; }
+.bench .portrait { width: 46px; height: 44px; }
+.battle { width: 272px; height: 94px; margin-left: -56px; }
 .sprite { position: absolute; }
 .badge { width: 40px; -unity-text-align: middle-center; -unity-font-style: bold; }
-.small, .hint, .error, .message, .status, .detail, .name { white-space: normal; -unity-text-align: middle-center; }
-.small { font-size: 15px; }
-.hint { height: 54px; color: #ffe2b6; }
-.error { min-height: 22px; color: #ffac99; font-size: 15px; }
+.small, .error, .message, .status, .detail, .name { white-space: normal; -unity-text-align: middle-center; }
+.small { font-size: 16px; }
+.wrap { white-space: normal; }
+.error { min-height: 22px; color: #ffac99; font-size: 16px; }
 .primary { background-image: resource("Manor/Uncommon"); color: #ffdf87; font-size: 21px; height: 48px; }
 .refresh { width: 140px; }
-.upgrade { width: 230px; }
-.tier { height: 24px; }
-.level { width: 52px; -unity-text-align: middle-center; }
-.offers { height: 168px; }
-.card { height: 160px; margin: 3px; padding: 8px; justify-content: space-between; }
+.upgrade { width: 268px; }
+.tier { height: 22px; }
+.offers { height: 174px; }
+.card { height: 170px; margin: 2px 3px; padding: 5px; overflow: hidden; }
+.card .count, .card .skill { height: 21px; margin: 0; padding: 0; font-size: 15px; flex-shrink: 0; }
+.card .controls { height: 50px; }
 .common { background-image: resource("Manor/Common"); }
 .uncommon { background-image: resource("Manor/Uncommon"); }
 .rare { background-image: resource("Manor/Rare"); }
-.card .action, .sidebar .action { font-size: 15px; }
-.heading { height: 92px; }
-.heading .portrait { width: 64px; height: 88px; }
-.tag { font-size: 13px; white-space: normal; flex-shrink: 1; }
-.name { font-size: 15px; -unity-font-style: bold; }
+.card .action, .sidebar .action { font-size: 16px; }
+.heading { height: 47px; flex-shrink: 0; }
+.heading .portrait { width: 46px; height: 44px; }
+.heading .icon { width: 16px; height: 16px; }
+.name { font-size: 16px; -unity-font-style: bold; }
 .action:hover { background-image: resource("Manor/Hover"); }
 .action:focus, .heading:focus, .fighter:focus { border-width: 2px; border-color: #99ffed; }
 .action.selected, .acting { background-image: resource("Manor/Panel"); color: #ffe38f; }
 .action.selected:hover { background-image: resource("Manor/Hover"); }
 .action:active { background-image: resource("Manor/Down"); padding-top: 4px; }
 .window { overflow: hidden; margin-left: 14px; }
-.timeline { padding-left: 12px; height: 52px; background-color: rgba(14,12,38,0.75); }
-.turn { flex-shrink: 0; width: 131px; height: 40px; -unity-text-align: middle-center; font-size: 15px; }
-.fighting { height: 130px; }
-.fighter { height: 124px; }
+.timeline { padding-left: 12px; height: 62px; background-color: rgba(14,12,38,0.75); }
+.turn { flex-shrink: 0; width: 182px; height: 56px; -unity-text-align: middle-center; font-size: 16px; }
+.fighting { height: 123px; }
+.fighter { height: 121px; }
 .fighting, .timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
 .health { background-color: #85ec8a; }
 .mana { background-color: #62bdfa; }
 .shield { background-color: #ffda83; }
-.status { color: #ffda83; font-size: 13px; }
+.status { color: #ffda83; font-size: 16px; }
 .message { height: 32px; font-size: 17px; background-color: #17152f; }
 .fallen { color: #cabbcb; -unity-text-align: middle-center; }
 .impact { position: absolute; left: 66px; font-size: 23px; -unity-font-style: bold; -unity-text-outline: 2px #100c24; }
@@ -115,9 +118,51 @@
 .heal { color: #73ff91; }
 .ward { color: #70cbff; }
 .spark { position: absolute; width: 4px; height: 4px; background-color: #ffdc72; }
-.summary, .menu { width: 610px; height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
-.menu { width: 508px; height: 344px; padding: 24px 42px; }
+.summary, .menu { width: 610px; min-height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
+.menu { width: 508px; height: 420px; padding: 24px 42px; }
 .crest, .logo { -unity-text-align: middle-center; }
-.logo { font-size: 44px; -unity-text-outline: 2px #481d43; text-shadow: 2px 4px 0 #0e0921; margin-bottom: 16px; }
-.tip { position: absolute; width: 380px; min-height: 146px; padding: 14px; justify-content: space-around; }
-.detail { font-size: 15px; -unity-text-align: middle-left; }
+.logo { font-size: 40px; -unity-text-outline: 2px #481d43; text-shadow: 2px 4px 0 #0e0921; margin-bottom: 16px; }
+.tip { position: absolute; width: 380px; min-height: 260px; padding: 14px; justify-content: space-around; }
+.detail { font-size: 16px; -unity-text-align: middle-left; }
+
+.guide { flex-grow: 1; flex-basis: 0; justify-content: space-between; }
+.bubble { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.skip { width: 122px; white-space: normal; }
+.veil { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(8,7,23,0.88); }
+.ghost { position: absolute; opacity: 0.85; }
+.stars { position: absolute; top: 0; right: 1px; }
+.rank .portrait { width: 100%; height: 100%; }
+.rank.tall { height: 120px; }
+.tall .cell { height: 116px; }
+.preview { max-height: 220px; }
+.preview .cell { height: 96%; }
+.allies.target, .preview.target { border-width: 0; }
+.board .target .cell { border-color: #ffda83; }
+.shop.target { border-width: 0; }
+.shop.target .buy { border-width: 2px; border-color: #ffda83; }
+.cell, .fighter, .turn { padding: 0; border-left-width: 4px; border-left-color: #9deff2; }
+.enemy { border-left-width: 0; border-right-width: 5px; border-right-color: #ffac99; }
+.turn { align-items: center; }
+.turn .portrait { width: 44px; height: 31px; }
+.turnMark { position: absolute; top: 4px; right: 3px; font-size: 14px; color: #ffda83; }
+.turn .count { width: 100%; margin: 0; padding: 0; height: 19px; }
+.count, .skill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-center; }
+.skill { color: #ffda83; }
+.meters { position: absolute; top: 4px; right: 4px; width: 104px; background-color: rgba(13,13,35,0.82); }
+.fighterName { height: 21px; padding: 0; margin: 0; font-size: 16px; }
+.fighter { overflow: hidden; }
+.speech { position: absolute; top: 215px; left: 210px; right: 210px; flex-direction: row; padding: 14px; background-color: #17152f; }
+.action:disabled { opacity: 0.55; background-image: resource("Manor/Common"); color: #dad8e3; }
+.buy { width: 100px; }
+.action.selected, .target, .hoverDrop, .action.hoverDrop, .ultimate { border-width: 3px; border-color: #ffda83; }
+.action.hoverDrop { opacity: 1; background-image: resource("Manor/Hover"); }
+.ultimate { background-image: resource("Manor/Rare"); }
+
+.sidebar .controls { height: 46px; }
+.sidebar .controls .action { margin-top: 1px; margin-bottom: 1px; }
+.sidebar .error { margin: 0; padding: 0; font-size: 14px; }
+.header .detail { font-size: 15px; margin: 0; padding: 0; }
+.sidebar .choice { width: 168px; white-space: normal; }
+
+.fighterContent { height: 115px; justify-content: center; }
+.fighterContent:focus { border-color: #99ffed; border-width: 2px; }

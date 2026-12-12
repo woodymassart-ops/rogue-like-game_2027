@@ -1,0 +1,98 @@
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
+using RogueLikeGame.UI;
+
+namespace RogueLikeGame.Tests.EditMode
+{
+    public class OnboardingTests
+    {
+        [TestCase(0, 0, false, Step.Buy)]
+        [TestCase(1, 0, false, Step.Place)]
+        [TestCase(1, 1, true, Step.Place)]
+        [TestCase(1, 2, true, Step.Ready)]
+        [TestCase(0, 1, false, Step.Ready)]
+        public void GuideExcludesHero(int bench, int deployed, bool selected, Step expected) =>
+            Assert.AreEqual(expected, Preparation.Guide(bench, deployed, selected, 2));
+
+        [Test]
+        public void FullBenchAllowsFusionButStillRequiresFunds()
+        {
+            int full = RunEngine.BenchSize;
+            Assert.AreEqual(CommandError.BenchFull, Preparation.Purchase(2, 2, full, 1));
+            Assert.AreEqual(CommandError.None, Preparation.Purchase(2, 2, full, 2));
+            Assert.AreEqual(CommandError.Funds, Preparation.Purchase(1, 2, full, 2));
+            Assert.AreEqual(CommandError.AllLocked, Preparation.Refresh(1, true));
+            Assert.AreEqual(CommandError.Funds, Preparation.Refresh(0, false));
+            Assert.AreEqual(CommandError.MaxRank, Preparation.Upgrade(20, 0, 5));
+            Assert.AreEqual(CommandError.Funds, Preparation.Upgrade(3, 5, 1));
+        }
+
+        [Test]
+        public void PortraitQueueCountsTurnsAndKeepsRepeatedActors()
+        {
+            CombatEvent Turn(int actor) => new CombatEvent(CombatEventType.TurnStarted, 1, 30, actor, -1, 0, 0, 0, 0);
+            var events = new[] { Turn(0), Turn(2), Turn(2), Turn(1) };
+            var queue = Preparation.Queue(events, 1).ToArray();
+            Assert.AreEqual(new[] { 2, 2, 1 }, queue.Select(x => x.actor));
+            Assert.AreEqual(new[] { 1, 2, 3 }, queue.Select(x => x.distance));
+            Assert.IsEmpty(Preparation.Queue(events, 4));
+        }
+
+        [Test]
+        public void PeikkoWaitsForObservationsAndCanRestartAfterSale()
+        {
+            Assert.AreEqual(Lesson.Off, Preparation.Advance(Lesson.Off, Step.Buy));
+            Assert.AreEqual(Lesson.Place, Preparation.Advance(Lesson.Buy, Step.Place));
+            Assert.AreEqual(Lesson.Ranks, Preparation.Advance(Lesson.Place, Step.Ready));
+            Assert.AreEqual(Lesson.Ranks, Preparation.Advance(Lesson.Ranks, Step.Ready, false, true));
+            Assert.AreEqual(Lesson.Preview, Preparation.Advance(Lesson.Ranks, Step.Ready, true));
+            Assert.AreEqual(Lesson.Ready, Preparation.Advance(Lesson.Preview, Step.Ready, false, true));
+            Assert.AreEqual(Lesson.Buy, Preparation.Advance(Lesson.Ready, Step.Buy));
+            Assert.AreEqual(Lesson.Timeline, Preparation.CombatLesson(Lesson.Ready));
+            Assert.AreEqual(Lesson.Result, Preparation.ResultLesson(Lesson.Timeline));
+            Assert.AreEqual(Lesson.Off, Preparation.ResultLesson(Preparation.CombatLesson(Lesson.Off)));
+        }
+
+        [Test]
+        public void PrototypeAssetsHaveDescriptionsAndEntranceLines()
+        {
+            int units = 0;
+            foreach (string path in Directory.GetFiles("Assets/_Project/Data/Prototype", "*.asset"))
+            {
+                string yaml = File.ReadAllText(path);
+                if (!yaml.Contains("RogueLikeGame.Data.UnitData")) continue;
+                string id = Regex.Match(yaml, @"<Id>k__BackingField: (.+)").Groups[1].Value.Trim();
+                Assert.IsNotEmpty(UiText.Story(id, "line"), id);
+                Assert.IsNotEmpty(UiText.Story(id, "bio"), id);
+                units++;
+            }
+            Assert.GreaterOrEqual(units, 20);
+        }
+
+        [Test]
+        public void EveryDocumentedKeyHasFrenchText()
+        {
+            var rows = File.ReadAllLines("docs/narrative/textes-prototype.md");
+            int count = 0;
+            foreach (string row in rows.Where(x => x.StartsWith("|")))
+            {
+                var match = Regex.Match(row, @"`([\w.-]+)`");
+                if (!match.Success) continue;
+                string key = match.Groups[1].Value;
+                if (key.StartsWith("unit.") || key.StartsWith("enemy."))
+                {
+                    Assert.IsNotEmpty(UiText.T(key + ".bio"));
+                    Assert.IsNotEmpty(UiText.T(key + ".line"));
+                }
+                else Assert.IsNotEmpty(UiText.T(key, 1, 2, 3, 4, 5));
+                count++;
+            }
+            Assert.Greater(count, 150);
+            Assert.AreEqual(UiText.T("enemy.guerrier.bio"), UiText.Story("guerrier-elite", "bio"));
+        }
+    }
+}

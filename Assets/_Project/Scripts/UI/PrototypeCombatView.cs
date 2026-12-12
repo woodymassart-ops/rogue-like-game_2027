@@ -1,3 +1,4 @@
+using static RogueLikeGame.UI.UiText;
 using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
@@ -27,29 +28,58 @@ namespace RogueLikeGame.UI
         {
             Header();
             var bar = Box(_page, "row timeline");
-            Text(bar, "INITIATIVE", "muted");
+            Text(bar, T("ui.combat.timeline"), "muted");
             _timeline = Box(Box(bar, "grow window"), "row");
             _nextTurn = -1;
             _slide = 0;
             _freeze = 0;
             _field = Box(_page, "grow");
+            _slots.Clear();
+            _speech = null;
+            foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
+            {
+                bool enemy = side == CombatSide.Enemy;
+                var ranks = enemy ? new[] { BoardRow.Back, BoardRow.Front } : new[] { BoardRow.Front, BoardRow.Back };
+                foreach (var rank in ranks)
+                {
+                    var row = Box(_field, "row fighting");
+                    for (int i = 0; i < 4; i++)
+                        _slots.Add(new CombatSlot(Box(row, enemy ? "fighter enemy" : "fighter"), side, rank, i));
+                }
+            }
+            _log = Text(_field, "", "message");
             var controls = Box(_page, "row controls");
-            _speedLabel = Text(controls, $"Vitesse ×{_speed}", "muted grow");
+            _speedLabel = Text(controls, T("ui.combat.speed", _speed), "muted grow");
             foreach (int speed in new[] { 1, 2, 4 })
-                Click(controls, $"×{speed}", () =>
+                Click(controls, T("ui.combat.speed_button", speed), () =>
                 {
                     _speed = speed;
-                    _speedLabel.text = $"Vitesse ×{speed}";
+                    _speedLabel.text = T("ui.combat.speed", speed);
                 }, "refresh");
-            Click(controls, "Passer", FinishReplay, "upgrade");
+            Click(controls, T("ui.combat.skip"), FinishReplay, "upgrade");
             _replay = new CombatReplay(_run.Combat);
-            _remaining = 0;
+            _remaining = 2.5f;
+            _replay.Step();
+            DrawFrame();
+            _lesson = Preparation.CombatLesson(_lesson);
+            if (_lesson == Lesson.Timeline)
+            {
+                _timeline.parent.AddToClassList("target");
+                _field.AddToClassList("dim");
+            }
+            Banner();
+            _speech = Box(_field, "speech");
+            foreach (var group in _run.Combat.Units.Where(x => !x.IsSummon).GroupBy(x => x.Side))
+            {
+                var speaker = group.OrderByDescending(x => x.Definition.MaxHealth).First().Definition;
+                Text(_speech, speaker.Name + " " + Story(speaker.Id, "line"), "small grow");
+            }
             FocusFirst();
         }
 
         private void Update()
         {
-            if (_replay == null) return;
+            if (_replay == null || _shooting) return;
             float dt = Time.unscaledDeltaTime;
             _elapsed += dt;
             _slide = Mathf.Max(0, _slide - dt * 5);
@@ -73,7 +103,7 @@ namespace RogueLikeGame.UI
             float force = _shake ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
             _field.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
-            _timeline.style.translate = new Translate(137 * _slide * _slide, 0, 0);
+            _timeline.style.translate = new Translate(188 * _slide * _slide, 0, 0);
             _animate?.Invoke();
         }
 
@@ -87,55 +117,87 @@ namespace RogueLikeGame.UI
             _nextTurn = next;
             var timeline = _timeline;
             timeline.Clear();
-            foreach (var (actor, time, slot) in CombatReplay.Upcoming(_run.Combat.Events, _replay.Cursor))
+            foreach (var (actor, distance, slot) in Preparation.Queue(events, _replay.Cursor))
             {
                 var info = _run.Combat.Units[actor];
-                string mark = slot == SkillSlot.Ultimate ? "Ultime" : slot == SkillSlot.Periodic ? "Spécial" : $"t {time}";
-                Text(timeline, $"{Initials(info.Definition.Name)} {actor + 1} · {mark}",
-                    info.Side == CombatSide.Enemy ? "turn enemy red" : "turn muted");
+                bool enemy = info.Side == CombatSide.Enemy;
+                var tile = Box(timeline, enemy ? "turn enemy" : "turn");
+                Badge(tile, info.Definition);
+                Inspect(tile, info.Definition);
+                if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
+                if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)
+                    Text(tile, T(slot == SkillSlot.Ultimate ? "ui.combat.turn_ult" : "ui.combat.turn_special"), "turnMark");
+                Text(tile, T("ui.turn_distance", distance), "count");
+            }
+        }
+
+        private readonly System.Collections.Generic.List<CombatSlot> _slots = new System.Collections.Generic.List<CombatSlot>();
+        private Label _log;
+        private VisualElement _speech;
+
+        private sealed class CombatSlot
+        {
+            public readonly VisualElement Cell;
+            public readonly CombatSide Side;
+            public readonly BoardRow Row;
+            public readonly int Column;
+            private (CombatReplay.Piece, int, int, int, int, bool, string) _last;
+            private bool _animated;
+
+            public CombatSlot(VisualElement cell, CombatSide side, BoardRow row, int column)
+            {
+                Cell = cell;
+                Side = side;
+                Row = row;
+                Column = column;
+            }
+
+            public bool Changed(CombatReplay.Piece piece, string status)
+            {
+                var state = (piece, piece?.Health ?? 0, piece?.Maximum ?? 0, piece?.Mana ?? 0,
+                    piece?.Shield ?? 0, piece?.Dead == true, status);
+                bool animated = piece != null && (piece.Acting || piece.Hit || piece.Dying ||
+                    piece.Impact != null || piece.ShieldDelta != 0);
+                bool changed = animated || _animated || !_last.Equals(state);
+                _animated = animated;
+                _last = state;
+                return changed;
             }
         }
 
         private void DrawFrame()
         {
             _animate = null;
-            _field.Clear();
+            _speech?.RemoveFromHierarchy();
+            _speech = null;
             Timeline();
-            foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
+            foreach (var slot in _slots)
             {
-                bool enemy = side == CombatSide.Enemy;
-                Text(_field, enemy ? "ENNEMIS" : "VOTRE ÉQUIPE", enemy ? "red" : "muted");
-                var ranks = enemy ? new[] { BoardRow.Back, BoardRow.Front } : new[] { BoardRow.Front, BoardRow.Back };
-                foreach (var rank in ranks)
+                var p = _replay.Pieces.Where(x => x.Side == slot.Side && x.Row == slot.Row && x.Column == slot.Column)
+                    .OrderBy(x => x.Dead).FirstOrDefault();
+                var cell = slot.Cell;
+                cell.EnableInClassList("acting", p != null && p.Id == _replay.Actor);
+                string status = p?.Status(_replay.Time);
+                if (!slot.Changed(p, status)) continue;
+                cell.Clear();
+                if (p == null) continue;
+                if (p.Dead && !p.Dying)
                 {
-                    var row = Box(_field, "row fighting");
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var cell = Box(row, enemy ? "fighter enemy" : "fighter");
-                        var p = _replay.Pieces.Where(x => x.Side == side && x.Row == rank && x.Column == i)
-                            .OrderBy(x => x.Dead).FirstOrDefault();
-                        if (p == null) continue;
-                        if (p.Dead && !p.Dying)
-                        {
-                            Text(cell, p.Unit.Name + " · K.O.", "fallen");
-                            continue;
-                        }
-                        Inspect(cell, p.Unit);
-                        var line = Box(cell, "row");
-                        Badge(line, p.Unit, p);
-                        var stats = Box(line, "grow");
-                        Text(stats, $"{p.Id + 1} · {p.Unit.Name}", "small");
-                        if (p.Id == _replay.Actor) cell.AddToClassList("acting");
-                        Meter(stats, p.Health, p.Maximum, "health");
-                        Meter(stats, p.Mana, p.Unit.MaxMana, "mana");
-                        Meter(stats, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
-                        Text(stats, $"PV {p.Health}/{p.Maximum}    PM {p.Mana}\nBouclier {p.Shield}", "small");
-                        Text(stats, p.Status(_replay.Time), "status");
-                        Impact(cell, p);
-                    }
+                    Text(cell, T("ui.combat.ko", p.Unit.Name), "fallen");
+                    continue;
                 }
+                var content = Box(cell, "fighterContent");
+                Inspect(content, p.Unit, piece: p);
+                Badge(Box(content, "row"), p.Unit, p);
+                Text(content, p.Unit.Name, "count fighterName");
+                var stats = Box(content, "meters");
+                Meter(stats, p.Health, p.Maximum, "health");
+                Meter(stats, p.Mana, p.Unit.MaxMana, "mana");
+                Meter(stats, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
+                Text(stats, status, "status count");
+                Impact(content, p);
             }
-            Text(_field, $"Tic {_replay.Time}    /    {_replay.Message}", "message");
+            _log.text = T("ui.combat.tick", _replay.Time) + "  /  " + _replay.Message;
         }
 
         private void Impact(VisualElement cell, CombatReplay.Piece p)
@@ -173,7 +235,9 @@ namespace RogueLikeGame.UI
 
         private static void Meter(VisualElement parent, int amount, int maximum, string kind)
         {
-            var fill = Box(Box(parent, "track"), kind);
+            var line = Box(parent, "row");
+            Icon(line, kind == "health" ? "Heart" : kind == "mana" ? "Mana" : "Shield");
+            var fill = Box(Box(line, "track grow"), kind);
             fill.style.height = Length.Percent(100);
             fill.style.width = Length.Percent(maximum > 0 ? 100f * amount / maximum : 0);
         }
@@ -188,21 +252,32 @@ namespace RogueLikeGame.UI
             ClearPage();
             FocusFirst();
             var panel = Box(_page, "summary");
-            if (!result.Success) { Text(panel, result.Error, "error"); return; }
+            if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
             string outcome = _run.Combat.Outcome switch
             {
-                CombatOutcome.Victory => "Victoire", CombatOutcome.Draw => "Défaite atténuée", _ => "Défaite"
+                CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
             };
-            Text(panel, $"Round {round}   /   {outcome}", "title");
-            Text(panel, $"Voile perdu   {_run.VeilLost}       Lueurs gagnées   +{_run.Income}", "gold");
+            Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
+            Text(panel, T("ui.result.veil_lost", _run.VeilLost) + "    " + T("ui.result.lueurs_gained", _run.Income), "gold");
+            _lesson = Preparation.ResultLesson(_lesson);
+            if (_lesson == Lesson.Result) Bubble(panel);
             if (State.Phase == RunPhase.Preparation)
-                Click(panel, $"Préparer le round {State.Round}", Prepare, "primary");
+            {
+                Text(panel, T("ui.result.flavor." + outcome), "detail");
+                Click(panel, T("ui.result.next", State.Round), () =>
+                {
+                    if (_lesson == Lesson.Result) CompleteTutorial();
+                    Prepare();
+                }, "primary");
+            }
             else
             {
-                Text(panel, State.Phase == RunPhase.Won ? "Manoir conquis" : "Le Voile est tombé", "title");
-                Text(panel, $"Voile restant   {State.Veil}", "muted");
-                SeedControls(panel);
-                _notice = Text(panel, "", "error");
+                string key = State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
+                Text(panel, T(key + "title"), "title");
+                Text(panel, T(key + "body"), "detail");
+                Text(panel, T(key + "veil", State.Veil), "muted");
+                Click(panel, T("ui.end.retry"), () => Restart(State.Seed), "primary");
+                Click(panel, T("ui.end.title_screen"), () => { CreateRun(17); Title(); }, "choice");
             }
         }
     }

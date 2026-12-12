@@ -53,21 +53,14 @@ namespace RogueLikeGame.UI
                 : name.Substring(0, Math.Min(2, name.Length)).ToUpperInvariant();
         }
 
-        public static string ElementName(Element element) => element switch
-        {
-            Element.Earth => "Terre", Element.Void => "Néant", Element.Celestial => "Céleste",
-            Element.Abyssal => "Abyssal", Element.Flame => "Flamme", Element.Nature => "Nature", _ => "Neutre"
-        };
+        public static string ElementName(Element element) =>
+            UiText.Name("element." + element, UiText.T("element.None"));
 
         public static string Offer(Race race, Element element, int cost)
         {
-            string people = race switch
-            {
-                Race.Dwarf => "Nain", Race.Human => "Humain", Race.Giant => "Géant",
-                Race.Goblin => "Gobelin", Race.Hobgoblin => "Hobgobelin", _ => race.ToString()
-            };
-            string rarity = cost switch { 1 => "Commune", 2 => "Peu commune", _ => "Rare" };
-            return $"{people} · {ElementName(element)}\n{rarity}";
+            string people = UiText.Name("race." + race, race.ToString());
+            string rarity = UiText.T("ui.shop.rarity." + cost);
+            return UiText.T("ui.shop.tags", people, ElementName(element)) + "\n" + rarity;
         }
     }
 }

@@ -1,3 +1,4 @@
+using static RogueLikeGame.UI.UiText;
 using RogueLikeGame.Gameplay.Combat;
 using UnityEngine;
 using PointerType = UnityEngine.UIElements.PointerType;
@@ -26,6 +27,7 @@ namespace RogueLikeGame.UI
             _page = Box(scroll.contentContainer, "page");
             _tip = Box(root, "tip");
             _tip.pickingMode = PickingMode.Ignore;
+            _tip.RegisterCallback<GeometryChangedEvent>(e => PositionTip(e.newRect.size));
             HideTip();
             root.RegisterCallback<PointerDownEvent>(_ => HideTip(), TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationCancelEvent>(_ => HideTip());
@@ -74,10 +76,15 @@ namespace RogueLikeGame.UI
             ClearPage();
             _page.AddToClassList("home");
             var menu = Box(_page, "menu");
-            Text(menu, "MAISON  STEINHART", "crest");
-            Text(menu, "Rogue Like Game", "logo");
-            Click(menu, "Jouer", Prepare, "primary");
-            string Caption() => "Effets réduits   ·   " + (_reduced ? "Oui" : "Non");
+            Text(menu, T("ui.title.tagline"), "crest");
+            Text(menu, T("ui.title.game"), "logo");
+            Click(menu, T("ui.title.play"), Prepare, "primary");
+            Click(menu, T("ui.replay"), () =>
+            {
+                _lesson = Lesson.Buy;
+                Prepare();
+            }, "choice");
+            string Caption() => T("ui.options.reduced_fx") + " · " + T(_reduced ? "ui.options.reduced_fx.on" : "ui.options.reduced_fx.off");
             var toggle = Add(menu, new Button { text = Caption() }, "action choice");
             toggle.clicked += () =>
             {
@@ -85,7 +92,7 @@ namespace RogueLikeGame.UI
                 PlayerPrefs.SetInt(ReducedKey, _reduced ? 1 : 0);
                 toggle.text = Caption();
             };
-            Click(menu, "Quitter", () => Application.Quit(), "choice");
+            if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
             FocusFirst();
         }
 
@@ -95,13 +102,32 @@ namespace RogueLikeGame.UI
             if (art != null) Add(parent, new Image { image = art, pickingMode = PickingMode.Ignore }, "icon");
         }
 
-        private static void Tier(VisualElement parent, string icon, string label, int value, int top)
+        private void Tier(VisualElement parent, string icon, string key, int value, int top, int first, int last, int firstBonus, int lastBonus)
         {
             var line = Box(parent, "row tier");
             Icon(line, icon);
-            Text(line, label, "small grow");
-            foreach (int tier in new[] { 2, top })
-                Text(line, (value >= tier ? "✓ " : "· ") + tier, value >= tier ? "level gold" : "level muted");
+            string prefix = "synergy." + key;
+            int goal = value < 2 ? 2 : top;
+            Text(line, T(prefix + ".name") + $" {value}/{goal}", value >= 2 ? "gold" : "copy");
+            Text(line, value < top ? "   " + T("ui.synergy.next", goal) : "   ✓", "muted");
+            Tooltip(line, true, false, () =>
+            {
+                Text(_tip, T(prefix + ".tier1", first, firstBonus), "detail");
+                Text(_tip, T(prefix + ".tier2", last, lastBonus), "detail");
+                if (key == "gobelins") Text(_tip, T(prefix + ".note"), "detail");
+            });
+        }
+
+        private void PositionTip(Vector2 size)
+        {
+            if (_owner == null || size.x <= 0 || size.y <= 0) return;
+            Rect rect = _owner.worldBound;
+            Rect safe = Screen.safeArea;
+            float top = (Screen.height - safe.yMax) / _pixels;
+            float bottom = (Screen.height - safe.yMin) / _pixels;
+            float y = rect.yMin - top >= size.y ? rect.yMin - size.y : rect.yMax;
+            _tip.style.left = Mathf.Clamp(rect.center.x - size.x / 2, safe.xMin / _pixels, safe.xMax / _pixels - size.x);
+            _tip.style.top = Mathf.Clamp(y, top, bottom - size.y);
         }
 
         private void HideTip()
@@ -110,13 +136,13 @@ namespace RogueLikeGame.UI
             _tip.style.display = DisplayStyle.None;
         }
 
-        private void Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false)
+        private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false, CombatReplay.Piece piece = null)
         {
-            void Show()
+            return Tooltip(source, tap, selected, () =>
             {
-                _owner = source;
-                _tip.Clear();
-                Text(_tip, unit.Name + "   /   " + ElementName(unit.Element), "gold");
+                var heading = Box(_tip, "row");
+                Icon(heading, unit.Element.ToString());
+                Text(heading, unit.Name + " / " + ElementName(unit.Element), "gold");
                 var stats = Box(_tip, "row");
                 void Stat(string icon, int value)
                 {
@@ -127,18 +153,34 @@ namespace RogueLikeGame.UI
                 Stat("Sword", unit.Attack);
                 Stat("Shield", unit.Armor);
                 Stat("Mana", unit.MaxMana);
-                Text(stats, "VIT " + unit.Speed);
-                Text(_tip, "Attaque  ·  " + unit.Offensive.Name, "detail");
+                Text(stats, T("ui.stat.speed") + " " + unit.Speed);
+                Text(_tip, T("ui.offense") + "  ·  " + unit.Offensive.Name, "detail");
                 var special = unit.Periodic ?? unit.Defensive ?? unit.OnDeath;
-                if (special != null) Text(_tip, "Spécial  ·  " + special.Name, "detail");
-                Text(_tip, "Ultime  ·  " + (unit.Ultimate?.Name ?? "Aucun"), "detail");
+                if (special != null) Text(_tip, T("ui.combat.turn_special") + "  ·  " + special.Name, "detail");
+                Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (unit.Ultimate?.Name ?? T("ui.none")), "detail");
+                if (piece != null)
+                {
+                    Text(_tip, T("ui.combat.hp_line", piece.Health, piece.Maximum, piece.Mana, piece.Shield), "detail");
+                    Text(_tip, piece.Status(_replay.Time), "detail");
+                }
+                Text(_tip, Story(unit.Id, "bio"), "detail");
+            });
+        }
+
+        private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill)
+        {
+            void Show()
+            {
+                if (!_shooting) Open();
+            }
+            void Open()
+            {
+                _owner = source;
+                _tip.Clear();
+                fill();
                 foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
-                var rect = source.worldBound;
-                var safe = Screen.safeArea;
-                float top = (Screen.height - safe.yMax) / _pixels;
-                _tip.style.left = Mathf.Clamp(rect.center.x - 190, safe.xMin / _pixels, safe.xMax / _pixels - 380);
-                _tip.style.top = rect.yMin - top >= 164 ? rect.yMin - 164 : rect.yMax;
                 _tip.style.display = DisplayStyle.Flex;
+                PositionTip(_tip.layout.size);
             }
             void Leave() { if (_owner == source) HideTip(); }
             source.RegisterCallback<PointerEnterEvent>(e => { if (e.pointerType == PointerType.mouse) Show(); });
@@ -152,6 +194,7 @@ namespace RogueLikeGame.UI
             }
             if (selected) source.schedule.Execute(Show);
             source.RegisterCallback<BlurEvent>(_ => Leave());
+            return Open;
         }
     }
 }

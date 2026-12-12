@@ -1,3 +1,4 @@
+using static RogueLikeGame.UI.UiText;
 using System.Collections.Generic;
 using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
@@ -108,7 +109,7 @@ namespace RogueLikeGame.UI
                     break;
                 case TurnStarted:
                     Actor = e.Actor;
-                    _pieces[Actor].Until.Remove("Caché jusqu’au tour");
+                    _pieces[Actor].Until.Remove(T("ui.hidden_turn"));
                     break;
                 case SkillUsed:
                     Ultimate |= e.Slot == SkillSlot.Ultimate;
@@ -119,10 +120,10 @@ namespace RogueLikeGame.UI
                         SkillSlot.Ultimate => unit.Ultimate?.Name,
                         SkillSlot.Defensive => unit.Defensive?.Name,
                         SkillSlot.Periodic => unit.Periodic?.Name,
-                        SkillSlot.OnDeath => unit.OnDeath?.Name ?? "Dernier souffle",
+                        SkillSlot.OnDeath => unit.OnDeath?.Name ?? T("ui.combat.last_breath"),
                         _ => unit.Offensive?.Name
                     };
-                    messages.Add($"{unit.Name} · {skill}");
+                    messages.Add(T("ui.combat.log.skill", unit.Name, skill));
                     break;
                 case Damage:
                     p.Hit = true;
@@ -132,26 +133,26 @@ namespace RogueLikeGame.UI
                     p.Health = e.After;
                     p.Shield -= e.Absorbed;
                     p.Impact = $"−{e.Amount}";
-                    messages.Add($"{p.Unit.Name}  −{e.Amount} PV" + (e.Absorbed > 0 ? $"  −{e.Absorbed} bouclier" : ""));
+                    messages.Add(T("ui.combat.log.damage", p.Unit.Name, e.Amount) + (e.Absorbed > 0 ? "  " + T("ui.combat.log.shield_absorb", e.Absorbed) : ""));
                     break;
                 case Heal:
                     p.Health = e.After;
                     p.Impact = $"+{e.Amount}";
-                    messages.Add($"{p.Unit.Name}  +{e.Amount} PV");
+                    messages.Add(T("ui.combat.log.heal", p.Unit.Name, e.Amount));
                     break;
                 case ShieldGained: p.ShieldDelta += e.Amount; p.Shield = e.After; break;
                 case ManaChanged: p.Mana = e.After; break;
-                case Stunned: p.Until["Étourdi"] = e.After; break;
+                case Stunned: p.Until[T("ui.status.stunned")] = e.After; break;
                 case UnitDied:
                     p.Dying = p.Dead = true;
-                    messages.Add("K.O. " + p.Unit.Name);
+                    messages.Add(T("ui.combat.ko", p.Unit.Name));
                     break;
                 case SilenceTick:
                     Actor = -1;
-                    messages.Add($"Silence · vague {e.WaveNumber}");
+                    messages.Add(T("ui.combat.log.silence", e.WaveNumber));
                     break;
                 case DefensiveFailed:
-                    messages.Add(_pieces[e.Actor].Unit.Name + " · mana insuffisant");
+                    messages.Add(T("ui.combat.log.no_mana", _pieces[e.Actor].Unit.Name));
                     break;
                 case StatChanged:
                     if (e.Stat == UnitStat.MaxHealth)
@@ -161,7 +162,7 @@ namespace RogueLikeGame.UI
                     }
                     else
                     {
-                        string stat = e.Stat == UnitStat.Attack ? "ATQ" : "ARM";
+                        string stat = e.Stat == UnitStat.Attack ? T("ui.stat.attack") : T("ui.stat.armor");
                         p.Until[$"{stat} {e.Amount:+0;-0}"] = e.Value3 == 0 ? long.MaxValue : Time + e.Value3;
                     }
                     break;
@@ -169,14 +170,14 @@ namespace RogueLikeGame.UI
                 case EffectNegated:
                     string label = e.Status switch
                     {
-                        CombatStatus.Taunt => "Provocation", CombatStatus.Charm => "Charmé",
-                        CombatStatus.Stealth => e.Value2 == 0 ? "Caché jusqu’au tour" : "Caché",
-                        CombatStatus.HitNegation => "Esquive", _ => "Anti-ultime"
+                        CombatStatus.Taunt => T("ui.status.taunt"), CombatStatus.Charm => T("ui.status.charm"),
+                        CombatStatus.Stealth => e.Value2 == 0 ? T("ui.hidden_turn") : T("ui.status.hidden"),
+                        CombatStatus.HitNegation => T("ui.status.dodge"), _ => T("ui.status.ultshield")
                     };
                     bool charges = e.Status == CombatStatus.HitNegation || e.Status == CombatStatus.UltimateWard;
                     p.Until[label] = charges ? (e.Value3 > 0 ? long.MaxValue : 0)
                         : e.Value3 == 0 ? long.MaxValue : e.Value3;
-                    if (e.Type == EffectNegated) messages.Add(p.Unit.Name + " · effet annulé");
+                    if (e.Type == EffectNegated) messages.Add(T("ui.combat.log.negated", p.Unit.Name));
                     break;
             }
         }
