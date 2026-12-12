@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using RogueLikeGame.Gameplay.Combat;
+using UnityEngine;
+
+namespace RogueLikeGame.Data
+{
+    [CreateAssetMenu(menuName = "Rogue Like Game/SkillData")]
+    public sealed class SkillData : GameEntry
+    {
+        [field: SerializeField] public SkillTrigger Trigger { get; private set; }
+        [field: SerializeField] public TargetRule Targeting { get; private set; }
+        [field: SerializeField] public int ManaCost { get; private set; }
+        [field: SerializeField] public int ThresholdPercent { get; private set; }
+        [field: SerializeField] public string Limitations { get; private set; }
+
+        [SerializeField] private List<SkillEffectData> _effects = new List<SkillEffectData>();
+        public IReadOnlyList<SkillEffectData> Effects => _effects;
+        [field: SerializeField] public bool IsDescriptionOnly { get; private set; }
+
+        public void Configure(string id, string displayName, SkillTrigger trigger, TargetRule targeting,
+            IEnumerable<SkillEffectData> effects, int manaCost = 0, int thresholdPercent = 0,
+            string limitations = "", bool descriptionOnly = false)
+        {
+            Identify(id, displayName);
+            Trigger = trigger;
+            Targeting = targeting;
+            _effects = new List<SkillEffectData>(effects);
+            ManaCost = manaCost;
+            ThresholdPercent = thresholdPercent;
+            Limitations = limitations;
+            IsDescriptionOnly = descriptionOnly;
+        }
+
+        protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
+        {
+            if (!Defined(Trigger) || !Defined(Targeting)) errors.Add($"{Id} : déclencheur ou cible inconnus.");
+            bool health = Trigger == SkillTrigger.SelfHealthBelowPercent || Trigger == SkillTrigger.AllyHealthBelowPercent;
+            if (health ? ThresholdPercent < 1 || ThresholdPercent > 100 : ThresholdPercent != 0)
+                errors.Add($"{Id} : seuil de PV incompatible avec le déclencheur.");
+            if (ManaCost < 0 || (ManaCost != 0 && (Trigger == SkillTrigger.EveryTurn || Trigger == SkillTrigger.ManaFull)))
+                errors.Add($"{Id} : coût de mana invalide (réactions uniquement).");
+            if (_effects.Count == 0 && !IsDescriptionOnly) errors.Add($"{Id} : aucun effet.");
+            if (IsDescriptionOnly && (_effects.Count != 0 || string.IsNullOrWhiteSpace(Limitations)))
+                errors.Add($"{Id} : une compétence descriptive exige une règle écrite et aucun effet moteur.");
+            foreach (var effect in _effects)
+                if (effect == null) errors.Add($"{Id} : effet absent.");
+                else effect.Check(Id, errors, path);
+        }
+
+        // Une règle entièrement hors moteur reste consultable, sans consommer d’action ni de mana.
+        public SkillDefinition ToDefinition()
+        {
+            RequireValid();
+            if (IsDescriptionOnly) return null;
+            return new SkillDefinition(DisplayName, Trigger, Targeting,
+                _effects.ConvertAll(effect => effect.ToDefinition()), ManaCost, ThresholdPercent);
+        }
+    }
+}

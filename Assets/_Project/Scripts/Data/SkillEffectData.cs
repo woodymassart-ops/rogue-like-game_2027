@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using RogueLikeGame.Gameplay.Combat;
+using UnityEngine;
+
+namespace RogueLikeGame.Data
+{
+    [Serializable]
+    public sealed class SkillEffectData
+    {
+        [field: SerializeField] public EffectKind Kind { get; private set; }
+        [field: SerializeField] public EffectScope Scope { get; private set; }
+        [field: SerializeField] public int Percent { get; private set; }
+        [field: SerializeField] public int Flat { get; private set; }
+        [field: SerializeField] public UnitData SummonUnit { get; private set; }
+
+        public SkillEffectData(EffectKind kind, int flat = 0, int percent = 0,
+            EffectScope scope = EffectScope.Targets, UnitData summonUnit = null)
+        {
+            Kind = kind;
+            Flat = flat;
+            Percent = percent;
+            Scope = kind == EffectKind.Summon ? EffectScope.Self : scope;
+            SummonUnit = summonUnit;
+        }
+
+        internal void Check(string id, List<string> errors, HashSet<GameEntry> path)
+        {
+            if (!Enum.IsDefined(typeof(EffectKind), Kind) || !Enum.IsDefined(typeof(EffectScope), Scope))
+                errors.Add($"{id} : type ou portée d’effet inconnu.");
+            if (Flat < 0 || Percent < 0) errors.Add($"{id} : valeur d’effet négative.");
+            if (Kind == EffectKind.Stun && Flat <= 0) errors.Add($"{id} : durée d’étourdissement non positive.");
+            if (Percent != 0 && Kind != EffectKind.Damage && Kind != EffectKind.Heal && Kind != EffectKind.Shield)
+                errors.Add($"{id} : pourcentage incompatible avec cet effet.");
+            if ((Kind == EffectKind.SwapRows || Kind == EffectKind.Summon) && Flat != 0)
+                errors.Add($"{id} : cet effet ne prend pas de montant.");
+            if (Kind == EffectKind.Summon)
+            {
+                if (Scope != EffectScope.Self || SummonUnit == null) errors.Add($"{id} : invocation invalide.");
+                else SummonUnit.Check(errors, path);
+            }
+            else if (SummonUnit != null) errors.Add($"{id} : invocation inattendue.");
+        }
+
+        public SkillEffect ToDefinition() => Kind switch
+        {
+            EffectKind.Damage => SkillEffect.Damage(Percent, Flat, Scope),
+            EffectKind.Heal => SkillEffect.Heal(Percent, Flat, Scope),
+            EffectKind.Shield => SkillEffect.Shield(Percent, Flat, Scope),
+            EffectKind.Stun => SkillEffect.Stun(Flat, Scope),
+            EffectKind.ManaGain => SkillEffect.ManaGain(Flat, Scope),
+            EffectKind.ManaDrain => SkillEffect.ManaDrain(Flat, Scope),
+            EffectKind.SwapRows => SkillEffect.SwapRows(Scope),
+            EffectKind.Summon => SkillEffect.Summon(SummonUnit.ToDefinition()),
+            _ => throw new InvalidOperationException("Effet inconnu.")
+        };
+    }
+}
