@@ -33,18 +33,24 @@ namespace RogueLikeGame.UI
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.styleSheets.Add(_styles);
             root.AddToClassList("night");
-            _page = Box(root, "page");
-            Restart(17);
+            SetupPage(root);
+            CreateRun(17);
+            Title();
         }
 
         private void Restart(ulong seed)
+        {
+            CreateRun(seed);
+            Prepare();
+        }
+
+        private void CreateRun(ulong seed)
         {
             _seed = seed.ToString();
             _selected = null;
             _replay = null;
             _run = new SoloRun(PrototypeManor.CreateEngine(_database), seed,
                 round => PrototypeManor.Enemies(_database, round));
-            Prepare();
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement
@@ -76,11 +82,15 @@ namespace RogueLikeGame.UI
 
         private void Header()
         {
-            _page.Clear();
+            ClearPage();
             var line = Box(_page, "row header");
             Text(line, "MANOIR DES HAUKKE", "title");
             Text(line, $"    Graine {State.Seed}", "small grow");
-            Text(line, $"Round {State.Round}     /     Voile  {State.Veil}     /     {Player.Lueurs} lueurs     /     Avant-poste  {Player.Rank}", "gold");
+            Text(line, $"Round  {State.Round}       Rang  {Player.Rank}      ", "gold");
+            Icon(line, "Veil");
+            Text(line, $" Voile  {State.Veil}      ", "copy");
+            Icon(line, "Light");
+            Text(line, $" {Player.Lueurs} lueurs", "gold");
         }
 
         private void Send(Command command)
@@ -94,11 +104,10 @@ namespace RogueLikeGame.UI
 
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
         private static string Stars(int stars) => stars > 1 ? "  " + new string('★', stars) : "";
-        private static string Tint(Element element) => "tint-" + element;
         private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null)
         {
             if (!Portrait(parent, unit.Id, piece))
-                Text(parent, Initials(unit.Name), "badge " + Tint(unit.Element));
+                Text(parent, Initials(unit.Name), "badge");
         }
 
         private void Prepare()
@@ -107,9 +116,13 @@ namespace RogueLikeGame.UI
             var main = Box(_page, "row main");
             var board = Box(main, "board");
             var wave = PrototypeManor.Wave(State.Round).ToArray();
+            var tall = wave.Where(x => Frames(x.id)[0]?.rect.height > 64)
+                .Select(x => (BoardRow?)x.row).FirstOrDefault();
+            if (tall.HasValue) board.AddToClassList("compact");
             foreach (var rank in new[] { BoardRow.Back, BoardRow.Front })
             {
                 var row = Rank(board, rank, true);
+                if (rank == tall) row.AddToClassList("tall");
                 for (int i = 0; i < 4; i++)
                 {
                     var enemy = wave.FirstOrDefault(x => x.column == i && x.row == rank);
@@ -117,27 +130,29 @@ namespace RogueLikeGame.UI
                     if (enemy.id == null) continue;
                     var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
                     Badge(cell, unit);
+                    Inspect(cell, unit);
                     Text(cell, $"{unit.Name}\n{unit.MaxHealth} PV · {unit.Attack} ATQ{Stars(enemy.stars)}", "small grow");
                 }
             }
-            Text(board, "ENNEMIS     /     VOTRE ÉQUIPE", "divider");
+            if (!tall.HasValue) Text(board, "ENNEMIS     /     VOTRE ÉQUIPE", "divider");
             foreach (var rank in new[] { BoardRow.Front, BoardRow.Back })
             {
                 var row = Rank(board, rank, false);
                 for (int i = 0; i < 4; i++) Slot(row, rank, i, false);
             }
-            Text(board, "BANC", "muted");
+            if (!tall.HasValue) Text(board, "BANC", "muted");
             var bench = Box(board, "row bench");
+            if (tall.HasValue) Text(bench, "Banc", "axis muted");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
 
             var side = Box(main, "sidebar grow");
             SeedControls(side);
             var (earth, abyss, goblins) = RunEngine.SynergyTiers(Player.Units.Where(u => !u.OnBench)
                 .Select(u => DataFor(u.Id).ToDefinition()));
-            string[] active = { earth > 0 ? $"Terre {earth}" : null, abyss > 0 ? $"Néant {abyss}" : null,
-                goblins > 0 ? $"Peuple gobelin {goblins}" : null };
-            Text(side, "SYNERGIES ACTIVES", "muted");
-            Text(side, active.Any(s => s != null) ? string.Join("  ·  ", active.Where(s => s != null)) : "Aucune", "gold");
+            Text(side, "SYNERGIES   /   PALIERS", "muted");
+            Tier(side, "Earth", "Terre", earth, 4);
+            Tier(side, "Void", "Néant", abyss, 3);
+            Tier(side, "Rarity", "Peuple gobelin", goblins, 3);
             if (Player.RelicPending)
             {
                 Text(side, "Choisissez une relique", "gold");
@@ -168,6 +183,7 @@ namespace RogueLikeGame.UI
             _notice = Text(side, "", "error");
             Click(side, "Prêt", () => Send(Command.Ready(0, State.Round)), "primary");
             Shop();
+            FocusFirst();
         }
 
         private string RelicName(Relic relic) => _database.FindById(relic switch
@@ -198,9 +214,11 @@ namespace RogueLikeGame.UI
             if (unit == null) return;
             var data = DataFor(unit.Id);
             if (unit == _selected) cell.AddToClassList("selected");
-            if (!bench) Badge(cell, data.ToDefinition());
-            else if (!Portrait(cell, data.Id)) cell.AddToClassList(Tint(data.Element));
-            Text(cell, data.DisplayName + Stars(unit.Stars), "small grow");
+            var def = RunEngine.AtStars(data.ToDefinition(), unit.Stars);
+            Inspect(cell, def, false, unit == _selected);
+            Badge(cell, def);
+            if (!bench) Text(cell, data.DisplayName + Stars(unit.Stars), "small grow");
+            else Text(cell, Initials(data.DisplayName) + Stars(unit.Stars), "small grow");
         }
 
         private void Shop()
@@ -217,13 +235,24 @@ namespace RogueLikeGame.UI
                 var card = Box(row, "card grow");
                 if (string.IsNullOrEmpty(id)) { Text(card, "Épuisé", "muted"); continue; }
                 var data = DataFor(id);
-                var heading = Box(card, "row");
+                card.AddToClassList(data.Cost == 1 ? "common" : data.Cost == 2 ? "uncommon" : "rare");
+                var heading = Box(card, "row heading");
+                Inspect(heading, data.ToDefinition());
                 Portrait(heading, id);
-                Text(heading, data.DisplayName, "name grow " + Tint(data.Element));
-                Text(card, Offer(data.Race, data.Element, data.Cost), "small");
+                var details = Box(heading, "grow");
+                Text(details, data.DisplayName, "name");
+                var tags = Offer(data.Race, data.Element, data.Cost).Split('\n');
+                var element = Box(details, "row");
+                Icon(element, data.Element.ToString());
+                Text(element, tags[0], "tag");
+                var price = Box(details, "row");
+                Icon(price, "Rarity");
+                Text(price, tags[1], "tag grow");
+                Icon(price, "Light");
+                Text(price, data.Cost.ToString(), "gold");
                 var buttons = Box(card, "row controls");
-                Click(buttons, $"Acheter ({data.Cost})", () => Send(Command.Buy(0, State.Round, slot, id)));
-                Click(buttons, Player.Locked[i] ? "Déverrouiller" : "Verrouiller",
+                Click(buttons, "Acheter", () => Send(Command.Buy(0, State.Round, slot, id)));
+                Click(buttons, Player.Locked[i] ? "Libérer" : "Garder",
                     () => Send(Command.ToggleLock(0, State.Round, slot)), Player.Locked[i] ? "grow selected" : "grow");
             }
         }

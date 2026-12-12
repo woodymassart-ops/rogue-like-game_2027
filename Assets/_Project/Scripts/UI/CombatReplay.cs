@@ -17,6 +17,8 @@ namespace RogueLikeGame.UI
             public int Column { get; internal set; }
             public int Health, Maximum, Mana, Shield;
             public bool Dead;
+            public bool Dying, Critical, Heavy;
+            public int ShieldDelta;
             public bool Acting { get; internal set; }
             public bool Hit { get; internal set; }
             public string Impact { get; internal set; }
@@ -36,6 +38,7 @@ namespace RogueLikeGame.UI
         private readonly CombatResult _result;
         private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
         public IEnumerable<Piece> Pieces => _pieces.Values;
+        public bool Ultimate { get; private set; }
         public int Cursor { get; private set; }
         public long Time { get; private set; }
         public int Actor { get; private set; } = -1;
@@ -65,9 +68,12 @@ namespace RogueLikeGame.UI
         public bool Step()
         {
             if (Cursor == _result.Events.Count) return false;
+            Ultimate = false;
             foreach (var piece in Pieces)
             {
                 piece.Impact = null;
+                piece.Dying = piece.Critical = piece.Heavy = false;
+                piece.ShieldDelta = 0;
                 piece.Acting = piece.Hit = false;
             }
             var messages = new List<string>();
@@ -105,6 +111,7 @@ namespace RogueLikeGame.UI
                     _pieces[Actor].Until.Remove("Caché jusqu’au tour");
                     break;
                 case SkillUsed:
+                    Ultimate |= e.Slot == SkillSlot.Ultimate;
                     _pieces[e.Actor].Acting = true;
                     var unit = _pieces[e.Actor].Unit;
                     string skill = e.Slot switch
@@ -119,6 +126,9 @@ namespace RogueLikeGame.UI
                     break;
                 case Damage:
                     p.Hit = true;
+                    p.Critical = (e.Flags & CombatEventFlags.Critical) != 0;
+                    p.Heavy = p.Critical || e.Amount * 4L >= p.Maximum;
+                    p.ShieldDelta -= e.Absorbed;
                     p.Health = e.After;
                     p.Shield -= e.Absorbed;
                     p.Impact = $"−{e.Amount}";
@@ -129,11 +139,11 @@ namespace RogueLikeGame.UI
                     p.Impact = $"+{e.Amount}";
                     messages.Add($"{p.Unit.Name}  +{e.Amount} PV");
                     break;
-                case ShieldGained: p.Shield = e.After; break;
+                case ShieldGained: p.ShieldDelta += e.Amount; p.Shield = e.After; break;
                 case ManaChanged: p.Mana = e.After; break;
                 case Stunned: p.Until["Étourdi"] = e.After; break;
                 case UnitDied:
-                    p.Dead = true;
+                    p.Dying = p.Dead = true;
                     messages.Add("K.O. " + p.Unit.Name);
                     break;
                 case SilenceTick:

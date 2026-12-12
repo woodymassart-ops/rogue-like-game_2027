@@ -1,77 +1,123 @@
 .night {
-    background-color: #121222;
-    color: #f2f2f2;
-    font-size: 17px;
-    align-items: center;
-    justify-content: center;
     flex-grow: 1;
+    background-color: #121222;
+    background-image: resource("Manor/Night");
+    background-size: cover;
+    background-position: center;
+    color: #fff3dc;
+    font-size: 17px;
+    -unity-text-outline: 1px #110c26;
+    text-shadow: 1px 2px 0 #100c24;
 }
-.page { width: 1256px; height: 704px; }
+.viewport { position: absolute; }
+.canvas { flex-direction: column; align-items: center; justify-content: center; }
+.page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
+.page.home { width: 508px; height: 344px; }
 .row { flex-direction: row; align-items: center; }
-.grow, .cell { flex-grow: 1; flex-basis: 0; min-width: 0; }
-.header { height: 54px; padding: 0 14px; background-color: #25243c; border-bottom-width: 2px; border-bottom-color: #c9a227; }
-.title, .gold, .divider, .message { color: #ffda83; -unity-font-style: bold; }
+.grow, .cell, .fighter { flex-grow: 1; flex-basis: 0; min-width: 0; }
+
+.header, .sidebar, .menu, .summary, .card, .tip, .action, .cell, .fighter, .turn {
+    background-image: resource("Manor/Panel");
+    -unity-slice-left: 9;
+    -unity-slice-right: 9;
+    -unity-slice-top: 9;
+    -unity-slice-bottom: 9;
+}
+.header { height: 54px; padding: 0 18px; }
+.title, .gold, .divider, .message, .logo { color: #ffda83; -unity-font-style: bold; }
 .title { font-size: 24px; }
 .gold { font-size: 18px; }
-.muted { color: #9ad1d4; -unity-font-style: bold; }
+.muted, .crest { color: #9deff2; -unity-font-style: bold; }
 .red { color: #ffac99; -unity-font-style: bold; }
 .main { height: 420px; }
 .board { width: 836px; margin-right: 10px; }
-.rank { height: 68px; }
+.rank { height: 74px; }
+.compact .rank { height: 72px; }
+.compact .rank.tall { height: 130px; }
+.compact .tall .cell { height: 124px; }
+.compact .tall .large { width: 120px; height: 120px; }
 .axis { width: 64px; font-size: 15px; }
-.divider { height: 28px; -unity-text-align: middle-center; }
-.bench { height: 65px; }
-.sidebar { height: 400px; padding: 8px 12px; background-color: #25243c; }
-.seed { width: 181px; font-size: 14px; }
+.divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
+.bench { height: 72px; }
+.sidebar { height: 410px; padding: 10px 14px; }
+.seed { width: 162px; font-size: 14px; height: 44px; }
+.seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
 .controls { height: 50px; }
 .action {
-    background-image: none;
-    background-color: #354468;
-    border-radius: 2px;
-    border-width: 1px;
-    border-color: #5b6282;
-    color: #f2f2f2;
-    height: 42px;
-    padding: 0 2px;
+    background-image: resource("Manor/Rest");
+    background-color: rgba(0,0,0,0);
+    border-radius: 0;
+    border-width: 0;
+    color: #fff3dc;
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 3px;
     margin: 3px;
     font-size: 16px;
     -unity-font-style: bold;
     justify-content: center;
     align-items: center;
 }
-.cell, .fighter, .turn { background-color: #20344a; margin: 3px; padding: 4px; justify-content: center; }
-.cell { height: 60px; }
-.enemy { background-color: #3e2c41; }
-.badge { width: 32px; height: 32px; margin-right: 5px; -unity-text-align: middle-center; -unity-font-style: bold; font-size: 15px; }
-.small, .hint, .error, .message, .status { white-space: normal; -unity-text-align: middle-center; }
+.cell, .fighter, .turn {
+    background-image: resource("Manor/Common");
+    margin: 3px;
+    padding: 2px 5px;
+    justify-content: center;
+}
+.cell { height: 68px; }
+.enemy { background-image: resource("Manor/Enemy"); }
+.icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 2px; }
+.portrait { width: 68px; height: 64px; flex-shrink: 0; overflow: hidden; }
+.bench .portrait { width: 64px; }
+.battle { width: 122px; height: 120px; }
+.sprite { position: absolute; }
+.badge { width: 40px; -unity-text-align: middle-center; -unity-font-style: bold; }
+.small, .hint, .error, .message, .status, .detail, .name { white-space: normal; -unity-text-align: middle-center; }
 .small { font-size: 15px; }
-.hint { height: 76px; color: #d8c3a5; }
-.error { height: 45px; color: #ffac99; }
-.primary { background-color: #9ad1d4; color: #151526; font-size: 21px; height: 48px; }
+.hint { height: 54px; color: #ffe2b6; }
+.error { min-height: 22px; color: #ffac99; font-size: 15px; }
+.primary { background-image: resource("Manor/Uncommon"); color: #ffdf87; font-size: 21px; height: 48px; }
 .refresh { width: 140px; }
 .upgrade { width: 230px; }
+.tier { height: 24px; }
+.level { width: 52px; -unity-text-align: middle-center; }
 .offers { height: 168px; }
-.card { height: 160px; background-color: #25243c; margin: 3px; padding: 6px; justify-content: space-between; }
+.card { height: 160px; margin: 3px; padding: 8px; justify-content: space-between; }
+.common { background-image: resource("Manor/Common"); }
+.uncommon { background-image: resource("Manor/Uncommon"); }
+.rare { background-image: resource("Manor/Rare"); }
 .card .action, .sidebar .action { font-size: 15px; }
-.name { height: 36px; -unity-text-align: middle-center; -unity-font-style: bold; }
-.tint-None { background-color: #67485b; }
-.tint-Earth { background-color: #456038; }
-.tint-Void { background-color: #60407c; }
-.tint-Celestial { background-color: #2e5a88; }
-.tint-Abyssal { background-color: #206060; }
-.action:hover { border-color: #9ad1d4; }
-.action:active { background-color: #68739b; }
-.action.selected, .acting { border-width: 3px; border-color: #ffda83; }
-.timeline { height: 60px; justify-content: space-around; }
-.turn { width: 131px; height: 40px; -unity-text-align: middle-center; }
-.fighting { height: 108px; }
-.fighter { height: 102px; flex-grow: 1; flex-basis: 0; min-width: 0; padding: 2px 8px; }
+.heading { height: 92px; }
+.heading .portrait { width: 64px; height: 88px; }
+.tag { font-size: 13px; white-space: normal; flex-shrink: 1; }
+.name { font-size: 15px; -unity-font-style: bold; }
+.action:hover { background-image: resource("Manor/Hover"); }
+.action:focus, .heading:focus, .fighter:focus { border-width: 2px; border-color: #99ffed; }
+.action.selected, .acting { background-image: resource("Manor/Panel"); color: #ffe38f; }
+.action.selected:hover { background-image: resource("Manor/Hover"); }
+.action:active { background-image: resource("Manor/Down"); padding-top: 4px; }
+.window { overflow: hidden; margin-left: 14px; }
+.timeline { padding-left: 12px; height: 52px; background-color: rgba(14,12,38,0.75); }
+.turn { flex-shrink: 0; width: 131px; height: 40px; -unity-text-align: middle-center; font-size: 15px; }
+.fighting { height: 130px; }
+.fighter { height: 124px; }
+.fighting, .timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
-.health { background-color: #94ce78; }
+.health { background-color: #85ec8a; }
 .mana { background-color: #62bdfa; }
 .shield { background-color: #ffda83; }
-.status { color: #ffda83; font-size: 14px; }
-.message { height: 48px; font-size: 19px; }
-.fallen { color: #b6a8ad; -unity-text-align: middle-center; }
-.impact { position: absolute; right: 4px; top: 0; background-color: #121222; color: #ffda83; font-size: 19px; -unity-font-style: bold; padding: 1px 5px; }
-.summary { width: 610px; height: 390px; margin: auto; padding: 32px; justify-content: space-around; background-color: #25243c; }
+.status { color: #ffda83; font-size: 13px; }
+.message { height: 32px; font-size: 17px; background-color: #17152f; }
+.fallen { color: #cabbcb; -unity-text-align: middle-center; }
+.impact { position: absolute; left: 66px; font-size: 23px; -unity-font-style: bold; -unity-text-outline: 2px #100c24; }
+.damage { color: white; }
+.heal { color: #73ff91; }
+.ward { color: #70cbff; }
+.spark { position: absolute; width: 4px; height: 4px; background-color: #ffdc72; }
+.summary, .menu { width: 610px; height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
+.menu { width: 508px; height: 344px; padding: 24px 42px; }
+.crest, .logo { -unity-text-align: middle-center; }
+.logo { font-size: 44px; -unity-text-outline: 2px #481d43; text-shadow: 2px 4px 0 #0e0921; margin-bottom: 16px; }
+.tip { position: absolute; width: 380px; min-height: 146px; padding: 14px; justify-content: space-around; }
+.detail { font-size: 15px; -unity-text-align: middle-left; }

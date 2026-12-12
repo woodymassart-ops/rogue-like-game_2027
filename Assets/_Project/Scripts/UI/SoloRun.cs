@@ -56,7 +56,7 @@ namespace RogueLikeGame.UI
         public static string ElementName(Element element) => element switch
         {
             Element.Earth => "Terre", Element.Void => "Néant", Element.Celestial => "Céleste",
-            Element.Abyssal => "Abyssal", _ => "Neutre"
+            Element.Abyssal => "Abyssal", Element.Flame => "Flamme", Element.Nature => "Nature", _ => "Neutre"
         };
 
         public static string Offer(Race race, Element element, int cost)

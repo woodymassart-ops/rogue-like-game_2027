@@ -253,6 +253,16 @@ Le générateur réécrit les PNG dans `Assets/_Project/Art/Sprites/Prototype/Re
 
 Hors Unity, depuis la racine, lancer `powershell -NoProfile -File docs/sources/art/make-planche.ps1`. Le script compile les mêmes grilles C# avec Add-Type, vérifie les identifiants de GameDatabase et les cinq poses distinctes, puis écrit les PNG et [la planche ×6](sources/art/planche-prototype.png). Les variantes couronnées portent le suffixe `-elite` avant le numéro de pose. Elles restent disponibles pour de futures rencontres. La base actuelle utilise les identifiants ordinaires.
 
+### #038 — Interface du Manoir et remplacement des portraits
+
+Depuis la racine, `powershell -NoProfile -File docs/sources/art/make-ui.ps1` régénère uniquement les 22 PNG de `Assets/_Project/Art/UI/Resources/Manor/`. Les cadres mesurent 24 × 24 avec des tranches de 9 px dans `Prototype.uss`. Les icônes mesurent 10 × 10 et le décor 320 × 180. L’importeur de `Editor/PrototypeSpriteGenerator.cs` conserve les dimensions, le filtre Point et désactive compression et mipmaps.
+
+Pour remplacer un personnage, déposer `<id>_0.png` dans le dossier PrototypeUnits décrit plus haut. Les poses 1 à 4 sont facultatives. Pour une image unique, retirer les anciennes poses de cet id, sinon elles continuent à être jouées. Ne pas relancer le générateur de personnages #036 après remplacement, car il réécrit les anciens dessins.
+
+Prévoir un canevas cohérent entre poses, environ 64 px de haut pour les unités et jusqu’à 120 × 120 pour un boss. Garder le bas transparent sans ombre détachée. Le premier pixel d’alpha ≥ 32 en partant du bas fixe les pieds. La texture reste lisible pour ce calcul et pour créer le masque blanc à la demande. L’échelle de repos est entière en pixels écran, au minimum ×1. Les cases rognent les débordements pendant les déformations. Le plateau de préparation peut agrandir un rang ennemi pour les boss.
+
+Le panneau conserve la référence 1280 × 720. Sur une zone sûre plus petite, la vue défile pour conserver les cibles de 44 px. La police par défaut avec contour et ombre attend une police pixel OFL couvrant les accents français.
+
 ### Autres travaux d’intégration
 
 L'intégration technique des visuels relève de l'agent **`technical-artist`** (`Assets/_Project/Art/`, `Assets/_Project/VFX/`). Une fois la direction choisie, il définira notamment :

@@ -90,3 +90,7 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #037 — Refonte toon sur codex/036-sprites, Editor, Art, tests, docs/ART.md et planche — Codex (technical-artist).
   - 24 UnitData + Peikko, 9 variantes couronnées hors base, 170 PNG et [planche ×6](docs/sources/art/planche-prototype.png). Ysold et Varimas en 64×64. Pipeline hors Unity dans docs/ART.md.
   - Compilation Roslyn du générateur et de PrototypeSpriteTests avec leurs dépendances réussie. Cinq poses distinctes par série, dimensions et transparence vérifiées. Claude Code doit contrôler les imports et les .meta dans Unity, lancer les tests EditMode et vérifier les animations en combat. Aucun commit.
+- [Terminé] #038 — Interface et effets du prototype — **Codex (ui-developer, technical-artist)** — `codex/038-ui-polish`
+  - UI Toolkit, titre, préparation, frise et effets de relecture, sprites variables et mode réduit. 22 PNG reproductibles, import Editor, générateur et pipeline dans docs/ART.md. Gros coup à partir de 25 % des PV max ou critique, arrêt de 3 images sur critique ou mort.
+  - Roslyn hors Unity OK pour UI, EditorTools et EditMode. 96 cas C# purs réussis par invocation directe avec assertions NUnit, dont 7 nouveaux. Aucun lancement Unity, commit ou .meta.
+  - Claude Code doit contrôler les imports et .meta, lancer EditMode/PlayMode et vérifier à 720p, 1080p et sur écran avec encoche les cartes, info-bulles, boss, effets ×1/×4 et mode réduit. Police pixel OFL à fournir.

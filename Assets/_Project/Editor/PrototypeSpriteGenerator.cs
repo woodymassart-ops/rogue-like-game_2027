@@ -46,12 +46,26 @@ namespace RogueLikeGame.EditorTools
 
     internal sealed class PrototypeSpriteImporter : AssetPostprocessor
     {
+        public override uint GetVersion() => 1;
+
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith("Assets/_Project/Art/UI/", System.StringComparison.Ordinal))
+            {
+                var art = (TextureImporter)assetImporter;
+                art.textureType = TextureImporterType.Default;
+                art.filterMode = FilterMode.Point;
+                art.npotScale = TextureImporterNPOTScale.None;
+                art.mipmapEnabled = false;
+                art.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (!assetPath.StartsWith(PrototypeSpriteGenerator.Folder + "/", System.StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
+            importer.isReadable = true; // Pieds et silhouette blanche calculés une fois par pose.
+            importer.npotScale = TextureImporterNPOTScale.None;
             importer.spritePixelsPerUnit = 32;
             importer.filterMode = FilterMode.Point;
             importer.mipmapEnabled = false;

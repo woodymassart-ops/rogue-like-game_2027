@@ -14,12 +14,24 @@ namespace RogueLikeGame.UI
         private Label _speedLabel;
         private int _speed = 1;
         private float _remaining;
-        private VisualElement _moving;
-        private float _motion;
+        private VisualElement _timeline;
+        private System.Action _animate;
+        private float _age, _elapsed, _slide;
+        private int _freeze;
+        private bool _shake;
+        private float _nextFlash;
+        private bool _flash;
+        private int _nextTurn;
 
         private void BeginReplay()
         {
             Header();
+            var bar = Box(_page, "row timeline");
+            Text(bar, "INITIATIVE", "muted");
+            _timeline = Box(Box(bar, "grow window"), "row");
+            _nextTurn = -1;
+            _slide = 0;
+            _freeze = 0;
             _field = Box(_page, "grow");
             var controls = Box(_page, "row controls");
             _speedLabel = Text(controls, $"Vitesse ×{_speed}", "muted grow");
@@ -32,28 +44,49 @@ namespace RogueLikeGame.UI
             Click(controls, "Passer", FinishReplay, "upgrade");
             _replay = new CombatReplay(_run.Combat);
             _remaining = 0;
+            FocusFirst();
         }
 
         private void Update()
         {
             if (_replay == null) return;
-            _remaining -= UnityEngine.Time.unscaledDeltaTime * _speed;
-            if (_remaining <= 0)
+            float dt = Time.unscaledDeltaTime;
+            _elapsed += dt;
+            _slide = Mathf.Max(0, _slide - dt * 5);
+            if (_freeze > 0) _freeze--;
+            else
             {
-                if (!_replay.Step()) { FinishReplay(); return; }
-                _remaining = .42f;
-                DrawFrame();
+                _remaining -= dt * _speed;
+                _age += dt * _speed;
+                if (_remaining <= 0)
+                {
+                    if (!_replay.Step()) { FinishReplay(); return; }
+                    _remaining = .42f;
+                    _age = _elapsed = 0;
+                    _freeze = _replay.Pieces.Any(p => p.Dying || p.Critical) ? 3 : 0;
+                    _shake = PresentationMath.Shake(_reduced, _replay.Pieces.Any(p => p.Heavy || p.Dying), _replay.Ultimate);
+                    _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
+                    if (_flash) _nextFlash = Time.unscaledTime + .34f;
+                    DrawFrame();
+                }
             }
-            if (_moving != null)
-                _moving.style.top = _motion * Mathf.Sin(Mathf.PI * _remaining / .42f);
+            float force = _shake ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
+            _field.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
+                Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
+            _timeline.style.translate = new Translate(137 * _slide * _slide, 0, 0);
+            _animate?.Invoke();
         }
 
-        private void DrawFrame()
+        private void Timeline()
         {
-            _field.Clear();
-            _moving = null;
-            var timeline = Box(_field, "row timeline");
-            Text(timeline, $"INITIATIVE\nTic {_replay.Time}", "muted");
+            var events = _run.Combat.Events;
+            int next = _replay.Cursor;
+            while (next < events.Count && events[next].Type != CombatEventType.TurnStarted) next++;
+            if (_nextTurn == next) return;
+            if (_nextTurn >= 0) _slide = 1;
+            _nextTurn = next;
+            var timeline = _timeline;
+            timeline.Clear();
             foreach (var (actor, time, slot) in CombatReplay.Upcoming(_run.Combat.Events, _replay.Cursor))
             {
                 var info = _run.Combat.Units[actor];
@@ -61,7 +94,13 @@ namespace RogueLikeGame.UI
                 Text(timeline, $"{Initials(info.Definition.Name)} {actor + 1} · {mark}",
                     info.Side == CombatSide.Enemy ? "turn enemy red" : "turn muted");
             }
+        }
 
+        private void DrawFrame()
+        {
+            _animate = null;
+            _field.Clear();
+            Timeline();
             foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
             {
                 bool enemy = side == CombatSide.Enemy;
@@ -76,31 +115,60 @@ namespace RogueLikeGame.UI
                         var p = _replay.Pieces.Where(x => x.Side == side && x.Row == rank && x.Column == i)
                             .OrderBy(x => x.Dead).FirstOrDefault();
                         if (p == null) continue;
-                        if (p.Impact != null) Text(cell, p.Impact, "impact");
-                        if (p.Dead)
+                        if (p.Dead && !p.Dying)
                         {
-                            if (p.Hit) Portrait(cell, p.Unit.Id, p);
                             Text(cell, p.Unit.Name + " · K.O.", "fallen");
                             continue;
                         }
+                        Inspect(cell, p.Unit);
                         var line = Box(cell, "row");
                         Badge(line, p.Unit, p);
-                        Text(line, $"{p.Id + 1} · {p.Unit.Name}", "small grow");
-                        if (p.Id == _replay.Actor)
-                        {
-                            _moving = cell;
-                            _motion = enemy ? 6 : -6;
-                            cell.AddToClassList("acting");
-                        }
-                        Meter(cell, p.Health, p.Maximum, "health");
-                        Meter(cell, p.Mana, p.Unit.MaxMana, "mana");
-                        Meter(cell, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
-                        Text(cell, $"PV {p.Health}/{p.Maximum}    Mana {p.Mana}    Bouclier {p.Shield}", "small");
-                        Text(cell, p.Status(_replay.Time), "status");
+                        var stats = Box(line, "grow");
+                        Text(stats, $"{p.Id + 1} · {p.Unit.Name}", "small");
+                        if (p.Id == _replay.Actor) cell.AddToClassList("acting");
+                        Meter(stats, p.Health, p.Maximum, "health");
+                        Meter(stats, p.Mana, p.Unit.MaxMana, "mana");
+                        Meter(stats, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
+                        Text(stats, $"PV {p.Health}/{p.Maximum}    PM {p.Mana}\nBouclier {p.Shield}", "small");
+                        Text(stats, p.Status(_replay.Time), "status");
+                        Impact(cell, p);
                     }
                 }
             }
-            Text(_field, _replay.Message, "message");
+            Text(_field, $"Tic {_replay.Time}    /    {_replay.Message}", "message");
+        }
+
+        private void Impact(VisualElement cell, CombatReplay.Piece p)
+        {
+            void Pop(string value, string kind, int offset)
+            {
+                var number = Text(cell, value, "impact " + kind);
+                number.pickingMode = PickingMode.Ignore;
+                _animate += () =>
+                {
+                    float t = Mathf.Clamp01(_age / .4f);
+                    number.style.top = offset + 32 - 24 * Mathf.Sin(t * 2.4f);
+                    number.style.opacity = Mathf.Clamp01((1 - t) * 3);
+                };
+            }
+            if (p.Impact != null)
+                Pop(p.Impact + (p.Critical ? " !" : ""), p.Hit ? "damage" : "heal", 0);
+            if (p.ShieldDelta != 0) Pop($"{p.ShieldDelta:+0;-0}", "ward", 28);
+            if (!p.Hit || _reduced) return;
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * Mathf.PI / 3 + .3f;
+                var spark = Box(cell, "spark");
+                spark.pickingMode = PickingMode.Ignore;
+                _animate += () =>
+                {
+                    float t = Mathf.Clamp01(_age * 4);
+                    float radius = 14 + 34 * t * (2 - t);
+                    spark.style.left = 58 + Mathf.Round(radius * Mathf.Cos(angle));
+                    spark.style.top = 54 + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
+                    spark.style.opacity = 1 - t;
+                };
+            }
         }
 
         private static void Meter(VisualElement parent, int amount, int maximum, string kind)
@@ -116,7 +184,9 @@ namespace RogueLikeGame.UI
             _replay = null;
             int round = State.Round;
             var result = _run.Finish();
-            _page.Clear();
+            _animate = null;
+            ClearPage();
+            FocusFirst();
             var panel = Box(_page, "summary");
             if (!result.Success) { Text(panel, result.Error, "error"); return; }
             string outcome = _run.Combat.Outcome switch
