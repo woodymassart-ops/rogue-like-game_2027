@@ -85,7 +85,8 @@ namespace RogueLikeGame.UI
             {
                 float s = Logical;
                 box.pickingMode = PickingMode.Ignore;
-                box.style.left = -24 * s;
+                box.style.left = Length.Percent(50);
+                box.style.marginLeft = -72 * s;
                 box.style.width = 144 * s;
                 box.style.bottom = 3 * s;
                 box.style.height = 128 * s;

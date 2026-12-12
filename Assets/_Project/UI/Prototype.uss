@@ -275,7 +275,7 @@
 
 /* #045 : colonne des synergies à gauche du plateau (à la TFT), colonne de droite resserrée. */
 .families {
-    width: 116px; height: 414px; flex-shrink: 0; padding: 6px 1px;
+    width: 144px; height: 414px; flex-shrink: 0; padding: 6px 1px;
     background-image: resource("Manor/Panel");
     -unity-slice-left: 9; -unity-slice-right: 9; -unity-slice-top: 9; -unity-slice-bottom: 9;
     -unity-background-image-tint-color: rgba(255,255,255,0.8);
@@ -313,6 +313,7 @@
 .boostText { font-size: 16px; color: #ffda83; margin: 0 1px 0 2px; padding: 0; -unity-font-style: bold; }
 
 .steps { font-size: 16px; white-space: normal; margin: 0 0 2px 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.teamDots .dot { margin-right: 1px; }
 .team .teamDots { flex-grow: 1; margin: 0; }
 .sidebar .action { font-size: 16px; white-space: normal; }
 .sidebar .sale { white-space: normal; }

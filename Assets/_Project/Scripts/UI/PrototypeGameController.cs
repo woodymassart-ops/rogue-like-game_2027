@@ -203,7 +203,7 @@ namespace RogueLikeGame.UI
             Header(true);
             var main = Box(_page, "row main");
             Families(main);
-            var board = Plateau(main, Columns);
+            var board = Plateau(main, Columns, preparation: true);
             _enemies = Camp(board, true, "preview");
             var wave = PrototypeManor.Wave(State.Round).ToArray();
             _enemyTiles.Clear();
@@ -264,7 +264,7 @@ namespace RogueLikeGame.UI
             }
             // Rappel des étapes au début de la partie seulement : la place va ensuite à la relique et aux rappels.
             if (guiding || State.Round <= 2)
-                Text(side, string.Join("  ›  ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
+                Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             TeamLine(side);
             var bench = Box(side, "row bench");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);

@@ -5,13 +5,14 @@ using UnityEngine.UIElements;
 namespace RogueLikeGame.UI
 {
     // Décor du Manoir (brief docs/briefs/art/plateau-manoir.md, section 5) : fond du salon plein écran et
-    // image du plateau sous des cases transparentes. Tout est à échelle entière de pixels écran.
+    // image du plateau sous des cases transparentes. Les personnages gardent une échelle entière.
     public sealed partial class PrototypeGameController
     {
         // Géométrie de Art/Decor/Manoir/plateau-grille.json, en pixels logiques de l'image plateau-manoir.png.
         private const int PlateauWidth = 492, PlateauHeight = 204, PlateauColumns = 5;
         private const int TileWidth = 96, TileHeight = 44, Edge = 6;
         // Chaque camp est un bloc de deux rangées : ennemi y 0-100 (R0 à 6, R1 à 50), allié y 100-204 (R2 à 106, R3 à 150).
+        private const float PreparationWidthRatio = 7f / 8f; // 168 px par case en 720p, 252 en 1080p
         private const int CampSplit = 100;
 
         private VisualElement _decor;
@@ -36,28 +37,30 @@ namespace RogueLikeGame.UI
         /// Plateau centré dans une zone de la largeur de l'image (5 colonnes). Avec moins de colonnes, l'image est
         /// recadrée sur les dalles utilisées et son bord droit est recollé, pour garder joints et cadre alignés.
         /// </summary>
-        private VisualElement Plateau(VisualElement parent, int columns)
+        private VisualElement Plateau(VisualElement parent, int columns, bool preparation = false)
         {
             float s = Logical;
+            float sx = preparation ? s * PreparationWidthRatio : s;
             int shown = Mathf.Clamp(columns, 1, PlateauColumns);
             int width = Edge * 2 + TileWidth * Mathf.Max(columns, 1);
             var area = Box(parent, "boardArea");
-            area.style.width = Px(Edge * 2 + TileWidth * Mathf.Max(columns, PlateauColumns), s);
+            area.style.width = Px(Edge * 2 + TileWidth * Mathf.Max(columns, PlateauColumns), sx);
             area.style.height = Px(PlateauHeight, s);
             var board = Box(area, "plateau");
-            board.style.width = Px(width, s);
+            board.EnableInClassList("preparation", preparation);
+            board.style.width = Px(width, sx);
             board.style.height = Px(PlateauHeight, s);
             void Part(int from, int to, int at)
             {
                 var clip = Box(board, "plateauClip");
                 clip.pickingMode = PickingMode.Ignore;
-                clip.style.left = Px(at, s);
-                clip.style.width = Px(to - from, s);
+                clip.style.left = Px(at, sx);
+                clip.style.width = Px(to - from, sx);
                 clip.style.height = Px(PlateauHeight, s);
                 var image = Box(clip, "plateauImage");
                 image.pickingMode = PickingMode.Ignore;
-                image.style.left = -Px(from, s);
-                image.style.width = Px(PlateauWidth, s);
+                image.style.left = -Px(from, sx);
+                image.style.width = Px(PlateauWidth, sx);
                 image.style.height = Px(PlateauHeight, s);
             }
             Part(0, Edge + TileWidth * shown, 0);
@@ -81,11 +84,12 @@ namespace RogueLikeGame.UI
         private VisualElement Tile(VisualElement camp, bool enemy, BoardRow row, int column, string classes)
         {
             float s = Logical;
+            float sx = camp.parent.ClassListContains("preparation") ? s * PreparationWidthRatio : s;
             bool upper = enemy ? row == BoardRow.Back : row == BoardRow.Front;
             var tile = Box(camp, "tile onboard " + (enemy ? "foe " : "") + classes);
-            tile.style.left = Px(Edge + TileWidth * column, s);
+            tile.style.left = Px(Edge + TileWidth * column, sx);
             tile.style.top = Px(upper ? Edge : Edge + TileHeight, s);
-            tile.style.width = Px(TileWidth, s);
+            tile.style.width = Px(TileWidth, sx);
             tile.style.height = Px(TileHeight, s);
             return tile;
         }

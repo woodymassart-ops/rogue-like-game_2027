@@ -1,5 +1,7 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #049 — Colonnes de préparation en 720p et 1080p — Codex (ui-developer) — `codex/049-colonnes-720` — Largeurs contrôlées avec les métriques Pixelify Sans hors Unity. Rendu à confirmer en jeu.
+
 - [À relire] #048 — Pixelify Sans — Codex (UI, Editor, Scripts/UI, crédits et décision) — `codex/048-typo`
   - Intégration : après import, lancer « Rogue Like Game/UI/Polices » ou `-executeMethod RogueLikeGame.EditorTools.UiFontBuilder.Generate` pour créer les deux FontAssets et réimporter Prototype.uss. Inclure les assets générés et les métadonnées lors de l’intégration.
   - Hors Unity : générateur compilé contre les bibliothèques 7000.0.0a23, couverture des caractères et mesures de largeur contrôlées. Vérifier en 720p et 1080p les cartes verrouillées, les synergies, les graines longues, les textes du tutoriel, les reliques, les impacts et les Ultimes.
