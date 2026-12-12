@@ -95,8 +95,11 @@ namespace RogueLikeGame.UI
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
         private static string Stars(int stars) => stars > 1 ? "  " + new string('★', stars) : "";
         private static string Tint(Element element) => "tint-" + element;
-        private static void Badge(VisualElement parent, UnitDefinition unit) =>
-            Text(parent, Initials(unit.Name), "badge " + Tint(unit.Element));
+        private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null)
+        {
+            if (!Portrait(parent, unit.Id, piece))
+                Text(parent, Initials(unit.Name), "badge " + Tint(unit.Element));
+        }
 
         private void Prepare()
         {
@@ -196,7 +199,7 @@ namespace RogueLikeGame.UI
             var data = DataFor(unit.Id);
             if (unit == _selected) cell.AddToClassList("selected");
             if (!bench) Badge(cell, data.ToDefinition());
-            else cell.AddToClassList(Tint(data.Element));
+            else if (!Portrait(cell, data.Id)) cell.AddToClassList(Tint(data.Element));
             Text(cell, data.DisplayName + Stars(unit.Stars), "small grow");
         }
 
@@ -214,7 +217,9 @@ namespace RogueLikeGame.UI
                 var card = Box(row, "card grow");
                 if (string.IsNullOrEmpty(id)) { Text(card, "Épuisé", "muted"); continue; }
                 var data = DataFor(id);
-                Text(card, data.DisplayName, "name " + Tint(data.Element));
+                var heading = Box(card, "row");
+                Portrait(heading, id);
+                Text(heading, data.DisplayName, "name grow " + Tint(data.Element));
                 Text(card, Offer(data.Race, data.Element, data.Cost), "small");
                 var buttons = Box(card, "row controls");
                 Click(buttons, $"Acheter ({data.Cost})", () => Send(Command.Buy(0, State.Round, slot, id)));

@@ -77,9 +77,14 @@ namespace RogueLikeGame.UI
                             .OrderBy(x => x.Dead).FirstOrDefault();
                         if (p == null) continue;
                         if (p.Impact != null) Text(cell, p.Impact, "impact");
-                        if (p.Dead) { Text(cell, p.Unit.Name + " · K.O.", "fallen"); continue; }
+                        if (p.Dead)
+                        {
+                            if (p.Hit) Portrait(cell, p.Unit.Id, p);
+                            Text(cell, p.Unit.Name + " · K.O.", "fallen");
+                            continue;
+                        }
                         var line = Box(cell, "row");
-                        Badge(line, p.Unit);
+                        Badge(line, p.Unit, p);
                         Text(line, $"{p.Id + 1} · {p.Unit.Name}", "small grow");
                         if (p.Id == _replay.Actor)
                         {

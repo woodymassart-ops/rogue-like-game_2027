@@ -243,6 +243,18 @@ Nuances :
 
 ## Intégration Unity
 
+### Prototype #036 et #037 — portraits animés toon
+
+Dans Unity, lancer **Rogue Like Game/Art/Générer les sprites du prototype** avant les tests EditMode ou le build. En batchmode, utiliser `-batchmode -quit -projectPath "<projet>" -executeMethod RogueLikeGame.EditorTools.PrototypeSpriteGenerator.Generate`.
+
+Les grilles et palettes de `Editor/PrototypePixelArt.cs` sont la source des dessins. Ajouter un appel à `Start` avec l’identifiant exact du nouveau `UnitData`, puis superposer les motifs avec `Stamp`. Les coordonnées partent du coin supérieur gauche. Garder une marge pour le contour et l’étirement. Peikko et sa tourelle partagent un portrait hors catalogue.
+
+Le générateur réécrit les PNG dans `Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/`. Chaque fichier `<id>_<pose>.png` est un sprite individuel de 32 × 32 (64 × 64 pour Ysold et Varimas), importé en mode Single, Full Rect, Point, 32 PPU, sans mipmaps ni compression. Les poses 0 à 2 forment le rebond, 3 indique une compétence et 4 un impact. L’UI charge les images par identifiant et conserve les initiales ou le libellé si la pose de base manque. Vérifier les imports avec `PrototypeSpriteTests`.
+
+Hors Unity, depuis la racine, lancer `powershell -NoProfile -File docs/sources/art/make-planche.ps1`. Le script compile les mêmes grilles C# avec Add-Type, vérifie les identifiants de GameDatabase et les cinq poses distinctes, puis écrit les PNG et [la planche ×6](sources/art/planche-prototype.png). Les variantes couronnées portent le suffixe `-elite` avant le numéro de pose. Elles restent disponibles pour de futures rencontres. La base actuelle utilise les identifiants ordinaires.
+
+### Autres travaux d’intégration
+
 L'intégration technique des visuels relève de l'agent **`technical-artist`** (`Assets/_Project/Art/`, `Assets/_Project/VFX/`). Une fois la direction choisie, il définira notamment :
 - la caméra pixel perfect (URP 2D) et la gestion des ratios d'écran PC et téléphone (élargissement de la vue, bords décoratifs) ;
 - les réglages d'import des sprites (filtre « point », pas de compression destructrice, pixels par unité égaux à la taille de référence) et les atlas ;

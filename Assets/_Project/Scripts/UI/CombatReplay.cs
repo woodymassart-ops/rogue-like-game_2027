@@ -17,6 +17,8 @@ namespace RogueLikeGame.UI
             public int Column { get; internal set; }
             public int Health, Maximum, Mana, Shield;
             public bool Dead;
+            public bool Acting { get; internal set; }
+            public bool Hit { get; internal set; }
             public string Impact { get; internal set; }
             internal readonly Dictionary<string, long> Until = new Dictionary<string, long>();
             public string Status(long time) => string.Join(" · ", Until.Where(x => x.Value > time).Select(x => x.Key));
@@ -63,7 +65,11 @@ namespace RogueLikeGame.UI
         public bool Step()
         {
             if (Cursor == _result.Events.Count) return false;
-            foreach (var piece in Pieces) piece.Impact = null;
+            foreach (var piece in Pieces)
+            {
+                piece.Impact = null;
+                piece.Acting = piece.Hit = false;
+            }
             var messages = new List<string>();
             do
             {
@@ -99,6 +105,7 @@ namespace RogueLikeGame.UI
                     _pieces[Actor].Until.Remove("Caché jusqu’au tour");
                     break;
                 case SkillUsed:
+                    _pieces[e.Actor].Acting = true;
                     var unit = _pieces[e.Actor].Unit;
                     string skill = e.Slot switch
                     {
@@ -111,6 +118,7 @@ namespace RogueLikeGame.UI
                     messages.Add($"{unit.Name} · {skill}");
                     break;
                 case Damage:
+                    p.Hit = true;
                     p.Health = e.After;
                     p.Shield -= e.Absorbed;
                     p.Impact = $"−{e.Amount}";

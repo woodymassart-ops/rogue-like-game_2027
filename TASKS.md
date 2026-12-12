@@ -59,6 +59,8 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À faire] #018 — Positionnement et pitch (1 phrase, 1 paragraphe), après le GDD — **marketing-community**
 
 ## Phase 2 — Fondations (à détailler après le GDD)
+- [Terminé] #036 — Sprites animés du prototype — **Codex (technical-artist)** sur `codex/036-sprites`. Générateur Editor, intégration Scripts/UI, tests EditMode et pipeline dans docs/ART.md.
+  - Hors Unity, compilation des cinq assemblies réussie. Rendu des 24 UnitData référencés par GameDatabase et de Peikko, cinq poses distinctes chacun. Claude Code doit lancer `RogueLikeGame.EditorTools.PrototypeSpriteGenerator.Generate`, récupérer les PNG et .meta, lancer les tests EditMode et vérifier la boutique, le banc, le plateau et les combats aux trois vitesses.
 - [Terminé] #020 — Modèle de données : unités, objets, synergies (ScriptableObjects) — **Codex** — `codex/020-data`
   - Codex a adapté le modèle, la validation et le générateur du prototype à #021 (9610a7c). Les écarts restants avec BALANCE, dont les effets et ciblages spéciaux décrits dans SkillData.Limitations, sont suivis en #035.
   - Compilation Roslyn avec DLL Unity 7 et NUnit réussie. 8/8 tests sous .NET avec substituts Unity, 24 unités converties, victoire au round 1 du Manoir et 85 objets conservés après régénération. Import et Test Runner à vérifier dans Unity.
@@ -95,3 +97,7 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Validé par Claude Code le 2026-12-11 : `build.ps1 -Version 0.1.0` → tests EditMode/PlayMode OK, build Windows OK (`Builds\Windows\Rogue Like Game.exe`), `bundleVersion` restaurée. Relecture code-reviewer : **OK pour fusion** ; suggestions reportées en #034.
 - [À relire] #034 — Améliorations de build.ps1 issues de la relecture : `$proc.Handle` (ExitCode PS 5.1), message clair si tests échoués (code 2) ou éditeur déjà ouvert, chemin de l'exe recalculé plutôt que lu dans le log, sous-dossiers de résultats horodatés — **Codex (build)**
   - Codex : lecture du code de sortie via Handle, diagnostics en français (projet ouvert détecté dans le journal), chemin calculé depuis productName et dossiers horodatés uniques. Syntaxe et cinq scénarios simulés validés sous PowerShell 5.1, sans lancer Unity.
+
+- [Terminé] #037 — Refonte toon sur codex/036-sprites, Editor, Art, tests, docs/ART.md et planche — Codex (technical-artist).
+  - 24 UnitData + Peikko, 9 variantes couronnées hors base, 170 PNG et [planche ×6](docs/sources/art/planche-prototype.png). Ysold et Varimas en 64×64. Pipeline hors Unity dans docs/ART.md.
+  - Compilation Roslyn du générateur et de PrototypeSpriteTests avec leurs dépendances réussie. Cinq poses distinctes par série, dimensions et transparence vérifiées. Claude Code doit contrôler les imports et les .meta dans Unity, lancer les tests EditMode et vérifier les animations en combat. Aucun commit.
