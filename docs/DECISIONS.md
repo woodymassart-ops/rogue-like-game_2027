@@ -24,3 +24,10 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - 2026-12-11 — Déterminisme multiplateforme : générateur aléatoire maison (pas `System.Random`) et pas de `float`/`double` dans la résolution du combat et de l'économie, pour un résultat identique sur PC et mobile ARM — **Claude Code**
 
 - 2026-12-12 — #030 utilise UI Toolkit avec un UIDocument, des vues dynamiques en C# et une feuille USS. Un même panneau adapte les cases cliquables à la résolution et prend en charge souris et toucher. — **Codex**
+
+## 2026-12-12 — Périmètre de la 0.7 (après le playtest de la 0.6.0)
+- **Fusion avec Éveils** (option B de l'atelier) : 3 copies donnent ★★, avec le choix d'un Éveil parmi 2 qui modifie une compétence ; ★★★ ajoute un effet nouveau à l'ultime. La fusion doit être visible (compteur de copies sur les cartes, animation, fenêtre de choix). La réserve est corrigée pour que le ★★★ soit atteignable à tous les coûts.
+- **Plateau** : 2 rangs × 5 colonnes en solo, 10 colonnes en duo. Indicateurs « Équipe n/max », cases vertes ou rouges selon le rang préféré pendant le glissement, cadenas quand le plateau est plein.
+- **Décor** : option A, l'estrade de marbre façon échiquier hanté, avec le salon des Haukke en parallaxe, sur une grille logique de 640×360 (docs/briefs/art/plateau-manoir.md).
+- **Ensuite** : la frise prévisionnelle (l'ordre d'action visible pendant la préparation).
+— Woody (« Oui, go » sur la recommandation de l'atelier)
