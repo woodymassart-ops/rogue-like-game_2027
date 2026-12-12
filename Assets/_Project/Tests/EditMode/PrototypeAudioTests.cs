@@ -69,6 +69,22 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.AreEqual(CmbDeathEnemy, PrototypeAudio.Cue(Event(UnitDied), enemy: true));
         }
 
+        [Test]
+        public void KenneyFilesFollowSynthNamesAndComeFirst()
+        {
+            var expected = new HashSet<string>();
+            for (Sound sound = CmbStart; sound <= Sound.Defeat; sound++)
+                for (int i = 1; i <= (sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes); i++)
+                {
+                    expected.Add(PrototypeAudioGenerator.KenneyPath(sound, i));
+                    string chosen = PrototypeAudioGenerator.ClipPath(sound, i);
+                    bool kenney = System.IO.File.Exists(PrototypeAudioGenerator.KenneyPath(sound, 1));
+                    Assert.AreEqual(kenney, chosen.Contains("/Kenney/"), sound + " " + i);
+                }
+            foreach (string file in System.IO.Directory.GetFiles("Assets/_Project/Audio/SFX/Kenney", "*.ogg"))
+                Assert.IsTrue(expected.Contains(file.Replace('\\', '/')), file);
+        }
+
         [TestCase(0f, -80f)]
         [TestCase(.5f, -12.0412f)]
         [TestCase(.8f, -3.8764f)]

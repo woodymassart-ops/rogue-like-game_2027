@@ -373,7 +373,7 @@ La génération par **IA** pour la musique ou les effets reste possible **seulem
 
 | Fichier | Source / auteur | Licence | Date | Preuve | Attribution requise ? |
 |---|---|---|---|---|---|
-| *(vide : rien d'externe n'est encore utilisé)* | | | | | |
+| `Assets/_Project/Audio/SFX/Kenney/*.ogg` (98 fichiers, détail au §7) | Kenney (www.kenney.nl), packs Digital Audio, Impact Sounds, Interface Sounds, Music Jingles, RPG Audio, UI Audio | CC0 1.0 | 2026-12-12 | `Assets/_Project/Audio/SFX/Kenney/LICENSE-Kenney.txt` | Non (crédit de courtoisie dans `docs/CREDITS.md`) |
 
 ---
 
@@ -414,5 +414,57 @@ Périmètre : les **36 entrées P1** (§2.8) et **2 musiques**.
 4. **Autorisation de téléchargement** des packs CC0 du §4.2 (un par un, avec fichier, source et taille indiqués avant).
 5. **Autorisation d'un assembly `RogueLikeGame.Audio`** (à décider par Claude Code, §3.6).
 
+## 7. Sons Kenney intégrés (tâche #046)
+
+Woody a autorisé les packs **Kenney sous licence CC0** (2026-12-12) : `digital-audio`, `impact-sounds`, `interface-sounds`, `music-jingles`, `rpg-audio`, `ui-audio`. Ils ont été téléchargés dans `.forge/audio-dl/<pack>/x/` (dossier ignoré par git) ; seuls les fichiers retenus sont copiés dans `Assets/_Project/Audio/SFX/Kenney/`, avec `LICENSE-Kenney.txt` (copie des six licences).
+
+**Branchement** : `PrototypeAudioGenerator` remplit la banque en prenant pour chaque prise `SFX/Kenney/<nom du synthé sans sfx_>_<nn>.ogg` s'il existe (`mus_victory_jingle.ogg` et `mus_defeat_jingle.ogg` pour les jingles), sinon le son de synthé. Un effet à deux fichiers Kenney réutilise le premier pour sa troisième prise. La banque se relie toute seule à l'ouverture de Unity (le générateur détecte qu'elle ne pointe pas vers les fichiers Kenney présents), ou par le menu *Rogue Like Game > Audio > Générer les sons du prototype*. Le code de lecture (`PrototypeAudio`) et les règles anti-fatigue du §2.9 sont inchangés.
+
+**Choix sans écoute** : d'après les noms, la durée, la crête et le RMS (mesurés avec ffmpeg), et le contour de hauteur (montant ou descendant, par FFT) pour les jingles et les sons de synthèse. **À valider à l'oreille par Woody** ; tout effet qui sonne mal se remplace en changeant un fichier, sans code.
+
+**Niveaux** : gain linéaire seulement (aucune compression, aucun filtre, canaux et fréquence conservés, réencodage Vorbis q6), calculé par famille pour viser un RMS cible avec une crête plafonnée à -1 dBFS et un gain limité à ±12 dB : impacts et combat -18 dBFS, retours du joueur (boutique, plateau, run) -16, interface -20, jingles -16. Les sons très percussifs restent sous la cible (plafond de crête). Le `loudnorm` d'ffmpeg n'a pas été utilisé : il est peu fiable sur des sons de moins de 0,4 s et passe en mode dynamique, ce qui modifie le son.
+
+**Restent en synthé** : `CmbSwingLight` (aucun « fouet » court dans les packs ; il joue à chaque attaque), `CmbEnd` (aucun roulement ; il précède déjà le jingle de fin) et les musiques `Preparation` et `Combat` (les packs n'ont pas de boucles).
+
+| Effet (`Sound`) | Fichiers (`SFX/Kenney/`) | Sources Kenney | Pack | Famille, gain |
+|---|---|---|---|---|
+| `CmbStart` | cmb_start_01.ogg, cmb_start_02.ogg | lowThreeTone.ogg, phaserUp1.ogg | digital-audio | combat, -7.1, -0.5 dB |
+| `CmbHitLight` | cmb_hit_light_01.ogg, cmb_hit_light_02.ogg, cmb_hit_light_03.ogg | impactPunch_medium_000.ogg, impactPunch_medium_001.ogg, impactPunch_medium_003.ogg | impact-sounds | impact, -0.8, -1.1, -0.1 dB |
+| `CmbHitHeavy` | cmb_hit_heavy_01.ogg, cmb_hit_heavy_02.ogg, cmb_hit_heavy_03.ogg | impactPunch_heavy_001.ogg, impactPunch_heavy_002.ogg, impactPunch_heavy_003.ogg | impact-sounds | impact, -0.5, -1.4, -0.8 dB |
+| `CmbHitCrit` | cmb_hit_crit_01.ogg, cmb_hit_crit_02.ogg, cmb_hit_crit_03.ogg | impactMetal_heavy_000.ogg, impactMetal_heavy_002.ogg, impactMetal_heavy_004.ogg | impact-sounds | impact, -0.1, 0.2, 0.3 dB |
+| `CmbHitShield` | cmb_hit_shield_01.ogg, cmb_hit_shield_02.ogg, cmb_hit_shield_03.ogg | impactPlate_heavy_000.ogg, impactPlate_heavy_001.ogg, impactPlate_heavy_003.ogg | impact-sounds | impact, -0.0, -0.6, -0.2 dB |
+| `CmbHitSilence` | cmb_hit_silence_01.ogg, cmb_hit_silence_02.ogg, cmb_hit_silence_03.ogg | impactSoft_heavy_000.ogg, impactSoft_heavy_002.ogg, impactSoft_heavy_004.ogg | impact-sounds | impact, -0.6, -0.9, -1.2 dB |
+| `CmbHeal` | cmb_heal_01.ogg, cmb_heal_02.ogg, cmb_heal_03.ogg | powerUp7.ogg, powerUp8.ogg, powerUp9.ogg | digital-audio | combat, -3.2, -2.1, -1.9 dB |
+| `CmbShieldGain` | cmb_shield_gain_01.ogg, cmb_shield_gain_02.ogg, cmb_shield_gain_03.ogg | impactPlate_medium_002.ogg, impactPlate_medium_004.ogg, impactPlate_medium_001.ogg | impact-sounds | combat, 0.1, 0.0, 0.1 dB |
+| `CmbStun` | cmb_stun_01.ogg, cmb_stun_02.ogg | impactBell_heavy_004.ogg, bong_001.ogg | impact-sounds, interface-sounds | combat, 0.1, -1.8 dB |
+| `CmbSummon` | cmb_summon_01.ogg, cmb_summon_02.ogg, cmb_summon_03.ogg | phaserUp3.ogg, phaserUp6.ogg, phaserUp7.ogg | digital-audio | combat, -0.0, -0.2, -2.1 dB |
+| `CmbDeathUnit` | cmb_death_unit_01.ogg, cmb_death_unit_02.ogg, cmb_death_unit_03.ogg | phaserDown1.ogg, phaserDown3.ogg, lowDown.ogg | digital-audio | combat, -3.0, -1.9, -7.9 dB |
+| `CmbDeathEnemy` | cmb_death_enemy_01.ogg, cmb_death_enemy_02.ogg, cmb_death_enemy_03.ogg | impactGlass_heavy_000.ogg, impactGlass_heavy_002.ogg, impactGlass_heavy_003.ogg | impact-sounds | combat, 0.1, -0.1, -0.1 dB |
+| `StsCharm` | sts_charm_01.ogg, sts_charm_02.ogg, sts_charm_03.ogg | jingles_SAX01.ogg, jingles_SAX14.ogg, jingles_SAX05.ogg | music-jingles | combat, 1.6, 1.6, 3.9 dB |
+| `StsNegated` | sts_negated_01.ogg, sts_negated_02.ogg, sts_negated_03.ogg | impactMetal_light_000.ogg, impactMetal_light_003.ogg, impactMetal_light_001.ogg | impact-sounds | combat, -0.0, 0.5, -0.1 dB |
+| `UltReady` | ult_ready_01.ogg, ult_ready_02.ogg, ult_ready_03.ogg | highUp.ogg, pepSound3.ogg, phaserUp2.ogg | digital-audio | combat, -6.3, -6.8, -0.2 dB |
+| `UltCast` | ult_cast_01.ogg, ult_cast_02.ogg, ult_cast_03.ogg | zap1.ogg, zap2.ogg, zapTwoTone.ogg | digital-audio | combat, -5.8, -7.4, -7.8 dB |
+| `UltImpact` | ult_impact_01.ogg, ult_impact_02.ogg, ult_impact_03.ogg | impactMining_000.ogg, impactMining_001.ogg, impactMining_004.ogg | impact-sounds | impact, 0.1, -0.0, -0.1 dB |
+| `ShopBuy` | shop_buy_01.ogg, shop_buy_02.ogg | handleCoins.ogg, handleCoins2.ogg | rpg-audio | feedback, -1.2, 9.7 dB |
+| `ShopSell` | shop_sell_01.ogg, shop_sell_02.ogg, shop_sell_03.ogg | impactTin_medium_000.ogg, impactTin_medium_002.ogg, impactTin_medium_004.ogg | impact-sounds | feedback, -0.0, 0.1, 0.2 dB |
+| `ShopReroll` | shop_reroll_01.ogg, shop_reroll_02.ogg, shop_reroll_03.ogg | bookFlip1.ogg, bookFlip3.ogg, bookFlip2.ogg | rpg-audio | feedback, -1.5, 3.6, 7.3 dB |
+| `ShopDenied` | shop_denied_01.ogg, shop_denied_02.ogg, shop_denied_03.ogg | error_001.ogg, error_004.ogg, error_008.ogg | interface-sounds | feedback, -0.2, 0.3, -0.0 dB |
+| `BoardPickup` | board_pickup_01.ogg, board_pickup_02.ogg | pluck_001.ogg, pluck_002.ogg | interface-sounds | feedback, -1.4, -0.5 dB |
+| `BoardDrop` | board_drop_01.ogg, board_drop_02.ogg, board_drop_03.ogg | impactWood_light_000.ogg, impactWood_light_002.ogg, impactWood_light_004.ogg | impact-sounds | feedback, 0.1, 0.1, 0.2 dB |
+| `BoardFusion` | board_fusion_01.ogg, board_fusion_02.ogg | jingles_STEEL02.ogg, jingles_STEEL10.ogg | music-jingles | feedback, -0.2, -0.6 dB |
+| `RunReady` | run_ready_01.ogg, run_ready_02.ogg, run_ready_03.ogg | confirmation_001.ogg, confirmation_004.ogg, confirmation_003.ogg | interface-sounds | feedback, -4.7, -4.2, -0.8 dB |
+| `RunGlimmer` | run_glimmer_01.ogg, run_glimmer_02.ogg, run_glimmer_03.ogg | glass_002.ogg, glass_003.ogg, glass_005.ogg | interface-sounds | feedback, 0.0, -0.1, -0.1 dB |
+| `RunVeilLoss` | run_veil_loss_01.ogg, run_veil_loss_02.ogg | impactBell_heavy_002.ogg, impactBell_heavy_003.ogg | impact-sounds | feedback, -0.2, 0.0 dB |
+| `UiClick` | ui_click_01.ogg, ui_click_02.ogg, ui_click_03.ogg | click1.ogg, click2.ogg, click3.ogg | ui-audio | ui, 0.5, -3.2, -0.2 dB |
+| `UiHover` | ui_hover_01.ogg, ui_hover_02.ogg, ui_hover_03.ogg | rollover2.ogg, rollover3.ogg, rollover4.ogg | ui-audio | ui, 0.8, -3.6, 0.5 dB |
+| `CmbSilenceTick` | cmb_silence_tick_01.ogg, cmb_silence_tick_02.ogg, cmb_silence_tick_03.ogg | jingles_PIZZI11.ogg, jingles_PIZZI14.ogg, jingles_PIZZI05.ogg | music-jingles | combat, -2.6, -3.0, -2.0 dB |
+| `RunRoundWin` | run_round_win_01.ogg, run_round_win_02.ogg, run_round_win_03.ogg | jingles_NES09.ogg, jingles_NES14.ogg, jingles_NES03.ogg | music-jingles | feedback, -0.3, -1.1, -2.2 dB |
+| `RunRoundLoss` | run_round_loss_01.ogg, run_round_loss_02.ogg, run_round_loss_03.ogg | jingles_NES10.ogg, jingles_NES15.ogg, jingles_NES04.ogg | music-jingles | feedback, -0.7, -0.6, -2.2 dB |
+| `ShopLock` | shop_lock_01.ogg, shop_lock_02.ogg, shop_lock_03.ogg | close_001.ogg, close_002.ogg, close_003.ogg | interface-sounds | feedback, -1.2, 0.0, -0.9 dB |
+| `ShopUnlock` | shop_unlock_01.ogg, shop_unlock_02.ogg, shop_unlock_03.ogg | open_001.ogg, open_002.ogg, open_003.ogg | interface-sounds | feedback, -1.2, -0.1, -0.8 dB |
+| `Victory` | mus_victory_jingle.ogg | jingles_PIZZI02.ogg | music-jingles | jingle, -1.2 dB |
+| `Defeat` | mus_defeat_jingle.ogg | jingles_PIZZI01.ogg | music-jingles | jingle, -0.9 dB |
+
 ## Journal des modifications
 - 2026-12-12 — Création du document (tâche #017) — audio-designer.
+- 2026-12-12 — Sons Kenney CC0 pour 34 des 36 effets et les jingles de victoire et de défaite (§7, registre §4.5) (tâche #046) — audio-designer.

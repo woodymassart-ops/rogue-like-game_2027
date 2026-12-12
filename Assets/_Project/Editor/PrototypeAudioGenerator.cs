@@ -23,8 +23,8 @@ namespace RogueLikeGame.EditorTools
             if (Application.isBatchMode) return;
             EditorApplication.delayCall += () =>
             {
-                if (!EditorApplication.isPlayingOrWillChangePlaymode && !File.Exists(BankPath) &&
-                    File.Exists(PrototypeSynth.PathFor(Sound.Defeat, 1)))
+                if (!EditorApplication.isPlayingOrWillChangePlaymode &&
+                    File.Exists(PrototypeSynth.PathFor(Sound.Defeat, 1)) && (!File.Exists(BankPath) || Stale()))
                     Build(false);
             };
         }
@@ -41,7 +41,7 @@ namespace RogueLikeGame.EditorTools
                 for (int i = 0; i < count; i++)
                 {
                     string path = PrototypeSynth.PathFor(sound, i + 1);
-                    paths[(int)sound * PrototypeSoundBank.Takes + i] = path;
+                    paths[(int)sound * PrototypeSoundBank.Takes + i] = ClipPath(sound, i + 1);
                     if (render)
                         File.WriteAllBytes(path, PrototypeSynth.Render(sound, PrototypeSynth.Seed(sound, i + 1)));
                 }
@@ -68,6 +68,30 @@ namespace RogueLikeGame.EditorTools
             foreach (string key in PrototypeAudio.Parameters)
                 if (!groups[0].audioMixer.GetFloat(key, out _))
                     throw new InvalidDataException("Paramètre audio inaccessible : " + key);
+        }
+
+        public static string KenneyPath(Sound sound, int take) => Root + "SFX/Kenney/" +
+            Path.GetFileNameWithoutExtension(PrototypeSynth.PathFor(sound, take)).Replace("sfx_", "") + ".ogg";
+
+        // Sons Kenney (CC0) d'abord, synthé en secours ; une prise Kenney absente reprend une prise Kenney existante.
+        public static string ClipPath(Sound sound, int take)
+        {
+            int count = sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
+            for (int i = 0; i < count; i++)
+            {
+                string path = KenneyPath(sound, (take - 1 + i) % count + 1);
+                if (File.Exists(path)) return path;
+            }
+            return PrototypeSynth.PathFor(sound, take);
+        }
+
+        private static bool Stale()
+        {
+            var bank = AssetDatabase.LoadAssetAtPath<PrototypeSoundBank>(BankPath);
+            for (var sound = Sound.CmbStart; bank && sound <= Sound.Defeat; sound++)
+                if (AssetDatabase.GetAssetPath(bank.Clip(sound)) != ClipPath(sound, 1))
+                    return true;
+            return false;
         }
 
         // Unity 7000.0.0a23 : les constructeurs de groupes sont internes à l'éditeur.
