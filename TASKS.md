@@ -1,3 +1,9 @@
+> **NOTE DE REPRISE (2026-12-12, vers 17 h 10, quota Claude à 93 % sur 5 h, renouvelé vers 17 h 40 ; Codex bloqué jusqu'à 20 h 03)**
+> - 0.7 en cours sur `codex/042-eveils-plateau` (worktree RogueLikeGame-codex), rien n'est commité. Deux agents Claude y travaillaient : gameplay (Éveils, plateau 2×5, réserve ★★★, tests) et technical-artist (décor : fond + plateau sous les cases, en attente du build 0.7.0-dev).
+> - À la reprise : relire `git diff` sur la branche, lancer build.ps1 et -autoshot, puis faire l'UI de la fusion visible (compteur de copies, fenêtre d'Éveil, cases vertes ou rouges, « Équipe n/max »). Ensuite commit, rebase et merge --ff-only.
+> - Décor prêt : docs/sources/art/decor-manoir/out (build_decor.py). Après 20 h 03 : poses d'Auron (anticipation, ultime) via pixel_look ask-pose `--room 20,8,20,3`, puis le reste du roster, et les autres lots de décor (props, parallaxe).
+> - Frise prévisionnelle (#044) ensuite.
+
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
 Statuts : `À faire` · `En cours` · `À relire` · `Terminé` · `Bloqué`
