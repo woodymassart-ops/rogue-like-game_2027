@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using RogueLikeGame.Data;
@@ -73,7 +73,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 {
                     if (ids[i] == null) continue;
                     var unit = ids[i] == "guerrier2" ? TwoStarWarrior() : Unit(ids[i]);
-                    placements.Add(new UnitPlacement(unit, side, row, i));
+                    // #042 : plateau de 5 colonnes, la 4e file ennemie passe en colonne 4 (PrototypeManor.Wave).
+                    placements.Add(new UnitPlacement(unit, side, row, side == CombatSide.Enemy && i == 3 ? 4 : i));
                 }
             }
 
@@ -120,13 +121,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 w.Ultimate, w.ManaPerAttack, w.ManaPerHitTaken);
         }
 
-        [TestCase(1, CombatOutcome.Victory, 100, "C1EF557125E6A6EE")]
-        [TestCase(2, CombatOutcome.Victory, 144, "6413614C9CFF5822")]
-        [TestCase(3, CombatOutcome.Victory, 150, "2178CF1C1653CB1C")]
-        [TestCase(4, CombatOutcome.Victory, 190, "CA706530D3E83C66")]
-        [TestCase(5, CombatOutcome.Defeat, 240, "E2F57F76E88F4301")]
-        [TestCase(6, CombatOutcome.Defeat, 380, "47B2EC7E194EE14B")]
-        [TestCase(7, CombatOutcome.Defeat, 380, "5F70F8713876F2C2")]
+        [TestCase(1, CombatOutcome.Victory, 100, "5055E5D93D5610EF")]
+        [TestCase(2, CombatOutcome.Victory, 144, "7DF0AE83DB650CC3")]
+        [TestCase(3, CombatOutcome.Victory, 130, "ED55E3068D166EEC")]
+        [TestCase(4, CombatOutcome.Victory, 204, "311F47223E50C87B")]
+        [TestCase(5, CombatOutcome.Defeat, 240, "9F4A00B6F849D9E2")]
+        [TestCase(6, CombatOutcome.Defeat, 380, "E8EB590CBF07EB58")]
+        [TestCase(7, CombatOutcome.Defeat, 372, "45D3AD8232E3B287")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

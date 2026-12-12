@@ -14,7 +14,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         private const ulong Seed = 1234;
 
         /// <summary>Empreinte de référence du scénario ReferenceScenario (voir ce test).</summary>
-        private const ulong ReferenceFingerprint = 0x2bcc9e1e581e6830UL;
+        private const ulong ReferenceFingerprint = 0x0abbf310065c05fdUL; // #042 : plateau par défaut à 5 colonnes (CombatStarted)
 
         // --- Résolution simple et frise ---
 
@@ -566,8 +566,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             }, Seed), "Two units on the same cell.");
             Assert.Throws<ArgumentException>(() => new CombatSetup(new[]
             {
-                Place(a, CombatSide.Player, BoardRow.Front, 4), Place(b, CombatSide.Enemy, BoardRow.Front, 0)
-            }, Seed), "Column outside the default 4-column board.");
+                Place(a, CombatSide.Player, BoardRow.Front, 5), Place(b, CombatSide.Enemy, BoardRow.Front, 0)
+            }, Seed), "Column outside the default 5-column board.");
             Assert.Throws<ArgumentException>(() => new CombatSetup(new[]
             {
                 Place(a, CombatSide.Player, BoardRow.Front, 0)

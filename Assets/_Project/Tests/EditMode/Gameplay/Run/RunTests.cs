@@ -209,7 +209,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             });
             var state = engine.Create(1, 2);
             void Add(string id, int col, BoardRow row = BoardRow.Front) =>
-                state.Players[col / 3].Units.Add(new RunUnit { Id = id, Column = col, Row = row, InstanceId = state.NextUnitId++ });
+                state.Players[col / RunEngine.ColumnsPerPlayer].Units.Add(new RunUnit { Id = id, Column = col, Row = row, InstanceId = state.NextUnitId++ });
             CombatSetup Setup() => engine.BuildCombatSetup(state, new[] { Enemy("enemy") });
             Add("a", 0);
             Add("a", 1);
@@ -290,8 +290,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         {
             _state = _engine.Create(2);
             Ok(Cmd(BuyUnit));
-            Ok(Cmd(PlaceUnit, unit: 1, col: 3));
-            Reject(Cmd(PlaceUnit, unit: 1, col: 4));
+            Ok(Cmd(PlaceUnit, unit: 1, col: 4));
+            Reject(Cmd(PlaceUnit, unit: 1, col: 5));
+            Ok(Cmd(MoveUnit, unit: 1, col: 3));
             Ok(Cmd(MoveUnit, unit: 1, col: 3, row: BoardRow.Back));
             Ok(Cmd(BuyUnit, 1));
             Ok(Cmd(MoveUnit, unit: 2, col: 3, row: BoardRow.Back));
@@ -361,7 +362,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Ok(Cmd(BuyUnit, player: 1));
             Ok(Cmd(BuyUnit, 1, player: 1));
             Reject(Cmd(SellUnit, unit: 2));
-            Reject(Cmd(PlaceUnit, unit: 1, col: 3));
+            Reject(Cmd(PlaceUnit, unit: 1, col: 5));
+            Ok(Cmd(PlaceUnit, unit: 1, col: 4));
             Ok(Cmd(PlaceUnit, unit: 1));
             Reject(Cmd(GiveUnit, unit: 1));
             Ok(Cmd(MoveUnit, unit: 1, bench: true));
@@ -380,7 +382,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Reject(Cmd(Ready));
             Ok(Cmd(Ready, player: 1));
             Assert.AreEqual(RunPhase.Combat, _state.Phase);
-            Assert.AreEqual(6, _engine.BuildCombatSetup(_state, new[] { Enemy("b") }).Settings.Columns);
+            Assert.AreEqual(10, _engine.BuildCombatSetup(_state, new[] { Enemy("b") }).Settings.Columns);
         }
 
         [Test]

@@ -144,7 +144,13 @@ namespace RogueLikeGame.Gameplay.Combat
         EnemyBackRowLowestHealth = 18,
 
         /// <summary>L'allié (lanceur exclu) dont la définition a l'identifiant SkillDefinition.TargetUnitId, le plus proche.</summary>
-        AllyWithUnitId = 19
+        AllyWithUnitId = 19,
+
+        /// <summary>
+        /// Les deux rangs de la colonne de la cible « à distance » et de la colonne ennemie occupée la plus proche
+        /// de celle-ci (départage : la plus à gauche).
+        /// </summary>
+        EnemyTwoColumns = 20
     }
 
     /// <summary>Le petit ensemble d'effets dont sont faites toutes les compétences.</summary>
@@ -224,7 +230,13 @@ namespace RogueLikeGame.Gameplay.Combat
         PrimaryTarget = 2,
 
         /// <summary>Aux cibles autres que la principale (voisines d'une zone).</summary>
-        SecondaryTargets = 3
+        SecondaryTargets = 3,
+
+        /// <summary>
+        /// Aux alliés vivants et non charmés orthogonalement adjacents au lanceur (même rang ±1 colonne, autre rang même
+        /// colonne), lanceur exclu, quel que soit le ciblage (Éveil « bouclier au voisin »).
+        /// </summary>
+        AdjacentAllies = 4
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

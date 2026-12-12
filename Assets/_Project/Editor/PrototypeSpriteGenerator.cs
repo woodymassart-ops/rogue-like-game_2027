@@ -46,11 +46,13 @@ namespace RogueLikeGame.EditorTools
 
     internal sealed class PrototypeSpriteImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
-            if (assetPath.StartsWith("Assets/_Project/Art/UI/", System.StringComparison.Ordinal))
+            // Interface et décor (fond, plateau) : textures pour UI Toolkit, pixels nets à échelle entière.
+            if (assetPath.StartsWith("Assets/_Project/Art/UI/", System.StringComparison.Ordinal) ||
+                assetPath.StartsWith("Assets/_Project/Art/Decor/", System.StringComparison.Ordinal))
             {
                 var art = (TextureImporter)assetImporter;
                 art.textureType = TextureImporterType.Default;

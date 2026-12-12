@@ -36,9 +36,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var unit in Ordered(player.Units.Where(x => !x.OnBench)))
                 {
                     deployed.Add((unit, player));
-                    var definition = unit.Hero ? _heroes[i] : _catalog[unit.Id].Definition;
-                    placements.Add(new UnitPlacement(AtStars(definition, unit.Stars),
-                        CombatSide.Player, unit.Row, unit.Column));
+                    placements.Add(new UnitPlacement(DefinitionOf(unit, i), CombatSide.Player, unit.Row, unit.Column));
                 }
             }
             var modifiers = StartBonuses(placements, deployed);
@@ -51,7 +49,7 @@ namespace RogueLikeGame.Gameplay.Run
                     Weight = enemy.Weight, GrantsLoot = enemy.GrantsLoot });
             }
             var setup = new CombatSetup(placements, Stream(state, "combat"),
-                new CombatSettings(columns: state.Players.Length == 1 ? 4 : 6), modifiers);
+                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer), modifiers);
             state.EnemyWeights = weights.ToArray();
             return setup;
         }
@@ -103,10 +101,23 @@ namespace RogueLikeGame.Gameplay.Run
             return bonuses;
         }
 
-        public static UnitDefinition AtStars(UnitDefinition unit, int stars)
+        /// <summary>
+        /// Définition de combat d'une unité fusionnée : statistiques et effets multipliés (×2 à ★★, ×4 à ★★★), durées
+        /// allongées, puis l'Ultime transcendée (★★★ seulement) et l'Éveil choisi, enfin le marquage pour l'affichage.
+        /// </summary>
+        public static UnitDefinition AtStars(UnitDefinition unit, int stars, AwakeningDefinition awakening = null,
+            AwakeningDefinition transcendence = null)
         {
             if (stars < 1 || stars > 3) throw new ArgumentOutOfRangeException(nameof(stars));
             if (stars == 1) return unit;
+            var result = Scaled(unit, stars);
+            if (stars == 3 && transcendence != null) result = transcendence.ApplyTo(result);
+            if (awakening != null) result = awakening.ApplyTo(result);
+            return result.WithRank(stars, awakening);
+        }
+
+        private static UnitDefinition Scaled(UnitDefinition unit, int stars)
+        {
             long levels = stars - 1L;
             int Cap(long n) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, n));
             int Scale(int n) => Cap(n * (1L << (stars - 1)));
@@ -139,17 +150,14 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
 
-            SkillDefinition ScaleSkill(SkillDefinition skill) => skill == null ? null :
-                new SkillDefinition(skill.Name, skill.Trigger, skill.Targeting, skill.Effects.Select(ScaleEffect),
-                    skill.ManaCost, skill.ThresholdNumerator, skill.ThresholdDenominator,
-                    skill.ActionInterval, skill.TargetUnitId);
+            SkillDefinition Skill(SkillDefinition skill) => skill?.With(effects: skill.Effects.Select(ScaleEffect));
 
             return new UnitDefinition(unit.Id, unit.Name, unit.Race, unit.Element,
                 Scale(unit.MaxHealth), Scale(unit.Attack), unit.Speed, unit.Armor,
                 unit.MaxMana, unit.StartingMana, unit.CritChancePercent,
-                ScaleSkill(unit.Offensive), ScaleSkill(unit.Defensive), ScaleSkill(unit.Ultimate),
+                Skill(unit.Offensive), Skill(unit.Defensive), Skill(unit.Ultimate),
                 unit.ManaPerAttack, unit.ManaPerHitTaken, unit.PreferredRow,
-                ScaleSkill(unit.Periodic), ScaleSkill(unit.OnDeath));
+                Skill(unit.Periodic), Skill(unit.OnDeath));
         }
 
         public static int VeilLoss(int round, int survivingWeight, bool attenuated)
@@ -187,7 +195,7 @@ namespace RogueLikeGame.Gameplay.Run
                 int loss = VeilLoss(state.Round, weight, result.Outcome == CombatOutcome.Draw);
                 state.Veil = Math.Max(0, state.Veil - loss);
             }
-            if (state.Veil == 0 || (won && state.Round >= 7))
+            if (state.Veil == 0 || (won && state.Round >= FinalRound))
             {
                 state.Phase = won ? RunPhase.Won : RunPhase.Lost;
                 return Success();

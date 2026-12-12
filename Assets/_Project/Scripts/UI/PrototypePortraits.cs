@@ -56,14 +56,43 @@ namespace RogueLikeGame.UI
         // Identifiants de base des PNG déjà dessinés vers la gauche (sprites Agent Sprite Forge des ennemis).
         private static readonly HashSet<string> FacingLeft = new HashSet<string> { "guerrier", "archer", "slime", "petit-slime", "alchimiste", "spectre", "pion", "tour", "fou", "rejeton", "objet-anime", "ysold", "varimas" };
 
-        private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null)
+        private readonly Dictionary<Texture2D, int> _heads = new Dictionary<Texture2D, int>();
+
+        // Première rangée vide au-dessus de la silhouette (rangées comptées depuis le bas).
+        private int Head(Texture2D texture)
+        {
+            if (_heads.TryGetValue(texture, out int top)) return top;
+            if (!texture.isReadable) return texture.height;
+            var pixels = texture.GetPixels32();
+            top = texture.height;
+            for (int i = pixels.Length - 1; i >= 0; i--)
+                if (pixels[i].a >= 32) { top = i / texture.width + 1; break; }
+            _heads.Add(texture, top);
+            return top;
+        }
+
+        /// <param name="overhead">Barres posées au-dessus de la tête (unités du plateau).</param>
+        private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null, VisualElement overhead = null)
         {
             var frames = Frames(id);
             if (frames[0] == null) return false;
 
-            var box = Box(parent, piece == null ? "portrait" : "portrait battle");
+            // Sur une dalle : la silhouette se pose au bas de la case et déborde vers le haut sans être rognée.
+            bool onboard = parent.ClassListContains("onboard");
+            var box = Box(parent, onboard ? "portrait standee" : piece == null ? "portrait" : "portrait battle");
+            if (onboard)
+            {
+                float s = Logical;
+                box.pickingMode = PickingMode.Ignore;
+                box.style.left = -24 * s;
+                box.style.width = 144 * s;
+                box.style.bottom = 3 * s;
+                box.style.height = 128 * s;
+                if (overhead != null) box.Add(overhead);
+            }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
-            bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy");
+            bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
+                parent.ClassListContains("foe");
             if (enemy && !FacingLeft.Contains(id.Replace("-elite", "")))
                 image.style.scale = new Scale(new Vector3(-1, 1, 1));
             image.scaleMode = ScaleMode.StretchToFill;
@@ -77,7 +106,8 @@ namespace RogueLikeGame.UI
                 maxWidth = Mathf.Max(maxWidth, frame.texture.width);
                 maxHeight = Mathf.Max(maxHeight, frame.texture.height - Feet(frame.texture));
             }
-            bool large = piece != null || parent.parent?.ClassListContains("rank") == true;
+            // Sur le plateau, un pixel de sprite vaut un pixel logique du décor (×2 en 720p, ×3 en 1080p).
+            int cap = onboard ? _boardScale : piece != null ? 2 : 1;
 
             void Draw()
             {
@@ -88,7 +118,7 @@ namespace RogueLikeGame.UI
                 int feet = Feet(texture);
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
-                int scale = PresentationMath.PortraitScale(maxWidth, maxHeight, w, h, large);
+                int scale = Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
                 if (texture.width > w || texture.height - feet > h)
                 {
                     image.scaleMode = ScaleMode.ScaleToFit;
@@ -96,6 +126,7 @@ namespace RogueLikeGame.UI
                     image.image = texture;
                     image.style.width = box.contentRect.width;
                     image.style.height = box.contentRect.height;
+                    if (overhead != null) overhead.style.bottom = box.contentRect.height;
                     return;
                 }
                 image.scaleMode = ScaleMode.StretchToFill;
@@ -111,8 +142,16 @@ namespace RogueLikeGame.UI
                 image.style.width = width / _pixels;
                 image.style.height = height / _pixels;
                 image.style.left = Mathf.Clamp((w - width) / 2 + recoil, 0, w - width) / _pixels;
-                image.style.bottom = Mathf.Min(lift - feet * scale, h - height) / _pixels;
+                int bottom = Mathf.Min(lift - feet * scale, h - height);
+                image.style.bottom = bottom / _pixels;
                 image.style.opacity = 1 - fall;
+                if (overhead != null)
+                {
+                    // Ancrage stable : la tête de la pose de repos, pour que les barres ne sautent pas à chaque frame.
+                    int head = Head(frames[0].texture) - Feet(frames[0].texture);
+                    overhead.style.bottom = Mathf.Round((Mathf.Min(head * scale, h) + 2 * _boardScale) / _pixels);
+                    overhead.style.opacity = 1 - fall;
+                }
             }
             box.RegisterCallback<GeometryChangedEvent>(_ => Draw());
             if (piece != null && (hit || attack || dying)) _animate += Draw;

@@ -8,16 +8,20 @@ namespace RogueLikeGame.Data
 {
     public static class PrototypeManor
     {
-        public static RunEngine CreateEngine(GameDatabase database)
+        /// <summary>BALANCE §4. Exemplaires de chaque unité dans la réserve commune, par coût (indice 0 inutilisé).</summary>
+        public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11 };
+
+        public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7)
         {
-            // BALANCE §4. Réserve par coût de recrutement.
-            int[] copies = { 0, 10, 8, 6 };
-            var catalog = database.Entries.OfType<UnitData>().Where(u => u.Cost > 0)
-                .Select(u => new CatalogUnit(u.ToDefinition(), u.Cost, copies[u.Cost]));
-            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition());
+            var catalog = database.Entries.OfType<UnitData>().Where(u => u.Cost > 0).Select(u =>
+            {
+                var set = PrototypeAwakenings.For(u.Id);
+                return new CatalogUnit(u.ToDefinition(), u.Cost, ReserveCopies[u.Cost], set?.Awakenings, set?.Transcendence);
+            });
+            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound);
         }
 
-        public static IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round)
+        public static IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
         {
             var cells = new List<(BoardRow, int, string, int)>();
             void Row(BoardRow row, params string[] ids)
@@ -58,12 +62,15 @@ namespace RogueLikeGame.Data
                     break;
                 default: throw new ArgumentOutOfRangeException(nameof(round));
             }
-            return cells;
+            if (players < 1 || players > 2) throw new ArgumentOutOfRangeException(nameof(players));
+            // Étaler les quatre files historiques sans séparer les deux rangs d'une file.
+            return Enumerable.Range(0, players).SelectMany(p => cells.Select(c =>
+                (c.Item1, p * RunEngine.ColumnsPerPlayer + (c.Item2 == 3 ? 4 : c.Item2), c.Item3, c.Item4)));
         }
 
-        public static IEnumerable<RunEnemy> Enemies(GameDatabase database, int round)
+        public static IEnumerable<RunEnemy> Enemies(GameDatabase database, int round, int players = 1)
         {
-            foreach (var (row, column, id, stars) in Wave(round))
+            foreach (var (row, column, id, stars) in Wave(round, players))
             {
                 var definition = RunEngine.AtStars(((UnitData)database.FindById(id)).ToDefinition(), stars);
                 // BALANCE §5. Le gardien est déjà compris dans la perte de base.

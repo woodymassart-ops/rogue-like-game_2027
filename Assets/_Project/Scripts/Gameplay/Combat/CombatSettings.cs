@@ -11,7 +11,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly CombatSettings Default = new CombatSettings();
 
         public CombatSettings(
-            int columns = 4,
+            int columns = 5,
             int referenceSpeed = 1,
             int basicActionCost = 120,
             int ultimateActionCost = 180,

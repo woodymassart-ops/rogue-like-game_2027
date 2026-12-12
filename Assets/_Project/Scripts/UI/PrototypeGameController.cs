@@ -84,7 +84,7 @@ namespace RogueLikeGame.UI
         private void SeedControls(VisualElement parent)
         {
             var row = Box(parent, "row controls");
-            Text(row, T("ui.title.seed"), "muted");
+            Text(row, T("ui.title.seed"), "muted seedLabel");
             var input = Add(row, new TextField { value = _seed, maxLength = 20 }, "seed");
             input.RegisterValueChangedCallback(e => _seed = e.newValue);
             Click(row, T("ui.hud.restart"), () =>
@@ -153,10 +153,12 @@ namespace RogueLikeGame.UI
 
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
         private static string Stars(int stars) => stars > 1 ? "  " + new string('★', stars) : "";
-        private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null)
+        private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null,
+            VisualElement overhead = null)
         {
-            if (!Portrait(parent, unit.Id, piece))
-                Text(parent, Initials(unit.Name), "badge");
+            if (Portrait(parent, unit.Id, piece, overhead)) return;
+            Text(parent, Initials(unit.Name), "badge");
+            if (overhead != null) parent.Add(overhead);
         }
 
         private void Prepare()
@@ -164,21 +166,15 @@ namespace RogueLikeGame.UI
             _audio.Theme(Sound.Preparation);
             Header();
             var main = Box(_page, "row main");
-            var board = Box(main, "board");
-            _enemies = Box(board, "preview");
+            var board = Plateau(main, Columns);
+            _enemies = Camp(board, true, "preview");
             var wave = PrototypeManor.Wave(State.Round).ToArray();
-            foreach (var rank in new[] { BoardRow.Back, BoardRow.Front })
+            foreach (var rank in Ranks(true))
             {
-                var row = Rank(_enemies, rank, true);
-                if (wave.Any(x => x.row == rank && Frames(x.id)[0]?.rect.height > 72))
-                {
-                    row.AddToClassList("tall");
-                    board.AddToClassList("boss");
-                }
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < Columns; i++)
                 {
                     var enemy = wave.FirstOrDefault(x => x.column == i && x.row == rank);
-                    var cell = Box(row, "cell row enemy");
+                    var cell = Tile(_enemies, true, rank, i, "watch");
                     if (enemy.id == null) continue;
                     var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
                     Badge(cell, unit);
@@ -187,7 +183,7 @@ namespace RogueLikeGame.UI
                     cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                 }
             }
-            _allies = Box(board, "allies");
+            _allies = Camp(board, false, "allies");
             var side = Box(main, "sidebar grow");
             SeedControls(side);
             _guide = Box(side, "guide");
@@ -211,11 +207,8 @@ namespace RogueLikeGame.UI
             _enemies.EnableInClassList("target", _lesson == Lesson.Preview);
             _destinations.Clear();
             _allies.Clear();
-            foreach (var rank in new[] { BoardRow.Front, BoardRow.Back })
-            {
-                var row = Rank(_allies, rank, false);
-                for (int i = 0; i < 4; i++) Slot(row, rank, i, false);
-            }
+            foreach (var rank in Ranks(false))
+                for (int i = 0; i < Columns; i++) Slot(_allies, rank, i, false);
             var side = _guide;
             side.Clear();
             var steps = Box(side, "row steps");
@@ -275,12 +268,8 @@ namespace RogueLikeGame.UI
             Relic.ControlSeal => "sceau", Relic.AbyssalOrb => "orbe", _ => "razolnilas"
         }).DisplayName;
 
-        private static VisualElement Rank(VisualElement board, BoardRow rank, bool enemy)
-        {
-            var row = Box(board, "row rank");
-            Text(row, rank == BoardRow.Front ? T("ui.board.front") : T("ui.board.back"), enemy ? "axis red" : "axis muted");
-            return row;
-        }
+        // Colonnes du camp lues depuis le moteur (une largeur par joueur).
+        private int Columns => RunEngine.ColumnsPerPlayer * State.Players.Length;
 
         private void Slot(VisualElement row, BoardRow rank, int column, bool bench)
         {
@@ -295,16 +284,16 @@ namespace RogueLikeGame.UI
                 if (!bench && unit != null) Observe(true);
                 RefreshPreparation(false);
             }
-            var cell = Box(row, "cell action row");
+            var cell = bench ? Box(row, "cell action row") : Tile(row, false, rank, column, "spot");
             cell.focusable = true;
             cell.RegisterCallback<NavigationSubmitEvent>(_ => Select());
             Drag(cell, unit, Select);
             Drop(cell, Move);
             if (unit == null)
             {
-                Text(cell, T("ui.board.empty_cell"));
+                if (bench) Text(cell, T("ui.board.empty_cell"));
                 if (!bench && rank == BoardRow.Front && Current == Step.Place &&
-                    column == Enumerable.Range(0, 4).FirstOrDefault(c =>
+                    column == Enumerable.Range(0, Columns).FirstOrDefault(c =>
                         !Player.Units.Any(x => !x.OnBench && x.Row == rank && x.Column == c)))
                     cell.AddToClassList("target");
                 return;

@@ -193,6 +193,21 @@ namespace RogueLikeGame.Gameplay.Combat
             return new SkillEffect(kind, scope, 0, durationTicks, null, amount, strongestOnly, 1, SummonPlacement.NearCaster, false);
         }
 
+        /// <summary>Vrai si Flat est une durée en tics non nulle (étourdissement, statuts, modificateurs temporaires).</summary>
+        public bool HasDuration =>
+            Flat > 0 && (Kind == EffectKind.Stun || Kind == EffectKind.Taunt || Kind == EffectKind.Stealth
+                || Kind == EffectKind.Charm || Kind == EffectKind.AttackBuff || Kind == EffectKind.ArmorBuff);
+
+        /// <summary>Copie dont la durée est allongée de ticks (inchangée si l'effet n'a pas de durée ; plafond int).</summary>
+        internal SkillEffect WithLongerDuration(int ticks)
+        {
+            if (!HasDuration || ticks <= 0)
+                return this;
+            long flat = (long)Flat + ticks;
+            return new SkillEffect(Kind, Scope, Percent, flat > int.MaxValue ? int.MaxValue : (int)flat, SummonUnit,
+                StatAmount, StrongestOnly, Count, Placement, CountsForVictory);
+        }
+
         /// <summary>
         /// Montant de Damage, Heal ou Shield : attack × Percent / 100 + Flat. Division entière
         /// (arrondi vers le bas, toutes les valeurs étant positives), calcul en 64 bits puis plafonné à int.MaxValue.

@@ -6,6 +6,10 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [En cours] #042 — Fusion, Éveils, plateau élargi, réserve et tests — **Codex**, puis **gameplay-programmer** (A, C) et **ui-developer** (B) — `codex/042-eveils-plateau` (inclut Data/PrototypeManor.cs et UI)
+  - Partie gameplay (A + C) : faite, **à relire par Codex**. Plateau 2×5 (duo 2×10), `ChooseAwakening` (Prêt et relais bloqués tant que l'Éveil attend), `AwakeningDefinition` paramétrique (cible prioritaire, rebond, charges de Défensif, durée, effets aux voisins `EffectScope.AdjacentAllies`, mana de départ, compétence posée), Éveils des 10 recrues dans `Scripts/Data/PrototypeAwakenings.cs` (`// TODO narrative`), ★★★ = rechoix + Ultime transcendée, réserve 14/12/11 simulée (BALANCE §4.2), `RunEngine.FinalRound`. EditMode 207/207, PlayMode 2/2. Empreintes du Manoir et de `ReferenceScenario` mises à jour (plateau à 5 colonnes, issues inchangées) ; `combat.asset` passé à 5 colonnes.
+  - Reste : partie UI (B), par l'ui-developer. À trancher par le balance-designer : la ★★★ de coût 1 reste trop facile (BALANCE §4.2).
+
 Statuts : `À faire` · `En cours` · `À relire` · `Terminé` · `Bloqué`
 Format : `- [statut] #ID — titre — **responsable** — branche`
 Remarques de relecture : en sous-liste sous la tâche.

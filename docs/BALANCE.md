@@ -60,7 +60,9 @@ Une unité de corps à corps placée au rang arrière frappe quand même le rang
 | Malus d'attaque infligé (Chanson moqueuse) | −2 | −3 | −4 |
 | Armure, vitesse, mana max, coût du Défensif | inchangés | inchangés | inchangés |
 
-*Pourquoi ×2 (et non ×1,8 comme dans d'autres jeux)* : entier, calculable de tête, et une ★★ coûte 3 achats mais **une seule case** du plateau ; le ×2 récompense la fusion sans écraser le jeu. Au prototype, la ★★★ (9 exemplaires) est quasi inatteignable : ses valeurs sont données pour mémoire.
+*Pourquoi ×2 (et non ×1,8 comme dans d'autres jeux)* : entier, calculable de tête, et une ★★ coûte 3 achats mais **une seule case** du plateau ; le ×2 récompense la fusion sans écraser le jeu. Depuis la 0.7 (#042), la ★★★ est atteignable à tous les coûts sur une run longue (réserve et simulation au §4.2).
+
+**Éveils (0.7, #042)** : à chaque palier (★★ puis ★★★), le joueur choisit 1 Éveil parmi 2 (commande `ChooseAwakening`, Prêt refusé tant que le choix attend). L'Éveil s'applique **après** les multiplicateurs ci-dessus : ses montants (bouclier ajouté, étourdissement, mana de départ, compétence posée) ne sont pas multipliés par les étoiles. À ★★★, l'Ultime transcendée s'ajoute. Valeurs provisoires dans `Scripts/Data/PrototypeAwakenings.cs`, à chiffrer par le balance-designer.
 
 ### 1.7 Indice de force (pour comparer deux camps à la main)
 ```
@@ -211,7 +213,17 @@ Revenu typique d'un joueur qui gagne : 6, 6, 8, 9, 10, 11, 12 → **environ 62 l
 | Vente ★★ | **2 × coût** (coût 1 → 2, coût 2 → 4, coût 3 → 6) |
 | Vente ★★★ | **6 × coût** |
 
-**Réserve commune** (exemplaires de chaque unité) : coût 1 → **10**, coût 2 → **8**, coût 3 → **6**. Une unité vendue retourne dans la réserve (une ★★ rend 3 exemplaires).
+**Réserve commune** (exemplaires de chaque unité) : coût 1 → **14**, coût 2 → **12**, coût 3 → **11** (0.7, #042 ; avant : 10 / 8 / 6, ce qui rendait la ★★★ impossible aux coûts 2 et 3, puisqu'elle demande 9 exemplaires). Marge au-delà des 9 exemplaires, pour les copies retenues par l'allié ou par son étal en duo : 5, 3 et 2. Une unité vendue retourne dans la réserve (une ★★ rend 3 exemplaires, une ★★★ 9).
+
+**Simulation de la ★★★** (#042, moteur réel, 200 graines, run longue de 22 rounds ; test EditMode `ThreeStarsAreReachableAtEveryCost`). Le bot vise une unité, monte l'avant-poste au rang 2, 3 ou 5 selon le coût visé, achète chaque copie vue et relance avec le reste. Chaque round, il consacre d'abord la moitié de ses lueurs au reste de l'équipe. En duo, l'allié chasse une autre unité du même coût. Résultats avec 14 / 12 / 11 :
+
+| Unité visée | ★★★ avant le round 22 (solo / duo) | Round médian | ★★★ avant le round 7 |
+|---|---|---|---|
+| Coût 1 (Thierry) | 100 % / 100 % | 6 | 99 % |
+| Coût 2 (Brok) | 100 % / 100 % | 12 | 0 % |
+| Coût 3 (Ignaf) | 89 % / 99 % | 19 | 0 % |
+
+Avec 70 % des lueurs consacrées au reste de l'équipe, la ★★★ de coût 3 devient presque impossible (0 à 1 %), celle de coût 2 tombe à 85-96 % et celle de coût 1 à 52-66 % avant le round 7. Un chasseur qui dépense tout obtient une ★★★ de coût 1, 2 ou 3 vers les rounds 4, 7 et 10. **À trancher (balance-designer)** : au coût 1, la ★★★ reste trop facile même sur les 7 rounds du prototype. La taille de la réserve n'y change presque rien (avec 10 exemplaires : 90 % avant le round 7) ; les vrais leviers sont le prix ou la recette, par exemple une ★★★ réservée au rang 4 de l'avant-poste.
 
 **Tirage d'une case** [Règle ajoutée] : (1) on tire un nombre de 1 à 100 pour la rareté selon le tableau ci-dessous ; (2) on tire une unité de cette rareté, chaque exemplaire restant dans la réserve ayant le même poids. Si la rareté est épuisée, on prend la rareté inférieure.
 
@@ -418,3 +430,4 @@ Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4
 
 ## Journal des ajustements
 - 2026-12-12 — v1 : premier chiffrage complet du prototype (unités, synergies, économie, Voile, ennemis du Manoir, Silence, courbe et 5 simulations à la main) — **balance-designer**, tâche #032.
+- 2026-12-12 — 0.7 : réserve 14 / 12 / 11 (★★★ atteignable à tous les coûts, simulation au §4.2), Éveils appliqués après les multiplicateurs d'étoiles (§1.6) — **gameplay-programmer**, tâche #042.

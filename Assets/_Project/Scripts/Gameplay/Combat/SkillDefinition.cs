@@ -16,7 +16,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public SkillDefinition(string name, SkillTrigger trigger, TargetRule targeting, IEnumerable<SkillEffect> effects,
             int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0,
-            int actionInterval = 0, string targetUnitId = null)
+            int actionInterval = 0, string targetUnitId = null, int extraTargets = 0, int charges = 1)
         {
             if (string.IsNullOrEmpty(name))
                 throw new ArgumentException("A skill needs a name.", nameof(name));
@@ -38,6 +38,11 @@ namespace RogueLikeGame.Gameplay.Combat
             if (targeting == TargetRule.AllyWithUnitId && string.IsNullOrEmpty(targetUnitId))
                 throw new ArgumentException("The AllyWithUnitId targeting needs a target unit id.", nameof(targetUnitId));
 
+            if (extraTargets < 0)
+                throw new ArgumentOutOfRangeException(nameof(extraTargets), "Extra targets cannot be negative.");
+            if (charges < 1 || (charges > 1 && !IsReactionTrigger(trigger)))
+                throw new ArgumentOutOfRangeException(nameof(charges), "Only a defensive skill can fire more than once.");
+
             var copy = new List<SkillEffect>(effects);
             if (copy.Count == 0)
                 throw new ArgumentException("A skill needs at least one effect.", nameof(effects));
@@ -56,6 +61,8 @@ namespace RogueLikeGame.Gameplay.Combat
             ThresholdDenominator = thresholdDenominator;
             ActionInterval = actionInterval;
             TargetUnitId = targetUnitId;
+            ExtraTargets = extraTargets;
+            Charges = charges;
         }
 
         public string Name { get; }
@@ -77,15 +84,35 @@ namespace RogueLikeGame.Gameplay.Combat
         public string TargetUnitId { get; }
 
         /// <summary>Vrai pour les déclencheurs de Défensif (réactions après l'action, ou immédiats pendant un coup / une Ultime).</summary>
-        public bool IsReaction
+        public bool IsReaction => IsReactionTrigger(Trigger);
+
+        /// <summary>
+        /// Voisines orthogonales de la première cible ajoutées après le ciblage (même camp qu'elle, vivantes, non
+        /// charmées) : même rang d'abord, colonne la plus à gauche, puis l'autre rang (Éveil « rebond »).
+        /// </summary>
+        public int ExtraTargets { get; }
+
+        /// <summary>
+        /// Défensif : nombre de déclenchements par combat (1 par défaut). Après un déclenchement, la charge suivante
+        /// ne s'arme qu'au prochain coup d'unité effectivement reçu (Éveil « deuxième déclenchement »).
+        /// </summary>
+        public int Charges { get; }
+
+        internal static bool IsReactionTrigger(SkillTrigger trigger)
         {
-            get
-            {
-                return Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.FirstDamageTaken
-                    || Trigger == SkillTrigger.AllyHealthAtOrBelow || Trigger == SkillTrigger.AdjacentAllyHealthAtOrBelow
-                    || Trigger == SkillTrigger.LethalHit || Trigger == SkillTrigger.FirstHitReceived
-                    || Trigger == SkillTrigger.FirstEnemyUltimate;
-            }
+            return trigger == SkillTrigger.SelfHealthAtOrBelow || trigger == SkillTrigger.FirstDamageTaken
+                || trigger == SkillTrigger.AllyHealthAtOrBelow || trigger == SkillTrigger.AdjacentAllyHealthAtOrBelow
+                || trigger == SkillTrigger.LethalHit || trigger == SkillTrigger.FirstHitReceived
+                || trigger == SkillTrigger.FirstEnemyUltimate;
+        }
+
+        /// <summary>Copie avec d'autres ciblage, effets ou compléments (Éveils, modificateurs de départ).</summary>
+        internal SkillDefinition With(TargetRule? targeting = null, IEnumerable<SkillEffect> effects = null,
+            int? extraTargets = null, int? charges = null)
+        {
+            return new SkillDefinition(Name, Trigger, targeting ?? Targeting, effects ?? Effects, ManaCost,
+                ThresholdNumerator, ThresholdDenominator, ActionInterval, TargetUnitId,
+                extraTargets ?? ExtraTargets, charges ?? Charges);
         }
 
         /// <summary>Offensif standard : 100 % de l'Attaque sur la cible donnée par le ciblage.</summary>

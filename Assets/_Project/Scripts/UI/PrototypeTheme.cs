@@ -22,6 +22,8 @@ namespace RogueLikeGame.UI
             _reduced = PlayerPrefs.GetInt(ReducedKey) != 0;
             _panel = GetComponent<UIDocument>().panelSettings;
             _originalScale = _panel.scale;
+            _decor = Box(root, "decor");
+            _decor.pickingMode = PickingMode.Ignore;
             var scroll = Add(root, new ScrollView(ScrollViewMode.VerticalAndHorizontal), "viewport");
             scroll.contentContainer.AddToClassList("canvas");
             _page = Box(scroll.contentContainer, "page");
@@ -44,6 +46,7 @@ namespace RogueLikeGame.UI
                 float fit = Mathf.Min(screen.x / 1280, screen.y / 720);
                 _pixels = Mathf.Max(1, Mathf.Min(safe.width / 1280, safe.height / 720));
                 _panel.scale = _pixels / fit;
+                PlaceDecor(screen);
                 scroll.style.left = safe.xMin / _pixels;
                 scroll.style.top = (screen.y - safe.yMax) / _pixels;
                 scroll.style.width = safe.width / _pixels;

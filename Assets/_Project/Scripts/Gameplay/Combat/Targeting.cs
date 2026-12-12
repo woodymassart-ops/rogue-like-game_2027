@@ -11,9 +11,27 @@ namespace RogueLikeGame.Gameplay.Combat
     /// - les règles ennemies à cible unique visent d'abord un ennemi qui provoque (le plus proche s'il y en a plusieurs) ;
     /// - sinon elles ignorent les ennemis cachés, sauf s'il n'existe aucune autre cible ; les zones touchent les cachés.
     /// </summary>
-    internal static class Targeting
+    public static class Targeting
     {
-        public static void Select(SkillDefinition skill, CombatUnit caster, List<CombatUnit> units, List<CombatUnit> result,
+        /// <summary>
+        /// Première cible de l'Offensif de source face à wave, au début du combat (sans statut ni modificateur de départ).
+        /// Pour la ligne de mire de l'interface ; null si aucune cible adverse.
+        /// </summary>
+        public static UnitPlacement FirstTarget(UnitPlacement source, IEnumerable<UnitPlacement> wave)
+        {
+            CombatUnit Spawn(UnitPlacement p, int id) =>
+                new CombatUnit(id, p.Definition, p.Side, p.Row, p.Column, false, -1);
+            var cells = new List<UnitPlacement>(wave);
+            var units = new List<CombatUnit>();
+            foreach (var cell in cells) units.Add(Spawn(cell, units.Count));
+            var caster = Spawn(source, units.Count);
+            units.Add(caster);
+            var targets = new List<CombatUnit>();
+            Select(caster.Offensive, caster, units, targets, 0);
+            return targets.Count == 0 || targets[0] == caster ? null : cells[targets[0].Id];
+        }
+
+        internal static void Select(SkillDefinition skill, CombatUnit caster, List<CombatUnit> units, List<CombatUnit> result,
             long now)
         {
             TargetRule rule = skill.Targeting;
@@ -54,13 +72,22 @@ namespace RogueLikeGame.Gameplay.Combat
                         AddRow(units, foes, BoardRow.Back, result);
                     break;
 
+                case TargetRule.EnemyTwoColumns:
                 case TargetRule.EnemyColumn:
                     primary = NearestAnyRow(units, caster, foes);
                     if (primary != null)
                     {
+                        int secondColumn = -1;
+                        if (rule == TargetRule.EnemyTwoColumns)
+                            foreach (var other in units)
+                                if (foes.Accepts(other) && other.Column != primary.Column &&
+                                    (secondColumn < 0 || Math.Abs(other.Column - primary.Column) < Math.Abs(secondColumn - primary.Column) ||
+                                     (Math.Abs(other.Column - primary.Column) == Math.Abs(secondColumn - primary.Column) && other.Column < secondColumn)))
+                                    secondColumn = other.Column;
                         foreach (CombatUnit unit in units)
                         {
-                            if (foes.Accepts(unit) && unit.Column == primary.Column)
+                            if (foes.Accepts(unit) && (unit.Column == primary.Column ||
+                                (rule == TargetRule.EnemyTwoColumns && unit.Column == secondColumn)))
                                 result.Add(unit);
                         }
 
@@ -136,6 +163,26 @@ namespace RogueLikeGame.Gameplay.Combat
                 default:
                     throw new ArgumentOutOfRangeException(nameof(rule), rule, "Unknown target rule.");
             }
+
+            if (skill.ExtraTargets > 0 && result.Count > 0)
+                AddNeighbours(result, units, skill.ExtraTargets, now);
+        }
+
+        /// <summary>Ajoute jusqu'à count voisines orthogonales de la première cible : même rang d'abord, puis gauche.</summary>
+        private static void AddNeighbours(List<CombatUnit> result, List<CombatUnit> units, int count, long now)
+        {
+            CombatUnit primary = result[0];
+            var side = new Filter(primary.Side, now, true);
+            var extra = new List<CombatUnit>();
+            foreach (CombatUnit unit in units)
+            {
+                if (side.Accepts(unit) && AreOrthogonalNeighbours(unit, primary) && !result.Contains(unit))
+                    extra.Add(unit);
+            }
+
+            extra.Sort((a, b) => a.Row != b.Row ? (a.Row == primary.Row ? -1 : 1) : a.Column.CompareTo(b.Column));
+            for (int i = 0; i < extra.Count && i < count; i++)
+                result.Add(extra[i]);
         }
 
         /// <summary>Unité vivante d'un camp, non charmée, et non cachée sauf si AllowHidden.</summary>
@@ -243,7 +290,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Gauche, droite (même rang) ou autre rang de la même colonne.</summary>
-        private static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
+        internal static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
         {
             return a.Row == b.Row ? Math.Abs(a.Column - b.Column) == 1 : a.Column == b.Column;
         }

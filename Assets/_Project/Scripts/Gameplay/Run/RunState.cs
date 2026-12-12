@@ -10,7 +10,7 @@ namespace RogueLikeGame.Gameplay.Run
     public enum CommandKind
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
-        PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic
+        PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -21,7 +21,7 @@ namespace RogueLikeGame.Gameplay.Run
         public string ExpectedUnitId;
         public CommandKind Kind;
         public int PlayerId;
-        public int Slot; // offre ou choix de relique
+        public int Slot; // offre, choix de relique ou choix d'Éveil (0 ou 1)
         public int UnitId; // instance dans la run
         public int Amount;
         public bool ToBench;
@@ -46,6 +46,8 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.ChooseRelic, PlayerId = playerId, Round = round, Slot = (int)relic };
         public static Command EquipRelic(int playerId, int round, int unitId) =>
             new Command { Kind = CommandKind.EquipRelic, PlayerId = playerId, Round = round, UnitId = unitId };
+        public static Command ChooseAwakening(int playerId, int round, int unitId, int slot) =>
+            new Command { Kind = CommandKind.ChooseAwakening, PlayerId = playerId, Round = round, UnitId = unitId, Slot = slot };
         public static Command Ready(int playerId, int round) =>
             new Command { Kind = CommandKind.Ready, PlayerId = playerId, Round = round };
         public static Command Unready(int playerId, int round) =>
@@ -60,7 +62,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, Phase, Player, Round, AlreadyReady, NotReady, Offer, OfferChanged, Funds,
         BenchFull, Sale, AllLocked, MaxRank, Ally, Amount, Transfer, Relic, PendingRelic,
-        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState
+        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState, Awakening, PendingAwakening
     }
 
     public readonly struct Fusion
@@ -147,6 +149,8 @@ namespace RogueLikeGame.Gameplay.Run
         public int InstanceId;
         public string Id;
         public int Stars = 1;
+        public int Awakening; // 0 sans choix, 1 et 2 pour les cartes de gauche et de droite (RunEngine.AwakeningOptions)
+        public bool PendingAwakening; // fusion faite, Éveil à choisir (ChooseAwakening) avant Prêt
         public bool Hero;
         public bool OnBench;
         public BoardRow Row;
@@ -159,13 +163,29 @@ namespace RogueLikeGame.Gameplay.Run
         public int Cost { get; }
         public int Copies { get; }
 
-        public CatalogUnit(UnitDefinition definition, int cost, int copies)
+        /// <summary>Les deux Éveils proposés à la fusion ★★ (Offensif ou Défensif) ; vide si l'unité n'en a pas.</summary>
+        public IReadOnlyList<AwakeningDefinition> Awakenings { get; }
+
+        /// <summary>L'Ultime transcendée, appliquée à ★★★ ; null si aucune.</summary>
+        public AwakeningDefinition Transcendence { get; }
+
+        public CatalogUnit(UnitDefinition definition, int cost, int copies,
+            IReadOnlyList<AwakeningDefinition> awakenings = null, AwakeningDefinition transcendence = null)
         {
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
             if (cost < 1 || cost > 3) throw new ArgumentOutOfRangeException(nameof(cost));
             if (copies < 0) throw new ArgumentOutOfRangeException(nameof(copies));
+            var options = new List<AwakeningDefinition>(awakenings ?? Array.Empty<AwakeningDefinition>());
+            if (options.Count != 0 && options.Count != 2)
+                throw new ArgumentException("Une unité propose deux Éveils ou aucun.", nameof(awakenings));
+            if (options.Exists(x => x == null || x.Slot == SkillSlot.Ultimate))
+                throw new ArgumentException("Un Éveil modifie l'Offensif ou le Défensif.", nameof(awakenings));
+            if (transcendence != null && transcendence.Slot != SkillSlot.Ultimate)
+                throw new ArgumentException("L'Ultime transcendée modifie l'Ultime.", nameof(transcendence));
             Cost = cost;
             Copies = copies;
+            Awakenings = options.AsReadOnly();
+            Transcendence = transcendence;
         }
     }
 }

@@ -35,19 +35,20 @@ namespace RogueLikeGame.UI
             _nextTurn = -1;
             _slide = 0;
             _freeze = 0;
-            _field = Box(_page, "grow");
+            _field = Box(_page, "grow field");
             _slots.Clear();
             _speech = null;
+            // Largeur du combat donnée par le simulateur (événement CombatStarted), sinon par le moteur de run.
+            var start = _run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.CombatStarted);
+            int columns = start.Type == CombatEventType.CombatStarted && start.Value > 0 ? start.Value : Columns;
+            var board = Plateau(_field, columns);
             foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
             {
                 bool enemy = side == CombatSide.Enemy;
-                var ranks = enemy ? new[] { BoardRow.Back, BoardRow.Front } : new[] { BoardRow.Front, BoardRow.Back };
-                foreach (var rank in ranks)
-                {
-                    var row = Box(_field, "row fighting");
-                    for (int i = 0; i < 4; i++)
-                        _slots.Add(new CombatSlot(Box(row, enemy ? "fighter enemy" : "fighter"), side, rank, i));
-                }
+                var camp = Camp(board, enemy, "arena");
+                foreach (var rank in Ranks(enemy))
+                    for (int i = 0; i < columns; i++)
+                        _slots.Add(new CombatSlot(Tile(camp, enemy, rank, i, "duel"), side, rank, i));
             }
             var controls = Box(_page, "row controls");
             _log = Text(controls, "", "message grow");
@@ -197,15 +198,18 @@ namespace RogueLikeGame.UI
                     Text(cell, T("ui.combat.ko", p.Unit.Name), "fallen");
                     continue;
                 }
-                var content = Box(cell, "fighterContent");
+                var content = Box(cell, "fighterContent onboard");
                 Inspect(content, p.Unit, piece: p);
-                Badge(Box(content, "row"), p.Unit, p);
-                var stats = Box(content, "meters");
-                Text(stats, p.Unit.Name, "count fighterName");
-                Meter(stats, p.Health, p.Maximum, "health");
-                Meter(stats, p.Mana, p.Unit.MaxMana, "mana");
-                Meter(stats, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
-                Text(stats, status, "status count");
+                // Barres compactes au-dessus de la tête : vie (bouclier en surimpression), mana, états.
+                var overhead = Box(content, "overhead");
+                if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
+                var life = Box(overhead, "track pip");
+                Fill(life, p.Health, p.Maximum, "health");
+                if (p.Shield > 0) Fill(life, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
+                if (p.Unit.MaxMana > 0) Fill(Box(overhead, "track pip thin"), p.Mana, p.Unit.MaxMana, "mana");
+                foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
+                overhead.RemoveFromHierarchy();
+                Badge(content, p.Unit, p, overhead);
                 Impact(content, p);
             }
             _log.text = T("ui.combat.tick", _replay.Time) + "  /  " + _replay.Message;
@@ -220,7 +224,7 @@ namespace RogueLikeGame.UI
                 _animate += () =>
                 {
                     float t = Mathf.Clamp01(_age / .4f);
-                    number.style.top = offset + 32 - 24 * Mathf.Sin(t * 2.4f);
+                    number.style.top = offset - 64 - 24 * Mathf.Sin(t * 2.4f);
                     number.style.opacity = Mathf.Clamp01((1 - t) * 3);
                 };
             }
@@ -237,20 +241,17 @@ namespace RogueLikeGame.UI
                 {
                     float t = Mathf.Clamp01(_age * 4);
                     float radius = 14 + 34 * t * (2 - t);
-                    spark.style.left = 58 + Mathf.Round(radius * Mathf.Cos(angle));
-                    spark.style.top = 54 + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
+                    spark.style.left = 94 + Mathf.Round(radius * Mathf.Cos(angle));
+                    spark.style.top = -12 + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
                     spark.style.opacity = 1 - t;
                 };
             }
         }
 
-        private static void Meter(VisualElement parent, int amount, int maximum, string kind)
+        private static void Fill(VisualElement track, int amount, int maximum, string kind)
         {
-            var line = Box(parent, "row");
-            Icon(line, kind == "health" ? "Heart" : kind == "mana" ? "Mana" : "Shield");
-            var fill = Box(Box(line, "track grow"), kind);
-            fill.style.height = Length.Percent(100);
-            fill.style.width = Length.Percent(maximum > 0 ? 100f * amount / maximum : 0);
+            var fill = Box(track, "fill " + kind);
+            fill.style.width = Length.Percent(maximum > 0 ? Mathf.Clamp01((float)amount / maximum) * 100 : 0);
         }
 
         private void FinishReplay()

@@ -1,9 +1,6 @@
 .night {
     flex-grow: 1;
-    background-color: #121222;
-    background-image: resource("Manor/Night");
-    background-size: cover;
-    background-position: center;
+    background-color: #1b1028;
     color: #fff3dc;
     font-size: 17px;
     -unity-text-outline: 1px #110c26;
@@ -30,21 +27,23 @@
 .muted, .crest { color: #9deff2; -unity-font-style: bold; }
 .red { color: #ffac99; -unity-font-style: bold; }
 .main { height: 414px; }
-.board { max-height: 414px; width: 836px; margin-right: 10px; }
-.rank { height: 133px; }
-.preview .rank { height: 74px; }
-.boss .allies .rank { height: 120px; }
-.axis { width: 68px; height: 30px; font-size: 16px; background-color: #17152f; -unity-text-align: middle-center; }
 .dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
 .steps { height: 24px; flex-shrink: 0; }
-.team { margin: 0; padding: 0; font-size: 16px; height: 22px; white-space: nowrap; }
-.bench { height: 56px; flex-shrink: 0; }
-.bench .cell { height: 50px; padding: 0; overflow: hidden; }
-.tiers { height: 66px; flex-shrink: 0; background-color: #17152f; font-size: 16px; }
+.team { margin: 0; padding: 0; font-size: 14px; height: 20px; white-space: nowrap; }
+.bench { height: 108px; flex-shrink: 0; flex-wrap: wrap; }
+.bench .cell { height: 48px; flex-basis: 66px; padding: 0; overflow: hidden; }
+.tiers { height: 66px; flex-shrink: 0; background-color: rgba(23,21,47,0.72); font-size: 16px; }
 .tiers .gold { font-size: 16px; }
-.sidebar { height: 414px; padding: 6px 12px; }
+.sidebar { height: 414px; padding: 6px 8px; }
 .seed { width: 162px; font-size: 16px; height: 44px; }
+.sidebar .seed { width: 104px; }
+.sidebar .seedLabel { display: none; }
+.sidebar { overflow: hidden; }
+.sidebar .steps { height: 34px; flex-wrap: wrap; }
+.sidebar .steps .copy, .sidebar .steps .gold { font-size: 13px; margin: 0; padding: 0; }
+.sidebar .tiers, .sidebar .tiers .gold, .sidebar .tiers .muted, .sidebar .tiers .copy { font-size: 13px; }
+.sidebar .tiers .icon { width: 16px; height: 16px; }
 .seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
 .controls { height: 50px; }
 .action {
@@ -69,7 +68,6 @@
     padding: 2px 5px;
     justify-content: center;
 }
-.rank .cell { height: 98%; margin-top: 0; margin-bottom: 0; overflow: hidden; }
 .enemy { background-image: resource("Manor/Enemy"); }
 .icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 2px; }
 .portrait { width: 68px; height: 64px; flex-shrink: 0; overflow: hidden; }
@@ -103,18 +101,16 @@
 .action.selected:hover { background-image: resource("Manor/Hover"); }
 .action:active { background-image: resource("Manor/Down"); padding-top: 4px; }
 .window { overflow: hidden; margin-left: 14px; }
-.timeline { padding-left: 12px; height: 72px; background-color: rgba(14,12,38,0.75); }
+.timeline { padding-left: 12px; height: 72px; background-color: rgba(14,12,38,0.6); }
 .turn { flex-shrink: 0; width: 182px; height: 66px; -unity-text-align: middle-center; font-size: 16px; }
 .combatHeader { height: 54px; }
-.fighting { height: 132px; }
-.fighter { height: 130px; margin-top: 1px; margin-bottom: 1px; }
-.fighting, .timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
+.timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
 .health { background-color: #85ec8a; }
 .mana { background-color: #62bdfa; }
 .shield { background-color: #ffda83; }
 .status { color: #ffda83; font-size: 16px; }
-.message { height: 32px; font-size: 17px; background-color: #17152f; }
+.message { height: 32px; font-size: 17px; background-color: rgba(23,21,47,0.72); }
 .fallen { color: #cabbcb; -unity-text-align: middle-center; }
 .impact { position: absolute; left: 66px; font-size: 23px; -unity-font-style: bold; -unity-text-outline: 2px #100c24; }
 .damage { color: white; }
@@ -134,14 +130,9 @@
 .veil { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(8,7,23,0.88); }
 .ghost { position: absolute; opacity: 0.85; }
 .stars { position: absolute; top: 0; right: 1px; }
-.rank .portrait { width: 100%; height: 100%; }
-.preview .rank.tall { height: 100px; }
 .volume { height: 40px; }
-.preview { max-height: 220px; }
 .volume .copy { width: 110px; }
 .volume SliderInt { height: 34px; }
-.allies.target, .preview.target { border-width: 0; }
-.board .target .cell { border-color: #ffda83; }
 .shop.target { border-width: 0; }
 .shop.target .buy { border-width: 2px; border-color: #ffda83; }
 .cell, .fighter, .turn { padding: 0; border-left-width: 4px; border-left-color: #9deff2; }
@@ -152,10 +143,8 @@
 .turn .count { width: 86px; margin: 0; padding: 0; height: 19px; }
 .count, .skill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-center; }
 .skill { color: #ffda83; }
-.meters { position: absolute; top: 4px; right: 4px; width: 104px; background-color: rgba(13,13,35,0.82); }
-.fighterName { height: 21px; padding: 0; margin: 0; font-size: 16px; }
 .fighter { overflow: hidden; }
-.speech { position: absolute; top: 215px; left: 210px; right: 210px; flex-direction: row; padding: 14px; background-color: #17152f; }
+.speech { position: absolute; top: 215px; left: 210px; right: 210px; flex-direction: row; padding: 14px; background-color: rgba(23,21,47,0.9); }
 .action:disabled { opacity: 0.55; background-image: resource("Manor/Common"); color: #dad8e3; }
 .buy { width: 100px; }
 .action.selected, .target, .hoverDrop, .action.hoverDrop, .ultimate { border-width: 3px; border-color: #ffda83; }
@@ -168,5 +157,54 @@
 .header .detail { font-size: 15px; margin: 0; padding: 0; }
 .sidebar .choice { width: 168px; white-space: normal; }
 
-.fighterContent { height: 130px; justify-content: center; }
-.fighterContent:focus { border-color: #99ffed; border-width: 2px; }
+/* Décor du Manoir (#042) : le salon se voit entre des panneaux semi-transparents. */
+.decor {
+    position: absolute;
+    background-image: url("../Art/Decor/Manoir/fond-salon.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.header, .sidebar, .card, .turn { -unity-background-image-tint-color: rgba(255,255,255,0.8); }
+.summary, .menu { -unity-background-image-tint-color: rgba(255,255,255,0.9); }
+
+/* Plateau : une image à échelle entière, des cases transparentes par-dessus (plateau-grille.json). */
+.boardArea { flex-shrink: 0; align-items: center; margin-right: 8px; }
+.field { align-items: center; justify-content: center; }
+.plateau { flex-shrink: 0; }
+.plateauClip { position: absolute; top: 0; overflow: hidden; }
+.plateauImage {
+    position: absolute;
+    top: 0;
+    background-image: url("../Art/Decor/Manoir/plateau-manoir.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.camp { position: absolute; left: 0; overflow: visible; }
+.camp.target { border-width: 0; }
+.tile {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background-image: none;
+    border-width: 0;
+    border-color: rgba(0,0,0,0);
+}
+.tile:hover { border-width: 2px; border-color: #3ddcdc; background-color: rgba(61,220,220,0.14); }
+.tile.foe:hover { border-color: #ff4d6d; background-color: rgba(255,77,109,0.14); }
+.tile:focus, .fighterContent:focus { border-width: 2px; border-color: #99ffed; }
+.camp.target .tile { border-width: 2px; border-color: rgba(255,218,131,0.55); }
+.tile.target, .tile.selected, .tile.hoverDrop {
+    border-width: 2px;
+    border-color: #ffda83;
+    background-color: rgba(255,218,131,0.18);
+}
+.tile.acting { background-image: none; border-width: 2px; border-color: #ffda83; background-color: rgba(255,218,131,0.12); }
+.tile .stars { top: auto; bottom: 2px; right: 6px; font-size: 15px; }
+.tile .fallen { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 14px; }
+.tile .badge { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; }
+.standee { position: absolute; overflow: visible; }
+.fighterContent { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.overhead { position: absolute; left: 0; right: 0; align-items: center; }
+.overhead .status { font-size: 12px; height: 16px; margin: 0; padding: 0; }
+.pip { width: 56px; height: 7px; margin: 1px 0 0 0; background-color: rgba(20,19,34,0.92); border-width: 1px; border-color: #1b1028; }
+.pip.thin { height: 5px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; }

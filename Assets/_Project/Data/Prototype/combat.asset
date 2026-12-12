@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.CombatSettingsData
   <Id>k__BackingField: combat
   <DisplayName>k__BackingField: Combat
-  <Columns>k__BackingField: 4
+  <Columns>k__BackingField: 5
   <ReferenceSpeed>k__BackingField: 1
   <BasicActionCost>k__BackingField: 120
   <UltimateActionCost>k__BackingField: 180

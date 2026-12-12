@@ -13,7 +13,8 @@ namespace RogueLikeGame.Gameplay.Combat
             int armor = 0, int maxMana = 0, int startingMana = 0, int critChancePercent = 0,
             SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null,
             int? manaPerAttack = null, int? manaPerHitTaken = null,
-            BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null)
+            BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null,
+            int stars = 1, AwakeningDefinition awakening = null)
         {
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A unit needs an id.", nameof(id));
@@ -51,6 +52,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentOutOfRangeException(nameof(preferredRow));
             if (periodic != null && periodic.Trigger != SkillTrigger.EveryNthAction)
                 throw new ArgumentException("The periodic skill must use the EveryNthAction trigger.", nameof(periodic));
+            if (stars < 1 || stars > 3)
+                throw new ArgumentOutOfRangeException(nameof(stars), "Stars must be in [1, 3].");
             if (onDeath != null && onDeath.Trigger != SkillTrigger.OnDeath)
                 throw new ArgumentException("The death skill must use the OnDeath trigger.", nameof(onDeath));
 
@@ -73,10 +76,18 @@ namespace RogueLikeGame.Gameplay.Combat
             PreferredRow = preferredRow;
             Periodic = periodic;
             OnDeath = onDeath;
+            Stars = stars;
+            Awakening = awakening;
         }
 
         /// <summary>Identifiant stable (clé de données), distinct du nom affiché.</summary>
         public string Id { get; }
+
+        /// <summary>Étoiles de fusion (1 à 3), pour l'affichage (socle, frise) ; les statistiques sont déjà multipliées.</summary>
+        public int Stars { get; }
+
+        /// <summary>Éveil choisi (★★ ou ★★★), déjà appliqué aux compétences ; null sinon. Pour l'affichage.</summary>
+        public AwakeningDefinition Awakening { get; }
         public string Name { get; }
         public Race Race { get; }
         public Element Element { get; }
@@ -123,5 +134,22 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Compétence lancée à la mort (déclencheur OnDeath), par exemple la division des slimes ; null = aucune.</summary>
         public SkillDefinition OnDeath { get; }
+
+        /// <summary>Copie avec d'autres compétences principales et un autre mana de départ.</summary>
+        internal UnitDefinition With(SkillDefinition offensive, SkillDefinition defensive, SkillDefinition ultimate,
+            int startingMana)
+        {
+            return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, startingMana,
+                CritChancePercent, offensive, defensive, ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
+                Periodic, OnDeath, Stars, Awakening);
+        }
+
+        /// <summary>Copie marquée pour l'affichage avec ses étoiles et son Éveil.</summary>
+        internal UnitDefinition WithRank(int stars, AwakeningDefinition awakening)
+        {
+            return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, StartingMana,
+                CritChancePercent, Offensive, Defensive, Ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
+                Periodic, OnDeath, stars, awakening);
+        }
     }
 }

@@ -10,15 +10,22 @@ namespace RogueLikeGame.Gameplay.Run
 {
     public sealed partial class RunEngine
     {
+        public const int ColumnsPerPlayer = 5;
         public const int BenchSize = 6;
         private readonly Dictionary<string, CatalogUnit> _catalog;
         private readonly UnitDefinition[] _heroes;
         private readonly string _fingerprint;
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
-        public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null)
+        /// <summary>Round dont la victoire termine la run (7 au prototype, 22 pour une run complète).</summary>
+        public int FinalRound { get; }
+
+        public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null,
+            int finalRound = 7)
         {
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
+            if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
+            FinalRound = finalRound;
             _heroes = new[] { hero, secondHero ?? hero };
             _fingerprint = Fingerprint();
             // Une somme de poids doit tenir dans NextInt.
@@ -36,6 +43,8 @@ namespace RogueLikeGame.Gameplay.Run
                 writer.Write(skill != null);
                 if (skill == null) return;
                 writer.Write(skill.Name ?? "");
+                writer.Write(skill.ExtraTargets);
+                writer.Write(skill.Charges);
                 writer.Write((int)skill.Trigger);
                 writer.Write((int)skill.Targeting);
                 writer.Write(skill.ManaCost);
@@ -43,8 +52,13 @@ namespace RogueLikeGame.Gameplay.Run
                 writer.Write(skill.ThresholdDenominator);
                 writer.Write(skill.ActionInterval);
                 writer.Write(skill.TargetUnitId ?? "");
-                writer.Write(skill.Effects.Count);
-                foreach (var e in skill.Effects)
+                WriteEffects(skill.Effects);
+            }
+
+            void WriteEffects(IReadOnlyList<SkillEffect> effects)
+            {
+                writer.Write(effects.Count);
+                foreach (var e in effects)
                 {
                     writer.Write((int)e.Kind);
                     writer.Write((int)e.Scope);
@@ -57,6 +71,22 @@ namespace RogueLikeGame.Gameplay.Run
                     writer.Write(e.CountsForVictory);
                     WriteUnit(e.SummonUnit);
                 }
+            }
+
+            void WriteAwakening(AwakeningDefinition a)
+            {
+                writer.Write(a != null);
+                if (a == null) return;
+                writer.Write(a.Id);
+                writer.Write(a.Name);
+                writer.Write((int)a.Slot);
+                writer.Write((int?)a.Targeting ?? -1);
+                writer.Write(a.ExtraTargets);
+                writer.Write(a.ExtraCharges);
+                writer.Write(a.DurationBonus);
+                writer.Write(a.StartingMana);
+                WriteEffects(a.ExtraEffects);
+                WriteSkill(a.GrantedSkill);
             }
 
             void WriteUnit(UnitDefinition u)
@@ -84,12 +114,16 @@ namespace RogueLikeGame.Gameplay.Run
                 WriteSkill(u.OnDeath);
             }
 
+            writer.Write(FinalRound);
             foreach (var hero in _heroes) WriteUnit(hero);
             foreach (var entry in _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal))
             {
                 writer.Write(entry.Cost);
                 writer.Write(entry.Copies);
                 WriteUnit(entry.Definition);
+                writer.Write(entry.Awakenings.Count);
+                foreach (var awakening in entry.Awakenings) WriteAwakening(awakening);
+                WriteAwakening(entry.Transcendence);
             }
             writer.Flush();
             using var hash = SHA256.Create();
@@ -123,9 +157,18 @@ namespace RogueLikeGame.Gameplay.Run
                     (p.ShopRandom.Increment & 1) == 0 ||
                     p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
+                        !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
                         (u.Hero ? _heroes[i]?.Id != u.Id : !_catalog.ContainsKey(u.Id)))) return invalid;
             }
             return Success();
+        }
+
+        // ★ et héros : aucun Éveil. ★★ et ★★★ : un choix parmi les options, ou une attente, jamais les deux.
+        private bool AwakeningCoherent(RunUnit u)
+        {
+            int options = u.Hero || u.Stars == 1 ? 0 : AwakeningOptions(u.Id).Count;
+            if (u.Awakening < 0 || u.Awakening > options) return false;
+            return u.PendingAwakening ? options > 0 && u.Awakening == 0 : options == 0 || u.Awakening > 0;
         }
 
         public RunState Create(ulong seed, int playerCount = 1)
@@ -148,7 +191,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (_heroes[i] != null)
                     player.Units.Add(new RunUnit
                     {
-                        Id = _heroes[i].Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * 3
+                        Id = _heroes[i].Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * ColumnsPerPlayer
                     });
             }
             Prepare(state, 0);
@@ -320,7 +363,7 @@ namespace RogueLikeGame.Gameplay.Run
                     break;
                 case CommandKind.PlaceUnit:
                 case CommandKind.MoveUnit:
-                    return Move(p, unit, command, state.Players.Length);
+                    return Move(p, unit, command);
                 case CommandKind.GiveLueurs:
                 case CommandKind.GiveUnit:
                     if (ally == null || ally.Ready) return new CommandResult(CommandError.Ally, "Allié indisponible.");
@@ -332,6 +375,8 @@ namespace RogueLikeGame.Gameplay.Run
                         break;
                     }
                     if (unit == null || !unit.OnBench) return new CommandResult(CommandError.Transfer, "Le relais exige une unité du banc.");
+                    // Seul le propriétaire choisit l'Éveil ; une ★★ éveillée garde le sien chez l'allié.
+                    if (unit.PendingAwakening) return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
                     fusions = new List<Fusion>();
                     if (!Receive(ally, unit, fusions)) return new CommandResult(CommandError.BenchFull, "Banc allié plein.");
                     if (p.RelicBearerId == unit.InstanceId) p.RelicBearerId = 0;
@@ -347,7 +392,16 @@ namespace RogueLikeGame.Gameplay.Run
                     p.Relics.Add((Relic)command.Slot);
                     p.RelicPending = false;
                     break;
+                case CommandKind.ChooseAwakening:
+                    if (unit == null || !unit.PendingAwakening || command.Slot < 0 ||
+                        command.Slot >= AwakeningOptions(unit.Id).Count)
+                        return new CommandResult(CommandError.Awakening, "Éveil indisponible.");
+                    unit.Awakening = command.Slot + 1;
+                    unit.PendingAwakening = false;
+                    break;
                 case CommandKind.Ready:
+                    if (p.Units.Any(x => x.PendingAwakening))
+                        return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
                     if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
                     if (!p.Units.Any(x => !x.OnBench)) return new CommandResult(CommandError.EmptyBoard, "Plateau vide.");
                     p.Ready = true;

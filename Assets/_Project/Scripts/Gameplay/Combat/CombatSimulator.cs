@@ -213,9 +213,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 SkillDefinition original = unit.Offensive;
                 var effects = new List<SkillEffect>(original.Effects);
                 effects.AddRange(extraEffects[i]);
-                unit.Offensive = new SkillDefinition(original.Name, original.Trigger,
-                    targetingOverrides[i] ?? original.Targeting, effects, original.ManaCost,
-                    original.ThresholdNumerator, original.ThresholdDenominator, original.ActionInterval, original.TargetUnitId);
+                unit.Offensive = original.With(targetingOverrides[i], effects);
             }
         }
 
@@ -347,6 +345,20 @@ namespace RogueLikeGame.Gameplay.Combat
                     continue;
                 }
 
+                if (effect.Scope == EffectScope.AdjacentAllies)
+                {
+                    // Ordre des identifiants : déterministe. Les voisins sont lus au moment de l'effet.
+                    for (int i = 0; i < _units.Count; i++)
+                    {
+                        CombatUnit unit = _units[i];
+                        if (unit != caster && unit.IsAlive && unit.Side == caster.Side && !unit.IsCharmed(_time)
+                            && Targeting.AreOrthogonalNeighbours(unit, caster))
+                            ApplyEffect(caster, unit, effect, slot);
+                    }
+
+                    continue;
+                }
+
                 for (int i = 0; i < targets.Count; i++)
                 {
                     if ((effect.Scope == EffectScope.PrimaryTarget && i != 0) || (effect.Scope == EffectScope.SecondaryTargets && i == 0))
@@ -407,12 +419,12 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (_settings.DefensiveWaitsForMana)
                     return;
 
-                unit.DefensiveUsed = true;
+                unit.ConsumeDefensive(true);
                 Emit(CombatEventType.DefensiveFailed, unit.Id, -1, skill.ManaCost, 0, unit.Mana);
                 return;
             }
 
-            unit.DefensiveUsed = true;
+            unit.ConsumeDefensive(false);
             ChangeMana(unit, unit, -skill.ManaCost);
             CastSkill(unit, skill, SkillSlot.Defensive);
         }
@@ -564,6 +576,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             target.HasBeenHit = true;
+            target.RearmDefensive();
             ApplyDamage(source.Id, target, damage, true, flags);
             if (target.IsAlive)
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
@@ -723,7 +736,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>
         /// Teste les Défensifs non encore testés dont la condition est remplie, dans l'ordre des identifiants, et
         /// recommence tant qu'un Défensif a changé l'état. Sans assez de mana, le Défensif est raté pour le combat
-        /// (BALANCE §1.4), sauf si DefensiveWaitsForMana. Chaque Défensif part au plus une fois : la boucle est finie.
+        /// (BALANCE §1.4), sauf si DefensiveWaitsForMana. Chaque Défensif part au plus Charges fois : la boucle est finie.
         /// Rien ne se déclenche une fois le combat terminé.
         /// </summary>
         private void ResolveReactions()
@@ -745,12 +758,12 @@ namespace RogueLikeGame.Gameplay.Combat
                         if (_settings.DefensiveWaitsForMana)
                             continue;
 
-                        unit.DefensiveUsed = true;
+                        unit.ConsumeDefensive(true);
                         Emit(CombatEventType.DefensiveFailed, unit.Id, -1, skill.ManaCost, 0, unit.Mana);
                         continue;
                     }
 
-                    unit.DefensiveUsed = true;
+                    unit.ConsumeDefensive(false);
                     ChangeMana(unit, unit, -skill.ManaCost);
                     CastSkill(unit, skill, SkillSlot.Defensive);
                     fired = true;

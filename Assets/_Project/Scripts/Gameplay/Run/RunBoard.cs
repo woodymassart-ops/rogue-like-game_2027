@@ -6,7 +6,7 @@ namespace RogueLikeGame.Gameplay.Run
 {
     public sealed partial class RunEngine
     {
-        private static CommandResult Move(PlayerState player, RunUnit unit, Command c, int playerCount)
+        private static CommandResult Move(PlayerState player, RunUnit unit, Command c)
         {
             if (unit == null) return new CommandResult(CommandError.Unit, "Unité inconnue.");
             var other = player.Units.Find(x => x.OnBench == c.ToBench && x.Column == c.Column &&
@@ -17,8 +17,8 @@ namespace RogueLikeGame.Gameplay.Run
             }
             else
             {
-                int first = c.PlayerId * 3;
-                int width = playerCount == 1 ? 4 : 3;
+                int first = c.PlayerId * ColumnsPerPlayer;
+                int width = ColumnsPerPlayer;
                 if (c.Column < first || c.Column >= first + width ||
                     (c.Row != BoardRow.Front && c.Row != BoardRow.Back)) return new CommandResult(CommandError.Board, "Case hors plateau.");
                 if (unit.OnBench && other?.Hero == true) return new CommandResult(CommandError.Bench, "Le héros reste sur le plateau.");
@@ -39,7 +39,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         // L'arrivant peut fusionner même sans place libre. À chaque palier, priorité
         // au plateau, puis avant/arrière, colonne croissante, enfin au banc.
-        private static bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions)
+        private bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions)
         {
             var pair = Partners(player, incoming);
             if (pair.Count < 2)
@@ -58,6 +58,7 @@ namespace RogueLikeGame.Gameplay.Run
             player.Units.Remove(pair[1]);
             if (player.RelicBearerId == pair[1].InstanceId) player.RelicBearerId = survivor.InstanceId;
             survivor.Stars++;
+            Awaken(survivor);
             fusions.Add(new Fusion(survivor));
             pair = Partners(player, survivor);
             if (pair.Count == 2)
@@ -67,9 +68,17 @@ namespace RogueLikeGame.Gameplay.Run
                 if (player.RelicBearerId == survivor.InstanceId || pair.Any(x => x.InstanceId == player.RelicBearerId))
                     player.RelicBearerId = best.InstanceId;
                 best.Stars++;
+                Awaken(best);
                 fusions.Add(new Fusion(best));
             }
             return true;
+        }
+
+        // Chaque palier efface l'Éveil : le joueur le (re)choisit, y compris à ★★★.
+        private void Awaken(RunUnit unit)
+        {
+            unit.Awakening = 0;
+            unit.PendingAwakening = AwakeningOptions(unit.Id).Count > 0;
         }
 
         private static List<RunUnit> Partners(PlayerState player, RunUnit unit) =>

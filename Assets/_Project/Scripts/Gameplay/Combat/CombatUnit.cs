@@ -59,8 +59,34 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Instant de sa prochaine action sur la frise.</summary>
         public long NextActionTime { get; set; }
 
-        /// <summary>Le Défensif n'est testé qu'une fois par combat (déclenché ou raté).</summary>
-        public bool DefensiveUsed { get; set; }
+        /// <summary>
+        /// Le Défensif n'est pas disponible : charges épuisées, raté faute de mana (fin pour le combat), ou charge
+        /// suivante pas encore réarmée par un nouveau coup reçu (SkillDefinition.Charges).
+        /// </summary>
+        public bool DefensiveUsed
+        {
+            get
+            {
+                int charges = Definition.Defensive?.Charges ?? 1;
+                return _defensiveUses >= charges || (_defensiveUses > 0 && !_defensiveRearmed);
+            }
+        }
+
+        private int _defensiveUses;
+        private bool _defensiveRearmed;
+
+        /// <summary>Consomme une charge du Défensif ; un échec faute de mana épuise toutes les charges.</summary>
+        public void ConsumeDefensive(bool failed)
+        {
+            _defensiveUses = failed ? int.MaxValue : _defensiveUses + 1;
+            _defensiveRearmed = false;
+        }
+
+        /// <summary>Un coup d'unité reçu réarme la charge suivante du Défensif.</summary>
+        public void RearmDefensive()
+        {
+            _defensiveRearmed = true;
+        }
 
         /// <summary>A reçu au moins un coup d'une unité (le Silence ne compte pas).</summary>
         public bool HasBeenHit { get; set; }

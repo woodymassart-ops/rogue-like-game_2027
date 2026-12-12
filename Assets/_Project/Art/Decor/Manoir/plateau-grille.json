@@ -1,0 +1,195 @@
+{
+ "logical_px": 1,
+ "size": [
+  492,
+  204
+ ],
+ "tile": [
+  96,
+  44
+ ],
+ "columns": 5,
+ "ribbon_y": 94,
+ "cells": [
+  {
+   "side": "enemy",
+   "row": "back",
+   "column": 0,
+   "x": 6,
+   "y": 6,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "back",
+   "column": 1,
+   "x": 102,
+   "y": 6,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "back",
+   "column": 2,
+   "x": 198,
+   "y": 6,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "back",
+   "column": 3,
+   "x": 294,
+   "y": 6,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "back",
+   "column": 4,
+   "x": 390,
+   "y": 6,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "front",
+   "column": 0,
+   "x": 6,
+   "y": 50,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "front",
+   "column": 1,
+   "x": 102,
+   "y": 50,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "front",
+   "column": 2,
+   "x": 198,
+   "y": 50,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "front",
+   "column": 3,
+   "x": 294,
+   "y": 50,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "enemy",
+   "row": "front",
+   "column": 4,
+   "x": 390,
+   "y": 50,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "front",
+   "column": 0,
+   "x": 6,
+   "y": 106,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "front",
+   "column": 1,
+   "x": 102,
+   "y": 106,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "front",
+   "column": 2,
+   "x": 198,
+   "y": 106,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "front",
+   "column": 3,
+   "x": 294,
+   "y": 106,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "front",
+   "column": 4,
+   "x": 390,
+   "y": 106,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "back",
+   "column": 0,
+   "x": 6,
+   "y": 150,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "back",
+   "column": 1,
+   "x": 102,
+   "y": 150,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "back",
+   "column": 2,
+   "x": 198,
+   "y": 150,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "back",
+   "column": 3,
+   "x": 294,
+   "y": 150,
+   "w": 96,
+   "h": 44
+  },
+  {
+   "side": "player",
+   "row": "back",
+   "column": 4,
+   "x": 390,
+   "y": 150,
+   "w": 96,
+   "h": 44
+  }
+ ]
+}
