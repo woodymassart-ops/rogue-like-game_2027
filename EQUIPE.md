@@ -1,0 +1,72 @@
+# EQUIPE.md — Qui fait quoi (suivi en direct)
+
+> Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
+> Dernière mise à jour : **2026-12-12, 18 h 50**.
+> Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
+
+## En ce moment
+
+| Qui | Sur quoi | Statut | Depuis | Branche |
+|---|---|---|---|---|
+| 🎨 **ui-developer** (agent Claude) | #045 Lisibilité : bugs d'UI (écran de choix d'objet de fin), synergies en colonne façon TFT, attaques et ultimes visibles (élan, projectiles, cut-in d'ultime) | 🔵 En cours | 18 h 20 | `codex/045-lisibilite` |
+| 🤖 **Codex** | Quota épuisé, bloqué jusqu'à **20 h 03** | ⛔ Bloqué | 16 h 50 | — |
+| 🧭 **Claude** (coordinateur) | Suivi, validation des livraisons, musique ACE-Step, ce fichier | 🔵 En cours | — | `main` |
+| 🎮 **Woody** (directeur créatif) | Playtest de la 0.7, choix et retours | ⏳ À toi | — | — |
+
+## Prochaines étapes (dans l'ordre)
+
+| # | Quoi | Qui | Quand |
+|---|---|---|---|
+| 1 | Assembler la **0.7.1** : #045 + sons Kenney (#046) + 4 musiques ACE-Step, build, captures, puis envoi à Woody | Claude | Dès que #045 est fini |
+| 2 | **Poses d'attaque et d'ultime** d'Auron, puis des 25 personnages | Codex (images) + Claude (validation) | Après 20 h 03 |
+| 3 | **Frise prévisionnelle** (#044) : voir l'ordre d'action pendant la préparation | Codex | Après 20 h 03 |
+| 4 | Fin du décor : estrade, candélabres, bougies animées, parallaxe | Codex (images) + technical-artist | Après les poses |
+| 5 | Noms et textes des Éveils (provisoires aujourd'hui) | narrative-designer | 0.8 |
+| 6 | Équilibrage du ★★★ de coût 1 (trop facile) | balance-designer | 0.8 |
+
+## L'équipe
+
+| Membre | Type | Rôle | Dernière livraison |
+|---|---|---|---|
+| 🎮 **Woody** | Humain | Directeur créatif : vision, décisions, playtests, publication | Retours du playtest 0.7 (bugs d'UI, son, attaques, synergies) |
+| 🧭 **Claude** | Claude Code | Coordinateur : planifie, lance l'équipe, valide (tests, build, captures), fusionne dans `main` | Musiques ACE-Step (4 pistes) ; 0.7.0 |
+| 🤖 **Codex** | OpenAI Codex (`codex exec`) | Second développeur : grosses tâches de code, génération d'images (Agent Sprite Forge) | Sprites du roster, son procédural (#041), début de #042 |
+| 🎲 game-designer | Agent Claude | Règles, unités, synergies, progression | Atelier 0.7 : fusion, plateau, innovation |
+| ⚖️ balance-designer | Agent Claude | Chiffres, économie, simulations | — |
+| ⚔️ gameplay-programmer | Agent Claude | Moteur de combat, plateau, boutique (C# déterministe) | #042 gameplay : Éveils, plateau 2×5, réserve |
+| 🖥️ ui-developer | Agent Claude | Écrans, HUD, ergonomie PC et mobile | #042 UI : fusion visible, indicateurs de place et de rôle |
+| 🖌️ art-director | Agent Claude | Direction artistique, briefs d'images | Brief du plateau et du fond du Manoir |
+| 🔧 technical-artist | Agent Claude | Intégration des visuels dans Unity, effets, shaders | Décor du Manoir dans le jeu |
+| 🔊 audio-designer | Agent Claude | Sons, musique, mixage | #046 sons Kenney (34 effets + jingles) |
+| 📜 narrative-designer | Agent Claude | Univers, noms, textes, tutoriel | Textes du prototype, tutoriel de Peikko |
+| 🧪 qa-tester | Agent Claude | Plans de test, audit, bugs | Audit d'ergonomie (46 points), plan de playtest |
+| 🌐 network-programmer | Agent Claude | Coop en ligne | — (prévu pour la 1.0) |
+| 📋 producer | Agent Claude | Planning, jalons, risques | — |
+| 📣 marketing-community | Agent Claude | Pitch, page Steam, trailer | — |
+| 🔍 code-reviewer | Agent Claude | Relecture avant fusion | — |
+
+## Outils de l'équipe
+
+| Outil | Sert à | Coût |
+|---|---|---|
+| Agent Sprite Forge (via Codex) | Sprites et décors en pixel art | Inclus dans l'abonnement ChatGPT |
+| ACE-Step 1.5 (local, RTX 5080) | Musique | Gratuit (MIT) |
+| Packs Kenney | Effets sonores | Gratuit (CC0) |
+| Unity 7000.0.0a23 | Moteur, tests, build | — |
+
+## Journal (le plus récent en haut)
+
+| Heure | Qui | Quoi |
+|---|---|---|
+| 18 h 45 | Claude | 4 musiques choisies (titre B, préparation B, combat A, boss B) |
+| 18 h 40 | audio-designer | #046 terminé : sons Kenney branchés sur 34 effets et les jingles |
+| 18 h 33 | Claude | 8 prises de musique générées avec ACE-Step |
+| 18 h 25 | Claude | 6 packs Kenney (483 sons CC0) téléchargés, ACE-Step installé |
+| 18 h 20 | ui-developer | Début de #045 (lisibilité) |
+| 18 h 05 | Claude | **0.7.0 livrée à Woody** |
+| 17 h 55 | ui-developer | #042 UI terminé (fusion visible, indicateurs) |
+| 17 h 20 | gameplay-programmer | #042 gameplay terminé (Éveils, plateau 2×5, 207 tests) |
+| 17 h 15 | technical-artist | Décor du Manoir intégré dans le jeu |
+| 16 h 50 | Codex | Quota épuisé, bloqué jusqu'à 20 h 03 |
+| 16 h 40 | game-designer + art-director | Atelier 0.7 et brief du plateau |
+| 16 h 20 | Claude | **0.6.0 livrée** (son procédural, sprites ×2) |

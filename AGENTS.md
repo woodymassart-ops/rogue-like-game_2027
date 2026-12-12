@@ -101,3 +101,6 @@ Chaque rôle lit le `SKILL.md` des skills de sa ligne **avant** de commencer une
 | network-programmer | roguelike (déterminisme), save-systems |
 | producer, build | unity-build-pipeline, unity-build-size (mobile), steam-publish |
 | qa-tester | game-ui-ux (accessibilité), performance-optimization |
+
+## Suivi de l'équipe
+`EQUIPE.md` (à la racine) montre en direct qui fait quoi pour Woody. Le coordinateur le met à jour à chaque lancement et à chaque fin de travail (tableau « En ce moment » et journal).
