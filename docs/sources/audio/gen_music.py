@@ -22,11 +22,29 @@ TRACKS = {
                 "epic gothic video game boss theme, instrumental, no vocals"),
 }
 
+# 2e passe (retour de Woody, 0.7.1) : plus 8-bit et rythmé, énergie de survivor-like, sans copier aucune œuvre.
+TRACKS_8BIT = {
+    "preparation": dict(bpm=110, duration=100, keyscale="A minor",
+        caption="8-bit chiptune, NES style square and triangle waves, noise drums, catchy gothic melody, upbeat groove, "
+                "arpeggios, retro roguelike game shop theme, energetic but light, loopable, instrumental, no vocals"),
+    "combat": dict(bpm=150, duration=100, keyscale="D minor",
+        caption="fast driving 8-bit chiptune battle music, pulse wave lead, punchy noise drums, pumping bass, dark gothic "
+                "horror melody with harpsichord-like arpeggios, relentless rhythm, retro action roguelike, loopable, "
+                "instrumental, no vocals"),
+    "boss": dict(bpm=160, duration=100, keyscale="C minor",
+        caption="intense 8-bit chiptune boss battle, organ-like square leads, fast arpeggios, heavy noise drums, dramatic "
+                "vampire castle theme, retro game, loopable, instrumental, no vocals"),
+    "titre": dict(bpm=96, duration=75, keyscale="E minor",
+        caption="8-bit chiptune gothic title theme, mysterious catchy melody, square wave lead, soft triangle bass, "
+                "steady beat, retro castle at night, instrumental, no vocals"),
+}
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="")
+    ap.add_argument("--set", default="v1", choices=["v1", "8bit"])
     a = ap.parse_args()
     from acestep.handler import AceStepHandler
     from acestep.llm_inference import LLMHandler
@@ -40,7 +58,8 @@ def main():
                    backend="pt", device="cuda")
     only = [x for x in a.only.split(",") if x]
     log = {}
-    for name, t in TRACKS.items():
+    tracks = TRACKS_8BIT if a.set == "8bit" else TRACKS
+    for name, t in tracks.items():
         if only and name not in only:
             continue
         out = os.path.join(a.out, name)
@@ -52,7 +71,7 @@ def main():
         log[name] = [x["path"] for x in res.audios] if res.success else ("ERREUR: " + str(res.error))
         print(name, log[name], flush=True)
     with open(os.path.join(a.out, "music-log.json"), "w", encoding="utf-8") as fh:
-        json.dump({"tracks": TRACKS, "results": log, "model": "ACE-Step 1.5 turbo (MIT)"}, fh, indent=1)
+        json.dump({"tracks": tracks, "results": log, "model": "ACE-Step 1.5 turbo (MIT)"}, fh, indent=1)
 
 
 if __name__ == "__main__":
