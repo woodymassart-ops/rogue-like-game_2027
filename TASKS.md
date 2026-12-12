@@ -1,3 +1,14 @@
+> **Note de reprise (2026-12-12, quota Claude à 90 %)**
+> - Codex travaille sur la branche `codex/036-sprites` (worktree `RogueLikeGame-codex`).
+>   - #036 est livré : générateur de sprites et intégration dans l'UI. Pas encore validé sous Unity.
+>   - #037 est en cours : refonte toon façon Celeste, armes distinctes et bestiaire. Brief dans le scratchpad, `codex-037.md`.
+> - Prochaines étapes pour Claude :
+>   1. Lire `codex-036-result.md` et `codex-037-result.md`.
+>   2. Générer les sprites sous Unity, puis lancer les tests EditMode et PlayMode.
+>   3. Envoyer la planche à Woody.
+>   4. Faire `build.ps1`, commiter avec `[Codex]`, puis `merge --ff-only`.
+> - Style validé par Woody : toon façon Celeste, gabarits masculin et féminin (`docs/sources/art/pixel-essai/make-sprites-v2-toon.ps1`). Woody veut des armes stylées et non génériques.
+
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
 Statuts : `À faire` · `En cours` · `À relire` · `Terminé` · `Bloqué`
