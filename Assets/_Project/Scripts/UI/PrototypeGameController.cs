@@ -398,12 +398,13 @@ namespace RogueLikeGame.UI
                 var details = Box(heading, "grow");
                 Text(details, data.DisplayName, "name count");
                 var element = Box(details, "row");
-                FamilyBadges(element, def);
                 Text(element, T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element)), "tag grow count");
                 bool front = data.RecommendedRow == BoardRow.Front;
                 Text(card, T("ui.board.stats", def.MaxHealth, def.Attack) + " · " +
-                    (front ? "▲ " + T("ui.board.front") : "▼ " + T("ui.board.back")), "count");
-                Text(card, T("ui.shop.rarity." + data.Cost), "count");
+                    (front ? "▲ " + T("ui.board.front") : "▼ " + T("ui.board.back")), "count stats");
+                var rarity = Box(card, "row rarity");
+                FamilyBadges(rarity, def);
+                Text(rarity, T("ui.shop.rarity." + data.Cost), "count");
                 Text(card, (def.Ultimate ?? def.Periodic ?? def.Offensive).Name, "skill");
                 var buttons = Box(card, "row controls");
                 Guard(Click(buttons, T("ui.shop.buy", data.Cost), () => Send(Command.Buy(0, State.Round, slot, id)), "buy"),

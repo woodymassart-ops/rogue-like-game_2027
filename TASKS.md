@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #048 — Pixelify Sans — Codex (UI, Editor, Scripts/UI, crédits et décision) — `codex/048-typo`
+  - Intégration : après import, lancer « Rogue Like Game/UI/Polices » ou `-executeMethod RogueLikeGame.EditorTools.UiFontBuilder.Generate` pour créer les deux FontAssets et réimporter Prototype.uss. Inclure les assets générés et les métadonnées lors de l’intégration.
+  - Hors Unity : générateur compilé contre les bibliothèques 7000.0.0a23, couverture des caractères et mesures de largeur contrôlées. Vérifier en 720p et 1080p les cartes verrouillées, les synergies, les graines longues, les textes du tutoriel, les reliques, les impacts et les Ultimes.
+
 - [À relire] #045 — Lisibilité après le playtest 0.7 : écran de relique et autres défauts d'UI, colonne des synergies à la TFT, attaques et Ultimes visibles (élan, projectiles, impact, cut-in) — **ui-developer** — `codex/045-lisibilite` (Scripts/UI, UI, Tests ; aucune règle modifiée) Fait : relique en 2 temps (choix + confirmation, puis porteur), colonne des synergies (paliers, bulle, unités illuminées, +1 en boutique, palier animé), élan + trait de visée + projectiles dessinés + impact, cut-in d’Ultime (0,8 s à ×1, 0,4 s à ×2, aucun à ×4 ou en effets réduits) puis zone, poses `{id}_attack`/`{id}_ultimate`, vente en fenêtre compacte, « Recommencer » confirmé, bilans en icônes. Tests + build 0.7.1 OK ; captures Builds/Captures/045-720 et 045-1080.
 
 - [Terminé] #042 — Fusion, Éveils, plateau élargi, réserve et tests — **Codex**, puis **gameplay-programmer** (A, C) et **ui-developer** (B) — `codex/042-eveils-plateau` (inclut Data/PrototypeManor.cs et UI)
