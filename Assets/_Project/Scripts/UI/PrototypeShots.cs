@@ -5,6 +5,7 @@ using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace RogueLikeGame.UI
 {
@@ -92,7 +93,79 @@ namespace RogueLikeGame.UI
             yield return Capture("04-combat");
             FinishReplay();
             yield return Capture("05-resultat");
+            yield return FusionShots(Capture);
             Application.Quit();
+        }
+
+        /// <summary>
+        /// Scénario forcé et déterministe (graine 17) : deux copies d'une offre déjà possédées, l'achat de la troisième
+        /// déclenche la fusion, puis la fenêtre d'Éveil (02c-eveil). L'état est préparé directement, comme une sauvegarde.
+        /// </summary>
+        private IEnumerator FusionShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(17);
+            _lesson = Lesson.Off;
+            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _run.Engine.AwakeningOptions(id).Count == 2);
+            if (slot < 0) { Application.Quit(1); yield break; }
+            string unitId = Player.Offers[slot];
+            string otherId = Player.Offers.FirstOrDefault(id => !string.IsNullOrEmpty(id) && id != unitId);
+            RunUnit Give(string id, bool bench, BoardRow row, int column)
+            {
+                var unit = new RunUnit { InstanceId = State.NextUnitId++, Id = id, OnBench = bench, Row = row, Column = column };
+                Player.Units.Add(unit);
+                return unit;
+            }
+            BoardRow Other(BoardRow row) => row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
+            Player.Lueurs = 20;
+            Give(unitId, false, DataFor(unitId).RecommendedRow, 2);
+            Give(unitId, true, BoardRow.Front, 0);
+            var misplaced = otherId == null ? null : Give(otherId, false, Other(DataFor(otherId).RecommendedRow), 3);
+            Prepare();
+            foreach (var (unit, cell) in _unitCells)
+                if (unit.Id == unitId) cell.AddToClassList("kin");
+            yield return capture("02b2-fusion-boutique");
+            Send(Command.Buy(0, State.Round, slot, unitId));
+            if (_fusionOverlay == null) { Application.Quit(1); yield break; }
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return capture("02b3-fusion");
+            float limit = Time.realtimeSinceStartup + 3;
+            while (_fusionOverlay != null && Time.realtimeSinceStartup < limit) yield return null;
+            if (_awakeningOverlay == null) { Application.Quit(1); yield break; }
+            yield return capture("02c-eveil");
+            var awakened = RunEngine.PendingAwakenings(Player).FirstOrDefault();
+            CloseAwakening();
+            if (awakened == null) { Application.Quit(1); yield break; }
+            Send(Command.ChooseAwakening(0, State.Round, awakened.InstanceId, 0));
+            if (misplaced != null)
+            {
+                // Glissement simulé : teinte des cases, ligne de pénalité et flèche vers la première cible.
+                var tile = _allyTiles.FirstOrDefault(x => x.Unit == null && x.Row != DataFor(otherId).RecommendedRow) ??
+                    _allyTiles.FirstOrDefault(x => x.Unit == null);
+                BeginRoleHints(misplaced);
+                var ghost = Box(_page, "ghost");
+                Portrait(ghost, misplaced.Id);
+                var line = Text(ghost, "", "roleLine");
+                // Laisser passer deux mises en page : les cases viennent d’être recréées par ChooseAwakening.
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                yield return null;
+                if (tile != null)
+                {
+                    var local = _page.WorldToLocal(tile.Cell.worldBound.center);
+                    ghost.style.left = local.x + 10;
+                    ghost.style.top = local.y + 10;
+                    UpdateRoleHints(misplaced, tile.Cell, line);
+                }
+                yield return capture("02d-eveil-plateau");
+                ghost.RemoveFromHierarchy();
+                EndRoleHints();
+                // Rappel sur Prêt : une place se libère (rang 2) et une unité attend au banc.
+                Player.Rank = 2;
+                Give(otherId, true, BoardRow.Front, 1);
+                RefreshPreparation(true);
+                PressReady();
+                yield return capture("02e-rappel-pret");
+            }
         }
     }
 }

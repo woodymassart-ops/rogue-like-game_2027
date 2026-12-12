@@ -1,0 +1,65 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RogueLikeGame.UI
+{
+    /// <summary>
+    /// Petites icônes pixel art dessinées par le code (étoiles, cadenas, coche, croix, alerte, Éveil), pour ne
+    /// dépendre d'aucun glyphe de police. Chaque motif reçoit un contour sombre d'un pixel ; filtrage au point.
+    /// </summary>
+    public static class PrototypeGlyphs
+    {
+        public const string Star = "star", Lock = "lock", Check = "check", Cross = "cross", Alert = "alert", Awakening = "awakening";
+
+        private static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]>
+        {
+            { Star, new[] { "...y...", "..yyy..", "yyywyyy", ".yyyyy.", "..yyy..", ".yy.yy.", ".y...y." } },
+            { Lock, new[] { "..sss..", ".s...s.", ".s...s.", "yyyyyyy", "yyydyyy", "yyydyyy", "yyyyyyy" } },
+            { Check, new[] { "......g", ".....gg", "g...gg.", "gg.gg..", ".ggg...", "..g...." } },
+            { Cross, new[] { "rr...rr", ".rr.rr.", "..rrr..", ".rr.rr.", "rr...rr" } },
+            { Alert, new[] { "...y...", "..yyy..", "..ydy..", ".yydyy.", ".yyyyy.", "yyydyyy", "yyyyyyy" } },
+            { Awakening, new[] { "...c...", "..cwc..", ".cc.cc.", "cc.p.cc", ".cc.cc.", "..cwc..", "...c..." } },
+        };
+
+        private static readonly Dictionary<char, Color32> Palette = new Dictionary<char, Color32>
+        {
+            { 'y', new Color32(255, 214, 92, 255) }, { 'w', new Color32(255, 248, 220, 255) },
+            { 's', new Color32(202, 208, 224, 255) }, { 'd', new Color32(40, 26, 52, 255) },
+            { 'g', new Color32(108, 236, 122, 255) }, { 'r', new Color32(255, 92, 108, 255) },
+            { 'c', new Color32(132, 236, 255, 255) }, { 'p', new Color32(214, 140, 255, 255) },
+        };
+
+        private static readonly Color32 Outline = new Color32(17, 12, 38, 255);
+        private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
+
+        /// <summary>Taille du motif contour compris, en pixels d'icône.</summary>
+        public static Vector2Int Size(string name)
+        {
+            var rows = Patterns[name];
+            return new Vector2Int(rows[0].Length + 2, rows.Length + 2);
+        }
+
+        public static Texture2D Get(string name)
+        {
+            if (Cache.TryGetValue(name, out var texture) && texture != null) return texture;
+            var rows = Patterns[name];
+            int w = rows[0].Length + 2, h = rows.Length + 2;
+            var pixels = new Color32[w * h];
+            bool Filled(int x, int y) => x >= 1 && y >= 1 && x <= w - 2 && y <= h - 2 && rows[y - 1][x - 1] != '.';
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                // La texture se lit de bas en haut ; les motifs s'écrivent de haut en bas.
+                int index = (h - 1 - y) * w + x;
+                if (Filled(x, y)) pixels[index] = Palette[rows[y - 1][x - 1]];
+                else if (Filled(x - 1, y) || Filled(x + 1, y) || Filled(x, y - 1) || Filled(x, y + 1)) pixels[index] = Outline;
+            }
+            texture = new Texture2D(w, h, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false); // reste lisible (quelques octets) pour les tests du contour
+            Cache[name] = texture;
+            return texture;
+        }
+    }
+}

@@ -30,7 +30,7 @@
 .dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
 .steps { height: 24px; flex-shrink: 0; }
-.team { margin: 0; padding: 0; font-size: 14px; height: 20px; white-space: nowrap; }
+.team { margin: 0; padding: 0; height: 22px; flex-shrink: 0; }
 .bench { height: 108px; flex-shrink: 0; flex-wrap: wrap; }
 .bench .cell { height: 48px; flex-basis: 66px; padding: 0; overflow: hidden; }
 .tiers { height: 66px; flex-shrink: 0; background-color: rgba(23,21,47,0.72); font-size: 16px; }
@@ -198,7 +198,7 @@
     background-color: rgba(255,218,131,0.18);
 }
 .tile.acting { background-image: none; border-width: 2px; border-color: #ffda83; background-color: rgba(255,218,131,0.12); }
-.tile .stars { top: auto; bottom: 2px; right: 6px; font-size: 15px; }
+
 .tile .fallen { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 14px; }
 .tile .badge { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; }
 .standee { position: absolute; overflow: visible; }
@@ -208,3 +208,75 @@
 .pip { width: 56px; height: 7px; margin: 1px 0 0 0; background-color: rgba(20,19,34,0.92); border-width: 1px; border-color: #1b1028; }
 .pip.thin { height: 5px; }
 .fill { position: absolute; left: 0; top: 0; bottom: 0; }
+
+/* Fusion visible et indicateurs de place (#042, atelier 2026-12-12 §1.4, §2.4, §2.5). */
+.glyph { flex-shrink: 0; }
+.hint { color: #ffda83; font-size: 16px; -unity-font-style: bold; white-space: normal; -unity-text-align: middle-center; }
+.team .teamLabel { font-size: 14px; margin: 0 4px 0 0; padding: 0; white-space: nowrap; }
+.teamDots { flex-grow: 1; margin-right: 4px; }
+.dot { width: 10px; height: 10px; margin: 0 2px 0 0; border-width: 2px; border-color: #9deff2; background-color: rgba(16,21,46,0.9); }
+.dot.on { background-color: #ffda83; border-color: #ffda83; }
+.dot.closed { border-color: #4b4466; background-color: rgba(16,12,30,0.9); }
+.dots { position: absolute; top: 6px; right: 8px; }
+.dots .dot { border-color: #ffda83; }
+.card.fusion { border-width: 3px; border-color: #c99a3c; }
+.card.fusion.glow { border-color: #fff1a8; }
+.fusionLabel { position: absolute; top: 3px; left: 3px; padding: 1px 4px; background-color: rgba(17,12,38,0.92); border-width: 2px; border-color: #ffda83; }
+.bang { font-size: 16px; margin: 0 0 0 2px; padding: 0; }
+.unitMarks { position: absolute; right: 6px; bottom: 4px; flex-direction: row; align-items: center; }
+.unitMarks .awake { margin-left: 4px; }
+.bench .unitMarks { right: 2px; bottom: 1px; }
+.socle { position: absolute; left: 25%; right: 25%; bottom: 2px; height: 10px; border-width: 2px; background-color: rgba(17,12,38,0.55); }
+.socle.empty { display: none; }
+.socle.s1 { border-color: #b8743a; }
+.socle.s2 { border-color: #d6dde9; background-color: rgba(214,221,233,0.25); }
+.socle.s3 { border-color: #ffd75e; background-color: rgba(255,215,94,0.3); }
+.tile.kin, .cell.kin { border-width: 3px; border-color: #9dfff4; background-color: rgba(157,255,244,0.22); }
+.tile.fused, .cell.fused { border-width: 3px; border-color: #fff1a8; background-color: rgba(255,241,168,0.3); }
+.fusionVeil { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(8,7,23,0.35); }
+.fusionBanner {
+    position: absolute; top: 22%; left: 0; right: 0; height: 64px; justify-content: center;
+    background-color: rgba(17,12,38,0.9); border-top-width: 2px; border-bottom-width: 2px; border-color: #ffda83;
+}
+.fusionBanner .title { margin-right: 10px; }
+.flyer { position: absolute; }
+.awakening {
+    width: 800px; margin: auto; padding: 18px 24px; align-items: center;
+    background-image: resource("Manor/Panel");
+    -unity-slice-left: 9; -unity-slice-right: 9; -unity-slice-top: 9; -unity-slice-bottom: 9;
+}
+.awakeningTitle { justify-content: center; height: 44px; }
+.awakeningTitle .title { margin-right: 10px; }
+.center { -unity-text-align: middle-center; }
+.awakeningCards { justify-content: center; margin: 10px 0; }
+.awakening .action.awakeningCard {
+    width: 350px; height: 270px; margin: 0 10px; padding: 12px 16px; flex-direction: column;
+    justify-content: flex-start; align-items: stretch; white-space: normal;
+    background-image: resource("Manor/Rare");
+}
+.awakening .action.awakeningCard:hover { background-image: resource("Manor/Hover"); }
+.awakeningArt { height: 66px; align-items: center; justify-content: center; flex-shrink: 0; }
+.awakeningCard .name { font-size: 22px; margin: 4px 0 0 0; }
+.awakeningCard .slot { font-size: 15px; -unity-text-align: middle-center; margin: 0 0 6px 0; }
+.awakeningCard .detail { font-size: 16px; -unity-text-align: upper-center; -unity-font-style: normal; }
+.awakening .small { color: #9deff2; margin: 2px 0 6px 0; }
+.awakening .later { width: 220px; flex-grow: 0; }
+.tile.locked { background-color: rgba(10,8,24,0.5); }
+.lockMark, .roleMark { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
+.tile.good { border-width: 3px; border-color: #6cec7a; background-color: rgba(108,236,122,0.22); }
+.tile.bad { border-width: 3px; border-color: #ff5c6c; background-color: rgba(255,92,108,0.2); }
+.alertMark { position: absolute; left: 6px; top: 4px; }
+.roleLine {
+    position: absolute; top: 66px; left: 0; padding: 2px 6px; font-size: 15px; white-space: nowrap;
+    background-color: rgba(17,12,38,0.92); color: #ffda83; -unity-font-style: bold;
+}
+.aim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.turnMarks { position: absolute; left: 4px; bottom: 3px; flex-direction: row; align-items: center; }
+.turnMarks .glyph { margin-right: 2px; }
+.tier .tierName { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0 0 0 2px; }
+.tier .tierNext { flex-shrink: 0; margin: 0 0 0 6px; padding: 0; }
+.tier .glyph { margin-left: 6px; }
+.pendingAwakening { border-width: 3px; border-color: #ffda83; color: #ffda83; white-space: normal; }
+.tipStars { margin-left: 6px; }
+.red.detail { color: #ffac99; }
+.tile.good .lockMark, .tile.bad .lockMark { display: none; }

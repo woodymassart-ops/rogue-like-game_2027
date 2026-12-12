@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static RogueLikeGame.UI.UiText;
+
+namespace RogueLikeGame.UI
+{
+    // Fusion visible (atelier 2026-12-12 §1.4) : pastilles et cadre doré à l'étal, copies illuminées au survol,
+    // animation de fusion passable d'un clic, puis fenêtre de choix d'Éveil. L'interface lit le moteur et envoie
+    // ChooseAwakening ; aucune règle n'est recalculée ici.
+    public sealed partial class PrototypeGameController
+    {
+        private readonly List<(RunUnit unit, VisualElement cell)> _unitCells = new List<(RunUnit, VisualElement)>();
+        private readonly List<Vector2> _fusionSources = new List<Vector2>();
+        private VisualElement[] _offerCards = new VisualElement[0];
+        private VisualElement _fusionOverlay;
+
+        /// <summary>Icône dessinée : unit unités d'interface par pixel du motif (×2 en 720p, ×3 en 1080p).</summary>
+        private static Image Glyph(VisualElement parent, string name, int unit = 2, string classes = "glyph")
+        {
+            var size = PrototypeGlyphs.Size(name);
+            var image = Add(parent, new Image { image = PrototypeGlyphs.Get(name), pickingMode = PickingMode.Ignore,
+                scaleMode = ScaleMode.StretchToFill }, classes);
+            image.style.width = size.x * unit;
+            image.style.height = size.y * unit;
+            return image;
+        }
+
+        private static VisualElement StarRow(VisualElement parent, int stars, int unit = 2, string classes = "starRow")
+        {
+            var row = Box(parent, "row " + classes);
+            row.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < stars; i++) Glyph(row, PrototypeGlyphs.Star, unit);
+            return row;
+        }
+
+        // Étoiles et Éveil d’une unité posée (plateau ou banc) ; le socle est posé par la case.
+        private void Rank(VisualElement cell, RunUnit unit)
+        {
+            var mark = Box(cell, "unitMarks");
+            mark.pickingMode = PickingMode.Ignore;
+            if (unit.Stars > 1) StarRow(mark, unit.Stars, 2);
+            if (_run.Engine.ChosenAwakening(unit) != null) Glyph(mark, PrototypeGlyphs.Awakening, 2, "glyph awake");
+            if (unit.PendingAwakening) mark.AddToClassList("pending");
+        }
+
+        private static string SocleClass(int stars) => "socle s" + Mathf.Clamp(stars, 1, 3);
+
+        // Pastilles ●●○ et cadre doré « ★★ ! » d'une carte de l'étal.
+        private void OfferFusion(VisualElement card, string id)
+        {
+            int copies = RunEngine.OwnedCopies(Player, id);
+            int stars = RunEngine.FusionStarsOnBuy(Player, id);
+            if (copies > 0)
+            {
+                var pips = Box(card, "row dots");
+                pips.pickingMode = PickingMode.Ignore;
+                for (int i = 0; i < 3; i++) Box(pips, i < copies ? "dot on" : "dot");
+                pips.tooltip = T("ui.fusion.copies", copies);
+            }
+            if (stars > 0)
+            {
+                card.AddToClassList("fusion");
+                var label = Box(card, "row fusionLabel");
+                label.pickingMode = PickingMode.Ignore;
+                StarRow(label, stars, 2);
+                Text(label, "!", "gold bang");
+                if (!_reduced)
+                    card.schedule.Execute(() => card.EnableInClassList("glow", Mathf.Repeat(Time.unscaledTime, 1) < .5f)).Every(100);
+            }
+            void Light(bool on)
+            {
+                foreach (var (unit, cell) in _unitCells)
+                    if (!unit.Hero && unit.Id == id) cell.EnableInClassList("kin", on);
+            }
+            card.RegisterCallback<PointerEnterEvent>(_ => Light(true));
+            card.RegisterCallback<PointerLeaveEvent>(_ => Light(false));
+            card.RegisterCallback<FocusInEvent>(_ => Light(true));
+            card.RegisterCallback<FocusOutEvent>(_ => Light(false));
+        }
+
+        // Avant l'achat : points de départ des étoiles qui volent vers le survivant (copies et carte).
+        private void NoteFusionSources(Command command)
+        {
+            _fusionSources.Clear();
+            if (command.Kind != CommandKind.BuyUnit || RunEngine.FusionStarsOnBuy(Player, command.ExpectedUnitId) == 0) return;
+            foreach (var (unit, cell) in _unitCells)
+                if (!unit.Hero && unit.Id == command.ExpectedUnitId && unit.Stars == 1) _fusionSources.Add(cell.worldBound.center);
+            if (command.Slot >= 0 && command.Slot < _offerCards.Length && _offerCards[command.Slot] != null)
+                _fusionSources.Add(_offerCards[command.Slot].worldBound.center);
+        }
+
+        /// <summary>Animation courte (moins d'une seconde), passable d'un clic, puis choix d'Éveil si besoin.</summary>
+        private void PlayFusion(Fusion fusion)
+        {
+            var unit = Player.Units.Find(x => x.InstanceId == fusion.InstanceId);
+            if (unit == null) return;
+            CloseFusion();
+            var overlay = _fusionOverlay = Box(_page.parent, "fusionVeil");
+            var banner = Box(overlay, "row fusionBanner");
+            Text(banner, T(fusion.Stars >= 3 ? "ui.fusion.transcends" : "ui.fusion.awakens", DataFor(unit.Id).DisplayName), "title");
+            StarRow(banner, fusion.Stars, 3);
+            var target = _unitCells.Find(x => x.unit.InstanceId == unit.InstanceId).cell;
+            // Lu à chaque trame : la case du survivant vient d'être recréée et n'a pas encore de mise en page.
+            Vector2 Goal() => target != null && target.worldBound.width > 0 ? target.worldBound.center : _page.worldBound.center;
+            var flyers = new List<(VisualElement star, Vector2 from)>();
+            if (!_reduced)
+                foreach (var source in _fusionSources)
+                    flyers.Add((Glyph(overlay, PrototypeGlyphs.Star, 3, "glyph flyer"), source));
+            var burst = new List<(VisualElement star, float angle)>();
+            if (!_reduced)
+                for (int i = 0; i < 8; i++) burst.Add((Glyph(overlay, PrototypeGlyphs.Star, 2, "glyph flyer"), i * Mathf.PI / 4));
+            target?.AddToClassList("fused");
+            float start = Time.unscaledTime, length = _reduced ? .5f : .9f;
+            void Finish()
+            {
+                if (_fusionOverlay != overlay) return;
+                CloseFusion();
+                target?.RemoveFromClassList("fused");
+                OpenPendingAwakening();
+            }
+            void Tick()
+            {
+                float t = (Time.unscaledTime - start) / length;
+                if (t >= 1) { Finish(); return; }
+                var local = overlay.WorldToLocal(Goal());
+                float fly = Mathf.Clamp01(t / .45f);
+                foreach (var (star, from) in flyers)
+                {
+                    var a = overlay.WorldToLocal(from);
+                    var p = Vector2.Lerp(a, local, fly * fly * (3 - 2 * fly));
+                    star.style.left = Mathf.Round(p.x - 13);
+                    star.style.top = Mathf.Round(p.y - 13 - 40 * Mathf.Sin(fly * Mathf.PI));
+                    star.style.opacity = fly < 1 ? 1 : 0;
+                }
+                float pop = Mathf.Clamp01((t - .45f) / .4f);
+                foreach (var (star, angle) in burst)
+                {
+                    float radius = 70 * pop * (2 - pop);
+                    star.style.left = Mathf.Round(local.x - 9 + radius * Mathf.Cos(angle));
+                    star.style.top = Mathf.Round(local.y - 9 + radius * Mathf.Sin(angle));
+                    star.style.opacity = pop <= 0 ? 0 : 1 - pop;
+                }
+                banner.style.opacity = Mathf.Clamp01(t * 4);
+            }
+            Tick();
+            overlay.schedule.Execute(Tick).Every(16);
+            overlay.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); Finish(); });
+        }
+
+        private void CloseFusion()
+        {
+            _fusionOverlay?.RemoveFromHierarchy();
+            _fusionOverlay = null;
+        }
+
+        private void OpenPendingAwakening()
+        {
+            var pending = RunEngine.PendingAwakenings(Player);
+            if (pending.Count > 0) ShowAwakening(pending[0]);
+        }
+
+        private VisualElement _awakeningOverlay;
+
+        /// <summary>Fenêtre à deux grandes cartes ; « Plus tard » la ferme et Prêt reste bloqué.</summary>
+        private void ShowAwakening(RunUnit unit)
+        {
+            CloseAwakening();
+            var options = _run.Engine.AwakeningOptions(unit.Id);
+            if (options.Count < 2) return;
+            HideTip();
+            var overlay = _awakeningOverlay = Box(_page.parent, "veil awakeningVeil");
+            _page.SetEnabled(false);
+            var modal = Box(overlay, "awakening");
+            var heading = Box(modal, "row awakeningTitle");
+            Text(heading, T(unit.Stars >= 3 ? "ui.awakening.rechoose" : "ui.awakening.title", DataFor(unit.Id).DisplayName), "title");
+            StarRow(heading, unit.Stars, 3);
+            Text(modal, T("ui.awakening.hint"), "muted wrap center");
+            var row = Box(modal, "row awakeningCards");
+            for (int i = 0; i < 2; i++)
+            {
+                int slot = i;
+                var option = options[i];
+                var card = Add(row, new Button(() =>
+                {
+                    _audio.Play(Sound.UiClick);
+                    CloseAwakening();
+                    Send(Command.ChooseAwakening(0, State.Round, unit.InstanceId, slot));
+                }), "action awakeningCard");
+                if (!Application.isMobilePlatform) card.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
+                if (unit.Awakening == i + 1) card.AddToClassList("selected");
+                var art = Box(card, "awakeningArt");
+                Glyph(art, PrototypeGlyphs.Awakening, 6);
+                Text(card, option.Name, "gold name");
+                Text(card, T(SlotKey(option.Slot)), "muted slot");
+                Text(card, option.Description, "detail wrap");
+            }
+            var transcendence = _run.Engine.Transcendence(unit.Id);
+            if (transcendence != null)
+                Text(modal, T(unit.Stars >= 3 ? "ui.awakening.transcended" : "ui.awakening.next", transcendence.Name), "small");
+            var later = Click(modal, T("ui.awakening.later"), CloseAwakening, "choice later");
+            modal.schedule.Execute(() => row.Q<Button>()?.Focus());
+            overlay.RegisterCallback<NavigationCancelEvent>(_ => later.Focus());
+        }
+
+        private void CloseAwakening()
+        {
+            if (_awakeningOverlay == null) return;
+            _awakeningOverlay.RemoveFromHierarchy();
+            _awakeningOverlay = null;
+            _page.SetEnabled(true);
+        }
+
+        private static string SlotKey(SkillSlot slot) => slot switch
+        {
+            SkillSlot.Offensive => "ui.awakening.slot.offensive",
+            SkillSlot.Defensive => "ui.awakening.slot.defensive",
+            _ => "ui.awakening.slot.ultimate"
+        };
+    }
+}

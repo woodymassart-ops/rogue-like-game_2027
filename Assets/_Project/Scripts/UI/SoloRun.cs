@@ -22,6 +22,7 @@ namespace RogueLikeGame.UI
             State = engine.Create(seed);
         }
 
+        public RunEngine Engine => _engine;
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         public CommandResult Send(Command command)
         {

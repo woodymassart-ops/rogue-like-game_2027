@@ -68,11 +68,14 @@ namespace RogueLikeGame.UI
             int pointer = -1;
             Vector2 start = default;
             VisualElement target = null, ghost = null;
+            Label line = null;
             void Reset()
             {
                 target?.RemoveFromClassList("hoverDrop");
                 ghost?.RemoveFromHierarchy();
+                if (ghost != null) EndRoleHints();
                 target = ghost = null;
+                line = null;
                 pointer = -1;
             }
             cell.RegisterCallback<PointerDownEvent>(e =>
@@ -94,6 +97,8 @@ namespace RogueLikeGame.UI
                     _audio.Play(Sound.BoardPickup);
                     ghost = Box(_page, "ghost");
                     Portrait(ghost, unit.Id);
+                    line = Text(ghost, "", "roleLine");
+                    BeginRoleHints(unit);
                 }
                 var local = _page.WorldToLocal(pos);
                 ghost.style.left = local.x + 10;
@@ -101,6 +106,7 @@ namespace RogueLikeGame.UI
                 target?.RemoveFromClassList("hoverDrop");
                 target = _destinations.Find(x => x.worldBound.Contains(pos));
                 target?.AddToClassList("hoverDrop");
+                UpdateRoleHints(unit, target, line);
                 e.StopPropagation();
             });
             cell.RegisterCallback<PointerUpEvent>(e =>

@@ -136,6 +136,11 @@ namespace RogueLikeGame.UI
                 var tile = Box(timeline, enemy ? "turn enemy" : "turn");
                 Badge(tile, info.Definition);
                 Inspect(tile, info.Definition);
+                // Étoiles et Éveil de la préparation, repris sur le portrait de la frise.
+                var marks = Box(tile, "turnMarks");
+                marks.pickingMode = PickingMode.Ignore;
+                if (info.Definition.Stars > 1) StarRow(marks, info.Definition.Stars, 2);
+                if (info.Definition.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2);
                 if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
                 if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)
                     Text(tile, T(slot == SkillSlot.Ultimate ? "ui.combat.turn_ult" : "ui.combat.turn_special"), "turnMark");
@@ -199,17 +204,25 @@ namespace RogueLikeGame.UI
                     continue;
                 }
                 var content = Box(cell, "fighterContent onboard");
+                Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
                 Inspect(content, p.Unit, piece: p);
-                // Barres compactes au-dessus de la tête : vie (bouclier en surimpression), mana, états.
+                // Barres compactes en haut à gauche de la case : vie (bouclier en surimpression), mana, états.
                 var overhead = Box(content, "overhead");
-                if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
                 var life = Box(overhead, "track pip");
                 Fill(life, p.Health, p.Maximum, "health");
                 if (p.Shield > 0) Fill(life, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
                 if (p.Unit.MaxMana > 0) Fill(Box(overhead, "track pip thin"), p.Mana, p.Unit.MaxMana, "mana");
+                if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
                 foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 overhead.RemoveFromHierarchy();
                 Badge(content, p.Unit, p, overhead);
+                if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
+                {
+                    var marks = Box(content, "unitMarks");
+                    marks.pickingMode = PickingMode.Ignore;
+                    if (p.Unit.Stars > 1) StarRow(marks, p.Unit.Stars, 2);
+                    if (p.Unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2, "glyph awake");
+                }
                 Impact(content, p);
             }
             _log.text = T("ui.combat.tick", _replay.Time) + "  /  " + _replay.Message;

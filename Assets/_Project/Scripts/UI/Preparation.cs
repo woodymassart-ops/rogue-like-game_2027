@@ -47,6 +47,7 @@ namespace RogueLikeGame.UI
             CommandError.AllLocked => "error.all_locked", CommandError.MaxRank => "error.rank_max",
             CommandError.Capacity => "error.board_full", CommandError.Bench => "error.hero_stays",
             CommandError.Sale => "error.sell_impossible", CommandError.PendingRelic => "error.relic_pending",
+            CommandError.PendingAwakening => "error.awakening_pending", CommandError.Awakening => "error.awakening",
             CommandError.Offer => "error.offer_gone", CommandError.OfferChanged => "error.offer_changed",
             CommandError.EmptyBoard => "error.empty_board", CommandError.Relic => "error.relic_unavailable",
             CommandError.Board => "error.cell_invalid", CommandError.Phase => "error.phase_closed",

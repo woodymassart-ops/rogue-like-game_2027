@@ -127,8 +127,10 @@ namespace RogueLikeGame.UI
             Icon(line, icon);
             string prefix = "synergy." + key;
             int goal = value < 2 ? 2 : top;
-            Text(line, T(prefix + ".name") + $" {value}/{goal}", value >= 2 ? "gold" : "copy");
-            Text(line, value < top ? "   " + T("ui.synergy.next", goal) : "   ✓", "muted");
+            // Une ligne qui tient dans la colonne : nom réductible (points de suspension) et palier court à droite.
+            Text(line, T(prefix + ".name") + $" {value}/{goal}", (value >= 2 ? "gold" : "copy") + " tierName");
+            if (value < top) Text(line, T("ui.synergy.next_short", goal), "muted tierNext");
+            else Glyph(line, PrototypeGlyphs.Check, 2);
             Tooltip(line, true, false, () =>
             {
                 Text(_tip, T(prefix + ".tier1", first, firstBonus), "detail");
@@ -155,13 +157,26 @@ namespace RogueLikeGame.UI
             _tip.style.display = DisplayStyle.None;
         }
 
-        private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false, CombatReplay.Piece piece = null)
+        /// <param name="note">Ligne d'alerte (rang déconseillé) ajoutée en tête.</param>
+        /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
+        private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
+            CombatReplay.Piece piece = null, string note = null, string preview = null)
         {
             return Tooltip(source, tap, selected, () =>
             {
                 var heading = Box(_tip, "row");
                 Icon(heading, unit.Element.ToString());
                 Text(heading, unit.Name + " / " + ElementName(unit.Element), "gold");
+                if (unit.Stars > 1) StarRow(heading, unit.Stars, 2, "tipStars");
+                if (note != null) Text(_tip, note, "red detail");
+                if (unit.Awakening != null)
+                    Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail awakeningLine");
+                if (preview != null && _run != null)
+                {
+                    var options = _run.Engine.AwakeningOptions(preview);
+                    if (options.Count == 2)
+                        Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail awakeningLine");
+                }
                 var stats = Box(_tip, "row");
                 void Stat(string icon, int value)
                 {

@@ -121,7 +121,9 @@ namespace RogueLikeGame.UI
             else
             {
                 Text(_banner, T("ui.hud.world"), "title");
-                Text(_banner, "    " + T("ui.hud.seed", State.Seed), "small grow");
+                // Onboarding de la fusion (atelier §1.4) aux rounds 2 et 3, à la place de la graine.
+                bool hint = State.Phase == RunPhase.Preparation && (State.Round == 2 || State.Round == 3);
+                Text(_banner, "    " + (hint ? T("ui.fusion.onboarding") : T("ui.hud.seed", State.Seed)), hint ? "hint grow" : "small grow");
             }
         }
 
@@ -133,6 +135,7 @@ namespace RogueLikeGame.UI
 
         private void Send(Command command)
         {
+            NoteFusionSources(command);
             var result = _run.Send(command);
             if (!result.Success) { _audio.Play(Sound.ShopDenied); _notice.text = Preparation.Error(result.Code); return; }
             _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
@@ -148,11 +151,15 @@ namespace RogueLikeGame.UI
             }
             if (command.Kind == CommandKind.SellUnit && Current == Step.Buy) _retry = true;
             if (State.Phase == RunPhase.Combat) BeginReplay();
-            else RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
+            else
+            {
+                RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
+                if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
+            }
         }
 
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
-        private static string Stars(int stars) => stars > 1 ? "  " + new string('★', stars) : "";
+        private static string Stars(int stars) => stars > 1 ? " " + T("ui.stars", stars) : "";
         private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null,
             VisualElement overhead = null)
         {
@@ -169,12 +176,14 @@ namespace RogueLikeGame.UI
             var board = Plateau(main, Columns);
             _enemies = Camp(board, true, "preview");
             var wave = PrototypeManor.Wave(State.Round).ToArray();
+            _enemyTiles.Clear();
             foreach (var rank in Ranks(true))
             {
                 for (int i = 0; i < Columns; i++)
                 {
                     var enemy = wave.FirstOrDefault(x => x.column == i && x.row == rank);
                     var cell = Tile(_enemies, true, rank, i, "watch");
+                    _enemyTiles[(rank, i)] = cell;
                     if (enemy.id == null) continue;
                     var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
                     Badge(cell, unit);
@@ -184,6 +193,7 @@ namespace RogueLikeGame.UI
                 }
             }
             _allies = Camp(board, false, "allies");
+            PrepareAim(board);
             var side = Box(main, "sidebar grow");
             SeedControls(side);
             _guide = Box(side, "guide");
@@ -206,6 +216,8 @@ namespace RogueLikeGame.UI
             _guide.parent.EnableInClassList("dim", guiding && !placing && _lesson != Lesson.Ready && !NoBudget);
             _enemies.EnableInClassList("target", _lesson == Lesson.Preview);
             _destinations.Clear();
+            _allyTiles.Clear();
+            _unitCells.Clear();
             _allies.Clear();
             foreach (var rank in Ranks(false))
                 for (int i = 0; i < Columns; i++) Slot(_allies, rank, i, false);
@@ -219,8 +231,7 @@ namespace RogueLikeGame.UI
                 Text(steps, T(step == Step.Buy ? "ui.buy" : step == Step.Place ? "ui.place" : "ui.ready.button"),
                     step == active ? "gold" : "copy");
             }
-            Text(side, T("ui.team", T("ui.bench.title"), Bench, RunEngine.BenchSize,
-                T("ui.board.ally"), Deployed, Player.Rank + 1), "muted team");
+            TeamLine(side);
             var bench = Box(side, "row bench");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
             var units = Player.Units.Where(u => !u.OnBench).Select(u => u.Id).Distinct()
@@ -235,6 +246,12 @@ namespace RogueLikeGame.UI
                 var choices = Box(side, "row controls");
                 foreach (Relic relic in Enum.GetValues(typeof(Relic)))
                     Click(choices, RelicName(relic), () => Send(Command.ChooseRelic(0, State.Round, relic)), "grow wrap");
+            }
+            else if (RunEngine.PendingAwakenings(Player).Count > 0)
+            {
+                var unit = RunEngine.PendingAwakenings(Player)[0];
+                var row = Box(side, "row controls");
+                Click(row, T("ui.awakening.open", DataFor(unit.Id).DisplayName), () => ShowAwakening(unit), "grow pendingAwakening");
             }
             else
             {
@@ -254,9 +271,10 @@ namespace RogueLikeGame.UI
                         Click(equip, T("ui.relic.equip"), () => Send(Command.EquipRelic(0, State.Round, _selected.InstanceId)), "choice");
                 }
             }
-            _notice = Text(side, Player.RelicPending ? T("error.relic_pending") : "", "error");
-            var ready = Click(side, T("ui.ready.button"), () => Send(Command.Ready(0, State.Round)), "primary");
-            ready.SetEnabled(!Player.RelicPending && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
+            bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
+            _notice = Text(side, Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error");
+            var ready = Click(side, ReadyText(), PressReady, "primary");
+            ready.SetEnabled(!Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
             if (!guiding && ready.enabledSelf && active == Step.Ready && !_reduced)
                 ready.schedule.Execute(() => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
             if (economy) { _shop.Clear(); Shop(); }
@@ -286,6 +304,11 @@ namespace RogueLikeGame.UI
             }
             var cell = bench ? Box(row, "cell action row") : Tile(row, false, rank, column, "spot");
             cell.focusable = true;
+            if (!bench)
+            {
+                _allyTiles.Add(new AllyTile { Cell = cell, Row = rank, Column = column, Unit = unit });
+                Box(cell, SocleClass(unit?.Stars ?? 1) + (unit == null ? " empty" : "")).pickingMode = PickingMode.Ignore;
+            }
             cell.RegisterCallback<NavigationSubmitEvent>(_ => Select());
             Drag(cell, unit, Select);
             Drop(cell, Move);
@@ -296,13 +319,24 @@ namespace RogueLikeGame.UI
                     column == Enumerable.Range(0, Columns).FirstOrDefault(c =>
                         !Player.Units.Any(x => !x.OnBench && x.Row == rank && x.Column == c)))
                     cell.AddToClassList("target");
+                else if (!bench && Deployed >= Capacity) Locked(cell);
                 return;
             }
+            _unitCells.Add((unit, cell));
             if (unit == _selected) cell.AddToClassList("selected");
-            var def = RunEngine.AtStars(DataFor(unit.Id).ToDefinition(), unit.Stars);
-            Inspect(cell, def, false, unit == _selected && !_justBought && !_shooting);
+            var def = _run.Engine.DefinitionOf(unit, 0);
+            bool misplaced = !bench && unit.Row != Preferred(unit);
+            Inspect(cell, def, false, unit == _selected && !_justBought && !_shooting,
+                note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
             Badge(cell, def);
-            if (unit.Stars > 1) Text(cell, Stars(unit.Stars), "stars gold");
+            Rank(cell, unit);
+            if (bench) return;
+            Misplaced(cell, unit);
+            cell.RegisterCallback<PointerEnterEvent>(e =>
+            {
+                if (e.pointerType == UnityEngine.UIElements.PointerType.mouse) Aim(unit, cell, rank, column);
+            });
+            cell.RegisterCallback<PointerLeaveEvent>(_ => StopAim());
         }
 
         private void Shop()
@@ -329,17 +363,18 @@ namespace RogueLikeGame.UI
                 () => Send(Command.LevelUpOutpost(0, State.Round)), "upgrade"),
                 Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank));
             var row = Box(_shop, "row offers");
+            _offerCards = new VisualElement[Player.Offers.Length];
             for (int i = 0; i < Player.Offers.Length; i++)
             {
                 int slot = i;
                 string id = Player.Offers[i];
-                var card = Box(row, "card grow");
+                var card = _offerCards[i] = Box(row, "card grow");
                 if (string.IsNullOrEmpty(id)) { Text(card, T("ui.shop.soldout"), "muted"); continue; }
                 var data = DataFor(id);
                 var def = data.ToDefinition();
                 card.AddToClassList(data.Cost == 1 ? "common" : data.Cost == 2 ? "uncommon" : "rare");
                 var heading = Box(card, "row heading");
-                var show = Inspect(heading, def);
+                var show = Inspect(heading, def, preview: id);
                 if (_shooting && _showOffer == null) _showOffer = show;
                 Portrait(heading, id);
                 var details = Box(heading, "grow");
@@ -358,6 +393,7 @@ namespace RogueLikeGame.UI
                         Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1)));
                 Click(buttons, T(Player.Locked[i] ? "ui.shop.unlock" : "ui.shop.lock"),
                     () => Send(Command.ToggleLock(0, State.Round, slot)), Player.Locked[i] ? "grow selected" : "grow");
+                OfferFusion(card, id);
             }
         }
     }

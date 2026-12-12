@@ -88,9 +88,19 @@ namespace RogueLikeGame.UI
                 box.style.width = 144 * s;
                 box.style.bottom = 3 * s;
                 box.style.height = 128 * s;
-                if (overhead != null) box.Add(overhead);
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
+            // Barres après le sprite (dessinées par-dessus), jamais plus haut que le haut de la case :
+            // au-dessus, elles recouvriraient les pieds de l'unité de la rangée supérieure.
+            if (onboard && overhead != null)
+            {
+                // Coin haut gauche de la case : le visage, centré, reste visible.
+                box.Add(overhead);
+                overhead.style.left = 27 * Logical;
+                overhead.style.right = StyleKeyword.Auto;
+                overhead.style.alignItems = Align.FlexStart;
+            }
+            float Ceiling() => (TileHeight - 3) * Logical - (overhead.layout.height > 0 ? overhead.layout.height : 14);
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
             if (enemy && !FacingLeft.Contains(id.Replace("-elite", "")))
@@ -126,7 +136,7 @@ namespace RogueLikeGame.UI
                     image.image = texture;
                     image.style.width = box.contentRect.width;
                     image.style.height = box.contentRect.height;
-                    if (overhead != null) overhead.style.bottom = box.contentRect.height;
+                    if (overhead != null) overhead.style.bottom = Mathf.Min(box.contentRect.height, Ceiling());
                     return;
                 }
                 image.scaleMode = ScaleMode.StretchToFill;
@@ -149,7 +159,7 @@ namespace RogueLikeGame.UI
                 {
                     // Ancrage stable : la tête de la pose de repos, pour que les barres ne sautent pas à chaque frame.
                     int head = Head(frames[0].texture) - Feet(frames[0].texture);
-                    overhead.style.bottom = Mathf.Round((Mathf.Min(head * scale, h) + 2 * _boardScale) / _pixels);
+                    overhead.style.bottom = Mathf.Round(Mathf.Min((Mathf.Min(head * scale, h) + 2 * _boardScale) / _pixels, Ceiling()));
                     overhead.style.opacity = 1 - fall;
                 }
             }
