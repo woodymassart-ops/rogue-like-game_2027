@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-12, 22 h 45**.
+> Dernière mise à jour : **2026-12-13, 00 h 35**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -11,7 +11,7 @@
 | 🤖 **Codex** | Disponible (vient de livrer #044, la frise prévisionnelle) | 🟢 Disponible | 20 h 30 | — |
 | 🎬 **Wan 2.2** (local) | Test léger fini : identité fidèle, mouvement trop faible | ⏸️ En attente de ton choix | 21 h 00 | — |
 | 🧭 **Claude** (coordinateur) | 0.7.1 livrée ; attend 20 h 03 pour relancer Codex | 🟢 Disponible | — | `main` |
-| 🎮 **Woody** (directeur créatif) | Playtest de la **0.7.5** ; jeton HF, options des équipements, suite de Wan | ⏳ À toi | 20 h 35 | — |
+| 🎮 **Woody** (directeur créatif) | Playtest de la **0.8.0** (équipements) ; avis sur le combat en vue de côté ; jeton HF | ⏳ À toi | 20 h 35 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
@@ -57,6 +57,8 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 00 h 30 | Claude + Codex | **0.8.0 livrée** : équipements phase 1 (#052 gameplay, #053 UI), 14 icônes pixel |
+| 23 h 30 | art-director | Brief des icônes d'équipements |
 | 22 h 40 | Claude + Codex | **0.7.5 livrée** : musiques titre et boss, textes des 30 Éveils (#051) ; gel intermittent atténué, pas résolu (#050) |
 | 22 h 00 | Codex | **0.7.4** : colonnes élargies en 720p (#049) ; 5 skills Unity ajoutés |
 | 21 h 05 | Claude | **0.7.3 livrée** (police Pixelify Sans, Codex #048) |
