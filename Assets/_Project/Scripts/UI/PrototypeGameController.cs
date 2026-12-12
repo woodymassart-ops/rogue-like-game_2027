@@ -30,8 +30,10 @@ namespace RogueLikeGame.UI
             _styles = styles;
         }
 
+        private PrototypeAudio _audio;
         private void Start()
         {
+            _audio = new PrototypeAudio(gameObject);
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.styleSheets.Add(_styles);
             root.AddToClassList("night");
@@ -70,8 +72,14 @@ namespace RogueLikeGame.UI
             Add(parent, new VisualElement(), classes);
         private static Label Text(VisualElement parent, string text, string classes = "copy") =>
             Add(parent, new Label(text), classes);
-        private static Button Click(VisualElement parent, string text, Action action, string classes = "grow") =>
-            Add(parent, new Button(action) { text = text }, "action " + classes);
+        private Button Click(VisualElement parent, string text, Action action, string classes = "grow")
+        {
+            var button = Add(parent, new Button(() => { _audio.Play(Sound.UiClick); action(); })
+                { text = text }, "action " + classes);
+            if (!Application.isMobilePlatform)
+                button.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
+            return button;
+        }
 
         private void SeedControls(VisualElement parent)
         {
@@ -126,7 +134,10 @@ namespace RogueLikeGame.UI
         private void Send(Command command)
         {
             var result = _run.Send(command);
-            if (!result.Success) { _notice.text = Preparation.Error(result.Code); return; }
+            if (!result.Success) { _audio.Play(Sound.ShopDenied); _notice.text = Preparation.Error(result.Code); return; }
+            _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
+            if (command.Kind == CommandKind.ToggleLock)
+                _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
             _selected = null;
             _justBought = command.Kind == CommandKind.BuyUnit;
             if (command.Kind == CommandKind.BuyUnit)
@@ -150,6 +161,7 @@ namespace RogueLikeGame.UI
 
         private void Prepare()
         {
+            _audio.Theme(Sound.Preparation);
             Header();
             var main = Box(_page, "row main");
             var board = Box(main, "board");
@@ -158,7 +170,11 @@ namespace RogueLikeGame.UI
             foreach (var rank in new[] { BoardRow.Back, BoardRow.Front })
             {
                 var row = Rank(_enemies, rank, true);
-                if (wave.Any(x => x.row == rank && Frames(x.id)[0]?.rect.height > 100)) row.AddToClassList("tall");
+                if (wave.Any(x => x.row == rank && Frames(x.id)[0]?.rect.height > 72))
+                {
+                    row.AddToClassList("tall");
+                    board.AddToClassList("boss");
+                }
                 for (int i = 0; i < 4; i++)
                 {
                     var enemy = wave.FirstOrDefault(x => x.column == i && x.row == rank);
@@ -275,6 +291,7 @@ namespace RogueLikeGame.UI
                 if (_selected != null && unit != _selected) { Move(_selected); return; }
                 _justBought = false;
                 _selected = unit == _selected ? null : unit;
+                if (_selected != null) _audio.Play(Sound.BoardPickup);
                 if (!bench && unit != null) Observe(true);
                 RefreshPreparation(false);
             }
@@ -309,6 +326,10 @@ namespace RogueLikeGame.UI
             {
                 if (error == CommandError.None) return;
                 button.SetEnabled(false);
+                button.parent.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (button.worldBound.Contains(e.position)) _audio.Play(Sound.ShopDenied);
+                }, TrickleDown.TrickleDown);
                 string message = Preparation.Error(error);
                 if (!reason.text.Contains(message)) reason.text += "  " + message;
                 button.tooltip = message;

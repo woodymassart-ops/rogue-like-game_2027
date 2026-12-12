@@ -7,6 +7,9 @@ namespace RogueLikeGame.UI
         public static int Scale(int width, int height, int availableWidth, int availableHeight) =>
             Math.Max(1, Math.Min(availableWidth / Math.Max(1, width), availableHeight / Math.Max(1, height)));
 
+        public static int PortraitScale(int width, int height, int boxWidth, int boxHeight, bool large) =>
+            Math.Min(large ? 2 : 1, Scale(width, height, boxWidth, boxHeight));
+
         // Texture Unity en ordre ligne par ligne, depuis le bas.
         public static int Feet(int width, int height, Func<int, bool> opaque)
         {

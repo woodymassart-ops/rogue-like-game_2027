@@ -91,6 +91,7 @@ namespace RogueLikeGame.UI
                 {
                     if ((pos - start).sqrMagnitude < 64) return;
                     HideTip();
+                    _audio.Play(Sound.BoardPickup);
                     ghost = Box(_page, "ghost");
                     Portrait(ghost, unit.Id);
                 }

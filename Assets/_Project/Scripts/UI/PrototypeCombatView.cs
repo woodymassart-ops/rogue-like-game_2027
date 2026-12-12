@@ -26,7 +26,9 @@ namespace RogueLikeGame.UI
 
         private void BeginReplay()
         {
+            _audio.Theme(Sound.Combat);
             Header();
+            _banner.parent.AddToClassList("combatHeader");
             var bar = Box(_page, "row timeline");
             Text(bar, T("ui.combat.timeline"), "muted");
             _timeline = Box(Box(bar, "grow window"), "row");
@@ -47,9 +49,9 @@ namespace RogueLikeGame.UI
                         _slots.Add(new CombatSlot(Box(row, enemy ? "fighter enemy" : "fighter"), side, rank, i));
                 }
             }
-            _log = Text(_field, "", "message");
             var controls = Box(_page, "row controls");
-            _speedLabel = Text(controls, T("ui.combat.speed", _speed), "muted grow");
+            _log = Text(controls, "", "message grow");
+            _speedLabel = Text(controls, T("ui.combat.speed", _speed), "muted");
             foreach (int speed in new[] { 1, 2, 4 })
                 Click(controls, T("ui.combat.speed_button", speed), () =>
                 {
@@ -59,7 +61,7 @@ namespace RogueLikeGame.UI
             Click(controls, T("ui.combat.skip"), FinishReplay, "upgrade");
             _replay = new CombatReplay(_run.Combat);
             _remaining = 2.5f;
-            _replay.Step();
+            AdvanceReplay();
             DrawFrame();
             _lesson = Preparation.CombatLesson(_lesson);
             if (_lesson == Lesson.Timeline)
@@ -77,8 +79,17 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
+        private bool AdvanceReplay()
+        {
+            int from = _replay.Cursor;
+            if (!_replay.Step()) return false;
+            _audio.Replay(_run.Combat, from, _replay.Cursor, _speed);
+            return true;
+        }
+
         private void Update()
         {
+            _audio.Update();
             if (_replay == null || _shooting) return;
             float dt = Time.unscaledDeltaTime;
             _elapsed += dt;
@@ -90,7 +101,7 @@ namespace RogueLikeGame.UI
                 _age += dt * _speed;
                 if (_remaining <= 0)
                 {
-                    if (!_replay.Step()) { FinishReplay(); return; }
+                    if (!AdvanceReplay()) { FinishReplay(); return; }
                     _remaining = .42f;
                     _age = _elapsed = 0;
                     _freeze = _replay.Pieces.Any(p => p.Dying || p.Critical) ? 3 : 0;
@@ -189,8 +200,8 @@ namespace RogueLikeGame.UI
                 var content = Box(cell, "fighterContent");
                 Inspect(content, p.Unit, piece: p);
                 Badge(Box(content, "row"), p.Unit, p);
-                Text(content, p.Unit.Name, "count fighterName");
                 var stats = Box(content, "meters");
+                Text(stats, p.Unit.Name, "count fighterName");
                 Meter(stats, p.Health, p.Maximum, "health");
                 Meter(stats, p.Mana, p.Unit.MaxMana, "mana");
                 Meter(stats, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
@@ -248,6 +259,7 @@ namespace RogueLikeGame.UI
             _replay = null;
             int round = State.Round;
             var result = _run.Finish();
+            _audio.Result(_run.Combat.Outcome, _run.VeilLost, _run.Income);
             _animate = null;
             ClearPage();
             FocusFirst();

@@ -73,6 +73,7 @@ namespace RogueLikeGame.UI
 
         private void Title()
         {
+            _audio.Theme(Sound.Preparation);
             ClearPage();
             _page.AddToClassList("home");
             var menu = Box(_page, "menu");
@@ -85,13 +86,28 @@ namespace RogueLikeGame.UI
                 Prepare();
             }, "choice");
             string Caption() => T("ui.options.reduced_fx") + " · " + T(_reduced ? "ui.options.reduced_fx.on" : "ui.options.reduced_fx.off");
-            var toggle = Add(menu, new Button { text = Caption() }, "action choice");
-            toggle.clicked += () =>
+            Button toggle = null;
+            toggle = Click(menu, Caption(), () =>
             {
                 _reduced = !_reduced;
                 PlayerPrefs.SetInt(ReducedKey, _reduced ? 1 : 0);
                 toggle.text = Caption();
-            };
+            }, "choice");
+            string[] labels = { "Général", "Musique", "Effets", "Interface" };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int bus = i;
+                var row = Box(menu, "row volume");
+                Text(row, labels[i], "copy");
+                var slider = Add(row, new SliderInt(0, 20)
+                    { value = Mathf.RoundToInt(PrototypeAudio.Volume(bus) * 20) }, "grow");
+                slider.RegisterValueChangedCallback(e =>
+                {
+                    float volume = e.newValue / 20f;
+                    PlayerPrefs.SetFloat(PrototypeAudio.Parameters[bus], volume);
+                    _audio.Apply(bus, volume);
+                });
+            }
             if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
             FocusFirst();
         }

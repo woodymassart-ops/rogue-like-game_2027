@@ -12,7 +12,7 @@
 .viewport { position: absolute; }
 .canvas { flex-direction: column; align-items: center; justify-content: center; }
 .page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
-.page.home { width: 508px; height: 420px; }
+.page.home { width: 508px; height: 620px; }
 .row { flex-direction: row; align-items: center; }
 .grow, .cell, .fighter { flex-grow: 1; flex-basis: 0; min-width: 0; }
 
@@ -31,7 +31,9 @@
 .red { color: #ffac99; -unity-font-style: bold; }
 .main { height: 414px; }
 .board { max-height: 414px; width: 836px; margin-right: 10px; }
-.rank { height: 97px; }
+.rank { height: 133px; }
+.preview .rank { height: 74px; }
+.boss .allies .rank { height: 120px; }
 .axis { width: 68px; height: 30px; font-size: 16px; background-color: #17152f; -unity-text-align: middle-center; }
 .dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
@@ -67,12 +69,12 @@
     padding: 2px 5px;
     justify-content: center;
 }
-.cell { height: 93px; }
+.rank .cell { height: 98%; margin-top: 0; margin-bottom: 0; overflow: hidden; }
 .enemy { background-image: resource("Manor/Enemy"); }
 .icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 2px; }
 .portrait { width: 68px; height: 64px; flex-shrink: 0; overflow: hidden; }
 .bench .portrait { width: 46px; height: 44px; }
-.battle { width: 272px; height: 94px; margin-left: -56px; }
+.battle { width: 184px; height: 128px; }
 .sprite { position: absolute; }
 .badge { width: 40px; -unity-text-align: middle-center; -unity-font-style: bold; }
 .small, .error, .message, .status, .detail, .name { white-space: normal; -unity-text-align: middle-center; }
@@ -85,14 +87,14 @@
 .tier { height: 22px; }
 .offers { height: 174px; }
 .card { height: 170px; margin: 2px 3px; padding: 5px; overflow: hidden; }
-.card .count, .card .skill { height: 21px; margin: 0; padding: 0; font-size: 15px; flex-shrink: 0; }
-.card .controls { height: 50px; }
+.card .count, .card .skill { height: 16px; margin: 0; padding: 0; font-size: 15px; flex-shrink: 0; }
+.card .controls { height: 48px; }
 .common { background-image: resource("Manor/Common"); }
 .uncommon { background-image: resource("Manor/Uncommon"); }
 .rare { background-image: resource("Manor/Rare"); }
 .card .action, .sidebar .action { font-size: 16px; }
-.heading { height: 47px; flex-shrink: 0; }
-.heading .portrait { width: 46px; height: 44px; }
+.heading { height: 64px; flex-shrink: 0; }
+.heading .portrait { width: 72px; height: 64px; }
 .heading .icon { width: 16px; height: 16px; }
 .name { font-size: 16px; -unity-font-style: bold; }
 .action:hover { background-image: resource("Manor/Hover"); }
@@ -101,10 +103,11 @@
 .action.selected:hover { background-image: resource("Manor/Hover"); }
 .action:active { background-image: resource("Manor/Down"); padding-top: 4px; }
 .window { overflow: hidden; margin-left: 14px; }
-.timeline { padding-left: 12px; height: 62px; background-color: rgba(14,12,38,0.75); }
-.turn { flex-shrink: 0; width: 182px; height: 56px; -unity-text-align: middle-center; font-size: 16px; }
-.fighting { height: 123px; }
-.fighter { height: 121px; }
+.timeline { padding-left: 12px; height: 72px; background-color: rgba(14,12,38,0.75); }
+.turn { flex-shrink: 0; width: 182px; height: 66px; -unity-text-align: middle-center; font-size: 16px; }
+.combatHeader { height: 54px; }
+.fighting { height: 132px; }
+.fighter { height: 130px; margin-top: 1px; margin-bottom: 1px; }
 .fighting, .timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
 .health { background-color: #85ec8a; }
@@ -119,7 +122,7 @@
 .ward { color: #70cbff; }
 .spark { position: absolute; width: 4px; height: 4px; background-color: #ffdc72; }
 .summary, .menu { width: 610px; min-height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
-.menu { width: 508px; height: 420px; padding: 24px 42px; }
+.menu { width: 508px; height: 620px; padding: 24px 42px; }
 .crest, .logo { -unity-text-align: middle-center; }
 .logo { font-size: 40px; -unity-text-outline: 2px #481d43; text-shadow: 2px 4px 0 #0e0921; margin-bottom: 16px; }
 .tip { position: absolute; width: 380px; min-height: 260px; padding: 14px; justify-content: space-around; }
@@ -132,20 +135,21 @@
 .ghost { position: absolute; opacity: 0.85; }
 .stars { position: absolute; top: 0; right: 1px; }
 .rank .portrait { width: 100%; height: 100%; }
-.rank.tall { height: 120px; }
-.tall .cell { height: 116px; }
+.preview .rank.tall { height: 100px; }
+.volume { height: 40px; }
 .preview { max-height: 220px; }
-.preview .cell { height: 96%; }
+.volume .copy { width: 110px; }
+.volume SliderInt { height: 34px; }
 .allies.target, .preview.target { border-width: 0; }
 .board .target .cell { border-color: #ffda83; }
 .shop.target { border-width: 0; }
 .shop.target .buy { border-width: 2px; border-color: #ffda83; }
 .cell, .fighter, .turn { padding: 0; border-left-width: 4px; border-left-color: #9deff2; }
 .enemy { border-left-width: 0; border-right-width: 5px; border-right-color: #ffac99; }
-.turn { align-items: center; }
-.turn .portrait { width: 44px; height: 31px; }
+.turn { flex-direction: row; align-items: center; overflow: hidden; }
+.turn .portrait { width: 78px; height: 64px; }
 .turnMark { position: absolute; top: 4px; right: 3px; font-size: 14px; color: #ffda83; }
-.turn .count { width: 100%; margin: 0; padding: 0; height: 19px; }
+.turn .count { width: 86px; margin: 0; padding: 0; height: 19px; }
 .count, .skill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-center; }
 .skill { color: #ffda83; }
 .meters { position: absolute; top: 4px; right: 4px; width: 104px; background-color: rgba(13,13,35,0.82); }
@@ -164,5 +168,5 @@
 .header .detail { font-size: 15px; margin: 0; padding: 0; }
 .sidebar .choice { width: 168px; white-space: normal; }
 
-.fighterContent { height: 115px; justify-content: center; }
+.fighterContent { height: 130px; justify-content: center; }
 .fighterContent:focus { border-color: #99ffed; border-width: 2px; }

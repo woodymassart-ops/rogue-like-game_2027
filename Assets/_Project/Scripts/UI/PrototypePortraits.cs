@@ -70,6 +70,14 @@ namespace RogueLikeGame.UI
             bool hit = piece?.Hit == true, attack = piece?.Acting == true, dying = piece?.Dying == true;
             bool flash = _flash && PresentationMath.Flash(_reduced, hit);
             bool single = frames[0] == frames[1] && frames[0] == frames[2];
+            // Une seule échelle pour toutes les poses, marges transparentes exclues en bas.
+            int maxWidth = 0, maxHeight = 0;
+            foreach (var frame in frames)
+            {
+                maxWidth = Mathf.Max(maxWidth, frame.texture.width);
+                maxHeight = Mathf.Max(maxHeight, frame.texture.height - Feet(frame.texture));
+            }
+            bool large = piece != null || parent.parent?.ClassListContains("rank") == true;
 
             void Draw()
             {
@@ -80,17 +88,17 @@ namespace RogueLikeGame.UI
                 int feet = Feet(texture);
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
-                // La marge transparente varie parfois entre les poses. Garder la même échelle.
-                var basis = frames[0].texture;
-                int scale = PresentationMath.Scale(basis.width, basis.height - Feet(basis), w, h);
-                if (parent.ClassListContains("turn") || parent.ClassListContains("heading") || parent.parent?.ClassListContains("bench") == true)
+                int scale = PresentationMath.PortraitScale(maxWidth, maxHeight, w, h, large);
+                if (texture.width > w || texture.height - feet > h)
                 {
                     image.scaleMode = ScaleMode.ScaleToFit;
+                    image.style.left = image.style.bottom = 0;
                     image.image = texture;
                     image.style.width = box.contentRect.width;
                     image.style.height = box.contentRect.height;
                     return;
                 }
+                image.scaleMode = ScaleMode.StretchToFill;
                 float t = Mathf.Clamp01(age / .22f);
                 int recoil = hit && !_reduced ? Mathf.RoundToInt((enemy ? 1 : -1) * 6 * (1 - t)) : 0;
                 bool bounce = single && pose < 3;
@@ -102,8 +110,8 @@ namespace RogueLikeGame.UI
                 image.image = flash && _elapsed < .05f ? Mask(texture) : texture;
                 image.style.width = width / _pixels;
                 image.style.height = height / _pixels;
-                image.style.left = ((w - width) / 2 + recoil) / _pixels;
-                image.style.bottom = (lift - feet * scale) / _pixels;
+                image.style.left = Mathf.Clamp((w - width) / 2 + recoil, 0, w - width) / _pixels;
+                image.style.bottom = Mathf.Min(lift - feet * scale, h - height) / _pixels;
                 image.style.opacity = 1 - fall;
             }
             box.RegisterCallback<GeometryChangedEvent>(_ => Draw());

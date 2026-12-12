@@ -5,6 +5,19 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class PresentationMathTests
     {
+        [TestCase(64, 64, 184, 128, true, 2)]
+        [TestCase(93, 91, 184, 128, true, 1)]
+        [TestCase(64, 64, 184, 127, true, 1)]
+        [TestCase(32, 22, 78, 64, false, 1)]
+        [TestCase(32, 22, 184, 128, true, 2)]
+        public void PortraitFitsItsSlot(int w, int h, int boxW, int boxH, bool large, int expected)
+        {
+            int scale = PresentationMath.PortraitScale(w, h, boxW, boxH, large);
+            Assert.AreEqual(expected, scale);
+            Assert.LessOrEqual(w * scale, boxW);
+            Assert.LessOrEqual(h * scale, boxH);
+        }
+
         [TestCase(32, 32, 80, 72, 2)]
         [TestCase(48, 64, 144, 192, 3)]
         [TestCase(80, 120, 120, 108, 1)]
