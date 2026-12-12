@@ -76,6 +76,12 @@ namespace RogueLikeGame.EditorTools
         // Sons Kenney (CC0) d'abord, synthé en secours ; une prise Kenney absente reprend une prise Kenney existante.
         public static string ClipPath(Sound sound, int take)
         {
+            // Musiques ACE-Step 1.5 (MIT) : Music/<nom>.ogg prime sur la boucle de synthé.
+            if (sound == Sound.Preparation || sound == Sound.Combat)
+            {
+                string music = Root + "Music/" + Path.GetFileNameWithoutExtension(PrototypeSynth.PathFor(sound, 1)) + ".ogg";
+                if (File.Exists(music)) return music;
+            }
             int count = sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
             for (int i = 0; i < count; i++)
             {
