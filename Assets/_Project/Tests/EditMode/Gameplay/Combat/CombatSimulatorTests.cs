@@ -584,14 +584,23 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
                 defensiveWaitsForMana: defensiveWaitsForMana);
         }
 
+        /// <summary>
+        /// Une unité d'attaque 0 sans Offensif est un mannequin : son Offensif est explicitement nul (0 % et 0 fixe) et ne
+        /// frappe pas. (Une attaque 0 normale fait 1 dégât, BALANCE §1.2.)
+        /// </summary>
         private static UnitDefinition Unit(string id, int health, int attack, int speed = 5, int armor = 0,
             int maxMana = 0, int startingMana = 0, int crit = 0, SkillDefinition offensive = null,
             SkillDefinition defensive = null, SkillDefinition ultimate = null, int? manaPerAttack = null,
             int? manaPerHitTaken = null)
         {
+            if (offensive == null && attack == 0)
+                offensive = Idle;
             return new UnitDefinition(id, id, Race.Human, Element.Earth, health, attack, speed, armor, maxMana,
                 startingMana, crit, offensive, defensive, ultimate, manaPerAttack, manaPerHitTaken);
         }
+
+        private static readonly SkillDefinition Idle = new SkillDefinition("Idle", SkillTrigger.EveryTurn,
+            TargetRule.EnemyMelee, new[] { SkillEffect.Damage(0) });
 
         /// <summary>Défensif « bouclier de 20 sur soi ».</summary>
         private static SkillDefinition Shield20(int cost, SkillTrigger trigger, int numerator, int denominator)

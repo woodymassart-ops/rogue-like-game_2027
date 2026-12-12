@@ -9,6 +9,12 @@ namespace RogueLikeGame.Gameplay.Combat
     public sealed class SkillEffect
     {
         private SkillEffect(EffectKind kind, EffectScope scope, int percent, int flat, UnitDefinition summonUnit)
+            : this(kind, scope, percent, flat, summonUnit, 0, false, 1, SummonPlacement.NearCaster, false)
+        {
+        }
+
+        private SkillEffect(EffectKind kind, EffectScope scope, int percent, int flat, UnitDefinition summonUnit,
+            int statAmount, bool strongestOnly, int count, SummonPlacement placement, bool countsForVictory)
         {
             if (percent < 0)
                 throw new ArgumentOutOfRangeException(nameof(percent), "The attack percentage cannot be negative.");
@@ -20,6 +26,11 @@ namespace RogueLikeGame.Gameplay.Combat
             Percent = percent;
             Flat = flat;
             SummonUnit = summonUnit;
+            StatAmount = statAmount;
+            StrongestOnly = strongestOnly;
+            Count = count;
+            Placement = placement;
+            CountsForVictory = countsForVictory;
         }
 
         public EffectKind Kind { get; }
@@ -28,11 +39,29 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Pourcentage entier de l'Attaque du lanceur (100 = une fois l'Attaque).</summary>
         public int Percent { get; }
 
-        /// <summary>Montant fixe ajouté (ou tics pour Stun, points de mana pour ManaGain/ManaDrain/ManaSteal).</summary>
+        /// <summary>
+        /// Montant fixe ajouté (ou tics pour Stun, points de mana pour ManaGain/ManaDrain/ManaSteal ; durée en tics pour
+        /// AttackBuff/ArmorBuff/Taunt/Stealth/Charm ; nombre de coups pour NegateNextHit).
+        /// </summary>
         public int Flat { get; }
 
         /// <summary>Unité invoquée (Summon uniquement).</summary>
         public UnitDefinition SummonUnit { get; }
+
+        /// <summary>AttackBuff, ArmorBuff : variation signée de la caractéristique (Flat = durée en tics, 0 = permanent).</summary>
+        public int StatAmount { get; }
+
+        /// <summary>AttackBuff, ArmorBuff : non cumulable, seul le plus fort bonus et le plus fort malus comptent.</summary>
+        public bool StrongestOnly { get; }
+
+        /// <summary>Summon : nombre d'unités invoquées (1 par défaut).</summary>
+        public int Count { get; }
+
+        /// <summary>Summon : choix de la case.</summary>
+        public SummonPlacement Placement { get; }
+
+        /// <summary>Summon : l'invocation compte pour la victoire (petits slimes) ; sinon, comme toute invocation, non.</summary>
+        public bool CountsForVictory { get; }
 
         public static SkillEffect Damage(int attackPercent, int flat = 0, EffectScope scope = EffectScope.Targets)
         {
@@ -84,6 +113,84 @@ namespace RogueLikeGame.Gameplay.Combat
             if (unit == null)
                 throw new ArgumentNullException(nameof(unit));
             return new SkillEffect(EffectKind.Summon, EffectScope.Self, 0, 0, unit);
+        }
+
+        /// <summary>Invoque count unités, une par case libre trouvée (les suivantes échouent si le camp est plein).</summary>
+        public static SkillEffect Summon(UnitDefinition unit, int count, SummonPlacement placement = SummonPlacement.NearCaster,
+            bool countsForVictory = false)
+        {
+            if (unit == null)
+                throw new ArgumentNullException(nameof(unit));
+            if (count <= 0)
+                throw new ArgumentOutOfRangeException(nameof(count), "Summon at least one unit.");
+            if (placement != SummonPlacement.NearCaster && placement != SummonPlacement.LeftmostFrontRow)
+                throw new ArgumentOutOfRangeException(nameof(placement));
+            return new SkillEffect(EffectKind.Summon, EffectScope.Self, 0, 0, unit, 0, false, count, placement, countsForVictory);
+        }
+
+        /// <summary>Attaque + amount (signé) pendant durationTicks tics, ou jusqu'à la fin du combat si 0.</summary>
+        public static SkillEffect AttackBuff(int amount, int durationTicks = 0, EffectScope scope = EffectScope.Targets,
+            bool strongestOnly = false)
+        {
+            return StatBuff(EffectKind.AttackBuff, amount, durationTicks, scope, strongestOnly);
+        }
+
+        /// <summary>Armure + amount (signé) pendant durationTicks tics, ou jusqu'à la fin du combat si 0.</summary>
+        public static SkillEffect ArmorBuff(int amount, int durationTicks = 0, EffectScope scope = EffectScope.Targets,
+            bool strongestOnly = false)
+        {
+            return StatBuff(EffectKind.ArmorBuff, amount, durationTicks, scope, strongestOnly);
+        }
+
+        /// <summary>Provocation pendant ticks tics.</summary>
+        public static SkillEffect Taunt(int ticks, EffectScope scope = EffectScope.Targets)
+        {
+            if (ticks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(ticks), "A taunt lasts at least one tick.");
+            return new SkillEffect(EffectKind.Taunt, scope, 0, ticks, null);
+        }
+
+        /// <summary>Cache pendant ticks tics, ou jusqu'à la prochaine action de l'unité si ticks = 0.</summary>
+        public static SkillEffect Stealth(int ticks = 0, EffectScope scope = EffectScope.Targets)
+        {
+            return new SkillEffect(EffectKind.Stealth, scope, 0, ticks, null);
+        }
+
+        /// <summary>Charme pendant ticks tics (voir EffectKind.Charm).</summary>
+        public static SkillEffect Charm(int ticks, EffectScope scope = EffectScope.Targets)
+        {
+            if (ticks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(ticks), "A charm lasts at least one tick.");
+            return new SkillEffect(EffectKind.Charm, scope, 0, ticks, null);
+        }
+
+        /// <summary>Annule les count prochains coups d'unités reçus.</summary>
+        public static SkillEffect NegateNextHit(int count = 1, EffectScope scope = EffectScope.Targets)
+        {
+            if (count <= 0)
+                throw new ArgumentOutOfRangeException(nameof(count), "Negate at least one hit.");
+            return new SkillEffect(EffectKind.NegateNextHit, scope, 0, count, null);
+        }
+
+        /// <summary>Annule les effets de la prochaine Ultime adverse qui cible l'unité.</summary>
+        public static SkillEffect NegateNextUltimate(EffectScope scope = EffectScope.Targets)
+        {
+            return new SkillEffect(EffectKind.NegateNextUltimate, scope, 0, 1, null);
+        }
+
+        /// <summary>Le lanceur échange sa case avec la première cible vivante de son camp.</summary>
+        public static SkillEffect SwapWithCaster()
+        {
+            return new SkillEffect(EffectKind.SwapWithCaster, EffectScope.Targets, 0, 0, null);
+        }
+
+        private static SkillEffect StatBuff(EffectKind kind, int amount, int durationTicks, EffectScope scope, bool strongestOnly)
+        {
+            if (amount == 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), "A stat modifier cannot be zero.");
+            if (durationTicks < 0)
+                throw new ArgumentOutOfRangeException(nameof(durationTicks), "The duration cannot be negative (0 = permanent).");
+            return new SkillEffect(kind, scope, 0, durationTicks, null, amount, strongestOnly, 1, SummonPlacement.NearCaster, false);
         }
 
         /// <summary>

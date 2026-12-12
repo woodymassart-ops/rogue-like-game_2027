@@ -22,6 +22,20 @@ namespace RogueLikeGame.Gameplay.Combat
         /// indépendants de sa position. Côté run, passer par exemple runRng.Fork("combat/round-3").
         /// </summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, Pcg32 random, CombatSettings settings = null)
+            : this(placements, random, settings, null)
+        {
+        }
+
+        /// <summary>Avec des modificateurs de départ (voir CombatStartModifier) ; null = aucun.</summary>
+        public CombatSetup(IEnumerable<UnitPlacement> placements, ulong seed, CombatSettings settings,
+            IEnumerable<CombatStartModifier> startModifiers)
+            : this(placements, new Pcg32(seed, 0), settings, startModifiers)
+        {
+        }
+
+        /// <summary>Avec des modificateurs de départ (voir CombatStartModifier) ; null = aucun.</summary>
+        public CombatSetup(IEnumerable<UnitPlacement> placements, Pcg32 random, CombatSettings settings,
+            IEnumerable<CombatStartModifier> startModifiers)
         {
             if (placements == null)
                 throw new ArgumentNullException(nameof(placements));
@@ -59,9 +73,30 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentException("Each side needs at least one unit.", nameof(placements));
 
             Placements = new ReadOnlyCollection<UnitPlacement>(copy);
+
+            var modifiers = new List<CombatStartModifier>();
+            if (startModifiers != null)
+            {
+                foreach (CombatStartModifier modifier in startModifiers)
+                {
+                    if (modifier == null)
+                        throw new ArgumentException("A start modifier cannot be null.", nameof(startModifiers));
+                    if (modifier.Column < 0 || modifier.Column >= Settings.Columns
+                        || !occupied[(int)modifier.Side, (int)modifier.Row, modifier.Column])
+                        throw new ArgumentException(
+                            $"No unit on the cell {modifier.Side} {modifier.Row} {modifier.Column} for a start modifier.",
+                            nameof(startModifiers));
+                    modifiers.Add(modifier);
+                }
+            }
+
+            StartModifiers = new ReadOnlyCollection<CombatStartModifier>(modifiers);
         }
 
         public IReadOnlyList<UnitPlacement> Placements { get; }
+
+        /// <summary>Bonus de départ calculés par la couche run (vide par défaut).</summary>
+        public IReadOnlyList<CombatStartModifier> StartModifiers { get; }
         public CombatSettings Settings { get; }
 
         /// <summary>Copie de l'état du générateur fourni (le générateur d'origine n'est pas conservé).</summary>

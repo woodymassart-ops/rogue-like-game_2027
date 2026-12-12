@@ -5,7 +5,13 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         Offensive = 0,
         Defensive = 1,
-        Ultimate = 2
+        Ultimate = 2,
+
+        /// <summary>Action périodique (UnitDefinition.Periodic), à la place de l'Offensif toutes les N actions.</summary>
+        Periodic = 3,
+
+        /// <summary>Compétence à la mort (UnitDefinition.OnDeath ou CombatStartModifier.OnDeath).</summary>
+        OnDeath = 4
     }
 
     /// <summary>Ce qui déclenche une compétence.</summary>
@@ -27,7 +33,41 @@ namespace RogueLikeGame.Gameplay.Combat
         FirstDamageTaken = 3,
 
         /// <summary>Défensif : un allié vivant (l'unité comprise) a ses PV ≤ fraction de ses PV max (même test).</summary>
-        AllyHealthAtOrBelow = 4
+        AllyHealthAtOrBelow = 4,
+
+        /// <summary>
+        /// Défensif : un allié vivant orthogonalement adjacent (même rang ±1 colonne, ou autre rang même colonne ;
+        /// l'unité elle-même exclue, invocations comprises) a ses PV ≤ fraction de ses PV max (même test).
+        /// </summary>
+        AdjacentAllyHealthAtOrBelow = 5,
+
+        /// <summary>
+        /// Défensif immédiat : testé pendant le coup qui mettrait l'unité à 0 PV (dégâts après armure ≥ bouclier + PV),
+        /// avant que ce coup ne s'applique. Pour annuler le coup, la compétence contient SkillEffect.NegateNextHit.
+        /// </summary>
+        LethalHit = 6,
+
+        /// <summary>
+        /// Défensif immédiat : testé au premier coup d'une unité qui vise l'unité, avant qu'il ne s'applique
+        /// (pour l'annuler : SkillEffect.NegateNextHit).
+        /// </summary>
+        FirstHitReceived = 7,
+
+        /// <summary>
+        /// Défensif immédiat : testé quand une Ultime du camp adverse compte l'unité parmi ses cibles, avant ses effets
+        /// (pour les annuler sur l'unité : SkillEffect.NegateNextUltimate).
+        /// </summary>
+        FirstEnemyUltimate = 8,
+
+        /// <summary>
+        /// Action périodique (UnitDefinition.Periodic) : aux actions N, 2N, 3N… de l'unité (Ultimes comprises), à la place
+        /// de l'Offensif. Si l'Ultime est prête, elle passe d'abord et l'action périodique attend l'action suivante.
+        /// N = SkillDefinition.ActionInterval.
+        /// </summary>
+        EveryNthAction = 9,
+
+        /// <summary>Compétence lancée à la mort de l'unité (le lanceur est l'unité morte, déjà retirée du plateau).</summary>
+        OnDeath = 10
     }
 
     /// <summary>
@@ -74,7 +114,37 @@ namespace RogueLikeGame.Gameplay.Combat
         AllyFrontRow = 11,
 
         /// <summary>Le lanceur et ses voisins de rang (colonnes ±1, même rang).</summary>
-        SelfAndAdjacentAllies = 12
+        SelfAndAdjacentAllies = 12,
+
+        /// <summary>
+        /// L'ennemi qui a le plus de mana (départage : colonne la plus à gauche, puis rang avant) ; si aucun n'a de mana,
+        /// la cible « à distance ».
+        /// </summary>
+        EnemyHighestMana = 13,
+
+        /// <summary>
+        /// L'ennemi isolé (aucun allié vivant orthogonalement adjacent) qui a le moins de PV ; s'il n'y en a aucun,
+        /// l'ennemi qui a le moins de PV (départages de EnemyLowestHealth).
+        /// </summary>
+        EnemyIsolated = 14,
+
+        /// <summary>L'ennemi à la plus forte attaque actuelle (modificateurs compris ; départage : gauche, puis avant).</summary>
+        EnemyHighestAttack = 15,
+
+        /// <summary>L'allié (lanceur compris) qui a perdu le plus de PV (PVmax − PV ; départage : le plus proche).</summary>
+        AllyMostHealthLost = 16,
+
+        /// <summary>
+        /// Le voisin de rang du lanceur (colonnes ±1) qui a perdu le plus de PV (départage : colonne la plus à gauche) ;
+        /// à défaut, l'allié de l'autre rang dans sa colonne. Le lanceur est exclu (ajouter un effet de portée Self).
+        /// </summary>
+        AdjacentAllyMostHealthLost = 17,
+
+        /// <summary>L'ennemi du rang arrière qui a le moins de PV ; si le rang arrière est vide, EnemyLowestHealth.</summary>
+        EnemyBackRowLowestHealth = 18,
+
+        /// <summary>L'allié (lanceur exclu) dont la définition a l'identifiant SkillDefinition.TargetUnitId, le plus proche.</summary>
+        AllyWithUnitId = 19
     }
 
     /// <summary>Le petit ensemble d'effets dont sont faites toutes les compétences.</summary>
@@ -105,7 +175,40 @@ namespace RogueLikeGame.Gameplay.Combat
         Summon = 7,
 
         /// <summary>Vol de mana : la cible perd min(Flat, son mana), le lanceur gagne autant (plafonné à sa jauge, BALANCE §1.4).</summary>
-        ManaSteal = 8
+        ManaSteal = 8,
+
+        /// <summary>
+        /// Modifie l'attaque de StatAmount (signé) pendant Flat tics (0 = jusqu'à la fin du combat). Cumulable, sauf
+        /// StrongestOnly : seul le plus fort bonus et le plus fort malus de ce type comptent. Attaque minimum 1 sous malus.
+        /// </summary>
+        AttackBuff = 9,
+
+        /// <summary>Modifie l'armure de StatAmount (signé) pendant Flat tics (0 = permanent) ; mêmes règles, armure minimum 0.</summary>
+        ArmorBuff = 10,
+
+        /// <summary>Provocation pendant Flat tics : les compétences ennemies à cible unique visent l'unité.</summary>
+        Taunt = 11,
+
+        /// <summary>
+        /// Cache pendant Flat tics, ou jusqu'à la prochaine action de l'unité si Flat = 0 : les compétences ennemies à cible
+        /// unique en choisissent une autre s'il en existe une ; les zones la touchent.
+        /// </summary>
+        Stealth = 12,
+
+        /// <summary>
+        /// Charme pendant Flat tics : l'unité ne peut plus être ciblée, ses Offensifs visent son propre camp (ciblage
+        /// inversé), elle ne lance ni Défensif, ni Ultime, ni action périodique, et ne compte pour aucun camp en fin de combat.
+        /// </summary>
+        Charm = 13,
+
+        /// <summary>Annule les Flat prochains coups d'unités reçus (pas de dégâts, pas de mana, pas de « coup reçu »).</summary>
+        NegateNextHit = 14,
+
+        /// <summary>Annule sur l'unité les effets de la prochaine Ultime adverse qui la cible.</summary>
+        NegateNextUltimate = 15,
+
+        /// <summary>Le lanceur échange sa case avec la première cible du même camp (Roque).</summary>
+        SwapWithCaster = 16
     }
 
     /// <summary>À qui s'applique un effet d'une compétence.</summary>
@@ -115,6 +218,40 @@ namespace RogueLikeGame.Gameplay.Combat
         Targets = 0,
 
         /// <summary>Au lanceur, quel que soit le ciblage.</summary>
-        Self = 1
+        Self = 1,
+
+        /// <summary>À la cible principale seulement (la première de la liste ; pour EnemySplash, la cible « à distance »).</summary>
+        PrimaryTarget = 2,
+
+        /// <summary>Aux cibles autres que la principale (voisines d'une zone).</summary>
+        SecondaryTargets = 3
+    }
+
+    /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>
+    public enum UnitStat
+    {
+        Attack = 0,
+        Armor = 1,
+        MaxHealth = 2
+    }
+
+    /// <summary>Statut posé (StatusApplied) ou consommé (EffectNegated).</summary>
+    public enum CombatStatus
+    {
+        Taunt = 0,
+        Stealth = 1,
+        Charm = 2,
+        HitNegation = 3,
+        UltimateWard = 4
+    }
+
+    /// <summary>Où une invocation apparaît.</summary>
+    public enum SummonPlacement
+    {
+        /// <summary>Case libre la plus proche de la colonne du lanceur, dans son rang puis dans l'autre (comportement d'origine).</summary>
+        NearCaster = 0,
+
+        /// <summary>Case libre la plus à gauche du rang avant, sinon la plus à gauche du rang arrière.</summary>
+        LeftmostFrontRow = 1
     }
 }

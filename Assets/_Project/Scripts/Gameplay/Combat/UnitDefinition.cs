@@ -12,7 +12,8 @@ namespace RogueLikeGame.Gameplay.Combat
             int maxHealth, int attack, int speed,
             int armor = 0, int maxMana = 0, int startingMana = 0, int critChancePercent = 0,
             SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null,
-            int? manaPerAttack = null, int? manaPerHitTaken = null)
+            int? manaPerAttack = null, int? manaPerHitTaken = null,
+            BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null)
         {
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A unit needs an id.", nameof(id));
@@ -46,6 +47,12 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentOutOfRangeException(nameof(manaPerAttack), "Mana per attack cannot be negative.");
             if (manaPerHitTaken < 0)
                 throw new ArgumentOutOfRangeException(nameof(manaPerHitTaken), "Mana per hit taken cannot be negative.");
+            if (preferredRow.HasValue && preferredRow.Value != BoardRow.Front && preferredRow.Value != BoardRow.Back)
+                throw new ArgumentOutOfRangeException(nameof(preferredRow));
+            if (periodic != null && periodic.Trigger != SkillTrigger.EveryNthAction)
+                throw new ArgumentException("The periodic skill must use the EveryNthAction trigger.", nameof(periodic));
+            if (onDeath != null && onDeath.Trigger != SkillTrigger.OnDeath)
+                throw new ArgumentException("The death skill must use the OnDeath trigger.", nameof(onDeath));
 
             Id = id;
             Name = string.IsNullOrEmpty(name) ? id : name;
@@ -63,6 +70,9 @@ namespace RogueLikeGame.Gameplay.Combat
             Ultimate = ultimate;
             ManaPerAttack = manaPerAttack;
             ManaPerHitTaken = manaPerHitTaken;
+            PreferredRow = preferredRow;
+            Periodic = periodic;
+            OnDeath = onDeath;
         }
 
         /// <summary>Identifiant stable (clé de données), distinct du nom affiché.</summary>
@@ -101,5 +111,17 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Mana gagné par coup reçu d'une unité ; null = CombatSettings.ManaPerHitTaken (élites et gardiens : 2).</summary>
         public int? ManaPerHitTaken { get; }
+
+        /// <summary>
+        /// Rang conseillé (BALANCE §1.5) ; null = aucun. Hors de ce rang (rang actuel, après échanges éventuels),
+        /// les Offensifs perdent CombatSettings.OffRowAttackPenalty d'attaque (minimum 1) ; les autres compétences non.
+        /// </summary>
+        public BoardRow? PreferredRow { get; }
+
+        /// <summary>Action périodique (déclencheur EveryNthAction), par exemple le Coup du roi ; null = aucune.</summary>
+        public SkillDefinition Periodic { get; }
+
+        /// <summary>Compétence lancée à la mort (déclencheur OnDeath), par exemple la division des slimes ; null = aucune.</summary>
+        public SkillDefinition OnDeath { get; }
     }
 }

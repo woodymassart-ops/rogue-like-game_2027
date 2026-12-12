@@ -24,8 +24,11 @@ namespace RogueLikeGame.Gameplay.Combat
     ///    en commençant par le joueur à chaque nouvel instant, puis colonne la plus à gauche, puis identifiant) ;
     /// 2. si une vague du Silence est due à cet instant ou avant, elle passe d'abord, puis on recalcule l'acteur ;
     /// 3. si l'instant suivant (vague ou action) est ≥ TimeLimit, le combat est nul ;
-    /// 4. sinon l'unité lance son Ultime si sa jauge est pleine, sinon son Offensif ;
-    /// 5. fin du combat vérifiée, puis seulement les Défensifs dont la condition est remplie (réactions).
+    /// 4. sinon l'unité lance son Ultime si sa jauge est pleine, sinon son action périodique si elle est due, sinon son
+    ///    Offensif (une unité charmée ne lance que son Offensif) ;
+    /// 5. compétences à la mort, fin du combat vérifiée, puis seulement les Défensifs dont la condition est remplie
+    ///    (réactions). Les Défensifs immédiats (coup mortel, premier coup, première Ultime adverse) partent pendant le coup.
+    /// Les bonus de départ (CombatStartModifier) sont appliqués au tic 0, après les événements UnitPlaced.
     /// </summary>
     internal sealed class CombatRun
     {
@@ -33,6 +36,8 @@ namespace RogueLikeGame.Gameplay.Combat
         private readonly CombatBoard _board;
         private readonly List<CombatUnit> _units = new List<CombatUnit>();
         private readonly List<CombatEvent> _events = new List<CombatEvent>();
+        private readonly List<CombatUnit> _pendingDeaths = new List<CombatUnit>();
+        private readonly List<CombatStartModifier> _startModifiers;
         private readonly Pcg32 _critRandom;
 
         private int _actionIndex;
@@ -54,7 +59,22 @@ namespace RogueLikeGame.Gameplay.Combat
             var placements = new List<UnitPlacement>(setup.Placements);
             placements.Sort(ComparePlacement);
             foreach (UnitPlacement placement in placements)
-                AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1);
+                AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1, false);
+
+            // Tri stable par case : l'ordre de la liste ne compte qu'entre modificateurs d'une même case.
+            _startModifiers = new List<CombatStartModifier>(setup.StartModifiers);
+            for (int i = 1; i < _startModifiers.Count; i++)
+            {
+                CombatStartModifier current = _startModifiers[i];
+                int j = i - 1;
+                while (j >= 0 && CompareCell(_startModifiers[j], current) > 0)
+                {
+                    _startModifiers[j + 1] = _startModifiers[j];
+                    j--;
+                }
+
+                _startModifiers[j + 1] = current;
+            }
         }
 
         public CombatResult Execute()
@@ -62,6 +82,7 @@ namespace RogueLikeGame.Gameplay.Combat
             Emit(CombatEventType.CombatStarted, -1, -1, _settings.Columns, _units.Count, 0);
             foreach (CombatUnit unit in _units)
                 Emit(CombatEventType.UnitPlaced, unit.Id, -1, (int)unit.Side, (int)unit.Row, unit.Column);
+            ApplyStartModifiers();
 
             while (!_isOver)
             {
@@ -86,6 +107,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     // À égalité, la vague passe avant l'acteur ; l'acteur est recalculé (il a pu mourir).
                     _time = waveTime;
                     SilenceWave();
+                    ResolveDeaths();
                     CheckEnd();
                     ResolveReactions();
                     continue;
@@ -97,6 +119,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 _lastActingSide = actor.Side;
                 Emit(CombatEventType.TurnStarted, actor.Id, -1, 0, 0, 0);
                 TakeTurn(actor);
+                ResolveDeaths();
                 CheckEnd();
                 ResolveReactions();
             }
@@ -114,10 +137,92 @@ namespace RogueLikeGame.Gameplay.Combat
             return a.Column.CompareTo(b.Column); // unique par camp et rang (validé par CombatSetup)
         }
 
-        private CombatUnit AddUnit(UnitDefinition definition, CombatSide side, BoardRow row, int column,
-            bool isSummon, int summonerId)
+        private static int CompareCell(CombatStartModifier a, CombatStartModifier b)
         {
-            var unit = new CombatUnit(_units.Count, definition, side, row, column, isSummon, summonerId);
+            if (a.Side != b.Side)
+                return a.Side < b.Side ? -1 : 1;
+            if (a.Row != b.Row)
+                return a.Row < b.Row ? -1 : 1;
+            return a.Column.CompareTo(b.Column);
+        }
+
+        /// <summary>
+        /// Bonus de départ (tic 0, après UnitPlaced), modificateur par modificateur : PV max, attaque, armure, bouclier,
+        /// mana (plafonné à la jauge), puis compétence à la mort et changements de l'Offensif. Source = -1.
+        /// </summary>
+        private void ApplyStartModifiers()
+        {
+            var changedOffensives = new List<CombatUnit>();
+            var targetingOverrides = new List<TargetRule?>();
+            var extraEffects = new List<List<SkillEffect>>();
+
+            foreach (CombatStartModifier modifier in _startModifiers)
+            {
+                CombatUnit unit = _board.Get(modifier.Side, modifier.Row, modifier.Column);
+                if (modifier.MaxHealth > 0)
+                {
+                    unit.MaxHealth = ClampToInt((long)unit.MaxHealth + modifier.MaxHealth);
+                    unit.Health = unit.MaxHealth;
+                    Emit(CombatEventType.StatChanged, -1, unit.Id, modifier.MaxHealth, (int)UnitStat.MaxHealth, 0);
+                }
+
+                if (modifier.Attack != 0)
+                {
+                    unit.AddModifier(UnitStat.Attack, modifier.Attack, long.MaxValue, false);
+                    Emit(CombatEventType.StatChanged, -1, unit.Id, modifier.Attack, (int)UnitStat.Attack, 0);
+                }
+
+                if (modifier.Armor != 0)
+                {
+                    unit.AddModifier(UnitStat.Armor, modifier.Armor, long.MaxValue, false);
+                    Emit(CombatEventType.StatChanged, -1, unit.Id, modifier.Armor, (int)UnitStat.Armor, 0);
+                }
+
+                if (modifier.Shield > 0)
+                {
+                    unit.Shield = ClampToInt((long)unit.Shield + modifier.Shield);
+                    Emit(CombatEventType.ShieldGained, -1, unit.Id, modifier.Shield, 0, unit.Shield);
+                }
+
+                if (modifier.Mana > 0)
+                    ChangeMana(-1, unit, modifier.Mana);
+
+                if (modifier.OnDeath != null)
+                    unit.DeathSkills.Add(modifier.OnDeath);
+
+                if (modifier.OffensiveTargeting.HasValue || modifier.OffensiveExtraEffects.Count > 0)
+                {
+                    int index = changedOffensives.IndexOf(unit);
+                    if (index < 0)
+                    {
+                        index = changedOffensives.Count;
+                        changedOffensives.Add(unit);
+                        targetingOverrides.Add(null);
+                        extraEffects.Add(new List<SkillEffect>());
+                    }
+
+                    if (modifier.OffensiveTargeting.HasValue)
+                        targetingOverrides[index] = modifier.OffensiveTargeting;
+                    extraEffects[index].AddRange(modifier.OffensiveExtraEffects);
+                }
+            }
+
+            for (int i = 0; i < changedOffensives.Count; i++)
+            {
+                CombatUnit unit = changedOffensives[i];
+                SkillDefinition original = unit.Offensive;
+                var effects = new List<SkillEffect>(original.Effects);
+                effects.AddRange(extraEffects[i]);
+                unit.Offensive = new SkillDefinition(original.Name, original.Trigger,
+                    targetingOverrides[i] ?? original.Targeting, effects, original.ManaCost,
+                    original.ThresholdNumerator, original.ThresholdDenominator, original.ActionInterval, original.TargetUnitId);
+            }
+        }
+
+        private CombatUnit AddUnit(UnitDefinition definition, CombatSide side, BoardRow row, int column,
+            bool isSummon, int summonerId, bool countsForVictory)
+        {
+            var unit = new CombatUnit(_units.Count, definition, side, row, column, isSummon, summonerId, countsForVictory);
             unit.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
             _units.Add(unit);
             _board.Place(unit, row, column);
@@ -164,8 +269,15 @@ namespace RogueLikeGame.Gameplay.Combat
         private void TakeTurn(CombatUnit actor)
         {
             UnitDefinition definition = actor.Definition;
+            actor.HiddenUntilNextAction = false;
+            actor.ActionCount++;
+            SkillDefinition periodic = definition.Periodic;
+            if (periodic != null && actor.ActionCount % periodic.ActionInterval == 0)
+                actor.PeriodicPending = true;
 
-            if (definition.Ultimate != null && actor.Mana >= definition.MaxMana)
+            // Une unité charmée ne lance ni Ultime ni action périodique (BALANCE §6.3).
+            bool charmed = actor.IsCharmed(_time);
+            if (!charmed && definition.Ultimate != null && actor.Mana >= definition.MaxMana)
             {
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
@@ -176,60 +288,158 @@ namespace RogueLikeGame.Gameplay.Combat
 
             // Le délai est posé avant les effets : un étourdissement de soi-même s'ajoute à la prochaine action.
             actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
-            CastSkill(actor, definition.Offensive, SkillSlot.Offensive);
+            if (!charmed && actor.PeriodicPending)
+            {
+                // Action périodique à la place de l'Offensif : même délai, même gain de mana (BALANCE §6.4).
+                actor.PeriodicPending = false;
+                CastSkill(actor, periodic, SkillSlot.Periodic);
+            }
+            else
+            {
+                CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
+            }
+
             if (actor.IsAlive)
                 ChangeMana(actor, actor, definition.ManaPerAttack ?? _settings.ManaPerBasicAttack);
         }
 
+        /// <summary>
+        /// Cibles choisies une fois, puis effets dans l'ordre. Pour une Ultime, les cibles adverses testent d'abord leur
+        /// Défensif FirstEnemyUltimate et consomment une protection d'Ultime : les effets ne les touchent pas. Une
+        /// compétence à la mort (OnDeath) s'exécute alors que son lanceur est mort ; ses effets de portée Self sont ignorés.
+        /// </summary>
         private void CastSkill(CombatUnit caster, SkillDefinition skill, SkillSlot slot)
         {
             var targets = new List<CombatUnit>();
-            Targeting.Select(skill.Targeting, caster, _units, targets);
+            Targeting.Select(skill, caster, _units, targets, _time);
             Emit(CombatEventType.SkillUsed, caster.Id, targets.Count > 0 ? targets[0].Id : -1, (int)slot, targets.Count, 0);
+
+            List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, targets) : null;
+            bool fromTheDead = slot == SkillSlot.OnDeath;
 
             foreach (SkillEffect effect in skill.Effects)
             {
-                if (!caster.IsAlive)
+                if (!fromTheDead && !caster.IsAlive)
                     break;
 
                 if (effect.Kind == EffectKind.Summon)
                 {
-                    Summon(caster, effect.SummonUnit);
+                    Summon(caster, effect);
                     continue;
                 }
 
                 if (effect.Kind == EffectKind.SwapRows)
                 {
-                    SwapRows(caster, effect.Scope == EffectScope.Self ? new List<CombatUnit> { caster } : targets);
+                    SwapRows(caster, effect.Scope == EffectScope.Self ? new List<CombatUnit> { caster } : Unwarded(targets, warded));
+                    continue;
+                }
+
+                if (effect.Kind == EffectKind.SwapWithCaster)
+                {
+                    SwapWithCaster(caster, Unwarded(targets, warded));
                     continue;
                 }
 
                 if (effect.Scope == EffectScope.Self)
                 {
-                    ApplyEffect(caster, caster, effect);
+                    if (caster.IsAlive)
+                        ApplyEffect(caster, caster, effect, slot);
                     continue;
                 }
 
-                foreach (CombatUnit target in targets)
+                for (int i = 0; i < targets.Count; i++)
                 {
-                    if (target.IsAlive)
-                        ApplyEffect(caster, target, effect);
+                    if ((effect.Scope == EffectScope.PrimaryTarget && i != 0) || (effect.Scope == EffectScope.SecondaryTargets && i == 0))
+                        continue;
+
+                    CombatUnit target = targets[i];
+                    if (target.IsAlive && (warded == null || !warded.Contains(target)))
+                        ApplyEffect(caster, target, effect, slot);
                 }
             }
         }
 
-        private void ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect)
+        private static List<CombatUnit> Unwarded(List<CombatUnit> targets, List<CombatUnit> warded)
+        {
+            if (warded == null)
+                return targets;
+
+            var list = new List<CombatUnit>(targets);
+            list.RemoveAll(warded.Contains);
+            return list;
+        }
+
+        /// <summary>Cibles adverses d'une Ultime : Défensif FirstEnemyUltimate, puis consommation d'une protection d'Ultime.</summary>
+        private List<CombatUnit> ResolveUltimateWards(CombatUnit caster, List<CombatUnit> targets)
+        {
+            List<CombatUnit> warded = null;
+            foreach (CombatUnit target in targets)
+            {
+                if (!target.IsAlive || target.Side == caster.Side)
+                    continue;
+
+                SkillDefinition defensive = target.Definition.Defensive;
+                if (defensive != null && defensive.Trigger == SkillTrigger.FirstEnemyUltimate)
+                    TryImmediateDefensive(target);
+
+                if (target.UltimateWards > 0)
+                {
+                    target.UltimateWards--;
+                    Emit(CombatEventType.EffectNegated, caster.Id, target.Id, (int)CombatStatus.UltimateWard, 0, target.UltimateWards);
+                    if (warded == null)
+                        warded = new List<CombatUnit>();
+                    warded.Add(target);
+                }
+            }
+
+            return warded;
+        }
+
+        /// <summary>Défensif immédiat (LethalHit, FirstHitReceived, FirstEnemyUltimate) : mêmes règles de mana que les réactions.</summary>
+        private void TryImmediateDefensive(CombatUnit unit)
+        {
+            SkillDefinition skill = unit.Definition.Defensive;
+            if (unit.DefensiveUsed || !unit.IsAlive || unit.IsCharmed(_time))
+                return;
+
+            if (unit.Mana < skill.ManaCost)
+            {
+                if (_settings.DefensiveWaitsForMana)
+                    return;
+
+                unit.DefensiveUsed = true;
+                Emit(CombatEventType.DefensiveFailed, unit.Id, -1, skill.ManaCost, 0, unit.Mana);
+                return;
+            }
+
+            unit.DefensiveUsed = true;
+            ChangeMana(unit, unit, -skill.ManaCost);
+            CastSkill(unit, skill, SkillSlot.Defensive);
+        }
+
+        /// <summary>Attaque du lanceur pour une compétence : modificateurs, et malus hors rang sur l'Offensif seulement (BALANCE §1.5).</summary>
+        private int AttackOf(CombatUnit unit, SkillSlot slot)
+        {
+            BoardRow? preferred = unit.Definition.PreferredRow;
+            bool offRow = slot == SkillSlot.Offensive && preferred.HasValue && unit.Row != preferred.Value;
+            return unit.GetAttack(_time, offRow ? -_settings.OffRowAttackPenalty : 0);
+        }
+
+        private void ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect, SkillSlot slot)
         {
             switch (effect.Kind)
             {
                 case EffectKind.Damage:
-                    DealDamage(source, target, effect.ComputeAmount(source.Definition.Attack));
+                    // Seul un effet explicitement nul (0 % et 0 fixe) ne frappe pas ; tout autre coup fait au moins 1.
+                    if (effect.Percent == 0 && effect.Flat == 0)
+                        break;
+                    DealDamage(source, target, effect.ComputeAmount(AttackOf(source, slot)));
                     break;
 
                 case EffectKind.Heal:
                 {
-                    int missing = target.Definition.MaxHealth - target.Health;
-                    int healed = Math.Min(effect.ComputeAmount(source.Definition.Attack), missing);
+                    int missing = target.MaxHealth - target.Health;
+                    int healed = Math.Min(effect.ComputeAmount(AttackOf(source, slot)), missing);
                     target.Health += healed;
                     Emit(CombatEventType.Heal, source.Id, target.Id, healed, 0, target.Health);
                     break;
@@ -237,7 +447,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 case EffectKind.Shield:
                 {
-                    int amount = effect.ComputeAmount(source.Definition.Attack);
+                    int amount = effect.ComputeAmount(AttackOf(source, slot));
                     target.Shield = ClampToInt((long)target.Shield + amount);
                     Emit(CombatEventType.ShieldGained, source.Id, target.Id, amount, 0, target.Shield);
                     break;
@@ -265,21 +475,64 @@ namespace RogueLikeGame.Gameplay.Combat
                     break;
                 }
 
+                case EffectKind.AttackBuff:
+                case EffectKind.ArmorBuff:
+                {
+                    UnitStat stat = effect.Kind == EffectKind.AttackBuff ? UnitStat.Attack : UnitStat.Armor;
+                    long expiresAt = effect.Flat == 0 ? long.MaxValue : _time + effect.Flat;
+                    target.AddModifier(stat, effect.StatAmount, expiresAt, effect.StrongestOnly);
+                    Emit(CombatEventType.StatChanged, source.Id, target.Id, effect.StatAmount, (int)stat, effect.Flat);
+                    break;
+                }
+
+                case EffectKind.Taunt:
+                    target.TauntUntil = Math.Max(target.TauntUntil, _time + effect.Flat);
+                    Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.Taunt, effect.Flat,
+                        ClampToInt(target.TauntUntil));
+                    break;
+
+                case EffectKind.Stealth:
+                    if (effect.Flat == 0)
+                        target.HiddenUntilNextAction = true;
+                    else
+                        target.HiddenUntil = Math.Max(target.HiddenUntil, _time + effect.Flat);
+                    Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.Stealth, effect.Flat,
+                        effect.Flat == 0 ? 0 : ClampToInt(target.HiddenUntil));
+                    break;
+
+                case EffectKind.Charm:
+                    target.CharmedUntil = Math.Max(target.CharmedUntil, _time + effect.Flat);
+                    Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.Charm, effect.Flat,
+                        ClampToInt(target.CharmedUntil));
+                    break;
+
+                case EffectKind.NegateNextHit:
+                    target.HitNegations = ClampToInt((long)target.HitNegations + effect.Flat);
+                    Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.HitNegation, effect.Flat,
+                        target.HitNegations);
+                    break;
+
+                case EffectKind.NegateNextUltimate:
+                    target.UltimateWards = ClampToInt((long)target.UltimateWards + effect.Flat);
+                    Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.UltimateWard, effect.Flat,
+                        target.UltimateWards);
+                    break;
+
                 default:
                     throw new InvalidOperationException($"Effect {effect.Kind} is not applied per target.");
             }
         }
 
         /// <summary>
-        /// Coup d'une unité : critique éventuel (tiré seulement si la chance est non nulle), puis armure
-        /// (au moins 1 dégât), puis bouclier, puis PV. La victime survivante gagne son mana « par coup reçu ».
+        /// Coup d'une unité : critique éventuel (tiré seulement si la chance est non nulle), puis armure (au moins 1 dégât,
+        /// même pour une valeur brute de 0, BALANCE §1.2). Ensuite, avant l'application : Défensif immédiat de la cible
+        /// (FirstHitReceived, ou LethalHit si le coup la mettrait à 0 PV), puis annulation par une charge NegateNextHit
+        /// (le coup annulé ne compte pas comme coup reçu, BALANCE §1.4). Sinon bouclier, puis PV ; la victime survivante
+        /// gagne son mana « par coup reçu ».
         /// </summary>
         private void DealDamage(CombatUnit source, CombatUnit target, int rawAmount)
         {
-            if (rawAmount <= 0)
-                return;
-
-            long amount = rawAmount;
+            long amount = rawAmount < 0 ? 0 : rawAmount;
             int flags = CombatEventFlags.None;
             int critChance = source.Definition.CritChancePercent;
             if (critChance > 0 && _critRandom.Chance(critChance, 100))
@@ -288,12 +541,30 @@ namespace RogueLikeGame.Gameplay.Combat
                 flags |= CombatEventFlags.Critical;
             }
 
-            amount -= target.Definition.Armor;
+            amount -= target.GetArmor(_time);
             if (amount < 1)
                 amount = 1;
+            int damage = ClampToInt(amount);
+
+            SkillDefinition defensive = target.Definition.Defensive;
+            if (defensive != null && !target.DefensiveUsed
+                && (defensive.Trigger == SkillTrigger.FirstHitReceived
+                    || (defensive.Trigger == SkillTrigger.LethalHit && damage >= (long)target.Shield + target.Health)))
+            {
+                TryImmediateDefensive(target);
+                if (!target.IsAlive)
+                    return;
+            }
+
+            if (target.HitNegations > 0)
+            {
+                target.HitNegations--;
+                Emit(CombatEventType.EffectNegated, source.Id, target.Id, (int)CombatStatus.HitNegation, 0, target.HitNegations);
+                return;
+            }
 
             target.HasBeenHit = true;
-            ApplyDamage(source.Id, target, ClampToInt(amount), true, flags);
+            ApplyDamage(source.Id, target, damage, true, flags);
             if (target.IsAlive)
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
         }
@@ -313,10 +584,33 @@ namespace RogueLikeGame.Gameplay.Combat
                 target.Shield = 0;
                 _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
+                if (target.DeathSkills.Count > 0)
+                    _pendingDeaths.Add(target);
             }
         }
 
+        /// <summary>
+        /// Compétences à la mort, dans l'ordre des morts (et des compétences de chaque unité), avant le test de fin de
+        /// combat : une invocation qui compte pour la victoire (petits slimes) peut donc le prolonger.
+        /// </summary>
+        private void ResolveDeaths()
+        {
+            for (int i = 0; i < _pendingDeaths.Count; i++)
+            {
+                CombatUnit dead = _pendingDeaths[i];
+                foreach (SkillDefinition skill in dead.DeathSkills)
+                    CastSkill(dead, skill, SkillSlot.OnDeath);
+            }
+
+            _pendingDeaths.Clear();
+        }
+
         private void ChangeMana(CombatUnit source, CombatUnit target, int delta)
+        {
+            ChangeMana(source.Id, target, delta);
+        }
+
+        private void ChangeMana(int sourceId, CombatUnit target, int delta)
         {
             int before = target.Mana;
             long after = (long)before + delta;
@@ -327,17 +621,50 @@ namespace RogueLikeGame.Gameplay.Combat
 
             target.Mana = (int)after;
             if (target.Mana != before)
-                Emit(CombatEventType.ManaChanged, source.Id, target.Id, target.Mana - before, 0, target.Mana);
+                Emit(CombatEventType.ManaChanged, sourceId, target.Id, target.Mana - before, 0, target.Mana);
         }
 
-        private void Summon(CombatUnit caster, UnitDefinition definition)
+        /// <summary>Count invocations, une par case libre ; les suivantes échouent sans événement si le camp est plein.</summary>
+        private void Summon(CombatUnit caster, SkillEffect effect)
         {
-            // Pas de case libre : l'invocation échoue sans événement.
-            if (!_board.TryFindFreeCell(caster.Side, caster.Row, caster.Column, out BoardRow row, out int column))
+            for (int i = 0; i < effect.Count; i++)
+            {
+                BoardRow row;
+                int column;
+                bool found = effect.Placement == SummonPlacement.LeftmostFrontRow
+                    ? _board.TryFindFreeCell(caster.Side, BoardRow.Front, 0, out row, out column)
+                    : _board.TryFindFreeCell(caster.Side, caster.Row, caster.Column, out row, out column);
+                if (!found)
+                    return;
+
+                CombatUnit summoned = AddUnit(effect.SummonUnit, caster.Side, row, column, true, caster.Id, effect.CountsForVictory);
+                Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
+            }
+        }
+
+        /// <summary>Le lanceur vivant échange sa case avec la première cible vivante de son camp (Roque, BALANCE §6.4).</summary>
+        private void SwapWithCaster(CombatUnit caster, List<CombatUnit> targets)
+        {
+            if (!caster.IsAlive)
                 return;
 
-            CombatUnit summoned = AddUnit(definition, caster.Side, row, column, true, caster.Id);
-            Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
+            foreach (CombatUnit target in targets)
+            {
+                if (target == caster || !target.IsAlive || target.Side != caster.Side)
+                    continue;
+
+                BoardRow casterRow = caster.Row;
+                int casterColumn = caster.Column;
+                BoardRow targetRow = target.Row;
+                int targetColumn = target.Column;
+                _board.Remove(caster);
+                _board.Remove(target);
+                _board.Place(caster, targetRow, targetColumn);
+                _board.Place(target, casterRow, casterColumn);
+                Emit(CombatEventType.PositionChanged, caster.Id, caster.Id, (int)caster.Side, (int)targetRow, targetColumn);
+                Emit(CombatEventType.PositionChanged, caster.Id, target.Id, (int)target.Side, (int)casterRow, casterColumn);
+                return;
+            }
         }
 
         /// <summary>
@@ -409,7 +736,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     CombatUnit unit = _units[i];
                     SkillDefinition skill = unit.Definition.Defensive;
-                    if (skill == null || !unit.IsAlive || unit.DefensiveUsed || !IsReactionReady(unit, skill))
+                    if (skill == null || !unit.IsAlive || unit.DefensiveUsed || unit.IsCharmed(_time)
+                        || !IsReactionReady(unit, skill))
                         continue;
 
                     if (unit.Mana < skill.ManaCost)
@@ -426,6 +754,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     ChangeMana(unit, unit, -skill.ManaCost);
                     CastSkill(unit, skill, SkillSlot.Defensive);
                     fired = true;
+                    ResolveDeaths();
                     CheckEnd();
                 }
             }
@@ -450,18 +779,37 @@ namespace RogueLikeGame.Gameplay.Combat
 
                     return false;
 
+                case SkillTrigger.AdjacentAllyHealthAtOrBelow:
+                    foreach (CombatUnit ally in _units)
+                    {
+                        if (ally != unit && ally.IsAlive && ally.Side == unit.Side && AreOrthogonalNeighbours(ally, unit)
+                            && IsAtOrBelow(ally, skill))
+                            return true;
+                    }
+
+                    return false;
+
                 default:
+                    // Les Défensifs immédiats (LethalHit, FirstHitReceived, FirstEnemyUltimate) sont testés ailleurs.
                     return false;
             }
+        }
+
+        private static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
+        {
+            return a.Row == b.Row ? Math.Abs(a.Column - b.Column) == 1 : a.Column == b.Column;
         }
 
         /// <summary>Seuil inclusif sans division : PV × dénominateur ≤ PVmax × numérateur (BALANCE §1.2).</summary>
         private static bool IsAtOrBelow(CombatUnit unit, SkillDefinition skill)
         {
-            return (long)unit.Health * skill.ThresholdDenominator <= (long)unit.Definition.MaxHealth * skill.ThresholdNumerator;
+            return (long)unit.Health * skill.ThresholdDenominator <= (long)unit.MaxHealth * skill.ThresholdNumerator;
         }
 
-        /// <summary>Les invocations ne comptent pas pour la victoire (GDD §4.6).</summary>
+        /// <summary>
+        /// Les invocations ne comptent pas pour la victoire (GDD §4.6), sauf celles marquées CountsForVictory ; une unité
+        /// charmée ne compte pour aucun camp (BALANCE §6.3).
+        /// </summary>
         private void CheckEnd()
         {
             if (_isOver)
@@ -471,7 +819,7 @@ namespace RogueLikeGame.Gameplay.Combat
             bool enemyStanding = false;
             foreach (CombatUnit unit in _units)
             {
-                if (!unit.IsAlive || unit.IsSummon)
+                if (!unit.IsAlive || (unit.IsSummon && !unit.CountsForVictory) || unit.IsCharmed(_time))
                     continue;
                 if (unit.Side == CombatSide.Player)
                     playerStanding = true;
@@ -510,7 +858,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit unit in _units)
             {
                 infos.Add(new CombatUnitInfo(unit.Id, unit.Definition, unit.Side, unit.StartRow, unit.StartColumn,
-                    unit.IsSummon, unit.SummonerId, unit.Health));
+                    unit.IsSummon, unit.SummonerId, unit.Health, unit.CountsForVictory));
             }
 
             return new CombatResult(_outcome, _endReason, _actionIndex, _time,

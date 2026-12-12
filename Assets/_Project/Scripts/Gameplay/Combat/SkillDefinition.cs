@@ -15,7 +15,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly SkillDefinition BasicMeleeAttack = BasicAttack(TargetRule.EnemyMelee);
 
         public SkillDefinition(string name, SkillTrigger trigger, TargetRule targeting, IEnumerable<SkillEffect> effects,
-            int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0)
+            int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0,
+            int actionInterval = 0, string targetUnitId = null)
         {
             if (string.IsNullOrEmpty(name))
                 throw new ArgumentException("A skill needs a name.", nameof(name));
@@ -24,12 +25,18 @@ namespace RogueLikeGame.Gameplay.Combat
             if (manaCost < 0)
                 throw new ArgumentOutOfRangeException(nameof(manaCost), "The mana cost cannot be negative.");
 
-            bool usesThreshold = trigger == SkillTrigger.SelfHealthAtOrBelow || trigger == SkillTrigger.AllyHealthAtOrBelow;
+            bool usesThreshold = trigger == SkillTrigger.SelfHealthAtOrBelow || trigger == SkillTrigger.AllyHealthAtOrBelow
+                || trigger == SkillTrigger.AdjacentAllyHealthAtOrBelow;
             if (usesThreshold && (thresholdNumerator <= 0 || thresholdDenominator <= 0 || thresholdNumerator > thresholdDenominator))
                 throw new ArgumentOutOfRangeException(nameof(thresholdNumerator),
                     "A health threshold is a fraction numerator / denominator in (0, 1].");
             if (!usesThreshold && (thresholdNumerator != 0 || thresholdDenominator != 0))
                 throw new ArgumentOutOfRangeException(nameof(thresholdNumerator), "Only health triggers use a threshold.");
+            if (trigger == SkillTrigger.EveryNthAction ? actionInterval <= 0 : actionInterval != 0)
+                throw new ArgumentOutOfRangeException(nameof(actionInterval),
+                    "Only the EveryNthAction trigger uses an action interval, which must be positive.");
+            if (targeting == TargetRule.AllyWithUnitId && string.IsNullOrEmpty(targetUnitId))
+                throw new ArgumentException("The AllyWithUnitId targeting needs a target unit id.", nameof(targetUnitId));
 
             var copy = new List<SkillEffect>(effects);
             if (copy.Count == 0)
@@ -47,6 +54,8 @@ namespace RogueLikeGame.Gameplay.Combat
             ManaCost = manaCost;
             ThresholdNumerator = thresholdNumerator;
             ThresholdDenominator = thresholdDenominator;
+            ActionInterval = actionInterval;
+            TargetUnitId = targetUnitId;
         }
 
         public string Name { get; }
@@ -61,12 +70,21 @@ namespace RogueLikeGame.Gameplay.Combat
         public int ThresholdNumerator { get; }
         public int ThresholdDenominator { get; }
 
+        /// <summary>EveryNthAction : N (l'action part aux actions N, 2N, 3N… de l'unité). 0 pour les autres déclencheurs.</summary>
+        public int ActionInterval { get; }
+
+        /// <summary>Ciblage AllyWithUnitId : identifiant (UnitDefinition.Id) de l'allié visé ; null sinon.</summary>
+        public string TargetUnitId { get; }
+
+        /// <summary>Vrai pour les déclencheurs de Défensif (réactions après l'action, ou immédiats pendant un coup / une Ultime).</summary>
         public bool IsReaction
         {
             get
             {
                 return Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.FirstDamageTaken
-                    || Trigger == SkillTrigger.AllyHealthAtOrBelow;
+                    || Trigger == SkillTrigger.AllyHealthAtOrBelow || Trigger == SkillTrigger.AdjacentAllyHealthAtOrBelow
+                    || Trigger == SkillTrigger.LethalHit || Trigger == SkillTrigger.FirstHitReceived
+                    || Trigger == SkillTrigger.FirstEnemyUltimate;
             }
         }
 

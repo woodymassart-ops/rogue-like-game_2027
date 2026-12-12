@@ -58,7 +58,25 @@ namespace RogueLikeGame.Gameplay.Combat
         /// Actor = unité dont le Défensif est raté faute de mana (une fois par combat) ;
         /// Amount = coût du Défensif, After = mana de l'unité à ce moment.
         /// </summary>
-        DefensiveFailed = 15
+        DefensiveFailed = 15,
+
+        /// <summary>
+        /// Actor = source (-1 pour un bonus de départ), Target = unité ; Amount = variation signée, Stat = UnitStat (Value2),
+        /// Value3 = durée en tics (0 = jusqu'à la fin du combat).
+        /// </summary>
+        StatChanged = 16,
+
+        /// <summary>
+        /// Actor = source, Target = unité ; Status = CombatStatus (Value), Value2 = durée en tics (Stealth : 0 = jusqu'à sa
+        /// prochaine action ; HitNegation : coups ajoutés), Value3 = instant de fin (HitNegation, UltimateWard : charges totales).
+        /// </summary>
+        StatusApplied = 17,
+
+        /// <summary>
+        /// Actor = auteur du coup ou de l'Ultime, Target = unité protégée ; Status = charge consommée (HitNegation ou
+        /// UltimateWard), Value3 = charges restantes. Le coup (ou les effets de l'Ultime sur la cible) n'a pas lieu.
+        /// </summary>
+        EffectNegated = 18
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>
@@ -108,7 +126,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         // --- Accesseurs nommés (voir CombatEventType pour les types concernés) ---
 
-        /// <summary>Damage, Heal, ShieldGained, ManaChanged, Stunned, SilenceTick, DefensiveFailed, CombatStarted.</summary>
+        /// <summary>Damage, Heal, ShieldGained, ManaChanged, Stunned, SilenceTick, DefensiveFailed, CombatStarted, StatChanged.</summary>
         public int Amount { get { return Value; } }
 
         /// <summary>Damage : part absorbée par le bouclier.</summary>
@@ -140,6 +158,12 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>CombatEnded.</summary>
         public CombatEndReason EndReason { get { return (CombatEndReason)Value2; } }
+
+        /// <summary>StatChanged.</summary>
+        public UnitStat Stat { get { return (UnitStat)Value2; } }
+
+        /// <summary>StatusApplied, EffectNegated.</summary>
+        public CombatStatus Status { get { return (CombatStatus)Value; } }
 
         public override string ToString()
         {

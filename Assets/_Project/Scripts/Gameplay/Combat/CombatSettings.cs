@@ -24,7 +24,8 @@ namespace RogueLikeGame.Gameplay.Combat
             int silenceDamageStep = 2,
             int timeLimit = 500,
             int maxActions = 10000,
-            bool defensiveWaitsForMana = false)
+            bool defensiveWaitsForMana = false,
+            int offRowAttackPenalty = 2)
         {
             if (columns <= 0)
                 throw new ArgumentOutOfRangeException(nameof(columns));
@@ -52,6 +53,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentOutOfRangeException(nameof(timeLimit));
             if (maxActions <= 0)
                 throw new ArgumentOutOfRangeException(nameof(maxActions));
+            if (offRowAttackPenalty < 0)
+                throw new ArgumentOutOfRangeException(nameof(offRowAttackPenalty));
 
             Columns = columns;
             ReferenceSpeed = referenceSpeed;
@@ -67,6 +70,7 @@ namespace RogueLikeGame.Gameplay.Combat
             TimeLimit = timeLimit;
             MaxActions = maxActions;
             DefensiveWaitsForMana = defensiveWaitsForMana;
+            OffRowAttackPenalty = offRowAttackPenalty;
         }
 
         /// <summary>Colonnes par rang et par camp (GDD §9.1 : 4 en solo).</summary>
@@ -119,5 +123,11 @@ namespace RogueLikeGame.Gameplay.Combat
         /// true (repli à tester) : il reste en attente jusqu'à avoir le mana.
         /// </summary>
         public bool DefensiveWaitsForMana { get; }
+
+        /// <summary>
+        /// Malus d'attaque des Offensifs d'une unité hors de son rang conseillé (BALANCE §1.5 : 2), attaque minimum 1.
+        /// Sans effet sur les unités sans UnitDefinition.PreferredRow.
+        /// </summary>
+        public int OffRowAttackPenalty { get; }
     }
 }

@@ -30,8 +30,9 @@ namespace RogueLikeGame.Gameplay.Combat
     public sealed class CombatUnitInfo
     {
         internal CombatUnitInfo(int id, UnitDefinition definition, CombatSide side, BoardRow startRow, int startColumn,
-            bool isSummon, int summonerId, int finalHealth)
+            bool isSummon, int summonerId, int finalHealth, bool countsForVictory = false)
         {
+            CountsForVictory = countsForVictory;
             Id = id;
             Definition = definition;
             Side = side;
@@ -52,6 +53,9 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Identifiant de l'invocateur, ou -1.</summary>
         public int SummonerId { get; }
+
+        /// <summary>Invocation qui comptait pour la victoire (SkillEffect.Summon avec countsForVictory) ; false sinon.</summary>
+        public bool CountsForVictory { get; }
         public int FinalHealth { get; }
         public bool IsAlive { get { return FinalHealth > 0; } }
     }
