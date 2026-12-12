@@ -136,6 +136,7 @@ namespace RogueLikeGame.UI
             var goblin = GiveUnit("crocs", true, BoardRow.Front, 0);
             Prepare();
             yield return null;
+            yield return capture("02h-frise-prevue");
             var lines = SynergyView.Lines(Synergies, DeployedDefinitions());
             if (lines.Count == 0 || !_familyTips.TryGetValue(lines[0].Data, out var open)) { Fail("synergies absentes"); yield break; }
             open();

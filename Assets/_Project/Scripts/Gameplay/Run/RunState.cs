@@ -97,6 +97,18 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class RunState
     {
+        // Seuls les placements et EnemyWeights sont écrits lors d'une prévision.
+        internal RunState ForForecast(Command move)
+        {
+            var copy = (RunState)MemberwiseClone();
+            if (move != null && move.PlayerId >= 0 && move.PlayerId < Players.Length)
+            {
+                copy.Players = (PlayerState[])Players.Clone();
+                copy.Players[move.PlayerId] = Players[move.PlayerId].CopyBoard();
+            }
+            return copy;
+        }
+
         public ulong Seed;
         public int Version;
         public string CatalogFingerprint;
@@ -129,6 +141,13 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class PlayerState
     {
+        internal PlayerState CopyBoard()
+        {
+            var copy = (PlayerState)MemberwiseClone();
+            copy.Units = Units.ConvertAll(unit => unit.Copy());
+            return copy;
+        }
+
         public RngState ShopRandom;
         public int RelicBearerId; // 0 = relique du prototype non équipée
         public int Lueurs;
@@ -146,6 +165,8 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class RunUnit
     {
+        internal RunUnit Copy() => (RunUnit)MemberwiseClone();
+
         public int InstanceId;
         public string Id;
         public int Stars = 1;

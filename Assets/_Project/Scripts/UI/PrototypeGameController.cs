@@ -112,12 +112,23 @@ namespace RogueLikeGame.UI
             }, "grow restart");
         }
 
-        private void Header()
+        private void Header(bool preparing = false)
         {
             ClearPage();
             var line = Box(_page, "row header");
             _banner = Box(line, "row grow");
-            _rankLabel = Text(line, "", "gold");
+            if (preparing)
+            {
+                line.AddToClassList("prepHeader");
+                _forecast = Box(line, "forecast");
+                var hud = Box(line, "prepHud");
+                _rankLabel = Text(hud, "", "gold");
+                line = Box(hud, "row");
+                const string key = "Manor.Forecast.Seen";
+                _forecastHelp = !_shooting && PlayerPrefs.GetInt(key) == 0;
+                if (_forecastHelp) PlayerPrefs.SetInt(key, 1);
+            }
+            else _rankLabel = Text(line, "", "gold");
             Icon(line, "Veil");
             Text(line, " " + T("ui.hud.veil", State.Veil) + "     ", "copy");
             Icon(line, "Light");
@@ -189,7 +200,7 @@ namespace RogueLikeGame.UI
         private void Prepare()
         {
             _audio.Theme(Sound.Preparation);
-            Header();
+            Header(true);
             var main = Box(_page, "row main");
             Families(main);
             var board = Plateau(main, Columns);
@@ -236,6 +247,7 @@ namespace RogueLikeGame.UI
             _guide.parent.EnableInClassList("dim", guiding && !placing && _lesson != Lesson.Ready && !NoBudget);
             _enemies.EnableInClassList("target", _lesson == Lesson.Preview);
             _destinations.Clear();
+            _moveTargets.Clear();
             _allyTiles.Clear();
             _unitCells.Clear();
             _allies.Clear();
@@ -257,6 +269,7 @@ namespace RogueLikeGame.UI
             var bench = Box(side, "row bench");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
             RefreshSynergies();
+            Forecast();
             Banner();
             RelicLine(side);
             if (!Player.RelicPending && RunEngine.PendingAwakenings(Player).Count > 0)
@@ -295,7 +308,8 @@ namespace RogueLikeGame.UI
         private void Slot(VisualElement row, BoardRow rank, int column, bool bench)
         {
             var unit = Player.Units.Find(u => u.OnBench == bench && u.Column == column && (bench || u.Row == rank));
-            void Move(RunUnit source) => Send(Command.Move(0, State.Round, source.InstanceId, column, rank, bench));
+            Command Placement(RunUnit source) => Command.Move(0, State.Round, source.InstanceId, column, rank, bench);
+            void Move(RunUnit source) => Send(Placement(source));
             void Select()
             {
                 if (_selected != null && unit != _selected) { Move(_selected); return; }
@@ -315,6 +329,7 @@ namespace RogueLikeGame.UI
             cell.RegisterCallback<NavigationSubmitEvent>(_ => Select());
             Drag(cell, unit, Select);
             Drop(cell, Move);
+            _moveTargets[cell] = Placement;
             if (unit == null)
             {
                 if (bench) Text(cell, T("ui.board.empty_cell"));

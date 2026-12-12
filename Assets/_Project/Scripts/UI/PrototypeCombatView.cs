@@ -143,6 +143,44 @@ namespace RogueLikeGame.UI
             BeginStrike();
         }
 
+        private VisualElement _forecast;
+        private bool _forecastHelp;
+
+        private VisualElement TurnTile(VisualElement row, UnitDefinition unit, CombatSide side)
+        {
+            var tile = Box(row, side == CombatSide.Enemy ? "turn enemy" : "turn");
+            Badge(tile, unit);
+            var marks = Box(tile, "turnMarks");
+            marks.pickingMode = PickingMode.Ignore;
+            if (unit.Stars > 1) StarRow(marks, unit.Stars, 2);
+            if (unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2);
+            return tile;
+        }
+
+        private void Forecast(Command move = null)
+        {
+            var turns = _run.Forecast(6, move);
+            bool ghost = move != null && turns.Count > 0;
+            if (move != null && !ghost) turns = _run.Forecast(6);
+            _forecast.Clear();
+            if (ghost || _forecastHelp)
+                Text(_forecast, T(ghost ? "ui.forecast.ghost" : "ui.forecast.help"), "hint");
+            var row = Box(_forecast, ghost ? "row projected" : "row");
+            int distance = 0;
+            foreach (var turn in turns)
+            {
+                var p = turn.placement;
+                var tile = TurnTile(row, p.Definition, p.Side);
+                Text(tile, T("ui.turn_distance", ++distance), "count");
+                if (ghost) continue;
+                var cell = p.Side == CombatSide.Enemy ? _enemyTiles[(p.Row, p.Column)] :
+                    _allyTiles.First(x => x.Row == p.Row && x.Column == p.Column).Cell;
+                tile.RegisterCallback<PointerEnterEvent>(_ => cell.AddToClassList("forecastLit"));
+                tile.RegisterCallback<PointerLeaveEvent>(_ => cell.RemoveFromClassList("forecastLit"));
+                tile.RegisterCallback<DetachFromPanelEvent>(_ => cell.RemoveFromClassList("forecastLit"));
+            }
+        }
+
         private void Timeline()
         {
             var events = _run.Combat.Events;
@@ -156,15 +194,8 @@ namespace RogueLikeGame.UI
             foreach (var (actor, distance, slot) in Preparation.Queue(events, _replay.Cursor))
             {
                 var info = _run.Combat.Units[actor];
-                bool enemy = info.Side == CombatSide.Enemy;
-                var tile = Box(timeline, enemy ? "turn enemy" : "turn");
-                Badge(tile, info.Definition);
+                var tile = TurnTile(timeline, info.Definition, info.Side);
                 Inspect(tile, info.Definition);
-                // Étoiles et Éveil de la préparation, repris sur le portrait de la frise.
-                var marks = Box(tile, "turnMarks");
-                marks.pickingMode = PickingMode.Ignore;
-                if (info.Definition.Stars > 1) StarRow(marks, info.Definition.Stars, 2);
-                if (info.Definition.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2);
                 if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
                 if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)
                     Text(tile, T(slot == SkillSlot.Ultimate ? "ui.combat.turn_ult" : "ui.combat.turn_special"), "turnMark");

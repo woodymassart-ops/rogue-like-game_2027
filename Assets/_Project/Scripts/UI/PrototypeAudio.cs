@@ -18,7 +18,7 @@ namespace RogueLikeGame.UI
             switch (e.Type)
             {
                 case CombatEventType.CombatStarted: return CmbStart;
-                case CombatEventType.SkillUsed: return e.Slot == SkillSlot.Ultimate ? UltCast : CmbSwingLight;
+                case CombatEventType.SkillUsed: return e.Slot == SkillSlot.Ultimate ? UltCast : None; // Woody (0.7.1) : plus de son à chaque tour d’attaque
                 case CombatEventType.Damage:
                     if ((e.Flags & CombatEventFlags.Silence) != 0) return CmbHitSilence;
                     if (e.Absorbed > 0 && e.Amount == 0) return CmbHitShield;

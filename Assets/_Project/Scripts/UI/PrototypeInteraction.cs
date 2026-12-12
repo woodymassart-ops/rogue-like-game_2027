@@ -56,6 +56,8 @@ namespace RogueLikeGame.UI
 
         private readonly System.Collections.Generic.List<VisualElement> _destinations =
             new System.Collections.Generic.List<VisualElement>();
+        private readonly System.Collections.Generic.Dictionary<VisualElement, Func<RunUnit, Command>> _moveTargets =
+            new System.Collections.Generic.Dictionary<VisualElement, Func<RunUnit, Command>>();
 
         private void Drop(VisualElement target, Action<RunUnit> action)
         {
@@ -73,7 +75,11 @@ namespace RogueLikeGame.UI
             {
                 target?.RemoveFromClassList("hoverDrop");
                 ghost?.RemoveFromHierarchy();
-                if (ghost != null) EndRoleHints();
+                if (ghost != null)
+                {
+                    EndRoleHints();
+                    if (_forecast.panel != null) Forecast();
+                }
                 target = ghost = null;
                 line = null;
                 pointer = -1;
@@ -104,7 +110,13 @@ namespace RogueLikeGame.UI
                 ghost.style.left = local.x + 10;
                 ghost.style.top = local.y + 10;
                 target?.RemoveFromClassList("hoverDrop");
-                target = _destinations.Find(x => x.worldBound.Contains(pos));
+                var hovered = _destinations.Find(x => x.worldBound.Contains(pos));
+                if (hovered != target)
+                {
+                    target = hovered;
+                    Forecast(target != null && target != cell && _moveTargets.TryGetValue(target, out var move)
+                        ? move(unit) : null);
+                }
                 target?.AddToClassList("hoverDrop");
                 UpdateRoleHints(unit, target, line);
                 e.StopPropagation();

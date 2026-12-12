@@ -366,4 +366,18 @@
 .compact .detail { margin: 4px 0; }
 .restart.armed { border-width: 2px; border-color: #ffac99; color: #ffac99; }
 .turn .count { margin-top: 16px; }
+/* Préparation : six portraits dans les 66 px du bandeau existant. */
+.prepHeader .title { font-size: 17px; }
+.prepHeader .detail { font-size: 13px; }
+.prepHeader .skip { width: 90px; font-size: 13px; }
+.prepHud { width: 248px; margin-left: 8px; flex-shrink: 0; }
+.prepHud .gold, .prepHud .copy { font-size: 15px; margin: 0; padding: 0; }
+.forecast { width: 504px; flex-shrink: 0; }
+.forecast .hint { height: 18px; margin: 0; padding: 0; font-size: 14px; }
+.forecast .turn { width: 84px; height: 46px; margin: 0; }
+.forecast .portrait, .forecast .badge { width: 31px; height: 42px; }
+.forecast .count { width: 48px; margin: 0; font-size: 13px; }
+.forecast .projected { opacity: 0.72; }
+.forecast .turn:hover, .camp .tile.forecastLit { border-color: #ffda83; background-color: rgba(255,218,131,0.42); }
+.camp .tile.forecastLit { border-width: 3px; }
 .turnMark { top: 3px; font-size: 13px; }

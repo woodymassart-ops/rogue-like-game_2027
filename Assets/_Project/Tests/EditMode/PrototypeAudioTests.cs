@@ -44,7 +44,7 @@ namespace RogueLikeGame.Tests.EditMode
             var expected = new Dictionary<CombatEventType, Sound>
             {
                 [CombatStarted] = CmbStart, [UnitPlaced] = None, [TurnStarted] = None,
-                [SkillUsed] = CmbSwingLight, [Damage] = CmbHitLight, [Heal] = CmbHeal,
+                [SkillUsed] = None, [Damage] = CmbHitLight, [Heal] = CmbHeal,
                 [ShieldGained] = CmbShieldGain, [ManaChanged] = None, [Stunned] = CmbStun,
                 [PositionChanged] = None, [Summoned] = CmbSummon, [UnitDied] = CmbDeathUnit,
                 [SilenceTick] = CmbSilenceTick, [CombatEnded] = CmbEnd, [DefensiveFailed] = None,

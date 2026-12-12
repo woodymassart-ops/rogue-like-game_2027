@@ -44,6 +44,65 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void ForecastMatchesCombatAndLeavesTheBoardUntouched()
+        {
+            foreach (ulong seed in new ulong[] { 0, 17, ulong.MaxValue })
+            foreach (int speed in new[] { 3, 5, 9 })
+            {
+                var engine = new RunEngine(new[] { new CatalogUnit(Unit("a", 100), 1, 10) }, Unit("hero", 200));
+                var state = engine.Create(seed);
+                var player = state.Players[0];
+                var recruit = new RunUnit { Id = "a", InstanceId = state.NextUnitId++, OnBench = true };
+                player.Units.Add(recruit);
+                var wave = new[]
+                {
+                    new RunEnemy(new UnitPlacement(Unit("tank", 300, 6, speed), CombatSide.Enemy, BoardRow.Front, 2), 1),
+                    new RunEnemy(new UnitPlacement(Unit("fragile", 1), CombatSide.Enemy, BoardRow.Front, 0), 1)
+                };
+                var move = Command.Move(0, 1, recruit.InstanceId, 3, BoardRow.Back);
+                var weights = state.EnemyWeights;
+                var preview = engine.ForecastTurnOrder(state, wave, 8, move);
+                Assert.AreEqual(8, preview.Count);
+                Assert.IsTrue(recruit.OnBench);
+                Assert.AreEqual(0, recruit.Column);
+                Assert.AreSame(weights, state.EnemyWeights);
+                Assert.IsEmpty(engine.ForecastTurnOrder(state, wave, 8, Command.Move(0, 1, recruit.InstanceId, 0)));
+                Assert.IsTrue(engine.Apply(state, move).Success);
+                var forecast = engine.ForecastTurnOrder(state, wave, 8);
+                Assert.AreSame(weights, state.EnemyWeights);
+                Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+                var combat = CombatSimulator.Run(engine.BuildCombatSetup(state, wave));
+                var actual = combat.Events.Where(e => e.Type == CombatEventType.TurnStarted).Take(8)
+                    .Select(e => (e.Actor, e.Time)).ToArray();
+                CollectionAssert.AreEqual(actual, preview.Select(t => (t.actor, t.time)));
+                CollectionAssert.AreEqual(actual, forecast.Select(t => (t.actor, t.time)));
+                foreach (var turn in forecast)
+                {
+                    var unit = combat.Units[turn.actor];
+                    var p = turn.placement;
+                    Assert.AreEqual((unit.Definition.Id, unit.Side, unit.StartRow, unit.StartColumn),
+                        (p.Definition.Id, p.Side, p.Row, p.Column));
+                }
+            }
+        }
+
+        [Test]
+        public void ForecastSwapsOnlyInPreviewAndStopsAtElimination()
+        {
+            var engine = new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) }, Unit("hero"));
+            var state = engine.Create(42);
+            var hero = state.Players[0].Units.Single();
+            var recruit = new RunUnit { Id = "a", InstanceId = state.NextUnitId++, Column = 1 };
+            state.Players[0].Units.Add(recruit);
+            var wave = new[] { new RunEnemy(new UnitPlacement(Unit("target", 1), CombatSide.Enemy, BoardRow.Front, 0), 1) };
+            var swap = Command.Move(0, 1, recruit.InstanceId, 0);
+            Assert.AreEqual("a", engine.ForecastTurnOrder(state, wave, 6, swap).Single().placement.Definition.Id);
+            Assert.AreEqual("hero", engine.ForecastTurnOrder(state, wave, 6).Single().placement.Definition.Id);
+            Assert.AreEqual(0, hero.Column);
+            Assert.AreEqual(1, recruit.Column);
+        }
+
+        [Test]
         public void EveryPromotedPrototypeUnitFinishesCombat()
         {
             var created = new List<ScriptableObject>();

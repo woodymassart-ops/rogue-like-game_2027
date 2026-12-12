@@ -25,6 +25,21 @@ namespace RogueLikeGame.Gameplay.Run
 
     public sealed partial class RunEngine
     {
+        /// <summary>Ordre exact à graine fixée. Une pose refusée ne produit aucun aperçu.</summary>
+        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> ForecastTurnOrder(
+            RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null)
+        {
+            var turns = new List<(int, long, UnitPlacement)>();
+            if (count <= 0) return turns;
+            var preview = state.ForForecast(move);
+            if (move != null && (move.Kind != CommandKind.MoveUnit || !Apply(preview, move).Success))
+                return turns;
+            if (!preview.Players.Any(p => p.Units.Any(u => !u.OnBench))) return turns;
+            var simulation = new CombatRun(BuildCombatSetup(preview, enemies));
+            simulation.Play(count, turns);
+            return turns;
+        }
+
         // Composition ennemie déjà placée et chiffrée, dans les coordonnées du moteur.
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {

@@ -23,6 +23,8 @@ namespace RogueLikeGame.UI
         }
 
         public RunEngine Engine => _engine;
+        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
+            _engine.ForecastTurnOrder(State, _wave(State.Round), count, move);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         public CommandResult Send(Command command)
         {

@@ -115,3 +115,7 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Scripts/UI et UI/Prototype.uss — le contrôleur de présentation possède déjà le curseur du journal et les commandes. 16 voix, plafond de 12 départs/s du journal en ×4, ducking sur la source musicale, passe-bas du Silence et 4 curseurs PlayerPrefs. Portraits ×2 si la case le permet, ×1 sur cartes et frise avec réduction si nécessaire.
   - Tests/EditMode — compilation Roslyn et 12 cas exécutés directement sous .NET 10 réussis. 112 WAV identiques au second rendu. À 1280×720, les 34 PNG tiennent dans le cadre de combat de 184×128, dont 27 à ×2 avant retrait des marges transparentes.
   - Unity non lancé sur demande. Restent à valider dans l’éditeur le premier import, l’écoute, le rendu des écrans et la suite EditMode. Aucun .meta ni commit créé.
+
+- [À relire] #044 — Frise prévisionnelle en préparation, Gameplay, UI et tests EditMode — **Codex** — `codex/047-retours-071`
+  - Six actions dans le bandeau, simulation limitée du vrai combat, glissement sur une copie du placement, halo au survol et aide au premier affichage. La vitesse est fixe et les effets sont déterministes.
+  - Compilation Roslyn Gameplay, Data et UI réussie. Deux tests EditMode exécutés directement sous .NET 10 avec NUnit, dix scénarios réussis. Vérifier dans Unity le rendu à 1280×720 et 1920×1080 et la capture `-autoshot` `02h-frise-prevue.png`. Unity non lancé sur demande.

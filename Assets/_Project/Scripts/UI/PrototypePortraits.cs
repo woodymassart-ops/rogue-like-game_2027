@@ -122,14 +122,18 @@ namespace RogueLikeGame.UI
             }
             // Halo de l'attaquant : silhouette dorée décalée d'un pixel de sprite dans les huit directions, sous le sprite.
             var glow = new List<Image>();
-            if (attack && onboard)
+            void CreateGlow()
+            {
                 for (int i = 0; i < 8; i++)
                 {
                     var ring = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+                    if (enemy) ring.style.scale = image.style.scale;
                     ring.AddToClassList("sprite");
                     box.Insert(0, ring);
                     glow.Add(ring);
                 }
+            }
+            if (attack && onboard) CreateGlow();
             // Sur le plateau, un pixel de sprite vaut un pixel logique du décor (×2 en 720p, ×3 en 1080p).
             int cap = onboard ? _boardScale : piece != null ? 2 : 1;
 
@@ -172,7 +176,9 @@ namespace RogueLikeGame.UI
                 int bottom = Mathf.Min(lift - feet * scale, h - height) + recoil;
                 image.style.bottom = bottom / _pixels;
                 image.style.opacity = 1 - fall;
-                bool lit = attack && age < PresentationMath.Wind + .1f;
+                bool lit = onboard && (attack && age < PresentationMath.Wind + .1f ||
+                    piece == null && parent.ClassListContains("forecastLit"));
+                if (lit && glow.Count == 0) CreateGlow();
                 for (int i = 0; i < glow.Count; i++)
                 {
                     var ring = glow[i];
@@ -180,7 +186,7 @@ namespace RogueLikeGame.UI
                     if (!lit) continue;
                     int dx = GlowX[i], dy = GlowY[i];
                     ring.image = Mask(texture);
-                    float pulse = _reduced ? 1 : .75f + .25f * Mathf.Sin(age * 30);
+                    float pulse = _reduced || piece == null ? 1 : .75f + .25f * Mathf.Sin(age * 30);
                     ring.tintColor = new Color(1f, .86f, .45f, pulse);
                     ring.style.width = width / _pixels;
                     ring.style.height = height / _pixels;

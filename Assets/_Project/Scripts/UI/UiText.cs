@@ -294,6 +294,8 @@ namespace RogueLikeGame.UI
             { "ui.sell.value.one", "Rapporte +1 lueur" },
             { "ui.sell.pending", "Vente dans un instant. Tu peux encore annuler." },
             { "ui.turn_distance", "dans {0}" },
+            { "ui.forecast.help", "Voici l'ordre d'action prévu" },
+            { "ui.forecast.ghost", "Aperçu du déplacement" },
             { "ui.inspect", "Touche une unité alliée." },
             { "ui.preview", "Touche un ennemi." },
         };

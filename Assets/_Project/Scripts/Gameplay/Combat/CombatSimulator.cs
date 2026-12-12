@@ -79,6 +79,13 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public CombatResult Execute()
         {
+            Play(int.MaxValue, null);
+            Emit(CombatEventType.CombatEnded, -1, -1, (int)_outcome, (int)_endReason, 0);
+            return BuildResult();
+        }
+
+        internal void Play(int limit, List<(int, long, UnitPlacement)> forecast)
+        {
             Emit(CombatEventType.CombatStarted, -1, -1, _settings.Columns, _units.Count, 0);
             foreach (CombatUnit unit in _units)
                 Emit(CombatEventType.UnitPlaced, unit.Id, -1, (int)unit.Side, (int)unit.Row, unit.Column);
@@ -118,14 +125,17 @@ namespace RogueLikeGame.Gameplay.Combat
                 _lastActionTime = _time;
                 _lastActingSide = actor.Side;
                 Emit(CombatEventType.TurnStarted, actor.Id, -1, 0, 0, 0);
+                if (forecast != null)
+                {
+                    forecast.Add((actor.Id, _time, new UnitPlacement(actor.Definition, actor.Side,
+                        actor.StartRow, actor.StartColumn)));
+                    if (forecast.Count >= limit) return;
+                }
                 TakeTurn(actor);
                 ResolveDeaths();
                 CheckEnd();
                 ResolveReactions();
             }
-
-            Emit(CombatEventType.CombatEnded, -1, -1, (int)_outcome, (int)_endReason, 0);
-            return BuildResult();
         }
 
         private static int ComparePlacement(UnitPlacement a, UnitPlacement b)
