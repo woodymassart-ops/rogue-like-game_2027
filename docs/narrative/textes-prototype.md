@@ -209,7 +209,7 @@ Réplique d’entrée : 10 mots au plus, prononcée à l’apparition. Descripti
 ### 2.2 Héros et invocations (non achetables)
 | Clé | Réplique d’entrée | Description |
 |---|---|---|
-| `unit.auron` — Auron Steinhart · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Son épée d’argent frappe fort ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
+| `unit.auron` — Auron Steinhart · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
 | `unit.rejeton` — Rejeton des profondeurs (invoqué par Miguel) | « Bloub. » | Petite créature abyssale invoquée par Miguel. Elle ne coûte rien, ne sait rien, et se bat quand même. |
 | `unit.objet-anime` — Objet animé (à confirmer par le game-designer) | « (Il grince, puis salue.) » | Un objet que l’essence d’Auron a réveillé. Il ne comprend pas tout, mais il tape fidèlement. |
 

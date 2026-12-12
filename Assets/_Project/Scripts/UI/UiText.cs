@@ -174,7 +174,7 @@ namespace RogueLikeGame.UI
             { "unit.miguel.line", "« Une chanson ? Elle ne sera pas gratuite. »" },
             { "unit.miguel.bio", "Barde joueur et un peu filou. Il esquive le premier coup, puis appelle un rejeton des profondeurs et soigne toute l’équipe." },
             { "unit.auron.line", "« Jouons cette partie jusqu’au bout. »" },
-            { "unit.auron.bio", "Noble de Drakeron, joueur d’échecs. Son épée d’argent frappe fort ; sa Garde du Faucon le protège, son Essence partagée blesse au contact." },
+            { "unit.auron.bio", "Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact." },
             { "unit.rejeton.line", "« Bloub. »" },
             { "unit.rejeton.bio", "Petite créature abyssale invoquée par Miguel. Elle ne coûte rien, ne sait rien, et se bat quand même." },
             { "unit.objet-anime.line", "« (Il grince, puis salue.) »" },
