@@ -54,7 +54,8 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #021 — Moteur de combat au tour par tour en C# pur, déterministe (après #026) — **Claude (gameplay)**
   - 2026-12-12 : `CombatSimulator.Run(CombatSetup)` → résultat + journal d'événements + empreinte FNV-1a. Il gère 2 rangs, une frise en tics (120/V, Ultime 180/V), les compétences Offensif/Défensif/Ultime pilotées par les données, l'étourdissement en tics, le Silence par vagues à partir du tic 300 et la limite au tic 500. Relu par code-reviewer, corrections B1-B3 et I1-I6 faites. EditMode 46/46 sous Unity. Empreinte de référence `0x2bcc9e1e581e6830` (test `ReferenceScenario`).
 - [À faire] #035 — Combler les écarts moteur ↔ BALANCE : pénalité hors rang, bonus de départ (synergies, reliques, passif d'Auron), modificateurs de stats en combat, déclencheurs spéciaux (allié adjacent, coup mortel, première Ultime ennemie, toutes les N actions, provocation, charme), effets à la mort, ciblages spéciaux — **gameplay-programmer**
-- [À faire] #022 — Tests EditMode du moteur de combat — **Codex**
+- [À relire] #022 — Tests EditMode du moteur de combat — **Codex**
+  - Codex : 26 cas ajoutés. Hors Unity, compilation avec les DLL Unity réussie, 14 cas moteur réussis (200 graines), 11 cas prototype réussis avec le générateur en mémoire. Simulation 1 gagnée au tic 170 sans perte. Empreintes des 7 rounds figées avant #035. À vérifier par Claude Code en EditMode avec AssetDatabase. Un test ignoré reproduit un bug dans DealDamage : une attaque brute de 0 ne fait aucun dégât malgré le minimum de 1 (§1.2).
 - [À faire] #023 — Boutique et économie (après #026) — **Claude (gameplay)**
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**
 - [À faire] #025 — Choix de la solution réseau pour la coop — **Claude (réseau)** + validation Woody
