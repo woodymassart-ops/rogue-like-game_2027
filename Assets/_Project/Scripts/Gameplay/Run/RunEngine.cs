@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Security.Cryptography;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Random;
 
@@ -10,15 +12,120 @@ namespace RogueLikeGame.Gameplay.Run
     {
         public const int BenchSize = 6;
         private readonly Dictionary<string, CatalogUnit> _catalog;
-        private readonly UnitDefinition _hero;
+        private readonly UnitDefinition[] _heroes;
+        private readonly string _fingerprint;
+        public const int CurrentVersion = 1;
 
-        public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null)
+        public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null)
         {
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
-            _hero = hero;
+            _heroes = new[] { hero, secondHero ?? hero };
+            _fingerprint = Fingerprint();
             // Une somme de poids doit tenir dans NextInt.
             if (_catalog.Values.Sum(x => (long)x.Copies) > int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(catalog));
+        }
+
+        // Encodage déterministe, y compris les compétences et les invocations imbriquées.
+        private string Fingerprint()
+        {
+            using var bytes = new MemoryStream();
+            using var writer = new BinaryWriter(bytes);
+            void WriteSkill(SkillDefinition skill)
+            {
+                writer.Write(skill != null);
+                if (skill == null) return;
+                writer.Write(skill.Name ?? "");
+                writer.Write((int)skill.Trigger);
+                writer.Write((int)skill.Targeting);
+                writer.Write(skill.ManaCost);
+                writer.Write(skill.ThresholdNumerator);
+                writer.Write(skill.ThresholdDenominator);
+                writer.Write(skill.ActionInterval);
+                writer.Write(skill.TargetUnitId ?? "");
+                writer.Write(skill.Effects.Count);
+                foreach (var e in skill.Effects)
+                {
+                    writer.Write((int)e.Kind);
+                    writer.Write((int)e.Scope);
+                    writer.Write(e.Percent);
+                    writer.Write(e.Flat);
+                    writer.Write(e.StatAmount);
+                    writer.Write(e.StrongestOnly);
+                    writer.Write(e.Count);
+                    writer.Write((int)e.Placement);
+                    writer.Write(e.CountsForVictory);
+                    WriteUnit(e.SummonUnit);
+                }
+            }
+
+            void WriteUnit(UnitDefinition u)
+            {
+                writer.Write(u != null);
+                if (u == null) return;
+                writer.Write(u.Id);
+                writer.Write(u.Name);
+                writer.Write((int)u.Race);
+                writer.Write((int)u.Element);
+                writer.Write(u.MaxHealth);
+                writer.Write(u.Attack);
+                writer.Write(u.Speed);
+                writer.Write(u.Armor);
+                writer.Write(u.MaxMana);
+                writer.Write(u.StartingMana);
+                writer.Write(u.CritChancePercent);
+                writer.Write(u.ManaPerAttack ?? -1);
+                writer.Write(u.ManaPerHitTaken ?? -1);
+                writer.Write((int?)u.PreferredRow ?? -1);
+                WriteSkill(u.Offensive);
+                WriteSkill(u.Defensive);
+                WriteSkill(u.Ultimate);
+                WriteSkill(u.Periodic);
+                WriteSkill(u.OnDeath);
+            }
+
+            foreach (var hero in _heroes) WriteUnit(hero);
+            foreach (var entry in _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal))
+            {
+                writer.Write(entry.Cost);
+                writer.Write(entry.Copies);
+                WriteUnit(entry.Definition);
+            }
+            writer.Flush();
+            using var hash = SHA256.Create();
+            return Convert.ToBase64String(hash.ComputeHash(bytes.ToArray()));
+        }
+
+        private CommandResult CheckCompatibility(RunState state)
+        {
+            if (state == null || state.Version != CurrentVersion)
+                return new CommandResult(CommandError.Version, "Version de sauvegarde incompatible.");
+            if (state.CatalogFingerprint != _fingerprint)
+                return new CommandResult(CommandError.Catalog, "Catalogue ou héros différent de la sauvegarde.");
+            return Success();
+        }
+
+        // À appeler après désérialisation, avant de reprendre la partie.
+        public CommandResult ValidateLoad(RunState state)
+        {
+            var check = CheckCompatibility(state);
+            if (!check.Success) return check;
+            var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
+            if (state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
+                state.Reserve == null || state.Reserve.Length != _catalog.Count || state.EnemyWeights == null ||
+                state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
+                    x.Remaining < 0 || x.Remaining > item.Copies) ||
+                state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
+            for (int i = 0; i < state.Players.Length; i++)
+            {
+                var p = state.Players[i];
+                if (p?.Units == null || p.Relics == null || p.Offers?.Length != 5 || p.Locked?.Length != 5 ||
+                    (p.ShopRandom.Increment & 1) == 0 ||
+                    p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
+                    p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
+                        (u.Hero ? _heroes[i]?.Id != u.Id : !_catalog.ContainsKey(u.Id)))) return invalid;
+            }
+            return Success();
         }
 
         public RunState Create(ulong seed, int playerCount = 1)
@@ -27,6 +134,8 @@ namespace RogueLikeGame.Gameplay.Run
                 throw new ArgumentOutOfRangeException(nameof(playerCount));
             var state = new RunState
             {
+                Version = CurrentVersion,
+                CatalogFingerprint = _fingerprint,
                 Seed = seed,
                 Players = new PlayerState[playerCount],
                 Reserve = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
@@ -36,10 +145,10 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var player = new PlayerState();
                 state.Players[i] = player;
-                if (_hero != null)
+                if (_heroes[i] != null)
                     player.Units.Add(new RunUnit
                     {
-                        Id = _hero.Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * 3
+                        Id = _heroes[i].Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * 3
                     });
             }
             Prepare(state, 0);
@@ -60,7 +169,7 @@ namespace RogueLikeGame.Gameplay.Run
         private void Prepare(RunState state, int loot)
         {
             state.Phase = RunPhase.Preparation;
-            state.ShopRandom = Stream(state, "shop").GetState();
+            state.EnemyWeights = Array.Empty<EnemyWeight>();
             // Les deux étals rendent leurs offres avant le premier tirage.
             foreach (var player in state.Players)
             {
@@ -71,8 +180,11 @@ namespace RogueLikeGame.Gameplay.Run
                     player.UpgradeCost = Math.Max(1, player.UpgradeCost - 1);
                 player.Upgraded = false;
             }
-            foreach (var player in state.Players)
+            for (int i = 0; i < state.Players.Length; i++)
             {
+                int id = state.Round % 2 == 1 ? i : state.Players.Length - 1 - i;
+                var player = state.Players[id];
+                player.ShopRandom = Stream(state, FormattableString.Invariant($"shop/p{id}")).GetState();
                 Fill(state, player);
                 Array.Clear(player.Locked, 0, player.Locked.Length);
             }
@@ -90,10 +202,10 @@ namespace RogueLikeGame.Gameplay.Run
 
         private void Fill(RunState state, PlayerState player)
         {
-            var rng = new Pcg32(state.ShopRandom);
+            var rng = new Pcg32(player.ShopRandom);
             for (int i = 0; i < player.Offers.Length; i++)
                 if (!player.Locked[i]) player.Offers[i] = Draw(state, player.Rank, rng);
-            state.ShopRandom = rng.GetState();
+            player.ShopRandom = rng.GetState();
         }
 
         private string Draw(RunState state, int rank, Pcg32 rng)
@@ -126,55 +238,81 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         // Mutation sur succès uniquement. Les commandes refusées ne consomment aucun tirage.
-        public CommandResult Apply(RunState state, Command command) =>
-            new CommandResult(Execute(state, command));
+        private static CommandResult Success() => new CommandResult(CommandError.None, null);
 
-        private string Execute(RunState state, Command c)
+        public int GetCost(string id) => _catalog[id].Cost;
+
+        public int SellValue(RunUnit unit)
         {
-            if (state == null || state.Phase != RunPhase.Preparation) return "Préparation fermée.";
-            if (c == null || c.PlayerId < 0 || c.PlayerId >= state.Players.Length) return "Joueur inconnu.";
-            var p = state.Players[c.PlayerId];
-            if (p.Ready) return "Joueur déjà prêt.";
-            var ally = state.Players.Length == 2 ? state.Players[1 - c.PlayerId] : null;
-            var unit = p.Units.Find(x => x.InstanceId == c.UnitId);
-            switch (c.Kind)
+            if (unit == null || unit.Hero || unit.Id == null || !_catalog.TryGetValue(unit.Id, out var entry)) return 0;
+            return unit.Stars switch { 1 => Math.Max(1, entry.Cost - 1), 2 => entry.Cost * 2, 3 => entry.Cost * 6, _ => 0 };
+        }
+
+        public CommandResult Apply(RunState state, Command command)
+        {
+            if (state == null || state.Phase != RunPhase.Preparation) return new CommandResult(CommandError.Phase, "Préparation fermée.");
+            var check = CheckCompatibility(state);
+            if (!check.Success) return check;
+            if (command == null || command.PlayerId < 0 || state.Players == null || command.PlayerId >= state.Players.Length)
+                return new CommandResult(CommandError.Player, "Joueur inconnu.");
+            if (command.Round != state.Round) return new CommandResult(CommandError.Round, "Round périmé.");
+            var p = state.Players[command.PlayerId];
+            if (command.Kind == CommandKind.Unready)
+            {
+                if (!p.Ready) return new CommandResult(CommandError.NotReady, "Joueur déjà en préparation.");
+                p.Ready = false;
+                return Success();
+            }
+            if (p.Ready) return new CommandResult(CommandError.AlreadyReady, "Joueur déjà prêt.");
+            var ally = state.Players.Length == 2 ? state.Players[1 - command.PlayerId] : null;
+            var unit = p.Units.Find(x => x.InstanceId == command.UnitId);
+            List<Fusion> fusions = null;
+            int created = 0;
+            switch (command.Kind)
             {
                 case CommandKind.BuyUnit:
                 case CommandKind.ToggleLock:
-                    if (c.Slot < 0 || c.Slot >= p.Offers.Length || string.IsNullOrEmpty(p.Offers[c.Slot]))
-                        return "Offre indisponible.";
-                    if (c.Kind == CommandKind.ToggleLock)
+                    if (command.Slot < 0 || command.Slot >= p.Offers.Length || string.IsNullOrEmpty(p.Offers[command.Slot]))
+                        return new CommandResult(CommandError.Offer, "Offre indisponible.");
+                    if (command.Kind == CommandKind.ToggleLock)
                     {
-                        p.Locked[c.Slot] = !p.Locked[c.Slot];
+                        p.Locked[command.Slot] = !p.Locked[command.Slot];
                         break;
                     }
-                    string id = p.Offers[c.Slot];
-                    int cost = _catalog[id].Cost;
-                    if (p.Lueurs < cost) return "Lueurs insuffisantes.";
-                    if (!Receive(p, new RunUnit { Id = id, InstanceId = state.NextUnitId }))
-                        return "Banc plein.";
-                    state.NextUnitId++;
+                    string id = p.Offers[command.Slot];
+                    if (command.ExpectedUnitId != id) return new CommandResult(CommandError.OfferChanged, "Offre modifiée.");
+                    int cost = GetCost(id);
+                    if (p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                    fusions = new List<Fusion>();
+                    if (!Receive(p, new RunUnit { Id = id, InstanceId = state.NextUnitId }, fusions))
+                        return new CommandResult(CommandError.BenchFull, "Banc plein.");
+                    created = state.NextUnitId++;
                     p.Lueurs -= cost;
-                    p.Offers[c.Slot] = "";
-                    p.Locked[c.Slot] = false;
+                    p.Offers[command.Slot] = "";
+                    p.Locked[command.Slot] = false;
                     break;
                 case CommandKind.SellUnit:
-                    if (unit == null || unit.Hero) return "Vente impossible.";
-                    int price = _catalog[unit.Id].Cost;
-                    p.Lueurs += unit.Stars == 1 ? Math.Max(1, price - 1) : price * (unit.Stars == 2 ? 2 : 6);
-                    state.Reserve.First(x => x.Id == unit.Id).Remaining += unit.Stars == 1 ? 1 : unit.Stars == 2 ? 3 : 9;
+                    int value = SellValue(unit);
+                    var stock = state.Reserve?.FirstOrDefault(x => x != null && x.Id == unit?.Id);
+                    int copies = unit?.Stars == 1 ? 1 : unit?.Stars == 2 ? 3 : 9;
+                    if (value == 0 || stock == null || stock.Remaining < 0 ||
+                        stock.Remaining > _catalog[unit.Id].Copies - copies || p.Lueurs > int.MaxValue - value)
+                        return new CommandResult(CommandError.Sale, "Vente impossible.");
                     p.Units.Remove(unit);
+                    if (p.RelicBearerId == unit.InstanceId) p.RelicBearerId = 0;
+                    stock.Remaining += copies;
+                    p.Lueurs += value;
                     break;
                 case CommandKind.Reroll:
-                    if (p.Lueurs < 1) return "Lueurs insuffisantes.";
-                    if (p.Locked.All(x => x)) return "Toutes les offres sont verrouillées.";
+                    if (p.Lueurs < 1) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                    if (p.Locked.All(x => x)) return new CommandResult(CommandError.AllLocked, "Toutes les offres sont verrouillées.");
                     p.Lueurs--;
                     Release(state, p);
                     Fill(state, p);
                     break;
                 case CommandKind.LevelUpOutpost:
-                    if (p.Rank >= 5) return "Rang maximal atteint.";
-                    if (p.Lueurs < p.UpgradeCost) return "Lueurs insuffisantes.";
+                    if (p.Rank >= 5) return new CommandResult(CommandError.MaxRank, "Rang maximal atteint.");
+                    if (p.Lueurs < p.UpgradeCost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     p.Lueurs -= p.UpgradeCost;
                     p.Upgraded = true;
                     p.Rank++;
@@ -182,36 +320,43 @@ namespace RogueLikeGame.Gameplay.Run
                     break;
                 case CommandKind.PlaceUnit:
                 case CommandKind.MoveUnit:
-                    return Move(p, unit, c, state.Players.Length);
+                    return Move(p, unit, command, state.Players.Length);
                 case CommandKind.GiveLueurs:
                 case CommandKind.GiveUnit:
-                    if (ally == null || ally.Ready) return "Allié indisponible.";
-                    if (c.Kind == CommandKind.GiveLueurs)
+                    if (ally == null || ally.Ready) return new CommandResult(CommandError.Ally, "Allié indisponible.");
+                    if (command.Kind == CommandKind.GiveLueurs)
                     {
-                        if (c.Amount <= 0 || c.Amount > p.Lueurs) return "Montant invalide.";
-                        p.Lueurs -= c.Amount;
-                        ally.Lueurs += c.Amount;
+                        if (command.Amount <= 0 || command.Amount > p.Lueurs) return new CommandResult(CommandError.Amount, "Montant invalide.");
+                        p.Lueurs -= command.Amount;
+                        ally.Lueurs += command.Amount;
                         break;
                     }
-                    if (unit == null || !unit.OnBench) return "Le relais exige une unité du banc.";
-                    if (!Receive(ally, unit)) return "Banc allié plein.";
+                    if (unit == null || !unit.OnBench) return new CommandResult(CommandError.Transfer, "Le relais exige une unité du banc.");
+                    fusions = new List<Fusion>();
+                    if (!Receive(ally, unit, fusions)) return new CommandResult(CommandError.BenchFull, "Banc allié plein.");
+                    if (p.RelicBearerId == unit.InstanceId) p.RelicBearerId = 0;
                     p.Units.Remove(unit);
                     break;
+                case CommandKind.EquipRelic:
+                    if (p.Relics.Count != 1 || (command.UnitId != 0 && unit == null))
+                        return new CommandResult(CommandError.Relic, "Porteur ou relique indisponible.");
+                    p.RelicBearerId = command.UnitId;
+                    break;
                 case CommandKind.ChooseRelic:
-                    if (!p.RelicPending || c.Slot < 0 || c.Slot > 2) return "Relique indisponible.";
-                    p.Relics.Add((Relic)c.Slot);
+                    if (!p.RelicPending || command.Slot < 0 || command.Slot > 2) return new CommandResult(CommandError.Relic, "Relique indisponible.");
+                    p.Relics.Add((Relic)command.Slot);
                     p.RelicPending = false;
                     break;
                 case CommandKind.Ready:
-                    if (p.RelicPending) return "Choisissez une relique.";
-                    if (!p.Units.Any(x => !x.OnBench)) return "Plateau vide.";
+                    if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
+                    if (!p.Units.Any(x => !x.OnBench)) return new CommandResult(CommandError.EmptyBoard, "Plateau vide.");
                     p.Ready = true;
                     if (state.Players.All(x => x.Ready)) state.Phase = RunPhase.Combat;
                     break;
                 default:
-                    return "Commande inconnue.";
+                    return new CommandResult(CommandError.UnknownCommand, "Commande inconnue.");
             }
-            return null;
+            return new CommandResult(CommandError.None, null, created, fusions);
         }
     }
 }
