@@ -49,7 +49,9 @@ Remarques de relecture : en sous-liste sous la tâche.
 
 ## Phase 2 — Fondations (à détailler après le GDD)
 - [À faire] #020 — Modèle de données : unités, objets, synergies (ScriptableObjects) — **Codex**
-- [À faire] #021 — Moteur de combat au tour par tour en C# pur, déterministe (après #026) — **Claude (gameplay)**
+- [Terminé] #021 — Moteur de combat au tour par tour en C# pur, déterministe (après #026) — **Claude (gameplay)**
+  - 2026-12-12 : `CombatSimulator.Run(CombatSetup)` → résultat + journal d'événements + empreinte FNV-1a. Il gère 2 rangs, une frise en tics (120/V, Ultime 180/V), les compétences Offensif/Défensif/Ultime pilotées par les données, l'étourdissement en tics, le Silence par vagues à partir du tic 300 et la limite au tic 500. Relu par code-reviewer, corrections B1-B3 et I1-I6 faites. EditMode 46/46 sous Unity. Empreinte de référence `0x2bcc9e1e581e6830` (test `ReferenceScenario`).
+- [À faire] #035 — Combler les écarts moteur ↔ BALANCE : pénalité hors rang, bonus de départ (synergies, reliques, passif d'Auron), modificateurs de stats en combat, déclencheurs spéciaux (allié adjacent, coup mortel, première Ultime ennemie, toutes les N actions, provocation, charme), effets à la mort, ciblages spéciaux — **gameplay-programmer**
 - [À faire] #022 — Tests EditMode du moteur de combat — **Codex**
 - [À faire] #023 — Boutique et économie (après #026) — **Claude (gameplay)**
 - [À faire] #024 — Éditeur de données / outil d'équilibrage — **Codex**

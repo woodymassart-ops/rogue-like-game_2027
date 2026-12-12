@@ -19,13 +19,13 @@ namespace RogueLikeGame.Gameplay.Combat
     }
 
     /// <summary>
-    /// Une simulation. Déroulé d'une action :
-    /// 1. l'unité vivante à l'instant de frise le plus petit agit (départage : camp qui n'a pas agi en dernier,
-    ///    puis rang avant, puis colonne la plus à gauche, puis identifiant) ;
-    /// 2. si le Silence est tombé, il frappe d'abord tous les combattants ;
-    /// 3. l'unité passe son tour si elle est étourdie, lance son Ultime si sa jauge est pleine, sinon son Offensif ;
-    /// 4. les Défensifs dont la condition est remplie se déclenchent (réactions) ;
-    /// 5. on vérifie la fin du combat.
+    /// Une simulation, en tics (docs/BALANCE.md §1.3 et §7). À chaque pas :
+    /// 1. on prend l'unité vivante dont l'instant d'action est le plus petit (départage : alternance des camps
+    ///    en commençant par le joueur à chaque nouvel instant, puis colonne la plus à gauche, puis identifiant) ;
+    /// 2. si une vague du Silence est due à cet instant ou avant, elle passe d'abord, puis on recalcule l'acteur ;
+    /// 3. si l'instant suivant (vague ou action) est ≥ TimeLimit, le combat est nul ;
+    /// 4. sinon l'unité lance son Ultime si sa jauge est pleine, sinon son Offensif ;
+    /// 5. fin du combat vérifiée, puis seulement les Défensifs dont la condition est remplie (réactions).
     /// </summary>
     internal sealed class CombatRun
     {
@@ -37,8 +37,9 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private int _actionIndex;
         private long _time;
-        private CombatSide _lastActingSide = CombatSide.Enemy; // le camp des joueurs gagne la toute première égalité
-        private int _silenceTicks;
+        private long _lastActionTime = -1;
+        private CombatSide _lastActingSide = CombatSide.Enemy;
+        private int _silenceWaves;
         private bool _isOver;
         private CombatOutcome _outcome;
         private CombatEndReason _endReason;
@@ -71,25 +72,33 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
 
                 CombatUnit actor = NextActor();
-                _actionIndex++;
-                _time = actor.NextActionTime;
-                _lastActingSide = actor.Side;
-                Emit(CombatEventType.TurnStarted, actor.Id, -1, 0, 0, 0);
-
-                if (_actionIndex > _settings.SilenceAfterActions)
+                long waveTime = _settings.SilenceStartTime + (long)_settings.SilenceInterval * _silenceWaves;
+                long nextTime = Math.Min(waveTime, actor.NextActionTime);
+                if (nextTime >= _settings.TimeLimit)
                 {
-                    SilenceTick();
-                    ResolveReactions();
-                    CheckEnd();
-                    if (_isOver)
-                        break;
+                    _time = _settings.TimeLimit;
+                    End(CombatOutcome.Draw, CombatEndReason.TimeLimit);
+                    break;
                 }
 
-                if (actor.IsAlive)
-                    TakeTurn(actor);
+                if (waveTime <= actor.NextActionTime)
+                {
+                    // À égalité, la vague passe avant l'acteur ; l'acteur est recalculé (il a pu mourir).
+                    _time = waveTime;
+                    SilenceWave();
+                    CheckEnd();
+                    ResolveReactions();
+                    continue;
+                }
 
-                ResolveReactions();
+                _actionIndex++;
+                _time = actor.NextActionTime;
+                _lastActionTime = _time;
+                _lastActingSide = actor.Side;
+                Emit(CombatEventType.TurnStarted, actor.Id, -1, 0, 0, 0);
+                TakeTurn(actor);
                 CheckEnd();
+                ResolveReactions();
             }
 
             Emit(CombatEventType.CombatEnded, -1, -1, (int)_outcome, (int)_endReason, 0);
@@ -115,7 +124,7 @@ namespace RogueLikeGame.Gameplay.Combat
             return unit;
         }
 
-        /// <summary>Délai = coût × vitesse de référence / vitesse, division entière (arrondi vers le bas), minimum 1.</summary>
+        /// <summary>Délai = coût × ReferenceSpeed / vitesse, division entière (arrondi vers le bas), minimum 1 tic.</summary>
         private long Delay(int cost, int speed)
         {
             long delay = (long)cost * _settings.ReferenceSpeed / speed;
@@ -134,14 +143,19 @@ namespace RogueLikeGame.Gameplay.Combat
             return best;
         }
 
+        /// <summary>
+        /// Départage de la frise (BALANCE §1.3) : à un nouvel instant, le joueur commence ; au même instant que la
+        /// dernière action, c'est l'autre camp. Puis colonne la plus à gauche, puis identifiant (pas de rang).
+        /// </summary>
         private bool ActsBefore(CombatUnit a, CombatUnit b)
         {
             if (a.NextActionTime != b.NextActionTime)
                 return a.NextActionTime < b.NextActionTime;
             if (a.Side != b.Side)
-                return a.Side != _lastActingSide; // alternance des camps (GDD §4.3)
-            if (a.Row != b.Row)
-                return a.Row < b.Row;
+            {
+                CombatSide lastSide = a.NextActionTime == _lastActionTime ? _lastActingSide : CombatSide.Enemy;
+                return a.Side != lastSide;
+            }
             if (a.Column != b.Column)
                 return a.Column < b.Column;
             return a.Id < b.Id;
@@ -150,14 +164,6 @@ namespace RogueLikeGame.Gameplay.Combat
         private void TakeTurn(CombatUnit actor)
         {
             UnitDefinition definition = actor.Definition;
-
-            if (actor.StunTurns > 0)
-            {
-                actor.StunTurns--;
-                Emit(CombatEventType.TurnSkipped, actor.Id, -1, actor.StunTurns, 0, 0);
-                actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
-                return;
-            }
 
             if (definition.Ultimate != null && actor.Mana >= definition.MaxMana)
             {
@@ -168,10 +174,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 return;
             }
 
+            // Le délai est posé avant les effets : un étourdissement de soi-même s'ajoute à la prochaine action.
             actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
             CastSkill(actor, definition.Offensive, SkillSlot.Offensive);
             if (actor.IsAlive)
-                ChangeMana(actor, actor, _settings.ManaPerBasicAttack);
+                ChangeMana(actor, actor, definition.ManaPerAttack ?? _settings.ManaPerBasicAttack);
         }
 
         private void CastSkill(CombatUnit caster, SkillDefinition skill, SkillSlot slot)
@@ -231,15 +238,14 @@ namespace RogueLikeGame.Gameplay.Combat
                 case EffectKind.Shield:
                 {
                     int amount = effect.ComputeAmount(source.Definition.Attack);
-                    long total = (long)target.Shield + amount;
-                    target.Shield = total > int.MaxValue ? int.MaxValue : (int)total;
-                    Emit(CombatEventType.ShieldGained, source.Id, target.Id, amount, target.Shield, 0);
+                    target.Shield = ClampToInt((long)target.Shield + amount);
+                    Emit(CombatEventType.ShieldGained, source.Id, target.Id, amount, 0, target.Shield);
                     break;
                 }
 
                 case EffectKind.Stun:
-                    target.StunTurns = Math.Max(target.StunTurns, effect.Flat);
-                    Emit(CombatEventType.Stunned, source.Id, target.Id, target.StunTurns, 0, 0);
+                    target.NextActionTime += effect.Flat;
+                    Emit(CombatEventType.Stunned, source.Id, target.Id, effect.Flat, 0, ClampToInt(target.NextActionTime));
                     break;
 
                 case EffectKind.ManaGain:
@@ -250,6 +256,15 @@ namespace RogueLikeGame.Gameplay.Combat
                     ChangeMana(source, target, -effect.Flat);
                     break;
 
+                case EffectKind.ManaSteal:
+                {
+                    int stolen = Math.Min(effect.Flat, target.Mana);
+                    ChangeMana(source, target, -stolen);
+                    if (target != source)
+                        ChangeMana(source, source, stolen); // au-delà de la jauge du voleur : perdu
+                    break;
+                }
+
                 default:
                     throw new InvalidOperationException($"Effect {effect.Kind} is not applied per target.");
             }
@@ -257,7 +272,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>
         /// Coup d'une unité : critique éventuel (tiré seulement si la chance est non nulle), puis armure
-        /// (au moins 1 dégât), puis bouclier, puis PV. La victime survivante gagne du mana.
+        /// (au moins 1 dégât), puis bouclier, puis PV. La victime survivante gagne son mana « par coup reçu ».
         /// </summary>
         private void DealDamage(CombatUnit source, CombatUnit target, int rawAmount)
         {
@@ -276,11 +291,11 @@ namespace RogueLikeGame.Gameplay.Combat
             amount -= target.Definition.Armor;
             if (amount < 1)
                 amount = 1;
-            int damage = amount > int.MaxValue ? int.MaxValue : (int)amount;
 
-            ApplyDamage(source.Id, target, damage, true, flags);
+            target.HasBeenHit = true;
+            ApplyDamage(source.Id, target, ClampToInt(amount), true, flags);
             if (target.IsAlive)
-                ChangeMana(source, target, _settings.ManaPerHitTaken);
+                ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
@@ -290,14 +305,12 @@ namespace RogueLikeGame.Gameplay.Combat
             target.Shield -= absorbed;
             int lost = Math.Min(target.Health, damage - absorbed);
             target.Health -= lost;
-            target.HasBeenHit = true;
             Emit(CombatEventType.Damage, sourceId, target.Id, lost, absorbed, target.Health, flags);
 
             if (!target.IsAlive)
             {
                 // Mort et sortie du plateau : l'unité ne joue plus et libère sa case.
                 target.Shield = 0;
-                target.StunTurns = 0;
                 _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
             }
@@ -314,7 +327,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
             target.Mana = (int)after;
             if (target.Mana != before)
-                Emit(CombatEventType.ManaChanged, source.Id, target.Id, target.Mana - before, target.Mana, 0);
+                Emit(CombatEventType.ManaChanged, source.Id, target.Id, target.Mana - before, 0, target.Mana);
         }
 
         private void Summon(CombatUnit caster, UnitDefinition definition)
@@ -353,22 +366,21 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
 
                 _board.Place(target, to, column);
-                Emit(CombatEventType.PositionChanged, source.Id, target.Id, (int)to, column, 0);
+                Emit(CombatEventType.PositionChanged, source.Id, target.Id, (int)target.Side, (int)to, column);
                 if (other != null)
-                    Emit(CombatEventType.PositionChanged, source.Id, other.Id, (int)from, column, 0);
+                    Emit(CombatEventType.PositionChanged, source.Id, other.Id, (int)other.Side, (int)from, column);
             }
         }
 
         /// <summary>
-        /// Le Silence frappe tous les combattants vivants (ordre des identifiants) : dégâts = base + pas × (n - 1)
-        /// au n-ième coup. Il ignore l'armure et les boucliers et ne donne pas de mana.
+        /// Vague n du Silence sur tous les combattants vivants (ordre des identifiants) : base + pas × (n - 1).
+        /// Elle ignore l'armure et les boucliers, ne donne pas de mana et ne compte pas comme un coup reçu.
         /// </summary>
-        private void SilenceTick()
+        private void SilenceWave()
         {
-            _silenceTicks++;
-            long amount = _settings.SilenceBaseDamage + (long)_settings.SilenceDamageStep * (_silenceTicks - 1);
-            int damage = amount > int.MaxValue ? int.MaxValue : (int)amount;
-            Emit(CombatEventType.SilenceTick, -1, -1, damage, _silenceTicks, 0);
+            _silenceWaves++;
+            int damage = ClampToInt(_settings.SilenceBaseDamage + (long)_settings.SilenceDamageStep * (_silenceWaves - 1));
+            Emit(CombatEventType.SilenceTick, -1, -1, damage, _silenceWaves, 0);
             if (damage <= 0)
                 return;
 
@@ -382,9 +394,10 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>
-        /// Déclenche les Défensifs prêts (condition remplie, mana suffisant, pas encore utilisés), dans l'ordre
-        /// des identifiants, et recommence tant qu'un Défensif a changé l'état. Chaque Défensif ne part
-        /// qu'une fois, la boucle est donc finie. Une condition remplie sans assez de mana reste en attente.
+        /// Teste les Défensifs non encore testés dont la condition est remplie, dans l'ordre des identifiants, et
+        /// recommence tant qu'un Défensif a changé l'état. Sans assez de mana, le Défensif est raté pour le combat
+        /// (BALANCE §1.4), sauf si DefensiveWaitsForMana. Chaque Défensif part au plus une fois : la boucle est finie.
+        /// Rien ne se déclenche une fois le combat terminé.
         /// </summary>
         private void ResolveReactions()
         {
@@ -396,9 +409,18 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     CombatUnit unit = _units[i];
                     SkillDefinition skill = unit.Definition.Defensive;
-                    if (skill == null || !unit.IsAlive || unit.DefensiveUsed || unit.Mana < skill.ManaCost
-                        || !IsReactionReady(unit, skill))
+                    if (skill == null || !unit.IsAlive || unit.DefensiveUsed || !IsReactionReady(unit, skill))
                         continue;
+
+                    if (unit.Mana < skill.ManaCost)
+                    {
+                        if (_settings.DefensiveWaitsForMana)
+                            continue;
+
+                        unit.DefensiveUsed = true;
+                        Emit(CombatEventType.DefensiveFailed, unit.Id, -1, skill.ManaCost, 0, unit.Mana);
+                        continue;
+                    }
 
                     unit.DefensiveUsed = true;
                     ChangeMana(unit, unit, -skill.ManaCost);
@@ -413,16 +435,16 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             switch (skill.Trigger)
             {
-                case SkillTrigger.SelfHealthBelowPercent:
-                    return IsBelowPercent(unit, skill.ThresholdPercent);
+                case SkillTrigger.SelfHealthAtOrBelow:
+                    return IsAtOrBelow(unit, skill);
 
                 case SkillTrigger.FirstDamageTaken:
                     return unit.HasBeenHit;
 
-                case SkillTrigger.AllyHealthBelowPercent:
+                case SkillTrigger.AllyHealthAtOrBelow:
                     foreach (CombatUnit ally in _units)
                     {
-                        if (ally.IsAlive && ally.Side == unit.Side && IsBelowPercent(ally, skill.ThresholdPercent))
+                        if (ally.IsAlive && ally.Side == unit.Side && IsAtOrBelow(ally, skill))
                             return true;
                     }
 
@@ -433,10 +455,10 @@ namespace RogueLikeGame.Gameplay.Combat
             }
         }
 
-        /// <summary>PV &lt; seuil % des PV max, comparé sans division : PV × 100 &lt; PVmax × seuil.</summary>
-        private static bool IsBelowPercent(CombatUnit unit, int thresholdPercent)
+        /// <summary>Seuil inclusif sans division : PV × dénominateur ≤ PVmax × numérateur (BALANCE §1.2).</summary>
+        private static bool IsAtOrBelow(CombatUnit unit, SkillDefinition skill)
         {
-            return (long)unit.Health * 100 < (long)unit.Definition.MaxHealth * thresholdPercent;
+            return (long)unit.Health * skill.ThresholdDenominator <= (long)unit.Definition.MaxHealth * skill.ThresholdNumerator;
         }
 
         /// <summary>Les invocations ne comptent pas pour la victoire (GDD §4.6).</summary>
@@ -472,6 +494,11 @@ namespace RogueLikeGame.Gameplay.Combat
             _endReason = reason;
         }
 
+        private static int ClampToInt(long value)
+        {
+            return value > int.MaxValue ? int.MaxValue : value < int.MinValue ? int.MinValue : (int)value;
+        }
+
         private void Emit(CombatEventType type, int actor, int target, int value, int value2, int value3, int flags = 0)
         {
             _events.Add(new CombatEvent(type, _actionIndex, _time, actor, target, value, value2, value3, flags));
@@ -486,7 +513,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     unit.IsSummon, unit.SummonerId, unit.Health));
             }
 
-            return new CombatResult(_outcome, _endReason, _actionIndex,
+            return new CombatResult(_outcome, _endReason, _actionIndex, _time,
                 new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos));
         }
     }

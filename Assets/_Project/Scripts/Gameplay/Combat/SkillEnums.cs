@@ -17,14 +17,17 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Au tour de l'unité, quand sa jauge de mana est pleine (obligatoire pour l'Ultime).</summary>
         ManaFull = 1,
 
-        /// <summary>Défensif : les PV de l'unité passent strictement sous ThresholdPercent % de ses PV max.</summary>
-        SelfHealthBelowPercent = 2,
+        /// <summary>
+        /// Défensif : PV de l'unité ≤ fraction de ses PV max, testé sans division :
+        /// PV × ThresholdDenominator ≤ PVmax × ThresholdNumerator (« moitié » = 1/2, BALANCE §1.2).
+        /// </summary>
+        SelfHealthAtOrBelow = 2,
 
-        /// <summary>Défensif : l'unité a reçu au moins un coup (dégâts absorbés par un bouclier compris).</summary>
+        /// <summary>Défensif : l'unité a reçu au moins un coup d'une unité (absorbé par un bouclier compris ; pas le Silence).</summary>
         FirstDamageTaken = 3,
 
-        /// <summary>Défensif : un allié vivant (l'unité comprise) passe strictement sous ThresholdPercent % de ses PV max.</summary>
-        AllyHealthBelowPercent = 4
+        /// <summary>Défensif : un allié vivant (l'unité comprise) a ses PV ≤ fraction de ses PV max (même test).</summary>
+        AllyHealthAtOrBelow = 4
     }
 
     /// <summary>
@@ -46,7 +49,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Assassin : l'ennemi du rang arrière le plus proche ; si le rang arrière est vide, le rang avant.</summary>
         EnemyBackRowFirst = 3,
 
-        /// <summary>L'ennemi qui a le moins de PV actuels (départage : le plus proche).</summary>
+        /// <summary>L'ennemi qui a le moins de PV actuels, tous rangs (départage : colonne la plus à gauche, puis rang avant).</summary>
         EnemyLowestHealth = 4,
 
         /// <summary>Tout le rang avant ennemi ; s'il est vide, tout le rang arrière.</summary>
@@ -86,7 +89,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Bouclier = Attaque × Percent / 100 + Flat, cumulable, dure tout le combat.</summary>
         Shield = 2,
 
-        /// <summary>Étourdit : la cible passe ses Flat prochains tours (non cumulatif : on garde le maximum).</summary>
+        /// <summary>Étourdit : ajoute Flat tics à l'instant de la prochaine action de la cible (cumulable, BALANCE §1.3).</summary>
         Stun = 3,
 
         /// <summary>Donne Flat points de mana (plafonné à la jauge).</summary>
@@ -99,7 +102,10 @@ namespace RogueLikeGame.Gameplay.Combat
         SwapRows = 6,
 
         /// <summary>Invoque SummonUnit sur une case libre du camp du lanceur.</summary>
-        Summon = 7
+        Summon = 7,
+
+        /// <summary>Vol de mana : la cible perd min(Flat, son mana), le lanceur gagne autant (plafonné à sa jauge, BALANCE §1.4).</summary>
+        ManaSteal = 8
     }
 
     /// <summary>À qui s'applique un effet d'une compétence.</summary>

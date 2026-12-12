@@ -11,7 +11,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public UnitDefinition(string id, string name, Race race, Element element,
             int maxHealth, int attack, int speed,
             int armor = 0, int maxMana = 0, int startingMana = 0, int critChancePercent = 0,
-            SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null)
+            SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null,
+            int? manaPerAttack = null, int? manaPerHitTaken = null)
         {
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A unit needs an id.", nameof(id));
@@ -39,6 +40,12 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentException("The ultimate skill must use the ManaFull trigger.", nameof(ultimate));
             if (ultimate != null && maxMana == 0)
                 throw new ArgumentException("A unit with an ultimate needs a mana gauge.", nameof(ultimate));
+            if (defensive != null && defensive.ManaCost > maxMana)
+                throw new ArgumentException("The defensive costs more mana than the gauge can hold.", nameof(defensive));
+            if (manaPerAttack < 0)
+                throw new ArgumentOutOfRangeException(nameof(manaPerAttack), "Mana per attack cannot be negative.");
+            if (manaPerHitTaken < 0)
+                throw new ArgumentOutOfRangeException(nameof(manaPerHitTaken), "Mana per hit taken cannot be negative.");
 
             Id = id;
             Name = string.IsNullOrEmpty(name) ? id : name;
@@ -54,6 +61,8 @@ namespace RogueLikeGame.Gameplay.Combat
             Offensive = offensive;
             Defensive = defensive;
             Ultimate = ultimate;
+            ManaPerAttack = manaPerAttack;
+            ManaPerHitTaken = manaPerHitTaken;
         }
 
         /// <summary>Identifiant stable (clé de données), distinct du nom affiché.</summary>
@@ -64,7 +73,10 @@ namespace RogueLikeGame.Gameplay.Combat
         public int MaxHealth { get; }
         public int Attack { get; }
 
-        /// <summary>Vitesse : délai entre deux actions = coût de l'action × vitesse de référence / Speed.</summary>
+        /// <summary>
+        /// Vitesse V : délai d'une action = coût × ReferenceSpeed / V, en division entière. Avec les réglages
+        /// par défaut (BALANCE §1.3) : Offensif 120 / V (V = 3, 4, 5, 6 → 40, 30, 24, 20), Ultime 180 / V.
+        /// </summary>
         public int Speed { get; }
 
         /// <summary>Réduction fixe de chaque coup reçu d'une unité (un coup inflige toujours au moins 1).</summary>
@@ -74,11 +86,20 @@ namespace RogueLikeGame.Gameplay.Combat
         public int MaxMana { get; }
         public int StartingMana { get; }
 
-        /// <summary>Chance de coup critique en pourcentage entier, tirée sur le sous-flux « combat/crit ».</summary>
+        /// <summary>
+        /// Chance de coup critique en pourcentage entier, tirée sur le sous-flux « combat/crit ».
+        /// 0 au prototype (BALANCE §1.1 : aucun hasard en combat) ; aucun tirage n'a lieu quand elle vaut 0.
+        /// </summary>
         public int CritChancePercent { get; }
 
         public SkillDefinition Offensive { get; }
         public SkillDefinition Defensive { get; }
         public SkillDefinition Ultimate { get; }
+
+        /// <summary>Mana gagné après chaque Offensif ; null = CombatSettings.ManaPerBasicAttack.</summary>
+        public int? ManaPerAttack { get; }
+
+        /// <summary>Mana gagné par coup reçu d'une unité ; null = CombatSettings.ManaPerHitTaken (élites et gardiens : 2).</summary>
+        public int? ManaPerHitTaken { get; }
     }
 }

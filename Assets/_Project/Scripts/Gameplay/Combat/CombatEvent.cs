@@ -2,57 +2,63 @@ namespace RogueLikeGame.Gameplay.Combat
 {
     /// <summary>
     /// Types d'événements du journal. Valeurs figées (elles entrent dans l'empreinte).
-    /// Pour chaque type : signification de Actor, Target, Value, Value2, Value3 (-1 = aucune unité).
+    /// Pour chaque type : signification de Actor, Target et des champs nommés de CombatEvent
+    /// (-1 = aucune unité). Les champs bruts Value/Value2/Value3 restent ceux hachés par l'empreinte.
     /// </summary>
     public enum CombatEventType
     {
-        /// <summary>Value = colonnes par rang, Value2 = nombre d'unités au départ.</summary>
+        /// <summary>Amount = colonnes par rang, Value2 = nombre d'unités au départ.</summary>
         CombatStarted = 0,
 
-        /// <summary>Actor = unité, Value = camp, Value2 = rang, Value3 = colonne.</summary>
+        /// <summary>Actor = unité ; Side, Row, Column = case de départ.</summary>
         UnitPlaced = 1,
 
         /// <summary>Actor = unité qui agit. Time = instant de la frise.</summary>
         TurnStarted = 2,
 
-        /// <summary>Actor = unité étourdie qui passe son tour, Value = tours d'étourdissement restants.</summary>
-        TurnSkipped = 3,
+        // 3 : réservé (ancien « tour passé », remplacé par l'étourdissement en tics).
 
-        /// <summary>Actor = lanceur, Target = première cible (ou -1), Value = SkillSlot, Value2 = nombre de cibles.</summary>
+        /// <summary>Actor = lanceur, Target = première cible (ou -1) ; Slot, TargetCount.</summary>
         SkillUsed = 4,
 
         /// <summary>
-        /// Actor = source (-1 pour le Silence), Target = victime, Value = PV perdus, Value2 = absorbé par le bouclier,
-        /// Value3 = PV restants, Flags = CombatEventFlags.
+        /// Actor = source (-1 pour le Silence), Target = victime ; Amount = PV perdus, Absorbed = absorbé par le
+        /// bouclier, After = PV restants ; Flags = CombatEventFlags.
         /// </summary>
         Damage = 5,
 
-        /// <summary>Actor = soigneur, Target = soigné, Value = PV rendus (après plafond), Value3 = PV après soin.</summary>
+        /// <summary>Actor = soigneur, Target = soigné ; Amount = PV rendus (après plafond), After = PV après soin.</summary>
         Heal = 6,
 
-        /// <summary>Actor = source, Target = bénéficiaire, Value = bouclier gagné, Value2 = bouclier total.</summary>
+        /// <summary>Actor = source, Target = bénéficiaire ; Amount = bouclier gagné, After = bouclier total.</summary>
         ShieldGained = 7,
 
-        /// <summary>Actor = source, Target = unité, Value = variation (signée), Value2 = mana après.</summary>
+        /// <summary>Actor = source, Target = unité ; Amount = variation signée, After = mana après.</summary>
         ManaChanged = 8,
 
-        /// <summary>Actor = source, Target = unité étourdie, Value = tours d'étourdissement après l'effet.</summary>
+        /// <summary>Actor = source, Target = unité étourdie ; Amount = tics ajoutés, After = nouvel instant de sa prochaine action.</summary>
         Stunned = 9,
 
-        /// <summary>Actor = source (-1 si aucune), Target = unité déplacée, Value = nouveau rang, Value2 = nouvelle colonne.</summary>
+        /// <summary>Actor = source, Target = unité déplacée ; Side, Row, Column = nouvelle case.</summary>
         PositionChanged = 10,
 
-        /// <summary>Actor = invocateur, Target = nouvelle unité, Value = camp, Value2 = rang, Value3 = colonne.</summary>
+        /// <summary>Actor = invocateur, Target = nouvelle unité ; Side, Row, Column = sa case.</summary>
         Summoned = 11,
 
         /// <summary>Actor = auteur du coup fatal (-1 pour le Silence), Target = unité hors de combat.</summary>
         UnitDied = 12,
 
-        /// <summary>Le Silence frappe tous les combattants : Value = dégâts par unité, Value2 = numéro du coup du Silence.</summary>
+        /// <summary>Vague du Silence sur tous les combattants : Amount = dégâts par unité, WaveNumber = numéro de vague.</summary>
         SilenceTick = 13,
 
-        /// <summary>Value = CombatOutcome, Value2 = CombatEndReason.</summary>
-        CombatEnded = 14
+        /// <summary>Outcome, EndReason.</summary>
+        CombatEnded = 14,
+
+        /// <summary>
+        /// Actor = unité dont le Défensif est raté faute de mana (une fois par combat) ;
+        /// Amount = coût du Défensif, After = mana de l'unité à ce moment.
+        /// </summary>
+        DefensiveFailed = 15
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>
@@ -66,6 +72,8 @@ namespace RogueLikeGame.Gameplay.Combat
     /// <summary>
     /// Un événement du journal, en entiers uniquement. L'UI rejoue le combat à partir de la suite des
     /// événements ; les identifiants d'unités sont ceux de CombatResult.Units.
+    /// Disposition fixe des champs : Value = montant / camp / emplacement, Value2 = absorbé / rang / nombre,
+    /// Value3 = valeur « après » / colonne. Préférer les accesseurs nommés.
     /// </summary>
     public readonly struct CombatEvent
     {
@@ -85,10 +93,10 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public CombatEventType Type { get; }
 
-        /// <summary>Numéro de l'action en cours (1 pour la première, 0 avant le premier tour).</summary>
+        /// <summary>Nombre d'actions commencées à ce moment (1 pendant la première, 0 avant).</summary>
         public int ActionIndex { get; }
 
-        /// <summary>Instant sur la frise d'initiative.</summary>
+        /// <summary>Instant sur la frise d'initiative, en tics.</summary>
         public long Time { get; }
 
         public int Actor { get; }
@@ -97,6 +105,41 @@ namespace RogueLikeGame.Gameplay.Combat
         public int Value2 { get; }
         public int Value3 { get; }
         public int Flags { get; }
+
+        // --- Accesseurs nommés (voir CombatEventType pour les types concernés) ---
+
+        /// <summary>Damage, Heal, ShieldGained, ManaChanged, Stunned, SilenceTick, DefensiveFailed, CombatStarted.</summary>
+        public int Amount { get { return Value; } }
+
+        /// <summary>Damage : part absorbée par le bouclier.</summary>
+        public int Absorbed { get { return Value2; } }
+
+        /// <summary>Damage, Heal : PV après ; ShieldGained : bouclier total ; ManaChanged, DefensiveFailed : mana ; Stunned : instant.</summary>
+        public int After { get { return Value3; } }
+
+        /// <summary>SkillUsed.</summary>
+        public SkillSlot Slot { get { return (SkillSlot)Value; } }
+
+        /// <summary>SkillUsed.</summary>
+        public int TargetCount { get { return Value2; } }
+
+        /// <summary>SilenceTick.</summary>
+        public int WaveNumber { get { return Value2; } }
+
+        /// <summary>UnitPlaced, Summoned, PositionChanged.</summary>
+        public CombatSide Side { get { return (CombatSide)Value; } }
+
+        /// <summary>UnitPlaced, Summoned, PositionChanged.</summary>
+        public BoardRow Row { get { return (BoardRow)Value2; } }
+
+        /// <summary>UnitPlaced, Summoned, PositionChanged.</summary>
+        public int Column { get { return Value3; } }
+
+        /// <summary>CombatEnded.</summary>
+        public CombatOutcome Outcome { get { return (CombatOutcome)Value; } }
+
+        /// <summary>CombatEnded.</summary>
+        public CombatEndReason EndReason { get { return (CombatEndReason)Value2; } }
 
         public override string ToString()
         {

@@ -32,14 +32,14 @@ namespace RogueLikeGame.Gameplay.Combat
         public int Health { get; set; }
         public int Shield { get; set; }
         public int Mana { get; set; }
-        public int StunTurns { get; set; }
 
         /// <summary>Instant de sa prochaine action sur la frise.</summary>
         public long NextActionTime { get; set; }
 
-        /// <summary>Le Défensif ne se déclenche qu'une fois par combat.</summary>
+        /// <summary>Le Défensif n'est testé qu'une fois par combat (déclenché ou raté).</summary>
         public bool DefensiveUsed { get; set; }
 
+        /// <summary>A reçu au moins un coup d'une unité (le Silence ne compte pas).</summary>
         public bool HasBeenHit { get; set; }
 
         public bool IsAlive { get { return Health > 0; } }

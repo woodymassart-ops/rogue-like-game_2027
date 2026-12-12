@@ -167,11 +167,22 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 if (!IsLiving(unit, side))
                     continue;
-                if (best == null || unit.Health < best.Health || (unit.Health == best.Health && IsCloser(unit, best, caster)))
+                // Égalité (BALANCE §2.2, Nox) : colonne la plus à gauche, puis rang avant, puis identifiant.
+                if (best == null || unit.Health < best.Health
+                    || (unit.Health == best.Health && IsLeftThenFront(unit, best)))
                     best = unit;
             }
 
             return best;
+        }
+
+        private static bool IsLeftThenFront(CombatUnit a, CombatUnit b)
+        {
+            if (a.Column != b.Column)
+                return a.Column < b.Column;
+            if (a.Row != b.Row)
+                return a.Row < b.Row;
+            return a.Id < b.Id;
         }
 
         /// <summary>Plus faible PV/PVmax, comparé par produit en croix sur 64 bits (pas de division, pas de flottant).</summary>

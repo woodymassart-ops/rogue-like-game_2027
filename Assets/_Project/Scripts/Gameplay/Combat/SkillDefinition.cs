@@ -15,7 +15,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly SkillDefinition BasicMeleeAttack = BasicAttack(TargetRule.EnemyMelee);
 
         public SkillDefinition(string name, SkillTrigger trigger, TargetRule targeting, IEnumerable<SkillEffect> effects,
-            int manaCost = 0, int thresholdPercent = 0)
+            int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0)
         {
             if (string.IsNullOrEmpty(name))
                 throw new ArgumentException("A skill needs a name.", nameof(name));
@@ -24,11 +24,12 @@ namespace RogueLikeGame.Gameplay.Combat
             if (manaCost < 0)
                 throw new ArgumentOutOfRangeException(nameof(manaCost), "The mana cost cannot be negative.");
 
-            bool usesThreshold = trigger == SkillTrigger.SelfHealthBelowPercent || trigger == SkillTrigger.AllyHealthBelowPercent;
-            if (usesThreshold && (thresholdPercent <= 0 || thresholdPercent > 100))
-                throw new ArgumentOutOfRangeException(nameof(thresholdPercent), "A health threshold must be in [1, 100].");
-            if (!usesThreshold && thresholdPercent != 0)
-                throw new ArgumentOutOfRangeException(nameof(thresholdPercent), "Only health triggers use a threshold.");
+            bool usesThreshold = trigger == SkillTrigger.SelfHealthAtOrBelow || trigger == SkillTrigger.AllyHealthAtOrBelow;
+            if (usesThreshold && (thresholdNumerator <= 0 || thresholdDenominator <= 0 || thresholdNumerator > thresholdDenominator))
+                throw new ArgumentOutOfRangeException(nameof(thresholdNumerator),
+                    "A health threshold is a fraction numerator / denominator in (0, 1].");
+            if (!usesThreshold && (thresholdNumerator != 0 || thresholdDenominator != 0))
+                throw new ArgumentOutOfRangeException(nameof(thresholdNumerator), "Only health triggers use a threshold.");
 
             var copy = new List<SkillEffect>(effects);
             if (copy.Count == 0)
@@ -44,7 +45,8 @@ namespace RogueLikeGame.Gameplay.Combat
             Targeting = targeting;
             Effects = new ReadOnlyCollection<SkillEffect>(copy);
             ManaCost = manaCost;
-            ThresholdPercent = thresholdPercent;
+            ThresholdNumerator = thresholdNumerator;
+            ThresholdDenominator = thresholdDenominator;
         }
 
         public string Name { get; }
@@ -55,15 +57,16 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Coût en mana du Défensif (l'Ultime consomme toujours toute la jauge, l'Offensif est gratuit).</summary>
         public int ManaCost { get; }
 
-        /// <summary>Seuil en pourcentage entier des PV max, pour les déclencheurs « sous X % ».</summary>
-        public int ThresholdPercent { get; }
+        /// <summary>Seuil inclusif des déclencheurs de PV : PV × ThresholdDenominator ≤ PVmax × ThresholdNumerator.</summary>
+        public int ThresholdNumerator { get; }
+        public int ThresholdDenominator { get; }
 
         public bool IsReaction
         {
             get
             {
-                return Trigger == SkillTrigger.SelfHealthBelowPercent || Trigger == SkillTrigger.FirstDamageTaken
-                    || Trigger == SkillTrigger.AllyHealthBelowPercent;
+                return Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.FirstDamageTaken
+                    || Trigger == SkillTrigger.AllyHealthAtOrBelow;
             }
         }
 

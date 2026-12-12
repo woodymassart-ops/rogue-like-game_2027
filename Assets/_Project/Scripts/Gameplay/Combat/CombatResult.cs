@@ -20,7 +20,9 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Les deux camps ont perdu leur dernière unité non invoquée pendant la même résolution.</summary>
         MutualElimination = 1,
 
-        /// <summary>CombatSettings.MaxActions atteint avec des unités debout des deux côtés.</summary>
+        /// <summary>
+        /// CombatSettings.TimeLimit atteint (ou, par garde-fou, MaxActions) avec des unités debout des deux côtés.
+        /// </summary>
         TimeLimit = 2
     }
 
@@ -56,12 +58,13 @@ namespace RogueLikeGame.Gameplay.Combat
 
     public sealed class CombatResult
     {
-        internal CombatResult(CombatOutcome outcome, CombatEndReason endReason, int actionCount,
+        internal CombatResult(CombatOutcome outcome, CombatEndReason endReason, int actionCount, long endTime,
             IReadOnlyList<CombatEvent> events, IReadOnlyList<CombatUnitInfo> units)
         {
             Outcome = outcome;
             EndReason = endReason;
             ActionCount = actionCount;
+            EndTime = endTime;
             Events = events;
             Units = units;
             Fingerprint = CombatFingerprint.Compute(events);
@@ -70,8 +73,11 @@ namespace RogueLikeGame.Gameplay.Combat
         public CombatOutcome Outcome { get; }
         public CombatEndReason EndReason { get; }
 
-        /// <summary>Nombre de tours joués (tours passés et tours perdus au Silence compris).</summary>
+        /// <summary>Nombre d'actions d'unités jouées (les vagues du Silence ne comptent pas).</summary>
         public int ActionCount { get; }
+
+        /// <summary>Instant (tics) de fin : dernière action ou vague, ou TimeLimit pour un nul à la limite.</summary>
+        public long EndTime { get; }
 
         public IReadOnlyList<CombatEvent> Events { get; }
 

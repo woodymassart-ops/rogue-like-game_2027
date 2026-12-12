@@ -28,7 +28,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Pourcentage entier de l'Attaque du lanceur (100 = une fois l'Attaque).</summary>
         public int Percent { get; }
 
-        /// <summary>Montant fixe ajouté (ou nombre de tours pour Stun, points de mana pour ManaGain/ManaDrain).</summary>
+        /// <summary>Montant fixe ajouté (ou tics pour Stun, points de mana pour ManaGain/ManaDrain/ManaSteal).</summary>
         public int Flat { get; }
 
         /// <summary>Unité invoquée (Summon uniquement).</summary>
@@ -49,11 +49,12 @@ namespace RogueLikeGame.Gameplay.Combat
             return new SkillEffect(EffectKind.Shield, scope, attackPercent, flat, null);
         }
 
-        public static SkillEffect Stun(int turns, EffectScope scope = EffectScope.Targets)
+        /// <summary>Retarde la prochaine action de la cible de ticks tics (cumulable).</summary>
+        public static SkillEffect Stun(int ticks, EffectScope scope = EffectScope.Targets)
         {
-            if (turns <= 0)
-                throw new ArgumentOutOfRangeException(nameof(turns), "A stun lasts at least one turn.");
-            return new SkillEffect(EffectKind.Stun, scope, 0, turns, null);
+            if (ticks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(ticks), "A stun lasts at least one tick.");
+            return new SkillEffect(EffectKind.Stun, scope, 0, ticks, null);
         }
 
         public static SkillEffect ManaGain(int amount, EffectScope scope = EffectScope.Targets)
@@ -64,6 +65,12 @@ namespace RogueLikeGame.Gameplay.Combat
         public static SkillEffect ManaDrain(int amount, EffectScope scope = EffectScope.Targets)
         {
             return new SkillEffect(EffectKind.ManaDrain, scope, 0, amount, null);
+        }
+
+        /// <summary>Vole jusqu'à amount points de mana à la cible au profit du lanceur.</summary>
+        public static SkillEffect ManaSteal(int amount)
+        {
+            return new SkillEffect(EffectKind.ManaSteal, EffectScope.Targets, 0, amount, null);
         }
 
         public static SkillEffect SwapRows(EffectScope scope = EffectScope.Targets)
