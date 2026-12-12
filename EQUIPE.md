@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-12, 20 h 40**.
+> Dernière mise à jour : **2026-12-12, 21 h 07**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -9,9 +9,9 @@
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible (vient de livrer #044, la frise prévisionnelle) | 🟢 Disponible | 20 h 30 | — |
-| 🎬 **Wan 2.2** (local) | Test d'animation d'attaque d'Auron, en version légère | 🔵 En cours | 20 h 40 | — |
+| 🎬 **Wan 2.2** (local) | Test léger fini : identité fidèle, mouvement trop faible | ⏸️ En attente de ton choix | 21 h 00 | — |
 | 🧭 **Claude** (coordinateur) | 0.7.1 livrée ; attend 20 h 03 pour relancer Codex | 🟢 Disponible | — | `main` |
-| 🎮 **Woody** (directeur créatif) | Playtest de la **0.7.2** ; choix de la police, du jeton HF et des équipements | ⏳ À toi | 20 h 35 | — |
+| 🎮 **Woody** (directeur créatif) | Playtest de la **0.7.3** ; jeton HF, équipements, suite de Wan | ⏳ À toi | 20 h 35 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
@@ -57,6 +57,7 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 21 h 05 | Claude | **0.7.3 livrée** (police Pixelify Sans, Codex #048) |
 | 20 h 35 | Claude | **0.7.2 livrée** (frise prévisionnelle, son par tour supprimé, musique 8-bit) |
 | 20 h 30 | Codex | #044 frise prévisionnelle terminée |
 | 20 h 00 | game-designer | Atelier équipements (docs/design/equipements.md) |
