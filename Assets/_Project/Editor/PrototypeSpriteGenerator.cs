@@ -52,7 +52,8 @@ namespace RogueLikeGame.EditorTools
         {
             // Interface et décor (fond, plateau) : textures pour UI Toolkit, pixels nets à échelle entière.
             if (assetPath.StartsWith("Assets/_Project/Art/UI/", System.StringComparison.Ordinal) ||
-                assetPath.StartsWith("Assets/_Project/Art/Decor/", System.StringComparison.Ordinal))
+                assetPath.StartsWith("Assets/_Project/Art/Decor/", System.StringComparison.Ordinal) ||
+                assetPath.StartsWith("Assets/_Project/Art/Items/", System.StringComparison.Ordinal))
             {
                 var art = (TextureImporter)assetImporter;
                 art.textureType = TextureImporterType.Default;

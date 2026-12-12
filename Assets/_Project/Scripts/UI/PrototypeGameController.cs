@@ -84,6 +84,7 @@ namespace RogueLikeGame.UI
             _replay = null;
             _synergyReached.Clear();
             _synergyPrimed = false;
+            ClearItem(false);
             _relicPromptRound = 0;
             _run = new SoloRun(PrototypeManor.CreateEngine(_database), seed,
                 round => PrototypeManor.Enemies(_database, round));
@@ -189,9 +190,16 @@ namespace RogueLikeGame.UI
 
         private void Send(Command command)
         {
+            ClearItem(false);
             NoteFusionSources(command);
             var result = _run.Send(command);
-            if (!result.Success) { _audio.Play(Sound.ShopDenied); _notice.text = Preparation.Error(result.Code); return; }
+            if (!result.Success)
+            {
+                _audio.Play(Sound.ShopDenied);
+                _notice.text = result.Code is CommandError.ChestFull or CommandError.Item or CommandError.ItemSlot
+                    or CommandError.Ally or CommandError.Relic ? result.Error : Preparation.Error(result.Code);
+                return;
+            }
             _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
             if (command.Kind == CommandKind.ToggleLock)
                 _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
@@ -264,11 +272,12 @@ namespace RogueLikeGame.UI
             RefreshPreparation(true);
             FocusFirst();
             // La récompense de l'élite s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
-            if (Player.RelicPending && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
+            if (Player.Loot.Count > 0 && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
         }
 
         private void RefreshPreparation(bool economy)
         {
+            ClearItem(false);
             HideTip();
             UpdateHud();
             _lesson = Preparation.Advance(_lesson, Current);
@@ -305,18 +314,16 @@ namespace RogueLikeGame.UI
             RefreshSynergies();
             Forecast();
             Banner();
-            RelicLine(side);
+            Chest(side);
+            var actions = Box(side, "row controls");
             if (!Player.RelicPending && RunEngine.PendingAwakenings(Player).Count > 0)
             {
                 var unit = RunEngine.PendingAwakenings(Player)[0];
-                var row = Box(side, "row controls");
-                Click(row, T("ui.awakening.open", DataFor(unit.Id).DisplayName), () => ShowAwakening(unit), "grow pendingAwakening");
+                Click(actions, T("ui.awakening.open", DataFor(unit.Id).DisplayName), () => ShowAwakening(unit), "grow pendingAwakening");
             }
-            else if (!Player.RelicPending)
             {
-                var actions = Box(side, "row controls");
-                var sale = Click(actions, _selected == null ? T("ui.drop") : T("ui.sell.button", _run.Sale(_selected)),
-                    () => Sell(_selected), "grow sale");
+                var sale = _saleTarget = Click(actions, _selected == null ? T("ui.drop") : T("ui.sell.button", _run.Sale(_selected)),
+                    () => { if (_held != null) Discard(); else Sell(_selected); }, "grow sale");
                 sale.SetEnabled(_selected != null && !_selected.Hero);
                 Drop(sale, Sell);
                 if (_selected != null)
@@ -346,6 +353,12 @@ namespace RogueLikeGame.UI
             void Move(RunUnit source) => Send(Placement(source));
             void Select()
             {
+                if (_held != null)
+                {
+                    if (unit == null) RejectItem("Choisissez une unité.");
+                    else Equip(_held, unit);
+                    return;
+                }
                 if (_selected != null && unit != _selected) { Move(_selected); return; }
                 _justBought = false;
                 _selected = unit == _selected ? null : unit;
@@ -379,14 +392,19 @@ namespace RogueLikeGame.UI
             var def = _run.Engine.DefinitionOf(unit, 0);
             bool misplaced = !bench && unit.Row != Preferred(unit);
             Inspect(cell, def, false, unit == _selected && !_justBought && !_shooting,
-                note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
+                bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
             Badge(cell, def);
             Rank(cell, unit);
+            Dots(cell, unit, true);
+            cell.RegisterCallback<PointerEnterEvent>(_ => PreviewItem(unit));
+            cell.RegisterCallback<PointerLeaveEvent>(_ => { if (_dragIcon == null) PreviewItem(null); });
+            cell.RegisterCallback<FocusEvent>(_ => PreviewItem(unit));
+            cell.RegisterCallback<NavigationCancelEvent>(_ => ClearItem());
             if (bench) return;
             Misplaced(cell, unit);
             cell.RegisterCallback<PointerEnterEvent>(e =>
             {
-                if (e.pointerType == UnityEngine.UIElements.PointerType.mouse) Aim(unit, cell, rank, column);
+                if (_held == null && e.pointerType == UnityEngine.UIElements.PointerType.mouse) Aim(unit, cell, rank, column);
             });
             cell.RegisterCallback<PointerLeaveEvent>(_ => StopAim());
         }

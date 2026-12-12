@@ -94,7 +94,7 @@ namespace RogueLikeGame.UI
             });
             cell.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (pointer != e.pointerId || unit == null) return;
+                if (_held != null || pointer != e.pointerId || unit == null) return;
                 Vector2 pos = e.position;
                 if (ghost == null)
                 {
@@ -155,6 +155,8 @@ namespace RogueLikeGame.UI
             if (unit.Stars > 1) StarRow(words, unit.Stars, 2);
             int value = _run.Sale(unit);
             Text(words, value == 1 ? T("ui.sell.value.one") : T("ui.sell.value", value), "gold");
+            if (unit.Items.Count > 0)
+                Text(modal, "Retour à la Malle · " + string.Join(", ", unit.Items.Select(x => Definition(x).Name)), "detail");
             var prompt = Text(modal, T("ui.confirm", name), "detail center");
             void Close()
             {

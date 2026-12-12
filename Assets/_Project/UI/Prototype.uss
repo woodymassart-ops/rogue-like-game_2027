@@ -32,8 +32,8 @@
 .dim { opacity: 0.48; }
 .divider { height: 26px; -unity-text-align: middle-center; background-color: rgba(15,13,39,0.8); }
 .team { margin: 0; padding: 0; flex-shrink: 0; flex-wrap: wrap; }
-.bench { height: 156px; flex-shrink: 0; flex-wrap: wrap; }
-.bench .cell { height: 46px; flex-basis: 60px; padding: 0; overflow: hidden; }
+.bench { height: 104px; flex-shrink: 0; flex-wrap: wrap; }
+.bench .cell { height: 46px; flex-basis: 29%; padding: 0; overflow: hidden; }
 .sidebar { height: 414px; padding: 6px 4px; }
 .seed { width: 162px; font-size: 16px; height: 44px; }
 .sidebar { overflow: hidden; }
@@ -319,15 +319,10 @@
 .sidebar .sale { white-space: normal; }
 .sidebar .cancel { width: 44px; flex-grow: 0; flex-shrink: 0; }
 .sidebar .error { font-size: 16px; }
-.relicLine { flex-shrink: 0; }
-.relicTop { height: 22px; }
-.relicBearer { flex-grow: 1; flex-shrink: 1; min-width: 0; font-size: 16px; margin: 0 0 0 2px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sidebar .relicButton { font-size: 16px; }
 
 /* Récompense de l'élite : cartes de relique, confirmation, puis porteur. */
 .awakening .action.awakeningCard.relicCard { width: 230px; min-height: 250px; height: auto; margin: 0 8px; }
 .awakening .action.awakeningCard.selected { border-width: 4px; border-color: #ffda83; background-image: resource("Manor/Uncommon"); }
-.awakeningArt .relicIcon { width: 48px; height: 48px; }
 .awakeningCard.relicCard .name { font-size: 16px; white-space: normal; }
 .relicCard .detail { font-size: 16px; }
 .relicFooter { justify-content: center; margin-top: 6px; }
@@ -388,3 +383,39 @@
 .forecast .turn:hover, .camp .tile.forecastLit { border-color: #ffda83; background-color: rgba(255,218,131,0.42); }
 .camp .tile.forecastLit { border-width: 3px; }
 .turnMark { top: 3px; font-size: 16px; }
+
+/* Équipement : 234 unités utiles à droite, aux deux échelles du plateau. */
+.chest { height: 40px; flex-shrink: 0; }
+.socket {
+    justify-content: center; align-items: center;
+    background-color: #1b142c; border-color: #635675; border-width: 1px;
+}
+.chest .socket { height: 38px; margin: 0 1px; }
+.socket:hover, .socket:focus { border-color: #fff3dc; background-color: #504066; }
+.sidebar .lootButton { height: 32px; min-height: 32px; width: 96px; margin: 0; }
+.dotWeapon, .dotAdornment { position: absolute; bottom: 1px; width: 20px; height: 20px; }
+.dotWeapon { left: 1px; }
+.dotAdornment { left: 22px; }
+.bench .unitMarks { top: 0; bottom: auto; }
+.turn .dotWeapon, .turn .dotAdornment { bottom: 0; }
+.turn .turnMarks { top: 0; bottom: auto; }
+.emptySocket { color: #bcaece; font-size: 13px; margin: 0; padding: 0; }
+.itemFrame { flex-shrink: 0; border-width: 2px; background-color: #18132a; }
+.itemImage { width: 100%; height: 100%; }
+.qualityStarter { border-color: #ccc4d4; border-radius: 0; }
+.qualityCommon { border-color: #73cfff; border-radius: 6px; }
+.qualityRelic { border-color: #ffd064; border-radius: 30px; border-bottom-width: 3px; }
+.camp .tile.itemValid, .bench .cell.itemValid, .chest.itemValid {
+    border-width: 2px; border-color: #83edb4; background-color: rgba(68,180,123,0.2);
+}
+.itemInvalid { opacity: 0.48; }
+.camp .tile.itemOver, .bench .cell.itemOver { border-width: 3px; border-color: #ffda83; }
+.summary.itemDetail {
+    position: absolute; left: 0; right: 0; bottom: 0; width: auto; min-height: 0;
+    height: 224px; margin: 0; padding: 8px 18px; background-color: #1b1028;
+}
+.itemDetail .title { margin-left: 12px; }
+.itemPreview { justify-content: center; align-items: center; height: 104px; }
+.dragItem { position: absolute; }
+.awakening .bearers { width: 740px; }
+.awakening .bearer .portrait { height: 76px; }

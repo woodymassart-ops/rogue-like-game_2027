@@ -184,6 +184,21 @@ namespace RogueLikeGame.UI
             yield return capture("02g-synergies");
             HideTip();
             LightFamily(lines[0].Data, false);
+            var hourglass = new ItemInstance { Id = "sablier", InstanceId = State.NextItemId++ };
+            Player.Chest.Add(hourglass);
+            Player.Chest.Add(new ItemInstance { Id = "cotte", InstanceId = State.NextItemId++ });
+            RefreshPreparation(false);
+            yield return capture("02i-malle");
+            var target = _unitCells.First(x => x.unit.Id == "thierry");
+            PickItem(hourglass);
+            DragItem(target.cell.worldBound.center);
+            yield return capture("02j-equiper");
+            DropItem(target.cell.worldBound.center);
+            if (!target.unit.Items.Contains(hourglass)) { Fail("équipement absent"); yield break; }
+            var equipped = _unitCells.First(x => x.unit == target.unit);
+            Inspect(equipped.cell, _run.Engine.DefinitionOf(target.unit, 0), false, bearer: target.unit)();
+            yield return capture("02k-fiche-equipement");
+            HideTip();
             // Le gobelin du banc rejoint le plateau : le palier « Peuple gobelin » s'allume (animation et son).
             Send(Command.Move(0, State.Round, goblin.InstanceId, 4, BoardRow.Back, false));
             yield return new WaitForSecondsRealtime(.12f);
@@ -263,19 +278,20 @@ namespace RogueLikeGame.UI
             State.Round = 7;
             Player.Rank = 3;
             Player.RelicPending = true;
+            Player.Loot.AddRange(new[] { "razolnilas", "sceau", "orbe" });
             var thierry = GiveUnit("thierry", false, BoardRow.Front, 1);
             GiveUnit("haraald", false, BoardRow.Front, 2);
             GiveUnit("dagslys", false, BoardRow.Back, 2);
             Prepare();
             ShowRelicChoice();
             if (_relicOverlay == null) { Fail("relique absente"); yield break; }
-            _pickRelic(Relic.Razolnilas);
+            _pickRelic(0);
             yield return capture("05b-relique");
             _confirmRelic();
             if (_relicOverlay == null || Player.Relics.Count == 0) { Fail("porteur absent"); yield break; }
             yield return capture("05c-porteur");
             CloseRelic();
-            Send(Command.EquipRelic(0, State.Round, thierry.InstanceId));
+            Equip(Player.Chest.Single(x => x.Id == "razolnilas"), thierry);
             yield return capture("05d-relique-portee");
         }
 

@@ -13,6 +13,18 @@ namespace RogueLikeGame.UI
 
         private static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]>
         {
+            { "razolnilas", new[] { ".....yy", "....ywy", "...ywy.", "r.ywy..", ".ywy...", "..yr...", ".y..r.." } },
+            { "sceau", new[] { ".yyyyy.", "yypppyy", "ypywypy", "ypwwwpy", "ypywypy", ".yr.ry.", ".rr.rr." } },
+            { "orbe", new[] { "..ppp..", ".pwwcp.", "pwwcccp", "pcccpcp", "ppcpppp", ".ppppp.", "..yyy.." } },
+            { "pion_duc", new[] { "..yyy..", "..ywy..", "..yyy..", ".yyyyy.", "..ywy..", ".yywyy.", "yyyyyyy" } },
+            { "lame", new[] { "......w", ".....ws", "....ws.", ".s.ws..", "..ws...", ".y.s...", "y......" } },
+            { "eperon", new[] { "ss.....", "ss..y..", ".ss.y.y", "..syyy.", "..yyyyy", "....y..", "...y.y." } },
+            { "encensoir", new[] { "...y...", "..y.y..", ".y.c.y.", "y.c.c.y", ".yyyyy.", "..yry..", "...y..." } },
+            { "sablier", new[] { "yyyyyyy", ".scccs.", "..scs..", "...s...", "..scs..", ".scccs.", "yyyyyyy" } },
+            { "cotte", new[] { ".s...s.", "sssysss", "swsssss", "s.sws.s", "..sys..", ".sswss.", ".sssss." } },
+            { "mantille", new[] { "..ppp..", ".pwppp.", ".p...p.", ".p...p.", "pp...pp", "pwp.ppp", ".ppppp." } },
+            { "cadran", new[] { "..ccc..", ".c.w.c.", "c..w..c", "c..wwwc", "c.....c", ".c...c.", "..ccc.." } },
+            { "broche", new[] { "y.....y", "yy.y.yy", ".yyyyy.", "..ywy..", "...y...", "..y.y..", "......." } },
             { Star, new[] { "...y...", "..yyy..", "yyywyyy", ".yyyyy.", "..yyy..", ".yy.yy.", ".y...y." } },
             { Lock, new[] { "..sss..", ".s...s.", ".s...s.", "yyyyyyy", "yyydyyy", "yyydyyy", "yyyyyyy" } },
             { Check, new[] { "......g", ".....gg", "g...gg.", "gg.gg..", ".ggg...", "..g...." } },

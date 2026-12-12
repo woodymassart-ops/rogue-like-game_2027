@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RogueLikeGame.Gameplay.Run;
+using UnityEngine;
 using UnityEngine.UIElements;
+using RogueLikeGame.Gameplay.Combat;
 using static RogueLikeGame.UI.UiText;
 
 namespace RogueLikeGame.UI
@@ -13,20 +15,12 @@ namespace RogueLikeGame.UI
     {
         private VisualElement _relicOverlay;
         private int _relicPromptRound;
-        private Action<Relic> _pickRelic;
+        private Action<int> _pickRelic;
         private Action _confirmRelic;
-
-        private static string RelicIcon(Relic relic) => relic switch
-        {
-            Relic.ControlSeal => "Mana", Relic.AbyssalOrb => "Heart", _ => "Sword"
-        };
-
-        private ItemDefinition RelicItem(Relic relic) => _run.Engine.ItemById(ManorItems.All[(int)relic].Id);
-        private string RelicName(Relic relic) => RelicItem(relic).Name;
-        private string RelicEffect(Relic relic) => RelicItem(relic).Description;
 
         private void OpenModal(string classes)
         {
+            ClearItem();
             CloseRelic();
             HideTip();
             _relicOverlay = Box(_page.parent, "veil awakeningVeil");
@@ -39,88 +33,68 @@ namespace RogueLikeGame.UI
         /// <summary>Étape 1 : trois cartes ; un clic sélectionne, « Prendre » confirme.</summary>
         private void ShowRelicChoice()
         {
-            if (!Player.RelicPending) return;
+            if (Player.Loot.Count == 0 || Player.Ready) return;
             _relicPromptRound = State.Round;
             OpenModal("relicModal");
             var modal = RelicModal;
-            Text(Box(modal, "row awakeningTitle"), T("ui.relic.title"), "title");
-            Text(modal, T("ui.relic.hint"), "muted wrap center");
+            Text(Box(modal, "row awakeningTitle"), Player.RelicPending ? T("ui.relic.title") : "Butin", "title");
+            Text(modal, "Choisissez un objet, puis un porteur ou la Malle.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
-            var cards = new Dictionary<Relic, Button>();
-            Relic? picked = null;
+            var cards = new Dictionary<int, Button>();
+            int? picked = null;
             var footer = Box(modal, "row relicFooter");
             var later = Click(footer, T("ui.awakening.later"), CloseRelic, "choice later");
-            var confirm = Click(footer, T("ui.relic.pick_first"), () => _confirmRelic?.Invoke(), "primary relicConfirm");
+            var confirm = Click(footer, "Choisis un objet", () => _confirmRelic?.Invoke(), "primary relicConfirm");
             confirm.SetEnabled(false);
             _pickRelic = relic =>
             {
                 picked = relic;
                 foreach (var pair in cards) pair.Value.EnableInClassList("selected", pair.Key == relic);
-                confirm.text = T("ui.relic.confirm", RelicName(relic));
+                confirm.text = T("ui.relic.confirm", _run.Engine.ItemById(Player.Loot[relic]).Name);
                 confirm.SetEnabled(true);
             };
             _confirmRelic = () =>
             {
                 if (picked == null) return;
-                var relic = picked.Value;
+                int next = State.NextItemId;
                 CloseRelic();
-                Send(Player.Loot.Count == 0 ? Command.ChooseRelic(0, State.Round, relic)
-                    : Command.ChooseLoot(0, State.Round, Player.Loot.IndexOf(ManorItems.All[(int)relic].Id)));
-                if (Player.Relics.Contains(relic)) ShowRelicBearer();
+                Send(Command.ChooseLoot(0, State.Round, picked.Value));
+                var item = Player.Chest.Find(x => x.InstanceId == next);
+                if (item != null) ShowRelicBearer(item);
             };
-            foreach (Relic relic in Enum.GetValues(typeof(Relic)))
+            for (int i = 0; i < Player.Loot.Count; i++)
             {
-                var current = relic;
-                var card = Add(row, new Button(() => { _audio.Play(Sound.UiClick); _pickRelic(current); }),
-                    "action awakeningCard relicCard");
-                if (!UnityEngine.Application.isMobilePlatform) card.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
-                var art = Box(card, "awakeningArt");
-                Icon(art, RelicIcon(relic));
-                art.Q<Image>()?.AddToClassList("relicIcon");
-                Text(card, RelicName(relic), "gold name");
-                Text(card, RelicEffect(relic), "detail wrap");
-                cards[relic] = card;
+                int index = i;
+                var def = _run.Engine.ItemById(Player.Loot[i]);
+                var card = Click(row, "", () => _pickRelic(index), "awakeningCard relicCard");
+                ItemArt(Box(card, "awakeningArt"), def, 48);
+                Text(card, def.Name, "gold name");
+                Text(card, SlotName(def.Slot) + " · " + def.Description, "detail wrap");
+                cards[i] = card;
             }
             modal.schedule.Execute(() => row.Q<Button>()?.Focus());
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => later.Focus());
         }
 
-        /// <summary>Étape 2 : le porteur, parmi les unités posées sur le plateau (seules elles en profitent).</summary>
-        private void ShowRelicBearer()
+        private void ShowRelicBearer(ItemInstance item)
         {
-            if (Player.Relics.Count == 0) return;
-            var relic = Player.Relics[0];
+            var def = Definition(item);
             OpenModal("relicModal");
             var modal = RelicModal;
-            var heading = Box(modal, "row awakeningTitle");
-            Icon(heading, RelicIcon(relic));
-            Text(heading, T("ui.relic.bearer.title", RelicName(relic)), "title");
-            Text(modal, RelicEffect(relic), "gold wrap center");
-            Text(modal, T("ui.relic.bearer.hint"), "muted wrap center");
+            Text(modal, T("ui.relic.bearer.title", def.Name), "title");
+            Text(modal, def.Description, "gold wrap center");
             var row = Box(modal, "row bearers");
-            foreach (var unit in Player.Units.Where(u => !u.OnBench).OrderBy(u => u.Row).ThenBy(u => u.Column))
+            foreach (var unit in Player.Units.OrderBy(u => u.OnBench).ThenBy(u => u.Row).ThenBy(u => u.Column))
             {
-                var current = unit;
-                var def = _run.Engine.DefinitionOf(unit, 0);
-                var card = Add(row, new Button(() =>
-                {
-                    _audio.Play(Sound.UiClick);
-                    CloseRelic();
-                    if (Player.RelicBearerId != current.InstanceId)
-                    {
-                        var item = Player.Inventory.Single(x => x.Id == ManorItems.All[(int)relic].Id);
-                        Send(Command.MoveItem(0, State.Round, item.InstanceId, current.InstanceId));
-                    }
-                }), "action bearer");
-                if (unit.InstanceId == Player.RelicBearerId) card.AddToClassList("selected");
+                var card = Click(row, "", () => { CloseRelic(); Equip(item, unit); }, "bearer");
                 Portrait(card, unit.Id);
-                Text(card, def.Name, "name count");
-                if (unit.Stars > 1) StarRow(card, unit.Stars, 2);
+                Text(card, _run.Engine.DefinitionOf(unit, 0).Name, "name count");
+                Text(card, (unit.OnBench ? "Banc " : RowName(unit.Row) + " ") + (unit.Column + 1), "gold");
             }
             var footer = Box(modal, "row relicFooter");
-            var later = Click(footer, T("ui.relic.bearer.later"), CloseRelic, "choice later");
-            modal.schedule.Execute(() => row.Q<Button>()?.Focus());
-            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => later.Focus());
+            var keep = Click(footer, "Garder dans la Malle", CloseRelic, "choice later");
+            modal.schedule.Execute(() => keep.Focus());
+            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
         }
 
         private void CloseRelic()
@@ -128,35 +102,374 @@ namespace RogueLikeGame.UI
             if (_relicOverlay == null) return;
             _relicOverlay.RemoveFromHierarchy();
             _relicOverlay = null;
+            _pickRelic = null;
+            _confirmRelic = null;
             _page.SetEnabled(true);
         }
 
-        /// <summary>Ligne de la colonne de droite : relique à choisir, ou relique portée et bouton « Porteur ».</summary>
-        private void RelicLine(VisualElement side)
+        private bool RelicUnworn => Player.Inventory.Any(x => Definition(x).Rarity == ItemRarity.Relic &&
+            !Player.Units.Any(u => !u.OnBench && u.Items.Contains(x)));
+
+        private ItemDefinition Definition(ItemInstance item) => _run.Engine.ItemById(item.Id);
+        private static string SlotName(ItemSlot slot) => slot == ItemSlot.Weapon ? "Arme" : "Parure";
+        private VisualElement _chest, _detail, _dragIcon, _preview;
+        private Button _saleTarget;
+        private ItemInstance _held;
+        private RunUnit _hoverUnit;
+
+        private void Chest(VisualElement side)
         {
-            if (Player.RelicPending)
+            var heading = Box(side, "row");
+            Text(heading, $"Malle {Player.Chest.Count}/{RunEngine.ChestSize}", "gold grow");
+            if (Player.Loot.Count > 0) Click(heading, "Butin", ShowRelicChoice, "lootButton");
+            _chest = Box(side, "row chest");
+            for (int i = 0; i < RunEngine.ChestSize; i++)
             {
-                var row = Box(side, "row controls");
-                Click(row, T("ui.relic.open"), ShowRelicChoice, "grow pendingAwakening");
-                return;
+                var item = Player.Chest.ElementAtOrDefault(i);
+                var slot = Box(_chest, "grow socket");
+                if (item != null) ItemSource(slot, item, 32, true);
             }
-            if (Player.Relics.Count == 0) return;
-            var relic = Player.Relics[0];
-            var bearer = Player.Units.Find(u => u.InstanceId == Player.RelicBearerId && !u.OnBench);
-            // Deux lignes : relique et porteur (lisibles en entier), puis le bouton pour changer de porteur.
-            var line = Box(side, "relicLine");
-            var top = Box(line, "row relicTop");
-            Icon(top, RelicIcon(relic));
-            var name = Text(top, bearer == null ? T("ui.relic.unworn") : DataFor(bearer.Id).DisplayName, bearer == null ? "red relicBearer" : "copy relicBearer");
-            Click(line, T("ui.relic.bearer.change"), ShowRelicBearer, "relicButton");
-            Tooltip(name, true, false, () =>
-            {
-                Text(_tip, RelicName(relic), "gold");
-                Text(_tip, RelicEffect(relic), "detail");
-            });
+            _chest.RegisterCallback<ClickEvent>(_ => { if (_held != null && !Player.Chest.Contains(_held)) ReturnItem(); });
         }
 
-        private bool RelicUnworn => Player.Relics.Count > 0 &&
-            !Player.Units.Any(u => u.InstanceId == Player.RelicBearerId && !u.OnBench);
+        private static void ItemArt(VisualElement parent, ItemDefinition def, int size)
+        {
+            var frame = Box(parent, "itemFrame quality" + def.Rarity);
+            frame.style.width = frame.style.height = size;
+            var image = Add(frame, new Image { pickingMode = PickingMode.Ignore }, "itemImage");
+            var sprite = Resources.Load<Sprite>("Items/" + def.Id);
+            if (sprite != null) image.sprite = sprite;
+            else image.image = Resources.Load<Texture2D>("Items/" + def.Id) ??
+                PrototypeGlyphs.Get(def.Id);
+            frame.pickingMode = PickingMode.Ignore;
+        }
+
+        private RunUnit Bearer(BoardRow row, int column) =>
+            State.Players.SelectMany(p => p.Units).FirstOrDefault(u => !u.OnBench && u.Row == row && u.Column == column);
+
+        private RunUnit Bearer(CombatUnitInfo info) => info.Side == CombatSide.Player && !info.IsSummon
+            ? Bearer(info.StartRow, info.StartColumn) : null;
+
+        private void Dots(VisualElement cell, RunUnit unit, bool interactive = false, bool projected = false)
+        {
+            if (unit == null) return;
+            ItemInstance At(ItemSlot slot)
+            {
+                var current = unit.Equipped(slot);
+                if (!projected || _held == null || Definition(_held).Slot != slot) return current;
+                if (unit == _hoverUnit) return _held;
+                return current == _held ? null : current;
+            }
+            if (At(ItemSlot.Weapon) == null && At(ItemSlot.Adornment) == null) return;
+            void Dot(ItemSlot type)
+            {
+                var socket = Box(cell, "socket dot" + type);
+                socket.userData = type;
+                var item = At(type);
+                if (item != null) ItemSource(socket, item, 18, interactive);
+                else
+                {
+                    Text(socket, type == ItemSlot.Weapon ? "A" : "P", "emptySocket").pickingMode = PickingMode.Ignore;
+                    socket.pickingMode = PickingMode.Ignore;
+                }
+            }
+            Dot(ItemSlot.Weapon);
+            Dot(ItemSlot.Adornment);
+        }
+
+        private void ItemSource(VisualElement socket, ItemInstance item, int size, bool interactive)
+        {
+            var def = Definition(item);
+            ItemArt(socket, def, size);
+            Tooltip(socket, false, false, () =>
+            {
+                Text(_tip, def.Name + " · " + SlotName(def.Slot), "gold");
+                Text(_tip, def.Description, "detail");
+            });
+            if (!interactive || Player.Ready) return;
+            socket.focusable = true;
+            socket.RegisterCallback<NavigationCancelEvent>(_ => ClearItem());
+            socket.RegisterCallback<ClickEvent>(e => e.StopPropagation());
+            socket.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                e.StopPropagation();
+                if (_held == null) PickItem(item);
+                else DropItem(socket.worldBound.center);
+            });
+            int pointer = -1;
+            Vector2 start = default;
+            bool placing = false;
+            socket.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (!e.isPrimary || e.button != 0) return;
+                e.StopPropagation();
+                placing = _held != null;
+                if (!placing) PickItem(item);
+                start = e.position;
+                pointer = e.pointerId;
+                socket.CapturePointer(pointer);
+            });
+            socket.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (pointer != e.pointerId || _held == null) return;
+                Vector2 pos = e.position;
+                if (_dragIcon == null && (pos - start).sqrMagnitude < 64) return;
+                DragItem(pos);
+            });
+            socket.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (pointer != e.pointerId) return;
+                e.StopPropagation();
+                pointer = -1;
+                socket.ReleasePointer(e.pointerId);
+                if (placing || _dragIcon != null) DropItem(e.position);
+            });
+            void Cancel()
+            {
+                if (pointer < 0) return;
+                pointer = -1;
+                ClearItem();
+            }
+            socket.RegisterCallback<PointerCancelEvent>(_ => Cancel());
+            socket.RegisterCallback<PointerCaptureOutEvent>(_ => Cancel());
+        }
+
+        private string Refusal(ItemInstance item, RunUnit unit)
+        {
+            if (Player.Ready) return "Déjà prêt.";
+            var old = unit.Equipped(Definition(item).Slot);
+            if (old == item) return "Déjà équipé.";
+            if (old?.Id == item.Id) return "Doublon interdit.";
+            if (old != null && !Player.Chest.Contains(item) && Player.Chest.Count >= RunEngine.ChestSize)
+                return "Malle pleine.";
+            return null;
+        }
+
+        private void PickItem(ItemInstance item)
+        {
+            HideTip();
+            StopAim();
+            _held = item;
+            _shop.SetEnabled(false);
+            _notice.text = "";
+            _audio.Play(Sound.BoardPickup);
+            foreach (var (unit, cell) in _unitCells)
+                cell.AddToClassList(Refusal(item, unit) == null ? "itemValid" : "itemInvalid");
+            _chest.EnableInClassList("itemValid", !Player.Chest.Contains(item) && Player.Chest.Count < RunEngine.ChestSize);
+            _saleTarget.text = "Jeter";
+            _saleTarget.SetEnabled(true);
+            _detail = Box(_page, "itemDetail summary");
+            var def = Definition(item);
+            var head = Box(_detail, "row");
+            ItemArt(head, def, 44);
+            Text(head, def.Name + " · " + SlotName(def.Slot), "title");
+            Text(head, def.Description, "detail grow");
+            _preview = Box(_detail, "itemPreview");
+            Text(_preview, "Choisissez une unité du plateau ou du banc.", "muted");
+            var actions = Box(_detail, "row controls");
+            if (!Player.Chest.Contains(item)) Click(actions, "Ranger dans la Malle", ReturnItem);
+            if (State.Players.Length > 1) Click(actions, "Donner à l’allié", () => FromChest(item, true));
+            Click(actions, "Annuler", () => ClearItem());
+            _detail.RegisterCallback<NavigationCancelEvent>(_ => ClearItem());
+        }
+
+        private void ClearItem(bool resetForecast = true)
+        {
+            if (_held == null) return;
+            _held = null;
+            _shop.SetEnabled(true);
+            _notice.text = Player.RelicPending ? T("error.relic_pending") :
+                RunEngine.PendingAwakenings(Player).Count > 0 ? T("error.awakening_pending") : "";
+            _hoverUnit = null;
+            _dragIcon?.RemoveFromHierarchy();
+            _dragIcon = null;
+            _detail.RemoveFromHierarchy();
+            _chest.RemoveFromClassList("itemValid");
+            foreach (var (_, cell) in _unitCells)
+            {
+                cell.RemoveFromClassList("itemValid");
+                cell.RemoveFromClassList("itemInvalid");
+                cell.RemoveFromClassList("itemOver");
+            }
+            _saleTarget.text = _selected == null ? T("ui.drop") : T("ui.sell.button", _run.Sale(_selected));
+            _saleTarget.SetEnabled(_selected != null && !_selected.Hero);
+            if (resetForecast && _forecast.panel != null) Forecast();
+        }
+
+        private void DragItem(Vector2 pos)
+        {
+            if (_dragIcon == null)
+            {
+                _dragIcon = Box(_page, "dragItem");
+                _dragIcon.pickingMode = PickingMode.Ignore;
+                ItemArt(_dragIcon, Definition(_held), 36);
+            }
+            var local = _page.WorldToLocal(pos);
+            _dragIcon.style.left = local.x + 10;
+            _dragIcon.style.top = local.y + 10;
+            PreviewItem(_unitCells.Find(x => x.cell.worldBound.Contains(pos)).unit);
+        }
+
+        private void PreviewItem(RunUnit unit)
+        {
+            if (_held == null || _hoverUnit == unit) return;
+            _hoverUnit = unit;
+            foreach (var entry in _unitCells) entry.cell.EnableInClassList("itemOver", entry.unit == unit);
+            _preview.Clear();
+            string reason = unit == null ? "Choisissez une unité." : Refusal(_held, unit);
+            if (reason != null)
+            {
+                Text(_preview, reason, "red");
+                Forecast();
+                return;
+            }
+            Equipment(_preview, unit, _held);
+            Forecast(Command.MoveItem(0, State.Round, _held.InstanceId, unit.InstanceId));
+        }
+
+        private void DropItem(Vector2 pos)
+        {
+            if (_held == null) return;
+            var target = _unitCells.Find(x => x.cell.worldBound.Contains(pos));
+            if (target.unit != null)
+            {
+                foreach (var child in target.cell.Children())
+                    if (child.userData is ItemSlot slot && child.worldBound.Contains(pos) && slot != Definition(_held).Slot)
+                    {
+                        RejectItem("Emplacement requis : " + SlotName(Definition(_held).Slot));
+                        return;
+                    }
+                Equip(_held, target.unit);
+            }
+            else if (_chest.worldBound.Contains(pos)) ReturnItem();
+            else if (_saleTarget.worldBound.Contains(pos)) Discard();
+            else ClearItem();
+        }
+
+        private void RejectItem(string message)
+        {
+            ClearItem();
+            _notice.text = message;
+            _audio.Play(Sound.ShopDenied);
+        }
+
+        private void ReturnItem()
+        {
+            var item = _held;
+            ClearItem();
+            if (!Player.Chest.Contains(item)) Send(Command.UnequipItem(0, State.Round, item.InstanceId));
+        }
+
+        private void ConfirmItem(string question, string label, Action accept)
+        {
+            OpenModal("relicModal");
+            var modal = RelicModal;
+            Text(modal, question, "title wrap center");
+            var row = Box(modal, "row relicFooter");
+            var cancel = Click(row, "Annuler", CloseRelic, "choice later");
+            Click(row, label, () => { CloseRelic(); accept(); }, "primary relicConfirm");
+            modal.schedule.Execute(() => cancel.Focus());
+            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
+        }
+
+        private void Equip(ItemInstance item, RunUnit unit)
+        {
+            string reason = Refusal(item, unit);
+            if (reason != null) { RejectItem(reason); return; }
+            ClearItem();
+            var old = unit.Equipped(Definition(item).Slot);
+            void Move() => Send(Command.MoveItem(0, State.Round, item.InstanceId, unit.InstanceId));
+            if (old == null) Move();
+            else ConfirmItem($"Remplacer {Definition(old).Name} par {Definition(item).Name} ?\nL’objet remplacé retourne à la Malle.", "Remplacer", Move);
+        }
+
+        private void Discard()
+        {
+            var item = _held;
+            if (Definition(item).Rarity == ItemRarity.Starter) { RejectItem("Broche protégée."); return; }
+            ClearItem();
+            ConfirmItem($"Jeter {Definition(item).Name} sans remboursement ?", "Jeter", () => FromChest(item, false));
+        }
+
+        private void FromChest(ItemInstance item, bool gift)
+        {
+            ClearItem();
+            if (gift && (State.Players[1].Ready || State.Players[1].Chest.Count >= RunEngine.ChestSize))
+            {
+                RejectItem(State.Players[1].Ready ? "Allié déjà prêt." : "Malle alliée pleine.");
+                return;
+            }
+            if (!Player.Chest.Contains(item))
+            {
+                Send(Command.UnequipItem(0, State.Round, item.InstanceId));
+                if (!Player.Chest.Contains(item)) return;
+            }
+            Send(gift ? Command.GiveItem(0, State.Round, item.InstanceId) :
+                Command.DiscardItem(0, State.Round, item.InstanceId));
+        }
+
+        private void Equipment(VisualElement parent, RunUnit unit, ItemInstance incoming = null)
+        {
+            int owner = Array.FindIndex(State.Players, p => p.Units.Contains(unit));
+            var def = _run.Engine.DefinitionOf(unit, owner);
+            Text(parent, incoming == null ? "Équipement" : "Équipement · " + def.Name, "gold center");
+            var items = new List<ItemInstance>(unit.Items);
+            foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Adornment })
+            {
+                bool replacing = incoming != null && Definition(incoming).Slot == slot;
+                var item = unit.Equipped(slot);
+                if (replacing)
+                {
+                    items.Remove(item);
+                    items.Add(incoming);
+                }
+                string label = item == null ? "Libre" : Definition(item).Name + " · " + Definition(item).Description;
+                if (replacing) label = (item == null ? "Libre" : Definition(item).Name) + " → " + Definition(incoming).Name;
+                Text(parent, SlotName(slot) + " · " + label, replacing ? "gold center wrap" : "detail");
+            }
+
+            // Même ordre que RunCombat.StartBonuses, sans toucher à la liste du porteur.
+            var deployed = State.Players.SelectMany(p => p.Units).Where(u => !u.OnBench);
+            var tiers = RunEngine.SynergyTiers(State.Players.SelectMany((p, index) =>
+                p.Units.Where(u => !u.OnBench).Select(u => _run.Engine.DefinitionOf(u, index))));
+            bool auron = deployed.Any(u => u.Hero && u.Id == "auron");
+            var settings = new CombatSettings(minimumDelay: 8);
+            int[] Values(List<ItemInstance> loadout)
+            {
+                int attack = def.Attack, hp = def.MaxHealth, armor = def.Armor, mana = def.StartingMana;
+                int advance = 0, recovery = 0, offensiveMana = def.ManaPerAttack ?? settings.ManaPerBasicAttack;
+                if (auron && loadout.Count > 0) mana += 20;
+                if (def.Element == Element.Void && tiers.abyss >= 3) attack += 2;
+                if (def.Race == Race.Goblin || def.Race == Race.Hobgoblin)
+                    mana += tiers.goblins >= 3 ? 20 : tiers.goblins >= 2 ? 10 : 0;
+                foreach (var item in loadout)
+                {
+                    var effect = Definition(item).Effects;
+                    attack += effect.Attack + (unit.Id == effect.SpecialBearer ? effect.ExtraAttack : 0);
+                    hp += effect.Health;
+                    armor += effect.Armor;
+                    mana += effect.Mana;
+                    advance += effect.FirstAdvance;
+                    recovery += effect.Recovery;
+                    offensiveMana += effect.OffensiveMana;
+                }
+                int delay = Math.Max(settings.MinimumDelay, settings.BasicActionCost * settings.ReferenceSpeed / def.Speed);
+                return new[] { attack, hp, armor, Math.Min(mana, Math.Max(0, def.MaxMana - 10)),
+                    Math.Max(settings.MinimumDelay, delay - Math.Min(advance, delay / 2)),
+                    Math.Max(settings.MinimumDelay, delay - recovery), offensiveMana };
+            }
+            var before = Values(incoming == null ? new List<ItemInstance>() : unit.Items);
+            var after = Values(items);
+            var labels = new[] { "Atq", "PV", "Armure", "Mana initial", "1er tour (tics)", "Délai offensif", "Mana/offensif" };
+            var stats = new List<string>();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (before[i] == after[i] && (incoming == null || i >= 4)) continue;
+                bool gain = i == 4 || i == 5 ? before[i] > after[i] : before[i] < after[i];
+                string color = before[i] == after[i] ? "#fff3dc" : gain ? "#90ffad" : "#ffac99";
+                stats.Add($"{labels[i]} {before[i]} → <color={color}>{after[i]}</color>");
+            }
+            if (stats.Count > 0) Text(parent, string.Join("   ", stats), "detail");
+        }
     }
 }

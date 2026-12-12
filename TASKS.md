@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #053 — Équipements phase 1, UI E-U1 à E-U4 — Codex — `codex/053-equipements-ui`
+  - Malle sous le banc, clic et glissement, remplacement et abandon confirmés, pastilles, fiche, frise, butin et porteur, 12 glyphes et sons Kenney. Don si un allié est présent. Le prototype démarre en solo.
+  - Roslyn hors Unity, 18 cas moteur EquipmentTests réussis. Vérifier en jeu les gestes et les captures 02i à 02k en 1280×720 et 1920×1080. L’API exige une place en Malle pour prendre le butin ou jeter/donner un objet porté.
+
 - [À relire] #052 — Équipements phase 1 — Codex (Gameplay, Data, tests, raccord UI de la relique et aperçu, docs/design) — `codex/052-equipements-gameplay`
   - Suite EditMode : Ready → ChestFull reproduit hors Unity (Ignaf, graine 150461, tour 21). Hunt choisit le butin et équipe l’Orbe. 113 cas et simulation Hunt sur roster simplifié réussis sous Roslyn. À revalider en EditMode, seuil 12/20 inchangé.
   - E-G1 à E-G5 et E-D1/D2. Sept objets, quatre reliques, broche, Malle, commandes coop, migration v2 → v3, prévision et butin. Voir `docs/design/equipements-api.md`.

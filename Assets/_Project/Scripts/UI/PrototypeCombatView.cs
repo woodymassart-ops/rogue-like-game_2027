@@ -165,14 +165,36 @@ namespace RogueLikeGame.UI
             if (move != null && !ghost) turns = _run.Forecast(6);
             _forecast.Clear();
             if (ghost || _forecastHelp)
-                Text(_forecast, T(ghost ? "ui.forecast.ghost" : "ui.forecast.help"), "hint");
+                Text(_forecast, ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help"), "hint");
             var row = Box(_forecast, ghost ? "row projected" : "row");
+            if (ghost && _held != null)
+            {
+                var guide = Box(row, "tempoGuide");
+                guide.pickingMode = PickingMode.Ignore;
+                guide.style.position = Position.Absolute;
+                guide.style.left = guide.style.right = guide.style.top = 0;
+                guide.style.height = 2;
+                guide.generateVisualContent += context =>
+                {
+                    var pen = context.painter2D;
+                    pen.strokeColor = new Color32(255, 218, 131, 255);
+                    pen.lineWidth = 2;
+                    pen.BeginPath();
+                    for (int x = 0; x < Mathf.Min(guide.contentRect.width, 552); x += 10)
+                    {
+                        pen.MoveTo(new Vector2(x, 1));
+                        pen.LineTo(new Vector2(x + 6, 1));
+                    }
+                    pen.Stroke();
+                };
+            }
             int distance = 0;
             foreach (var turn in turns)
             {
                 var p = turn.placement;
                 var tile = TurnTile(row, p.Definition, p.Side);
                 Text(tile, T("ui.turn_distance", ++distance), "count");
+                if (p.Side == CombatSide.Player) Dots(tile, Bearer(p.Row, p.Column), projected: ghost);
                 if (ghost) continue;
                 var cell = p.Side == CombatSide.Enemy ? _enemyTiles[(p.Row, p.Column)] :
                     _allyTiles.First(x => x.Row == p.Row && x.Column == p.Column).Cell;
@@ -180,6 +202,7 @@ namespace RogueLikeGame.UI
                 tile.RegisterCallback<PointerLeaveEvent>(_ => cell.RemoveFromClassList("forecastLit"));
                 tile.RegisterCallback<DetachFromPanelEvent>(_ => cell.RemoveFromClassList("forecastLit"));
             }
+            row.Q(className: "tempoGuide")?.BringToFront();
         }
 
         private void Timeline()
@@ -196,7 +219,8 @@ namespace RogueLikeGame.UI
             {
                 var info = _run.Combat.Units[actor];
                 var tile = TurnTile(timeline, info.Definition, info.Side);
-                Inspect(tile, info.Definition);
+                Inspect(tile, info.Definition, bearer: Bearer(info));
+                Dots(tile, Bearer(info));
                 if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
                 if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)
                     Text(tile, T(slot == SkillSlot.Ultimate ? "ui.combat.turn_ult" : "ui.combat.turn_special"), "turnMark");
@@ -262,7 +286,8 @@ namespace RogueLikeGame.UI
                 var content = Box(cell, "fighterContent onboard");
                 _bodies[p.Id] = content;
                 Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
-                Inspect(content, p.Unit, piece: p);
+                var bearer = Bearer(_run.Combat.Units[p.Id]);
+                Inspect(content, p.Unit, piece: p, bearer: bearer);
                 // Barres compactes en haut à gauche de la case : vie (bouclier en surimpression), mana, états.
                 var overhead = Box(content, "overhead");
                 var life = Box(overhead, "track pip");
@@ -280,6 +305,7 @@ namespace RogueLikeGame.UI
                     if (p.Unit.Stars > 1) StarRow(marks, p.Unit.Stars, 2);
                     if (p.Unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2, "glyph awake");
                 }
+                Dots(content, bearer);
                 Impact(content, p);
             }
             _log.text = T("ui.combat.tick", _replay.Time) + "  /  " + _replay.Message;

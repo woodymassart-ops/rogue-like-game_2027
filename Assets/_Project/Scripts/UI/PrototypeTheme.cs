@@ -168,7 +168,7 @@ namespace RogueLikeGame.UI
         /// <param name="note">Ligne d'alerte (rang déconseillé) ajoutée en tête.</param>
         /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
-            CombatReplay.Piece piece = null, string note = null, string preview = null)
+            CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
         {
             return Tooltip(source, tap, selected, () =>
             {
@@ -205,6 +205,7 @@ namespace RogueLikeGame.UI
                     Text(_tip, T("ui.combat.hp_line", piece.Health, piece.Maximum, piece.Mana, piece.Shield), "detail");
                     Text(_tip, piece.Status(_replay.Time), "detail");
                 }
+                if (bearer != null) Equipment(_tip, bearer);
                 Text(_tip, Story(unit.Id, "bio"), "detail");
             });
         }
@@ -213,7 +214,7 @@ namespace RogueLikeGame.UI
         {
             void Show()
             {
-                if (!_shooting) Open();
+                if (!_shooting && _held == null) Open();
             }
             void Open()
             {
