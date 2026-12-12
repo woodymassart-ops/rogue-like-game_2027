@@ -17,3 +17,5 @@ Prérequis :
 Route d'images disponible : Codex CLI, qui utilise l'abonnement de Woody et ne coûte aucun crédit d'API. Aucune route vidéo n'est disponible (elle demanderait une clé xAI ou fal payante).
 
 Les clés d'API ne vont jamais dans le dépôt.
+
+- 2026-12-12 : ajout de unity-csharp-scripting, unity-input-system, unity-navmesh, unity-physics, unity-tilemap-2d (même dépôt gamedev-skills/awesome-gamedev-agent-skills, même licence).

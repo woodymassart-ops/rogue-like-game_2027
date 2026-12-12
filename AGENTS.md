@@ -93,12 +93,13 @@ Chaque rôle lit le `SKILL.md` des skills de sa ligne **avant** de commencer une
 |---|---|
 | game-designer | roguelike, card-game (fusion, Éveils, boutique), rpg (statistiques, compétences), prototype-fast |
 | balance-designer | rpg, roguelike |
-| gameplay-programmer | roguelike (graines, ordre des tours), game-ai (IA ennemie), save-systems (sauvegarde de run), unity-scriptableobjects |
-| ui-developer | game-ui-ux, game-feel |
-| technical-artist | unity-animation, shader-programming (flash d'impact, dissolution, contour de sélection), game-feel, performance-optimization |
+| gameplay-programmer | roguelike (graines, ordre des tours), game-ai (IA ennemie), save-systems (sauvegarde de run), unity-scriptableobjects, unity-csharp-scripting (cycle de vie, sérialisation, discipline .meta/GUID) |
+| ui-developer | game-ui-ux, game-feel, unity-input-system (glisser-déposer, tactile), unity-csharp-scripting |
+| technical-artist | unity-tilemap-2d (décors en tuiles), unity-animation, shader-programming (flash d'impact, dissolution, contour de sélection), game-feel, performance-optimization |
 | art-director | create-game-assets, generate2dsprite, generate2dmap, video2dsprite, codeart2d (seulement sur demande) |
 | audio-designer | audio-design |
-| network-programmer | roguelike (déterminisme), save-systems |
+| network-programmer | roguelike (déterminisme), save-systems, unity-csharp-scripting |
+| (référence, rarement utile : grille au tour par tour sans physique ni pathfinding) | unity-navmesh, unity-physics |
 | producer, build | unity-build-pipeline, unity-build-size (mobile), steam-publish |
 | qa-tester | game-ui-ux (accessibilité), performance-optimization |
 
