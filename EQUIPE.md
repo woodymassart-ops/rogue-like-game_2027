@@ -1,23 +1,21 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-12, 18 h 50**.
+> Dernière mise à jour : **2026-12-12, 19 h 25**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🎨 **ui-developer** (agent Claude) | #045 Lisibilité : bugs d'UI (écran de choix d'objet de fin), synergies en colonne façon TFT, attaques et ultimes visibles (élan, projectiles, cut-in d'ultime) | 🔵 En cours | 18 h 20 | `codex/045-lisibilite` |
 | 🤖 **Codex** | Quota épuisé, bloqué jusqu'à **20 h 03** | ⛔ Bloqué | 16 h 50 | — |
-| 🧭 **Claude** (coordinateur) | Suivi, validation des livraisons, musique ACE-Step, ce fichier | 🔵 En cours | — | `main` |
-| 🎮 **Woody** (directeur créatif) | Playtest de la 0.7, choix et retours | ⏳ À toi | — | — |
+| 🧭 **Claude** (coordinateur) | 0.7.1 livrée ; attend 20 h 03 pour relancer Codex | 🟢 Disponible | — | `main` |
+| 🎮 **Woody** (directeur créatif) | Playtest de la **0.7.1** | ⏳ À toi | 19 h 25 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
-| 1 | Assembler la **0.7.1** : #045 + sons Kenney (#046) + 4 musiques ACE-Step, build, captures, puis envoi à Woody | Claude | Dès que #045 est fini |
 | 2 | **Poses d'attaque et d'ultime** d'Auron, puis des 25 personnages | Codex (images) + Claude (validation) | Après 20 h 03 |
 | 3 | **Frise prévisionnelle** (#044) : voir l'ordre d'action pendant la préparation | Codex | Après 20 h 03 |
 | 4 | Fin du décor : estrade, candélabres, bougies animées, parallaxe | Codex (images) + technical-artist | Après les poses |
@@ -58,6 +56,8 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 19 h 25 | Claude | **0.7.1 livrée à Woody** (UI corrigée, synergies TFT, attaques visibles, sons Kenney, musique ACE-Step) |
+| 19 h 15 | ui-developer | #045 terminé : relique de fin, synergies, attaques et ultimes visibles |
 | 18 h 45 | Claude | 4 musiques choisies (titre B, préparation B, combat A, boss B) |
 | 18 h 40 | audio-designer | #046 terminé : sons Kenney branchés sur 34 effets et les jingles |
 | 18 h 33 | Claude | 8 prises de musique générées avec ACE-Step |
