@@ -53,8 +53,8 @@ namespace RogueLikeGame.UI
             return frames;
         }
 
-        // Identifiants de base des PNG déjà dessinés vers la gauche.
-        private static readonly HashSet<string> FacingLeft = new HashSet<string> { "tour", "pion" };
+        // Identifiants de base des PNG déjà dessinés vers la gauche (sprites Agent Sprite Forge des ennemis).
+        private static readonly HashSet<string> FacingLeft = new HashSet<string> { "guerrier", "archer", "slime", "petit-slime", "alchimiste", "spectre", "pion", "tour", "fou", "rejeton", "objet-anime", "ysold", "varimas" };
 
         private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null)
         {
