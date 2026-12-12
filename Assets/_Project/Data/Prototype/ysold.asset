@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: ysold
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: ysold
+  <DisplayName>k__BackingField: Ysold la succube
+  <Race>k__BackingField: 0
+  <Element>k__BackingField: 0
+  <Cost>k__BackingField: 0
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 140
+  <Attack>k__BackingField: 7
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 60
+  <StartingMana>k__BackingField: 20
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: 2
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 4f5c2d25118abd847860308698f83216, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 0d622a5913a6d3842aa0082636dbb44c, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: e9acb3db8f73d234cb2fa11f13a252d3, type: 2}

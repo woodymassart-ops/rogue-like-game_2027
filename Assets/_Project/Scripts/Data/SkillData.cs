@@ -11,7 +11,8 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public SkillTrigger Trigger { get; private set; }
         [field: SerializeField] public TargetRule Targeting { get; private set; }
         [field: SerializeField] public int ManaCost { get; private set; }
-        [field: SerializeField] public int ThresholdPercent { get; private set; }
+        [field: SerializeField] public int ThresholdNumerator { get; private set; }
+        [field: SerializeField] public int ThresholdDenominator { get; private set; }
         [field: SerializeField] public string Limitations { get; private set; }
 
         [SerializeField] private List<SkillEffectData> _effects = new List<SkillEffectData>();
@@ -19,7 +20,7 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public bool IsDescriptionOnly { get; private set; }
 
         public void Configure(string id, string displayName, SkillTrigger trigger, TargetRule targeting,
-            IEnumerable<SkillEffectData> effects, int manaCost = 0, int thresholdPercent = 0,
+            IEnumerable<SkillEffectData> effects, int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0,
             string limitations = "", bool descriptionOnly = false)
         {
             Identify(id, displayName);
@@ -27,7 +28,8 @@ namespace RogueLikeGame.Data
             Targeting = targeting;
             _effects = new List<SkillEffectData>(effects);
             ManaCost = manaCost;
-            ThresholdPercent = thresholdPercent;
+            ThresholdNumerator = thresholdNumerator;
+            ThresholdDenominator = thresholdDenominator;
             Limitations = limitations;
             IsDescriptionOnly = descriptionOnly;
         }
@@ -35,8 +37,9 @@ namespace RogueLikeGame.Data
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
         {
             if (!Defined(Trigger) || !Defined(Targeting)) errors.Add($"{Id} : déclencheur ou cible inconnus.");
-            bool health = Trigger == SkillTrigger.SelfHealthBelowPercent || Trigger == SkillTrigger.AllyHealthBelowPercent;
-            if (health ? ThresholdPercent < 1 || ThresholdPercent > 100 : ThresholdPercent != 0)
+            bool health = Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.AllyHealthAtOrBelow;
+            if (health ? ThresholdNumerator <= 0 || ThresholdNumerator > ThresholdDenominator
+                       : ThresholdNumerator != 0 || ThresholdDenominator != 0)
                 errors.Add($"{Id} : seuil de PV incompatible avec le déclencheur.");
             if (ManaCost < 0 || (ManaCost != 0 && (Trigger == SkillTrigger.EveryTurn || Trigger == SkillTrigger.ManaFull)))
                 errors.Add($"{Id} : coût de mana invalide (réactions uniquement).");
@@ -54,7 +57,7 @@ namespace RogueLikeGame.Data
             RequireValid();
             if (IsDescriptionOnly) return null;
             return new SkillDefinition(DisplayName, Trigger, Targeting,
-                _effects.ConvertAll(effect => effect.ToDefinition()), ManaCost, ThresholdPercent);
+                _effects.ConvertAll(effect => effect.ToDefinition()), ManaCost, ThresholdNumerator, ThresholdDenominator);
         }
     }
 }

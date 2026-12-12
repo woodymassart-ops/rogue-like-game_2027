@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: dagslys
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: dagslys
+  <DisplayName>k__BackingField: Dagslys
+  <Race>k__BackingField: 1
+  <Element>k__BackingField: 4
+  <Cost>k__BackingField: 2
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 35
+  <Attack>k__BackingField: 4
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 60
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 384333fe50680714c84193bb809b6722, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 45427d59a0addd44591ed3f709935909, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: a3b03a4e21e67b44c812a7b583e2e2d9, type: 2}

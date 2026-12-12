@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.EditorTools;
 using UnityEngine;
 
 namespace RogueLikeGame.Tests.EditMode.Data
@@ -52,11 +53,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void ConvertsAllSlotsAndCopiesValues()
         {
             var defense = Create<SkillData>();
-            defense.Configure("mur", "Mur", SkillTrigger.SelfHealthBelowPercent, TargetRule.Self,
-                new[] { new SkillEffectData(EffectKind.Shield, 15) }, 20, 50);
+            defense.Configure("mur", "Mur", SkillTrigger.SelfHealthAtOrBelow, TargetRule.Self,
+                new[] { new SkillEffectData(EffectKind.Shield, 15) }, 20, 1, 2);
             var ult = Create<SkillData>();
             ult.Configure("zone", "Zone", SkillTrigger.ManaFull, TargetRule.EnemyFrontRow,
-                new[] { new SkillEffectData(EffectKind.Damage, 8), new SkillEffectData(EffectKind.Stun, 1) });
+                new[] { new SkillEffectData(EffectKind.Damage, 8), new SkillEffectData(EffectKind.Stun, 20) });
             var unit = Create<UnitData>();
             unit.Configure("test", "Test", Race.Dwarf, Element.Earth, 2, BoardRow.Front,
                 60, 6, 1, 5, 60, Attack(), defense, ult, 10, 7);
@@ -67,7 +68,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(result.CritChancePercent, Is.EqualTo(7));
             Assert.That(result.Offensive.Effects[0].Percent, Is.EqualTo(100));
             Assert.That(result.Defensive.ManaCost, Is.EqualTo(20));
-            Assert.That(result.Defensive.ThresholdPercent, Is.EqualTo(50));
+            Assert.That(result.Defensive.ThresholdNumerator, Is.EqualTo(1));
+            Assert.That(result.Defensive.ThresholdDenominator, Is.EqualTo(2));
             Assert.That(result.Ultimate.Targeting, Is.EqualTo(TargetRule.EnemyFrontRow));
             Assert.That(result.Ultimate.Effects[1].Kind, Is.EqualTo(EffectKind.Stun));
         }
@@ -90,7 +92,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var skill = Create<SkillData>();
             skill.Configure("test", "Test", SkillTrigger.EveryTurn, TargetRule.Self,
                 new[] { new SkillEffectData(EffectKind.Stun), new SkillEffectData(EffectKind.Heal, -1) },
-                thresholdPercent: 50);
+                thresholdNumerator: 1, thresholdDenominator: 2);
             Assert.That(skill.Validate().Count, Is.EqualTo(3));
         }
 
@@ -132,6 +134,44 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(db.FindById("absent"), Is.Null);
             db.Configure(Settings(), new GameEntry[] { unit, attack, Unit("attaque", attack) });
             StringAssert.Contains("en double", string.Join("\n", db.Validate()));
+        }
+
+        [Test]
+        public void PrototypeConvertsEveryUnitAndCompletesManorRoundOne()
+        {
+            var database = PrototypeGenerator.GenerateInMemory(_assets);
+            var units = new Dictionary<string, UnitDefinition>();
+            foreach (var entry in database.Entries)
+            {
+                if (!(entry is UnitData unit)) continue;
+                if (unit.Defensive != null)
+                    Assert.That(unit.Defensive.ManaCost, Is.LessThanOrEqualTo(unit.MaxMana), unit.Id);
+                units.Add(unit.Id, unit.ToDefinition());
+            }
+            Assert.That(units.Count, Is.EqualTo(24));
+            var settings = database.Settings.ToDefinition();
+            Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
+                settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));
+            Assert.That(units["ignaf"].Ultimate.Effects[1].Flat, Is.EqualTo(20));
+            Assert.That(units["dagslys"].Defensive.ThresholdNumerator, Is.EqualTo(1));
+            Assert.That(units["dagslys"].Defensive.ThresholdDenominator, Is.EqualTo(3));
+            foreach (var id in new[] { "nox", "ysold", "spectre" })
+                Assert.That(units[id].Offensive.Effects[1].Kind, Is.EqualTo(EffectKind.ManaSteal), id);
+            Assert.That(units["ysold"].ManaPerHitTaken, Is.EqualTo(2));
+            Assert.That(units["varimas"].ManaPerHitTaken, Is.EqualTo(2));
+            Assert.That(units["auron"].ManaPerHitTaken, Is.Null);
+
+            // BALANCE, simulation 1 : les deux équipes occupent le rang avant.
+            var placements = new List<UnitPlacement>();
+            var team = new[] { "thierry", "auron", "haraald", "objet-anime" };
+            for (int i = 0; i < team.Length; i++)
+                placements.Add(new UnitPlacement(units[team[i]], CombatSide.Player, BoardRow.Front, i));
+            for (int i = 0; i < 3; i++)
+                placements.Add(new UnitPlacement(units["guerrier"], CombatSide.Enemy, BoardRow.Front, i));
+
+            var result = CombatSimulator.Run(new CombatSetup(placements, 42UL, settings));
+            Assert.That(result.EndReason, Is.EqualTo(CombatEndReason.Elimination));
+            Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Victory));
         }
 
         [Test]

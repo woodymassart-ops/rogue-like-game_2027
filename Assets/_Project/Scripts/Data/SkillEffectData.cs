@@ -30,6 +30,8 @@ namespace RogueLikeGame.Data
                 errors.Add($"{id} : type ou portée d’effet inconnu.");
             if (Flat < 0 || Percent < 0) errors.Add($"{id} : valeur d’effet négative.");
             if (Kind == EffectKind.Stun && Flat <= 0) errors.Add($"{id} : durée d’étourdissement non positive.");
+            if (Kind == EffectKind.ManaSteal && Scope != EffectScope.Targets)
+                errors.Add($"{id} : le vol de mana doit viser les cibles.");
             if (Percent != 0 && Kind != EffectKind.Damage && Kind != EffectKind.Heal && Kind != EffectKind.Shield)
                 errors.Add($"{id} : pourcentage incompatible avec cet effet.");
             if ((Kind == EffectKind.SwapRows || Kind == EffectKind.Summon) && Flat != 0)
@@ -49,6 +51,7 @@ namespace RogueLikeGame.Data
             EffectKind.Shield => SkillEffect.Shield(Percent, Flat, Scope),
             EffectKind.Stun => SkillEffect.Stun(Flat, Scope),
             EffectKind.ManaGain => SkillEffect.ManaGain(Flat, Scope),
+            EffectKind.ManaSteal => SkillEffect.ManaSteal(Flat),
             EffectKind.ManaDrain => SkillEffect.ManaDrain(Flat, Scope),
             EffectKind.SwapRows => SkillEffect.SwapRows(Scope),
             EffectKind.Summon => SkillEffect.Summon(SummonUnit.ToDefinition()),

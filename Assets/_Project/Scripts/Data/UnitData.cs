@@ -18,6 +18,9 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public int Speed { get; private set; }
         [field: SerializeField] public int MaxMana { get; private set; }
         [field: SerializeField] public int StartingMana { get; private set; }
+        // Unity ne sérialise pas int? ; -1 conserve la valeur globale du combat.
+        [field: SerializeField] public int ManaPerAttack { get; private set; } = -1;
+        [field: SerializeField] public int ManaPerHitTaken { get; private set; } = -1;
         [field: SerializeField] public int CritChancePercent { get; private set; }
         [field: SerializeField] public SkillData Offensive { get; private set; }
         [field: SerializeField] public SkillData Defensive { get; private set; }
@@ -26,7 +29,8 @@ namespace RogueLikeGame.Data
         // Le coût est aussi le niveau de rareté. Zéro désigne une unité hors boutique.
         public void Configure(string id, string displayName, Race race, Element element, int cost,
             BoardRow row, int health, int attack, int armor, int speed, int maxMana, SkillData offensive,
-            SkillData defensive = null, SkillData ultimate = null, int startingMana = 0, int critChancePercent = 0)
+            SkillData defensive = null, SkillData ultimate = null, int startingMana = 0, int critChancePercent = 0,
+            int manaPerAttack = -1, int manaPerHitTaken = -1)
         {
             Identify(id, displayName);
             Race = race;
@@ -39,6 +43,8 @@ namespace RogueLikeGame.Data
             Speed = speed;
             MaxMana = maxMana;
             StartingMana = startingMana;
+            ManaPerAttack = manaPerAttack;
+            ManaPerHitTaken = manaPerHitTaken;
             CritChancePercent = critChancePercent;
             Offensive = offensive;
             Defensive = defensive;
@@ -53,6 +59,7 @@ namespace RogueLikeGame.Data
             if (MaxHealth <= 0) errors.Add($"{Id} : PV non positifs.");
             if (Speed <= 0) errors.Add($"{Id} : vitesse non positive.");
             if (Attack < 0 || Armor < 0) errors.Add($"{Id} : attaque ou armure négative.");
+            if (ManaPerAttack < -1 || ManaPerHitTaken < -1) errors.Add($"{Id} : gain de mana invalide.");
             if (StartingMana < 0 || StartingMana > MaxMana) errors.Add($"{Id} : mana initial ou maximal invalide.");
             if (CritChancePercent < 0 || CritChancePercent > 100) errors.Add($"{Id} : critique hors de 0 à 100 %.");
             if (Offensive == null || Offensive.Trigger != SkillTrigger.EveryTurn || Offensive.IsDescriptionOnly)
@@ -73,7 +80,8 @@ namespace RogueLikeGame.Data
             RequireValid();
             return new UnitDefinition(Id, DisplayName, Race, Element, MaxHealth, Attack, Speed,
                 Armor, MaxMana, StartingMana, CritChancePercent, Offensive.ToDefinition(),
-                Defensive == null ? null : Defensive.ToDefinition(), Ultimate == null ? null : Ultimate.ToDefinition());
+                Defensive == null ? null : Defensive.ToDefinition(), Ultimate == null ? null : Ultimate.ToDefinition(),
+                ManaPerAttack == -1 ? null : ManaPerAttack, ManaPerHitTaken == -1 ? null : ManaPerHitTaken);
         }
     }
 }

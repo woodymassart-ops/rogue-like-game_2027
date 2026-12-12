@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: guerrier
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: guerrier
+  <DisplayName>k__BackingField: Squelette guerrier
+  <Race>k__BackingField: 0
+  <Element>k__BackingField: 0
+  <Cost>k__BackingField: 0
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 30
+  <Attack>k__BackingField: 5
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 4
+  <MaxMana>k__BackingField: 0
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: ffd3cb1f4a064934d926cbc5626008dc, type: 2}
+  <Defensive>k__BackingField: {fileID: 0}
+  <Ultimate>k__BackingField: {fileID: 0}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: nox
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: nox
+  <DisplayName>k__BackingField: Nox
+  <Race>k__BackingField: 3
+  <Element>k__BackingField: 2
+  <Cost>k__BackingField: 3
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 50
+  <Attack>k__BackingField: 8
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 6
+  <MaxMana>k__BackingField: 50
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 1ab26f29f1888074b84e72656d941935, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: d333a26d8e062874dba4f1c6cc31c5ca, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 4d4fe09c511f70e4284daea2801712af, type: 2}

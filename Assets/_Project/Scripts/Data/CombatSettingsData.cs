@@ -15,10 +15,13 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public int ManaPerBasicAttack { get; private set; }
         [field: SerializeField] public int ManaPerHitTaken { get; private set; }
         [field: SerializeField] public int CritDamagePercent { get; private set; }
-        [field: SerializeField] public int SilenceAfterActions { get; private set; }
+        [field: SerializeField] public int SilenceStartTime { get; private set; }
+        [field: SerializeField] public int SilenceInterval { get; private set; }
         [field: SerializeField] public int SilenceBaseDamage { get; private set; }
         [field: SerializeField] public int SilenceDamageStep { get; private set; }
+        [field: SerializeField] public int TimeLimit { get; private set; }
         [field: SerializeField] public int MaxActions { get; private set; }
+        [field: SerializeField] public bool DefensiveWaitsForMana { get; private set; }
 
         public void Configure(CombatSettings settings)
         {
@@ -30,10 +33,13 @@ namespace RogueLikeGame.Data
             ManaPerBasicAttack = settings.ManaPerBasicAttack;
             ManaPerHitTaken = settings.ManaPerHitTaken;
             CritDamagePercent = settings.CritDamagePercent;
-            SilenceAfterActions = settings.SilenceAfterActions;
+            SilenceStartTime = settings.SilenceStartTime;
+            SilenceInterval = settings.SilenceInterval;
             SilenceBaseDamage = settings.SilenceBaseDamage;
             SilenceDamageStep = settings.SilenceDamageStep;
+            TimeLimit = settings.TimeLimit;
             MaxActions = settings.MaxActions;
+            DefensiveWaitsForMana = settings.DefensiveWaitsForMana;
         }
 
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
@@ -42,7 +48,8 @@ namespace RogueLikeGame.Data
                 errors.Add($"{Id} : colonnes, vitesse et coûts doivent être positifs.");
             if (ManaPerBasicAttack < 0 || ManaPerHitTaken < 0) errors.Add($"{Id} : gain de mana négatif.");
             if (CritDamagePercent < 100) errors.Add($"{Id} : dégâts critiques inférieurs à 100 %.");
-            if (SilenceAfterActions < 0 || SilenceBaseDamage < 0 || SilenceDamageStep < 0 || MaxActions <= 0)
+            if (SilenceStartTime < 0 || SilenceInterval <= 0 || TimeLimit <= 0 ||
+                 SilenceBaseDamage < 0 || SilenceDamageStep < 0 || MaxActions <= 0)
                 errors.Add($"{Id} : paramètres du Silence ou limite d’actions invalides.");
         }
 
@@ -50,8 +57,8 @@ namespace RogueLikeGame.Data
         {
             RequireValid();
             return new CombatSettings(Columns, ReferenceSpeed, BasicActionCost, UltimateActionCost,
-                ManaPerBasicAttack, ManaPerHitTaken, CritDamagePercent, SilenceAfterActions,
-                SilenceBaseDamage, SilenceDamageStep, MaxActions);
+                ManaPerBasicAttack, ManaPerHitTaken, CritDamagePercent, SilenceStartTime, SilenceInterval,
+                SilenceBaseDamage, SilenceDamageStep, TimeLimit, MaxActions, DefensiveWaitsForMana);
         }
     }
 }

@@ -4,6 +4,7 @@
   "references": [
     "RogueLikeGame.Gameplay",
     "RogueLikeGame.Data",
+    "RogueLikeGame.EditorTools",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

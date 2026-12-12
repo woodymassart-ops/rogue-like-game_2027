@@ -17,7 +17,7 @@ namespace RogueLikeGame.EditorTools
         private const string Root = "Assets/_Project/Data/Prototype";
 
         // Conserver l'objet existant et son GUID à chaque régénération.
-        private static T Asset<T>(string id) where T : ScriptableObject
+        private static T PersistentAsset<T>(string id) where T : ScriptableObject
         {
             string path = $"{Root}/{id}.asset";
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -37,12 +37,30 @@ namespace RogueLikeGame.EditorTools
             if (!AssetDatabase.IsValidFolder(Root))
                 AssetDatabase.CreateFolder("Assets/_Project/Data", "Prototype");
 
-            // Référence 1 : délai exact de 120/V ou 180/V. Silence estimé pour
-            // 8 acteurs à V5 : 8 × 300/24 = 100 actions, puis les 10 vagues.
+            var database = Populate(null);
+            foreach (var entry in database.Entries) EditorUtility.SetDirty(entry);
+            EditorUtility.SetDirty(database.Settings);
+            EditorUtility.SetDirty(database);
+            AssetDatabase.SaveAssets();
+        }
+
+        // L'appelant libère les objets créés, même si la validation échoue.
+        public static GameDatabase GenerateInMemory(ICollection<ScriptableObject> created)
+            => Populate(created ?? throw new ArgumentNullException(nameof(created)));
+
+        private static GameDatabase Populate(ICollection<ScriptableObject> created)
+        {
+            T Asset<T>(string id) where T : ScriptableObject
+            {
+                if (created == null) return PersistentAsset<T>(id);
+                var asset = ScriptableObject.CreateInstance<T>();
+                created.Add(asset);
+                return asset;
+            }
+
             var settings = Asset<CombatSettingsData>("combat");
-            settings.Configure(new CombatSettings(referenceSpeed: 1, basicActionCost: 120,
-                ultimateActionCost: 180, silenceAfterActions: 100, silenceBaseDamage: 2,
-                silenceDamageStep: 2, maxActions: 110));
+            settings.Configure(new CombatSettings(silenceStartTime: 300, silenceInterval: 20,
+                silenceBaseDamage: 2, silenceDamageStep: 2, timeLimit: 500));
 
             var entries = new List<GameEntry>();
             T Entry<T>(string id) where T : GameEntry
@@ -53,17 +71,18 @@ namespace RogueLikeGame.EditorTools
             }
 
             SkillData Skill(string id, string label, SkillTrigger trigger, TargetRule target,
-                int cost, int threshold, string note, params Effect[] effects)
+                int cost, int denominator, string note, params Effect[] effects)
             {
                 var skill = Entry<SkillData>(id);
-                skill.Configure(id, label, trigger, target, effects, cost, threshold, note,
+                skill.Configure(id, label, trigger, target, effects, cost,
+                    denominator == 0 ? 0 : 1, denominator, note,
                     descriptionOnly: effects.Length == 0);
                 return skill;
             }
 
             SkillData Defense(string id, string label, int cost, Effect effect = null, string note = "",
-                SkillTrigger trigger = SelfHealthBelowPercent, TargetRule target = Self, int threshold = 50)
-                => Skill(id + "-def", label, trigger, target, cost, threshold, note,
+                SkillTrigger trigger = SelfHealthAtOrBelow, TargetRule target = Self, int denominator = 2)
+                => Skill(id + "-def", label, trigger, target, cost, denominator, note,
                     effect == null ? Array.Empty<Effect>() : new[] { effect });
 
             SkillData Ult(string id, string label, TargetRule target, Effect effect, string note = "", Effect second = null)
@@ -73,15 +92,16 @@ namespace RogueLikeGame.EditorTools
             UnitData Unit(string id, string label, BoardRow row, int hp, int attack, int armor, int speed,
                 int mana = 0, string basic = "Attaque", SkillData defense = null, SkillData ult = null,
                 int cost = 0, Race race = Race.None, Element element = Element.None,
-                int start = 0, int drain = 0, string note = "", TargetRule? target = null)
+                int start = 0, int steal = 0, string note = "", TargetRule? target = null,
+                int manaPerHitTaken = -1)
             {
                 var effects = new List<Effect> { new Effect(EffectKind.Damage, percent: 100) };
-                if (drain > 0) effects.Add(new Effect(EffectKind.ManaDrain, drain));
+                if (steal > 0) effects.Add(new Effect(EffectKind.ManaSteal, steal));
                 var offensive = Skill(id + "-off", basic, EveryTurn,
                     target ?? (row == Front ? EnemyMelee : EnemyRanged), 0, 0, note, effects.ToArray());
                 var unit = Entry<UnitData>(id);
                 unit.Configure(id, label, race, element, cost, row, hp, attack, armor, speed,
-                    mana, offensive, defense, ult, start);
+                    mana, offensive, defense, ult, start, manaPerHitTaken: manaPerHitTaken);
                 return unit;
             }
 
@@ -99,17 +119,16 @@ namespace RogueLikeGame.EditorTools
                 Ult("thierry", "Charge de Razolnilas", EnemyColumn, Damage(12)), 1, Race.Wombrat, Element.Earth);
             Unit("ignaf", "Ignaf Silarrosse", Front, 90, 10, 2, 3, 70, "Poing de roche",
                 Defense("ignaf", "Peau de roche", 20, note: "+4 armure pendant 40 tics."),
-                Ult("ignaf", "Éboulement d’Onyxguard", EnemyFrontRow, Damage(6), "20 tics estimés à un tour.",
-                    new Effect(EffectKind.Stun, 1)), 3, Race.Giant, Element.Earth);
+                Ult("ignaf", "Éboulement d’Onyxguard", EnemyFrontRow, Damage(6), second: new Effect(EffectKind.Stun, 20)), 3, Race.Giant, Element.Earth);
             Unit("haraald", "Haraald Féfroi", Front, 55, 3, 2, 4, 50, "Coup de bouclier",
                 Defense("haraald", "Provocation", 15, note: "Allié adjacent à mi-vie : attirer les coups uniques pendant 40 tics.",
-                    trigger: AllyHealthBelowPercent),
+                    trigger: AllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
             Unit("nox", "Nox", Front, 50, 8, 0, 6, 50, "Dague du Néant",
-                Defense("nox", "Voix intérieure", 20, note: "Annuler le premier coup mortel.", trigger: FirstDamageTaken, threshold: 0),
-                Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, drain: 5);
+                Defense("nox", "Voix intérieure", 20, note: "Annuler le premier coup mortel.", trigger: FirstDamageTaken, denominator: 0),
+                Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, steal: 5);
             Unit("dorchadas", "Dorchadas", Back, 35, 6, 0, 5, 60, "Trait d’ombre",
-                Defense("dorchadas", "Silence", 20, note: "Annuler la première ultime reçue.", trigger: FirstDamageTaken, threshold: 0),
+                Defense("dorchadas", "Silence", 20, note: "Annuler la première ultime reçue.", trigger: FirstDamageTaken, denominator: 0),
                 Ult("dorchadas", "Voile noir", EnemyRanged, Damage(10), "Cible proche au lieu du maximum de mana.",
                     new Effect(EffectKind.ManaDrain, int.MaxValue)), 2, Race.Human, Element.Void);
             Unit("crocs", "Crocs-de-Suie", Back, 30, 5, 0, 5, 50, "Bombe artisanale",
@@ -117,14 +136,14 @@ namespace RogueLikeGame.EditorTools
                 Ult("crocs", "Grand pétard", EnemySplash, Damage(5), "Manque le supplément de 5 au centre."),
                 1, Race.Goblin, Element.Void);
             Unit("brikk", "Brikk la Clé", Back, 40, 5, 0, 5, 60, "Clé à molette lancée",
-                Defense("brikk", "Réparation", 20, Heal(15), "Sans restriction de voisinage.", AllyHealthBelowPercent, AllyMostWounded),
+                Defense("brikk", "Réparation", 20, Heal(15), "Sans restriction de voisinage.", AllyHealthAtOrBelow, AllyMostWounded),
                 Ult("brikk", "Piège à ressort", EnemyMelee, null, "Après la prochaine attaque de mêlée : 8 dégâts et 30 tics d’étourdissement."),
                 2, Race.Hobgoblin, Element.Earth);
             Unit("dagslys", "Dagslys", Back, 35, 4, 0, 5, 60, "Rayon de lumière",
-                Defense("dagslys", "Prière", 20, Heal(20), "Tiers approximé, cible la plus blessée.", AllyHealthBelowPercent, AllyMostWounded, 34),
+                Defense("dagslys", "Prière", 20, Heal(20), "Cible la plus blessée.", AllyHealthAtOrBelow, AllyMostWounded, 3),
                 Ult("dagslys", "Aube", AllyAll, Heal(12), "Manque +6 avec Dorchadas."), 2, Race.Human, Element.Celestial);
             Unit("miguel", "Miguel Karolos", Back, 45, 5, 0, 5, 70, "Chanson moqueuse",
-                Defense("miguel", "Esquive de comptoir", 10, note: "Annuler le premier coup.", trigger: FirstDamageTaken, threshold: 0),
+                Defense("miguel", "Esquive de comptoir", 10, note: "Annuler le premier coup.", trigger: FirstDamageTaken, denominator: 0),
                 Ult("miguel", "Appel des profondeurs", AllyAll, new Effect(EffectKind.Summon, summonUnit: spawn),
                     "Placement moteur, pas de double soin si plateau plein.", Heal(8)),
                 3, Race.Human, Element.Abyssal, start: 10, note: "Malus de 2 en attaque absent.");
@@ -137,17 +156,18 @@ namespace RogueLikeGame.EditorTools
             Unit("archer", "Squelette archer", Back, 24, 5, 0, 5);
             Unit("slime", "Slime", Front, 30, 4, 0, 4);
             Unit("petit-slime", "Petit slime", Front, 8, 3, 0, 4);
-            Unit("spectre", "Spectre (Restant)", Front, 40, 6, 0, 5, 80, drain: 10,
+            Unit("spectre", "Spectre (Restant)", Front, 40, 6, 0, 5, 80, steal: 10,
                 ult: Ult("spectre", "Plainte", EnemyFrontRow, Damage(5)));
             Unit("alchimiste", "Alchimiste de l’Église", Back, 30, 3, 0, 5, 40,
                 ult: Ult("alchimiste", "Élixir noir", AllyAll, Heal(10), "Manque +3 attaque cumulable."));
             Unit("ysold", "Ysold la succube", Back, 140, 7, 1, 5, 60, "Baiser volé",
                 Defense("ysold", "Voile de séduction", 20, Shield(25)),
                 Ult("ysold", "Charme", EnemyRanged, null, "Changer le camp de l’unité de plus forte attaque pendant 40 tics."),
-                start: 20, drain: 5);
+                start: 20, steal: 5, manaPerHitTaken: 2);
             Unit("varimas", "Varimas, duc des Haukke", Back, 300, 10, 2, 5, 80, "Main du joueur d’échecs",
                 Defense("varimas", "Roque", 20, Shield(30), "Sans échange avec la Tour d’os."),
-                Ult("varimas", "Échec et mat", EnemyLowestHealth, Damage(30), "Sans priorité aux unités isolées."));
+                Ult("varimas", "Échec et mat", EnemyLowestHealth, Damage(30), "Sans priorité aux unités isolées."),
+                manaPerHitTaken: 2);
             Unit("tour", "Tour d’os", Front, 80, 6, 3, 3);
             Unit("pion", "Pion d’ébène", Front, 35, 5, 1, 4);
             Unit("fou", "Fou d’ébène", Back, 30, 6, 0, 5, target: EnemyBackRowFirst, note: "Sans priorité aux faibles PV.");
@@ -176,10 +196,7 @@ namespace RogueLikeGame.EditorTools
             database.Configure(settings, entries);
             var errors = database.Validate();
             if (errors.Count != 0) throw new InvalidOperationException(string.Join("\n", errors));
-            foreach (var entry in entries) EditorUtility.SetDirty(entry);
-            EditorUtility.SetDirty(settings);
-            EditorUtility.SetDirty(database);
-            AssetDatabase.SaveAssets();
+            return database;
         }
     }
 }
