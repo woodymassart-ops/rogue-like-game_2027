@@ -81,6 +81,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var state = engine.Create(seed);
             var p = state.Players[0];
+            void Play(Command command)
+            {
+                var response = engine.Apply(state, command);
+                Assert.IsTrue(response.Success,
+                    $"{target}, graine {seed}, tour {state.Round}, {command.Kind} : {response.Code} {response.Error}");
+            }
+
             int cost = engine.GetCost(target);
             var mob = new UnitDefinition("mob", "mob", Race.None, Element.None, 1, 0, 1);
             while (state.Phase == RunPhase.Preparation)
@@ -88,24 +95,37 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 int round = state.Round;
                 p.Lueurs -= p.Lueurs / 2;
                 while (p.Rank < rank && p.Lueurs >= p.UpgradeCost)
-                    Assert.IsTrue(engine.Apply(state, Command.LevelUpOutpost(0, round)).Success);
+                    Play(Command.LevelUpOutpost(0, round));
                 while (true)
                 {
                     for (int i = 0; i < p.Offers.Length; i++)
                         if (p.Offers[i] == target && p.Lueurs >= cost)
-                            Assert.IsTrue(engine.Apply(state, Command.Buy(0, round, i, target)).Success);
+                            Play(Command.Buy(0, round, i, target));
                     if (p.Units.Any(u => u.Id == target && u.Stars == 3)) return round;
                     if (p.Lueurs < cost + 1) break;
-                    Assert.IsTrue(engine.Apply(state, Command.Reroll(0, round)).Success);
+                    Play(Command.Reroll(0, round));
                 }
 
                 foreach (var unit in RunEngine.PendingAwakenings(p))
-                    Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(0, round, unit.InstanceId, 0)).Success);
-                if (p.RelicPending) Assert.IsTrue(engine.Apply(state, Command.ChooseRelic(0, round, Relic.AbyssalOrb)).Success);
-                Assert.IsTrue(engine.Apply(state, Command.Ready(0, round)).Success);
+                    Play(Command.ChooseAwakening(0, round, unit.InstanceId, 0));
+                if (p.Loot.Count > 0)
+                {
+                    if (p.Chest.Count == RunEngine.ChestSize)
+                    {
+                        var spare = p.Chest.First(x => x.Definition.Rarity == ItemRarity.Common);
+                        Play(Command.DiscardItem(0, round, spare.InstanceId));
+                    }
+                    int orb = p.Loot.IndexOf("orbe");
+                    Play(Command.ChooseLoot(0, round, orb >= 0 ? orb : 0));
+                    if (orb >= 0)
+                        Play(Command.MoveItem(0, round, p.Chest.Single(x => x.Id == "orbe").InstanceId,
+                            p.Units.First(u => !u.OnBench).InstanceId));
+                }
+                Play(Command.Ready(0, round));
                 var enemy = new RunEnemy(new UnitPlacement(mob, CombatSide.Enemy, BoardRow.Front, 0), 1);
                 var result = CombatSimulator.Run(engine.BuildCombatSetup(state, new[] { enemy }));
-                Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+                var applied = engine.ApplyCombatResult(state, result);
+                Assert.IsTrue(applied.Success, $"{target}, graine {seed}, tour {round}, ApplyCombatResult : {applied.Error}");
             }
 
             return 0;

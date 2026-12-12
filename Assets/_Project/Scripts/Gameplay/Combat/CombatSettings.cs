@@ -25,7 +25,7 @@ namespace RogueLikeGame.Gameplay.Combat
             int timeLimit = 500,
             int maxActions = 10000,
             bool defensiveWaitsForMana = false,
-            int offRowAttackPenalty = 2)
+            int offRowAttackPenalty = 2, int minimumDelay = 1)
         {
             if (columns <= 0)
                 throw new ArgumentOutOfRangeException(nameof(columns));
@@ -56,6 +56,8 @@ namespace RogueLikeGame.Gameplay.Combat
             if (offRowAttackPenalty < 0)
                 throw new ArgumentOutOfRangeException(nameof(offRowAttackPenalty));
 
+            if (minimumDelay < 1) throw new ArgumentOutOfRangeException(nameof(minimumDelay));
+            MinimumDelay = minimumDelay;
             Columns = columns;
             ReferenceSpeed = referenceSpeed;
             BasicActionCost = basicActionCost;
@@ -75,6 +77,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Colonnes par rang et par camp (GDD §9.1 : 4 en solo).</summary>
         public int Columns { get; }
+        public int MinimumDelay { get; }
 
         /// <summary>
         /// Facteur de vitesse : délai = coût × ReferenceSpeed / Speed (division entière, minimum 1 tic).

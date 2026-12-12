@@ -14,27 +14,41 @@ namespace RogueLikeGame.Gameplay.Run
         public const int BenchSize = 6;
         private readonly Dictionary<string, CatalogUnit> _catalog;
         private readonly UnitDefinition[] _heroes;
-        private readonly string _fingerprint;
-        public const int CurrentVersion = 2;
+        private readonly Dictionary<string, ItemDefinition> _items;
+        public ItemDefinition ItemById(string id) => _items[id];
+        private readonly string _fingerprint, _legacyFingerprint;
+        public const int CurrentVersion = 3;
 
         /// <summary>Round dont la victoire termine la run (7 au prototype, 22 pour une run complète).</summary>
         public int FinalRound { get; }
 
         public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null,
-            int finalRound = 7)
+            int finalRound = 7, IEnumerable<ItemDefinition> items = null)
         {
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
             FinalRound = finalRound;
             _heroes = new[] { hero, secondHero ?? hero };
-            _fingerprint = Fingerprint();
+            _items = ManorItems.All.ToDictionary(x => x.Id, StringComparer.Ordinal);
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    if (!_items.TryGetValue(item.Id, out var template) || item.Slot != template.Slot ||
+                        item.Rarity != template.Rarity)
+                        throw new ArgumentException("Objet incompatible avec le Manoir : " + item.Id, nameof(items));
+                    _items[item.Id] = item;
+                }
+            }
+            _legacyFingerprint = Fingerprint(false);
+            _fingerprint = Fingerprint(true);
             // Une somme de poids doit tenir dans NextInt.
             if (_catalog.Values.Sum(x => (long)x.Copies) > int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(catalog));
         }
 
         // Encodage déterministe, y compris les compétences et les invocations imbriquées.
-        private string Fingerprint()
+        private string Fingerprint(bool includeItems)
         {
             using var bytes = new MemoryStream();
             using var writer = new BinaryWriter(bytes);
@@ -125,6 +139,29 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var awakening in entry.Awakenings) WriteAwakening(awakening);
                 WriteAwakening(entry.Transcendence);
             }
+            if (includeItems)
+            {
+                foreach (var item in ManorItems.All)
+                {
+                    var e = ItemById(item.Id).Effects;
+                    writer.Write(item.Id);
+                    writer.Write((int)item.Slot);
+                    writer.Write((int)item.Rarity);
+                    writer.Write(e.Attack);
+                    writer.Write(e.Health);
+                    writer.Write(e.Armor);
+                    writer.Write(e.Mana);
+                    writer.Write(e.OffensiveMana);
+                    writer.Write(e.FirstAdvance);
+                    writer.Write(e.Recovery);
+                    writer.Write(e.LowHealthMana);
+                    writer.Write(e.SpecialBearer ?? "");
+                    writer.Write(e.ExtraAttack);
+                    writer.Write(e.NormalUltimate);
+                    writer.Write(e.HalfStun);
+                    writer.Write((int)e.Priority);
+                }
+            }
             writer.Flush();
             using var hash = SHA256.Create();
             return Convert.ToBase64String(hash.ComputeHash(bytes.ToArray()));
@@ -142,7 +179,10 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            var check = CheckCompatibility(state);
+            bool migrate = state?.Version == 2;
+            var check = migrate ? Success() : CheckCompatibility(state);
+            if (migrate && state.CatalogFingerprint != _legacyFingerprint && state.CatalogFingerprint != _fingerprint)
+                return new CommandResult(CommandError.Catalog, "Catalogue v2 incompatible.");
             if (!check.Success) return check;
             var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
             if (state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
@@ -160,6 +200,13 @@ namespace RogueLikeGame.Gameplay.Run
                         !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
                         (u.Hero ? _heroes[i]?.Id != u.Id : !_catalog.ContainsKey(u.Id)))) return invalid;
             }
+            if (migrate)
+            {
+                if (!MigrateItems(state)) return invalid;
+                state.CatalogFingerprint = _fingerprint;
+            }
+            if (!ValidItems(state)) return invalid;
+            foreach (var p in state.Players) SyncRelics(p);
             return Success();
         }
 
@@ -193,6 +240,7 @@ namespace RogueLikeGame.Gameplay.Run
                     {
                         Id = _heroes[i].Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * ColumnsPerPlayer
                     });
+                Starter(state, player);
             }
             Prepare(state, 0);
             return state;
@@ -327,8 +375,11 @@ namespace RogueLikeGame.Gameplay.Run
                     int cost = GetCost(id);
                     if (p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     fusions = new List<Fusion>();
-                    if (!Receive(p, new RunUnit { Id = id, InstanceId = state.NextUnitId }, fusions))
+                    var purchase = new RunUnit { Id = id, InstanceId = state.NextUnitId };
+                    if (!FitsFusion(p, purchase)) return FullChest();
+                    if (!Receive(p, purchase, fusions))
                         return new CommandResult(CommandError.BenchFull, "Banc plein.");
+                    SyncRelics(p);
                     created = state.NextUnitId++;
                     p.Lueurs -= cost;
                     p.Offers[command.Slot] = "";
@@ -341,8 +392,10 @@ namespace RogueLikeGame.Gameplay.Run
                     if (value == 0 || stock == null || stock.Remaining < 0 ||
                         stock.Remaining > _catalog[unit.Id].Copies - copies || p.Lueurs > int.MaxValue - value)
                         return new CommandResult(CommandError.Sale, "Vente impossible.");
+                    if (p.Chest.Count + unit.Items.Count > ChestSize) return FullChest();
+                    p.Chest.AddRange(unit.Items.OrderBy(x => x.Definition.Slot));
                     p.Units.Remove(unit);
-                    if (p.RelicBearerId == unit.InstanceId) p.RelicBearerId = 0;
+                    SyncRelics(p);
                     stock.Remaining += copies;
                     p.Lueurs += value;
                     break;
@@ -378,20 +431,37 @@ namespace RogueLikeGame.Gameplay.Run
                     // Seul le propriétaire choisit l'Éveil ; une ★★ éveillée garde le sien chez l'allié.
                     if (unit.PendingAwakening) return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
                     fusions = new List<Fusion>();
+                    if (!FitsFusion(ally, unit)) return FullChest();
                     if (!Receive(ally, unit, fusions)) return new CommandResult(CommandError.BenchFull, "Banc allié plein.");
-                    if (p.RelicBearerId == unit.InstanceId) p.RelicBearerId = 0;
                     p.Units.Remove(unit);
+                    SyncRelics(p);
+                    SyncRelics(ally);
                     break;
+                case CommandKind.EquipItem:
+                case CommandKind.MoveItem:
+                case CommandKind.UnequipItem:
+                case CommandKind.GiveItem:
+                case CommandKind.DiscardItem:
+                    return TransferItem(p, ally, command);
+                case CommandKind.ChooseLoot:
+                    return Claim(state, p, command.Slot);
                 case CommandKind.EquipRelic:
-                    if (p.Relics.Count != 1 || (command.UnitId != 0 && unit == null))
+                    if (p.Relics.Count == 0 || (command.UnitId != 0 && unit == null))
                         return new CommandResult(CommandError.Relic, "Porteur ou relique indisponible.");
-                    p.RelicBearerId = command.UnitId;
-                    break;
+                    if (p.RelicBearerId == command.UnitId) return Success();
+                    var relic = p.Inventory.First(x => x.Id == ManorItems.All[(int)p.Relics[0]].Id);
+                    return TransferItem(p, ally, Command.MoveItem(command.PlayerId, state.Round, relic.InstanceId, command.UnitId));
                 case CommandKind.ChooseRelic:
-                    if (!p.RelicPending || command.Slot < 0 || command.Slot > 2) return new CommandResult(CommandError.Relic, "Relique indisponible.");
-                    p.Relics.Add((Relic)command.Slot);
-                    p.RelicPending = false;
-                    break;
+                    if (!p.RelicPending || (uint)command.Slot >= 3)
+                        return new CommandResult(CommandError.Relic, "Relique indisponible.");
+                    if (p.Loot.Count == 0)
+                    {
+                        if (p.Chest.Count >= ChestSize) return FullChest();
+                        if (state.ClaimedRelics.Contains(ManorItems.All[command.Slot].Id))
+                            return new CommandResult(CommandError.Relic, "Relique déjà obtenue.");
+                        p.Loot.AddRange(ManorItems.All.Take(3).Select(x => x.Id));
+                    }
+                    return Claim(state, p, p.Loot.IndexOf(ManorItems.All[command.Slot].Id));
                 case CommandKind.ChooseAwakening:
                     if (unit == null || !unit.PendingAwakening || command.Slot < 0 ||
                         command.Slot >= AwakeningOptions(unit.Id).Count)
@@ -404,6 +474,12 @@ namespace RogueLikeGame.Gameplay.Run
                         return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
                     if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
                     if (!p.Units.Any(x => !x.OnBench)) return new CommandResult(CommandError.EmptyBoard, "Plateau vide.");
+                    // Malle pleine : conserver le choix jusqu'à la prochaine victoire, sans bloquer le combat.
+                    if (p.Loot.Count > 0 && p.Chest.Count < ChestSize)
+                    {
+                        var reward = Claim(state, p, 0);
+                        if (!reward.Success) return reward;
+                    }
                     p.Ready = true;
                     if (state.Players.All(x => x.Ready)) state.Phase = RunPhase.Combat;
                     break;

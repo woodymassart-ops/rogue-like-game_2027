@@ -18,7 +18,8 @@ namespace RogueLikeGame.Data
                 var set = PrototypeAwakenings.For(u.Id);
                 return new CatalogUnit(u.ToDefinition(), u.Cost, ReserveCopies[u.Cost], set?.Awakenings, set?.Transcendence);
             });
-            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound);
+            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound,
+                items: database.Entries.OfType<ItemData>().Select(x => x.ToDefinition()));
         }
 
         public static IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)

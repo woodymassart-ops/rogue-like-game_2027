@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
 
 namespace RogueLikeGame.Data
 {
     [CreateAssetMenu(menuName = "Rogue Like Game/RelicData")]
-    public sealed class RelicData : GameEntry
+    public sealed class RelicData : ItemData
     {
         [field: SerializeField] public int AttackBonus { get; private set; }
         [field: SerializeField] public int HealthBonus { get; private set; }
@@ -25,6 +25,21 @@ namespace RogueLikeGame.Data
             SpecialBearer = specialBearer;
             ExtraAttack = extraAttack;
             StarterOnly = starterOnly;
+        }
+
+        // Conserve les champs sérialisés des assets du générateur v2.
+        public override ItemDefinition ToDefinition()
+        {
+            RequireValid();
+            var template = ManorItems.Find(Id);
+            var effects = template?.Effects ?? default;
+            effects.Attack = AttackBonus;
+            effects.ExtraAttack = ExtraAttack;
+            effects.SpecialBearer = SpecialBearer?.Id;
+            effects.Health = HealthBonus;
+            effects.Mana = StartingManaBonus;
+            return new ItemDefinition(Id, DisplayName, template?.Description ?? DisplayName,
+                template?.Slot ?? ItemSlot.Adornment, effects, StarterOnly ? ItemRarity.Starter : ItemRarity.Relic);
         }
 
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)

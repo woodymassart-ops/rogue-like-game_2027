@@ -39,6 +39,28 @@ namespace RogueLikeGame.Gameplay.Run
 
         // L'arrivant peut fusionner même sans place libre. À chaque palier, priorité
         // au plateau, puis avant/arrière, colonne croissante, enfin au banc.
+        private static bool FitsFusion(PlayerState player, RunUnit incoming)
+        {
+            var pair = Partners(player, incoming);
+            if (pair.Count < 2) return true;
+            var merged = pair.Append(incoming);
+            var upgraded = new RunUnit { Id = incoming.Id, Stars = incoming.Stars + 1 };
+            var next = Partners(player, upgraded);
+            if (next.Count == 2) merged = merged.Concat(next);
+            var items = merged.SelectMany(u => u.Items).ToList();
+            return player.Chest.Count + items.Count - items.Select(x => x.Definition.Slot).Distinct().Count() <= ChestSize;
+        }
+
+        private static void MergeItems(PlayerState player, RunUnit survivor, params RunUnit[] others)
+        {
+            foreach (var item in others.Where(u => u != survivor).SelectMany(u => u.Items)
+                .OrderBy(x => x.Definition.Slot).ThenBy(x => x.InstanceId))
+            {
+                if (survivor.Equipped(item.Definition.Slot) == null) survivor.Items.Add(item);
+                else player.Chest.Add(item);
+            }
+        }
+
         private bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions)
         {
             var pair = Partners(player, incoming);
@@ -56,7 +78,7 @@ namespace RogueLikeGame.Gameplay.Run
 
             var survivor = pair[0];
             player.Units.Remove(pair[1]);
-            if (player.RelicBearerId == pair[1].InstanceId) player.RelicBearerId = survivor.InstanceId;
+            MergeItems(player, survivor, pair[1], incoming);
             survivor.Stars++;
             Awaken(survivor);
             fusions.Add(new Fusion(survivor));
@@ -65,8 +87,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var best = Ordered(pair.Append(survivor)).First();
                 player.Units.RemoveAll(x => x != best && (x == survivor || pair.Contains(x)));
-                if (player.RelicBearerId == survivor.InstanceId || pair.Any(x => x.InstanceId == player.RelicBearerId))
-                    player.RelicBearerId = best.InstanceId;
+                MergeItems(player, best, survivor, pair[0], pair[1]);
                 best.Stars++;
                 Awaken(best);
                 fusions.Add(new Fusion(best));

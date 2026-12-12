@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace RogueLikeGame.Gameplay.Run
+{
+    public enum ItemSlot { Weapon, Adornment }
+    public enum ItemRarity { Common, Relic, Starter }
+    public enum TiePriority { Normal, AgainstEnemies, Always }
+
+    [Serializable]
+    public struct ItemEffects
+    {
+        public int Attack, Health, Armor, Mana, OffensiveMana, FirstAdvance, Recovery, LowHealthMana;
+        public string SpecialBearer;
+        public int ExtraAttack;
+        public bool NormalUltimate, HalfStun;
+        public TiePriority Priority;
+
+        public bool Valid => Attack >= 0 && Health >= 0 && Armor >= 0 && Mana >= 0 &&
+            OffensiveMana >= 0 && FirstAdvance >= 0 && Recovery >= 0 && LowHealthMana >= 0 &&
+            ExtraAttack >= 0 && (ExtraAttack == 0 || !string.IsNullOrWhiteSpace(SpecialBearer)) &&
+            Enum.IsDefined(typeof(TiePriority), Priority);
+    }
+
+    public sealed class ItemDefinition
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Description { get; }
+        public ItemSlot Slot { get; }
+        public ItemRarity Rarity { get; }
+        public ItemEffects Effects { get; }
+
+        public ItemDefinition(string id, string name, string description, ItemSlot slot, ItemEffects effects,
+            ItemRarity rarity = ItemRarity.Common)
+        {
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name) ||
+                string.IsNullOrWhiteSpace(description) || !Enum.IsDefined(typeof(ItemSlot), slot) ||
+                !Enum.IsDefined(typeof(ItemRarity), rarity) || !effects.Valid)
+                throw new ArgumentException("Objet invalide : " + id);
+            Id = id;
+            Name = name;
+            Description = description;
+            Slot = slot;
+            Rarity = rarity;
+            Effects = effects;
+        }
+    }
+
+    [Serializable]
+    public sealed class ItemInstance
+    {
+        public int InstanceId;
+        public string Id;
+        public ItemDefinition Definition => ManorItems.Find(Id);
+    }
+
+    // Ordre stable des trois premières entrées pour les commandes et sauvegardes v2.
+    public static class ManorItems
+    {
+        public static IReadOnlyList<ItemDefinition> All { get; } = Array.AsReadOnly(new[]
+        {
+            new ItemDefinition("razolnilas", "Razolnilas", "+3 Atq (+5 pour Thierry).", ItemSlot.Weapon,
+                new ItemEffects { Attack = 3, SpecialBearer = "thierry", ExtraAttack = 2 }, ItemRarity.Relic),
+            new ItemDefinition("sceau", "Sceau de contrôle", "+20 mana au départ. Devance les ennemis à égalité.",
+                ItemSlot.Adornment, new ItemEffects { Mana = 20, Priority = TiePriority.AgainstEnemies }, ItemRarity.Relic),
+            new ItemDefinition("orbe", "Orbe abyssale", "+20 PV. Sous la moitié des PV, +10 mana une fois.",
+                ItemSlot.Adornment, new ItemEffects { Health = 20, LowHealthMana = 10 }, ItemRarity.Relic),
+            new ItemDefinition("pion_duc", "Pion du duc", "Gagne les égalités. Premier tour avancé de 4 tics.",
+                ItemSlot.Weapon, new ItemEffects { FirstAdvance = 4, Priority = TiePriority.Always }, ItemRarity.Relic),
+            new ItemDefinition("lame", "Lame de chandelle", "+2 Atq et +5 mana par Offensif.",
+                ItemSlot.Weapon, new ItemEffects { Attack = 2, OffensiveMana = 5 }),
+            new ItemDefinition("eperon", "Éperon d’argent", "Attente réduite de 3 tics après chaque Offensif.",
+                ItemSlot.Weapon, new ItemEffects { Recovery = 3 }),
+            new ItemDefinition("encensoir", "Encensoir des veilles", "+30 mana au départ, jusqu’au maximum moins 10.",
+                ItemSlot.Weapon, new ItemEffects { Mana = 30 }),
+            new ItemDefinition("sablier", "Sablier du Veilleur", "Premier tour avancé de 12 tics, au plus la moitié du délai.",
+                ItemSlot.Weapon, new ItemEffects { FirstAdvance = 12 }),
+            new ItemDefinition("cotte", "Cotte de chapelle", "+25 PV et +1 armure.",
+                ItemSlot.Adornment, new ItemEffects { Health = 25, Armor = 1 }),
+            new ItemDefinition("mantille", "Mantille de veillée", "+10 PV. Étourdissements réduits de moitié.",
+                ItemSlot.Adornment, new ItemEffects { Health = 10, HalfStun = true }),
+            new ItemDefinition("cadran", "Cadran de minuit", "L’Ultime conserve le délai normal.",
+                ItemSlot.Adornment, new ItemEffects { NormalUltimate = true }),
+            new ItemDefinition("broche", "Broche du Faucon doré", "Aucun bonus propre.",
+                ItemSlot.Adornment, default, ItemRarity.Starter)
+        });
+
+        public static ItemDefinition Find(string id) => All.FirstOrDefault(x => x.Id == id);
+    }
+}

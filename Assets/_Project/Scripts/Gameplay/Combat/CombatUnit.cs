@@ -1,4 +1,5 @@
 using System;
+using RogueLikeGame.Gameplay.Run;
 using System.Collections.Generic;
 
 namespace RogueLikeGame.Gameplay.Combat
@@ -57,6 +58,10 @@ namespace RogueLikeGame.Gameplay.Combat
         public List<SkillDefinition> DeathSkills { get { return _deathSkills; } }
 
         /// <summary>Instant de sa prochaine action sur la frise.</summary>
+        public int Recovery, OffensiveMana, LowHealthMana;
+        public bool NormalUltimate, HalfStun;
+        public TiePriority Priority;
+
         public long NextActionTime { get; set; }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Random;
@@ -10,7 +11,8 @@ namespace RogueLikeGame.Gameplay.Run
     public enum CommandKind
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
-        PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening
+        PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -27,6 +29,22 @@ namespace RogueLikeGame.Gameplay.Run
         public bool ToBench;
         public BoardRow Row;
         public int Column; // indice du banc si ToBench
+
+        public int ItemId;
+        private static Command Item(CommandKind kind, int player, int round, int item, int unit = 0, int slot = -1) =>
+            new Command { Kind = kind, PlayerId = player, Round = round, ItemId = item, UnitId = unit, Slot = slot };
+        public static Command EquipItem(int player, int round, int item, int unit, ItemSlot? slot = null) =>
+            Item(CommandKind.EquipItem, player, round, item, unit, slot.HasValue ? (int)slot.Value : -1);
+        public static Command MoveItem(int player, int round, int item, int unit) =>
+            Item(CommandKind.MoveItem, player, round, item, unit);
+        public static Command UnequipItem(int player, int round, int item) =>
+            Item(CommandKind.UnequipItem, player, round, item);
+        public static Command DiscardItem(int player, int round, int item) =>
+            Item(CommandKind.DiscardItem, player, round, item);
+        public static Command GiveItem(int player, int round, int item) =>
+            Item(CommandKind.GiveItem, player, round, item);
+        public static Command ChooseLoot(int player, int round, int slot) =>
+            Item(CommandKind.ChooseLoot, player, round, 0, slot: slot);
 
         public static Command Buy(int playerId, int round, int slot, string expectedUnitId) =>
             new Command { Kind = CommandKind.BuyUnit, PlayerId = playerId, Round = round, Slot = slot, ExpectedUnitId = expectedUnitId };
@@ -62,7 +80,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, Phase, Player, Round, AlreadyReady, NotReady, Offer, OfferChanged, Funds,
         BenchFull, Sale, AllLocked, MaxRank, Ally, Amount, Transfer, Relic, PendingRelic,
-        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState, Awakening, PendingAwakening
+        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState, Awakening, PendingAwakening, ChestFull, Item, ItemSlot
     }
 
     public readonly struct Fusion
@@ -97,7 +115,7 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class RunState
     {
-        // Seuls les placements et EnemyWeights sont écrits lors d'une prévision.
+        // Isoler aussi la Malle et la projection de l’écran de relique pendant un survol.
         internal RunState ForForecast(Command move)
         {
             var copy = (RunState)MemberwiseClone();
@@ -117,6 +135,8 @@ namespace RogueLikeGame.Gameplay.Run
         public int Veil = 20;
         public int Streak; // positif après victoire, négatif après défaite
         public RunPhase Phase;
+        public int NextItemId = 1;
+        public List<string> ClaimedRelics = new List<string>();
         public int NextUnitId = 1;
         public PlayerState[] Players;
         public Stock[] Reserve;
@@ -144,10 +164,15 @@ namespace RogueLikeGame.Gameplay.Run
         internal PlayerState CopyBoard()
         {
             var copy = (PlayerState)MemberwiseClone();
+            copy.Relics = new List<Relic>(Relics);
+            copy.Chest = new List<ItemInstance>(Chest);
             copy.Units = Units.ConvertAll(unit => unit.Copy());
             return copy;
         }
 
+        public List<ItemInstance> Chest = new List<ItemInstance>();
+        public List<string> Loot = new List<string>();
+        public IEnumerable<ItemInstance> Inventory => Chest.Concat(Units.SelectMany(u => u.Items));
         public RngState ShopRandom;
         public int RelicBearerId; // 0 = relique du prototype non équipée
         public int Lueurs;
@@ -165,7 +190,15 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class RunUnit
     {
-        internal RunUnit Copy() => (RunUnit)MemberwiseClone();
+        public List<ItemInstance> Items = new List<ItemInstance>(2);
+        public ItemInstance Equipped(ItemSlot slot) => Items.Find(x => x.Definition.Slot == slot);
+
+        internal RunUnit Copy()
+        {
+            var copy = (RunUnit)MemberwiseClone();
+            copy.Items = new List<ItemInstance>(Items);
+            return copy;
+        }
 
         public int InstanceId;
         public string Id;

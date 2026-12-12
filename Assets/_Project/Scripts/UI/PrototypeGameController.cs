@@ -230,6 +230,15 @@ namespace RogueLikeGame.UI
             Families(main);
             var board = Plateau(main, Columns, preparation: true);
             _enemies = Camp(board, true, "preview");
+            var loot = _run.Engine.PreviewLoot(State, 0);
+            if (loot.Count > 0)
+            {
+                var label = Text(_enemies, "Butin : " + (State.Round == 6 ? "Relique au choix" : loot[0].Name), "gold small");
+                label.pickingMode = PickingMode.Ignore;
+                label.style.position = Position.Absolute;
+                label.style.right = 0;
+                label.style.top = 0;
+            }
             var wave = PrototypeManor.Wave(State.Round).ToArray();
             _enemyTiles.Clear();
             foreach (var rank in Ranks(true))

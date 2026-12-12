@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine.UIElements;
 using static RogueLikeGame.UI.UiText;
@@ -9,7 +8,7 @@ using static RogueLikeGame.UI.UiText;
 namespace RogueLikeGame.UI
 {
     // Récompense de l'élite (#045) : fenêtre à trois cartes (effet lisible), choix puis confirmation, ensuite le
-    // choix du porteur parmi les unités du plateau. L'interface envoie ChooseRelic puis EquipRelic.
+    // choix du porteur parmi les unités du plateau. L'interface envoie ChooseLoot puis MoveItem.
     public sealed partial class PrototypeGameController
     {
         private VisualElement _relicOverlay;
@@ -17,31 +16,14 @@ namespace RogueLikeGame.UI
         private Action<Relic> _pickRelic;
         private Action _confirmRelic;
 
-        private static string RelicId(Relic relic) => relic switch
-        {
-            Relic.ControlSeal => "sceau", Relic.AbyssalOrb => "orbe", _ => "razolnilas"
-        };
-
         private static string RelicIcon(Relic relic) => relic switch
         {
             Relic.ControlSeal => "Mana", Relic.AbyssalOrb => "Heart", _ => "Sword"
         };
 
-        private string RelicName(Relic relic) => _database.FindById(RelicId(relic)).DisplayName;
-
-        /// <summary>Effet écrit à partir des données de la relique (bonus du porteur).</summary>
-        private string RelicEffect(Relic relic)
-        {
-            var data = _database.FindById(RelicId(relic)) as RelicData;
-            if (data == null) return "";
-            var parts = new List<string>();
-            if (data.AttackBonus > 0)
-                parts.Add(T("ui.relic.attack", data.AttackBonus) + (data.SpecialBearer != null && data.ExtraAttack > 0
-                    ? " " + T("ui.relic.special", data.AttackBonus + data.ExtraAttack, data.SpecialBearer.DisplayName) : ""));
-            if (data.HealthBonus > 0) parts.Add(T("ui.relic.health", data.HealthBonus));
-            if (data.StartingManaBonus > 0) parts.Add(T("ui.relic.mana", data.StartingManaBonus));
-            return T("ui.relic.bearer_effect", string.Join(" · ", parts));
-        }
+        private ItemDefinition RelicItem(Relic relic) => _run.Engine.ItemById(ManorItems.All[(int)relic].Id);
+        private string RelicName(Relic relic) => RelicItem(relic).Name;
+        private string RelicEffect(Relic relic) => RelicItem(relic).Description;
 
         private void OpenModal(string classes)
         {
@@ -82,7 +64,8 @@ namespace RogueLikeGame.UI
                 if (picked == null) return;
                 var relic = picked.Value;
                 CloseRelic();
-                Send(Command.ChooseRelic(0, State.Round, relic));
+                Send(Player.Loot.Count == 0 ? Command.ChooseRelic(0, State.Round, relic)
+                    : Command.ChooseLoot(0, State.Round, Player.Loot.IndexOf(ManorItems.All[(int)relic].Id)));
                 if (Player.Relics.Contains(relic)) ShowRelicBearer();
             };
             foreach (Relic relic in Enum.GetValues(typeof(Relic)))
@@ -123,7 +106,11 @@ namespace RogueLikeGame.UI
                 {
                     _audio.Play(Sound.UiClick);
                     CloseRelic();
-                    Send(Command.EquipRelic(0, State.Round, current.InstanceId));
+                    if (Player.RelicBearerId != current.InstanceId)
+                    {
+                        var item = Player.Inventory.Single(x => x.Id == ManorItems.All[(int)relic].Id);
+                        Send(Command.MoveItem(0, State.Round, item.InstanceId, current.InstanceId));
+                    }
                 }), "action bearer");
                 if (unit.InstanceId == Player.RelicBearerId) card.AddToClassList("selected");
                 Portrait(card, unit.Id);

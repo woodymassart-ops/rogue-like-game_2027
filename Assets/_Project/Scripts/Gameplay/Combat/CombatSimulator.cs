@@ -1,4 +1,5 @@
 using System;
+using RogueLikeGame.Gameplay.Run;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using RogueLikeGame.Gameplay.Random;
@@ -169,6 +170,20 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatStartModifier modifier in _startModifiers)
             {
                 CombatUnit unit = _board.Get(modifier.Side, modifier.Row, modifier.Column);
+                int advance = 0;
+                foreach (var source in modifier.Sources)
+                {
+                    var effect = source.effects;
+                    advance += effect.FirstAdvance;
+                    unit.Recovery += effect.Recovery;
+                    unit.OffensiveMana += effect.OffensiveMana;
+                    unit.LowHealthMana += effect.LowHealthMana;
+                    unit.HalfStun |= effect.HalfStun;
+                    unit.NormalUltimate |= effect.NormalUltimate;
+                    if (effect.Priority > unit.Priority) unit.Priority = effect.Priority;
+                }
+                if (advance > 0)
+                    unit.NextActionTime = Math.Max(_settings.MinimumDelay, unit.NextActionTime - Math.Min(advance, unit.NextActionTime / 2));
                 if (modifier.MaxHealth > 0)
                 {
                     unit.MaxHealth = ClampToInt((long)unit.MaxHealth + modifier.MaxHealth);
@@ -194,8 +209,10 @@ namespace RogueLikeGame.Gameplay.Combat
                     Emit(CombatEventType.ShieldGained, -1, unit.Id, modifier.Shield, 0, unit.Shield);
                 }
 
-                if (modifier.Mana > 0)
-                    ChangeMana(-1, unit, modifier.Mana);
+                int mana = modifier.Mana;
+                if (modifier.CapStartingMana)
+                    mana = Math.Min(mana, Math.Max(0, unit.Definition.MaxMana - 10) - unit.Mana);
+                if (mana != 0) ChangeMana(-1, unit, mana);
 
                 if (modifier.OnDeath != null)
                     unit.DeathSkills.Add(modifier.OnDeath);
@@ -241,7 +258,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private long Delay(int cost, int speed)
         {
             long delay = (long)cost * _settings.ReferenceSpeed / speed;
-            return delay < 1 ? 1 : delay;
+            return Math.Max(_settings.MinimumDelay, delay);
         }
 
         private CombatUnit NextActor()
@@ -264,6 +281,9 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             if (a.NextActionTime != b.NextActionTime)
                 return a.NextActionTime < b.NextActionTime;
+            if (a.Priority != b.Priority && (a.Side != b.Side ||
+                a.Priority == TiePriority.Always || b.Priority == TiePriority.Always))
+                return a.Priority > b.Priority;
             if (a.Side != b.Side)
             {
                 CombatSide lastSide = a.NextActionTime == _lastActionTime ? _lastActingSide : CombatSide.Enemy;
@@ -289,7 +309,8 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
-                actor.NextActionTime = _time + Delay(_settings.UltimateActionCost, definition.Speed);
+                actor.NextActionTime = _time + Delay(actor.NormalUltimate
+                    ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed);
                 CastSkill(actor, definition.Ultimate, SkillSlot.Ultimate);
                 return;
             }
@@ -304,7 +325,11 @@ namespace RogueLikeGame.Gameplay.Combat
             }
             else
             {
+                if (actor.Recovery > 0)
+                    actor.NextActionTime = Math.Max(_time + _settings.MinimumDelay, actor.NextActionTime - actor.Recovery);
                 CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
+                if (actor.IsAlive && actor.OffensiveMana > 0)
+                    ChangeMana(actor, actor, actor.OffensiveMana);
             }
 
             if (actor.IsAlive)
@@ -476,8 +501,9 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
 
                 case EffectKind.Stun:
-                    target.NextActionTime += effect.Flat;
-                    Emit(CombatEventType.Stunned, source.Id, target.Id, effect.Flat, 0, ClampToInt(target.NextActionTime));
+                    int stun = target.HalfStun ? effect.Flat / 2 : effect.Flat;
+                    target.NextActionTime += stun;
+                    Emit(CombatEventType.Stunned, source.Id, target.Id, stun, 0, ClampToInt(target.NextActionTime));
                     break;
 
                 case EffectKind.ManaGain:
@@ -600,6 +626,11 @@ namespace RogueLikeGame.Gameplay.Combat
             int lost = Math.Min(target.Health, damage - absorbed);
             target.Health -= lost;
             Emit(CombatEventType.Damage, sourceId, target.Id, lost, absorbed, target.Health, flags);
+            if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)
+            {
+                ChangeMana(target, target, target.LowHealthMana);
+                target.LowHealthMana = 0;
+            }
 
             if (!target.IsAlive)
             {

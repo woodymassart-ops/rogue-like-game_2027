@@ -1,4 +1,5 @@
 using System;
+using RogueLikeGame.Gameplay.Run;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
@@ -15,7 +16,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public CombatStartModifier(CombatSide side, BoardRow row, int column,
             int shield = 0, int mana = 0, int attack = 0, int armor = 0, int maxHealth = 0,
             SkillDefinition onDeath = null, TargetRule? offensiveTargeting = null,
-            IEnumerable<SkillEffect> offensiveExtraEffects = null)
+            IEnumerable<SkillEffect> offensiveExtraEffects = null,
+            IEnumerable<(int instanceId, ItemEffects effects)> equipment = null, bool capStartingMana = false)
         {
             if (side != CombatSide.Player && side != CombatSide.Enemy)
                 throw new ArgumentOutOfRangeException(nameof(side));
@@ -41,6 +43,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
             }
 
+            CapStartingMana = capStartingMana;
+            var sources = new List<(int, ItemEffects)>();
+            if (equipment != null)
+                sources.AddRange(equipment);
+            Sources = sources.AsReadOnly();
             Side = side;
             Row = row;
             Column = column;
@@ -54,6 +61,8 @@ namespace RogueLikeGame.Gameplay.Combat
             OffensiveExtraEffects = new ReadOnlyCollection<SkillEffect>(extras);
         }
 
+        public IReadOnlyList<(int instanceId, ItemEffects effects)> Sources { get; }
+        public bool CapStartingMana { get; }
         public CombatSide Side { get; }
         public BoardRow Row { get; }
         public int Column { get; }

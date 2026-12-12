@@ -1,5 +1,10 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #052 — Équipements phase 1 — Codex (Gameplay, Data, tests, raccord UI de la relique et aperçu, docs/design) — `codex/052-equipements-gameplay`
+  - Suite EditMode : Ready → ChestFull reproduit hors Unity (Ignaf, graine 150461, tour 21). Hunt choisit le butin et équipe l’Orbe. 113 cas et simulation Hunt sur roster simplifié réussis sous Roslyn. À revalider en EditMode, seuil 12/20 inchangé.
+  - E-G1 à E-G5 et E-D1/D2. Sept objets, quatre reliques, broche, Malle, commandes coop, migration v2 → v3, prévision et butin. Voir `docs/design/equipements-api.md`.
+  - Roslyn hors Unity, 111 cas réussis dont 16 nouveaux. À vérifier dans Unity après import par le coordinateur : sérialisation, annonce et écran d’élite. En cas de doublon v2, le second joueur reçoit l’autre relique du même emplacement. Frappe de colonne de Razolnilas en attente de chiffrage.
+
 - [À relire] #051 — Musiques titre et boss, textes des Éveils — Codex (Audio, Editor, UI, Data, tests, docs) — `codex/051-musiques-eveils`
   - Quatre boucles 8-bit, fondu de 1,5 s et thème du boss selon FinalRound. Catalogue français de 30 Éveils et Ultimes, effets paramétrés et documentation synchronisée.
   - Roslyn hors Unity et FinalRoundUsesBossMusic sous .NET OK. 30 textes vérifiés, effets sur 3 lignes maximum à 300 px avec Pixelify Sans. À contrôler dans Unity en 720p, écouter les transitions et vérifier la banque régénérée. Les deux .meta des anciens chemins AceStep restent à rapprocher des OGG déplacés avant import. Les noms entrent dans la signature de RunEngine, vérifier la compatibilité des sauvegardes.

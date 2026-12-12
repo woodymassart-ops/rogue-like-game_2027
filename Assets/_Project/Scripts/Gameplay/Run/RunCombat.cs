@@ -32,7 +32,8 @@ namespace RogueLikeGame.Gameplay.Run
             var turns = new List<(int, long, UnitPlacement)>();
             if (count <= 0 || state.Phase != RunPhase.Preparation) return turns;
             var preview = state.ForForecast(move);
-            if (move != null && (move.Kind != CommandKind.MoveUnit || !Apply(preview, move).Success))
+            if (move != null && ((move.Kind != CommandKind.MoveUnit && move.Kind != CommandKind.EquipItem &&
+                move.Kind != CommandKind.MoveItem && move.Kind != CommandKind.UnequipItem) || !Apply(preview, move).Success))
                 return turns;
             if (!preview.Players.Any(p => p.Units.Any(u => !u.OnBench))) return turns;
             var simulation = new CombatRun(BuildCombatSetup(preview, enemies));
@@ -44,13 +45,13 @@ namespace RogueLikeGame.Gameplay.Run
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {
             var placements = new List<UnitPlacement>();
-            var deployed = new List<(RunUnit unit, PlayerState owner)>();
+            var deployed = new List<RunUnit>();
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var player = state.Players[i];
                 foreach (var unit in Ordered(player.Units.Where(x => !x.OnBench)))
                 {
-                    deployed.Add((unit, player));
+                    deployed.Add(unit);
                     placements.Add(new UnitPlacement(DefinitionOf(unit, i), CombatSide.Player, unit.Row, unit.Column));
                 }
             }
@@ -64,7 +65,7 @@ namespace RogueLikeGame.Gameplay.Run
                     Weight = enemy.Weight, GrantsLoot = enemy.GrantsLoot });
             }
             var setup = new CombatSetup(placements, Stream(state, "combat"),
-                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer), modifiers);
+                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer, minimumDelay: 8), modifiers);
             state.EnemyWeights = weights.ToArray();
             return setup;
         }
@@ -79,23 +80,28 @@ namespace RogueLikeGame.Gameplay.Run
                 Tier(distinct.Count(x => x.Element == Element.Void), 3), Tier(distinct.Count(Goblin), 3));
         }
 
-        private static List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
-            List<(RunUnit unit, PlayerState owner)> deployed)
+        private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
+            List<RunUnit> deployed)
         {
             var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
-            bool auron = deployed.Any(x => x.unit.Hero && x.unit.Id == "auron");
+            bool auron = deployed.Any(x => x.Hero && x.Id == "auron");
             var bonuses = new List<CombatStartModifier>();
             for (int i = 0; i < board.Count; i++)
             {
                 var cell = board[i];
-                var (unit, owner) = deployed[i];
-                bool equipped = owner.RelicBearerId == unit.InstanceId && owner.Relics.Count == 1;
-                Relic? relic = equipped ? owner.Relics[0] : (Relic?)null;
-                bool brooch = unit.Hero && unit.Id == "auron";
-                int mana = auron && (brooch || equipped) ? 20 : 0;
-                if (relic == Relic.ControlSeal) mana += 20;
-                int attack = relic == Relic.Razolnilas ? (unit.Id == "thierry" ? 5 : 3) : 0;
-                int health = relic == Relic.AbyssalOrb ? 20 : 0;
+                var unit = deployed[i];
+                int attack = 0, health = 0, armor = 0, mana = 0;
+                var sources = unit.Items.OrderBy(x => x.Definition.Slot)
+                    .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray();
+                foreach (var source in sources)
+                {
+                    var effect = source.effects;
+                    attack += effect.Attack + (unit.Id == effect.SpecialBearer ? effect.ExtraAttack : 0);
+                    health += effect.Health;
+                    armor += effect.Armor;
+                    mana += effect.Mana;
+                }
+                if (auron && unit.Items.Count != 0) mana += 20;
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
                 bool steal = abyss >= 2 && cell.Definition.Element == Element.Void;
@@ -107,9 +113,10 @@ namespace RogueLikeGame.Gameplay.Run
                     death = new SkillDefinition("Peuple gobelin", SkillTrigger.OnDeath, TargetRule.AllyAll,
                         new[] { SkillEffect.ManaGain(goblins >= 3 ? 30 : 15) });
                 }
-                if (shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null) continue;
+                if (unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10)
+                    && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null) continue;
                 bonuses.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, shield, mana, attack,
-                    maxHealth: health, onDeath: death,
+                    armor: armor, maxHealth: health, onDeath: death, equipment: sources, capStartingMana: true,
                     offensiveTargeting: steal ? TargetRule.EnemyBackRowFirst : (TargetRule?)null,
                     offensiveExtraEffects: steal ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
             }
@@ -209,6 +216,14 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 int loss = VeilLoss(state.Round, weight, result.Outcome == CombatOutcome.Draw);
                 state.Veil = Math.Max(0, state.Veil - loss);
+            }
+            if (won)
+            {
+                for (int i = 0; i < state.Players.Length; i++)
+                    state.Players[i].Loot = PreviewLoot(state, i).Select(x => x.Id).ToList();
+                if (state.Round >= FinalRound)
+                    foreach (var player in state.Players)
+                        if (player.Loot.Count > 0 && player.Chest.Count < ChestSize) Claim(state, player, 0);
             }
             if (state.Veil == 0 || (won && state.Round >= FinalRound))
             {
