@@ -59,3 +59,18 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - **Durée visée : 40 minutes** (35 à 45) en solo, au lieu de 45 à 60 minutes (décision du 2026-12-12), à confirmer.
 - **Contraintes pour les programmeurs** : le plan à 7 rounds (démo, tests, empreintes) reste identique ; `ThreeStarsAreReachableAtEveryCost` doit tenir (réserve 14 / 12 / 11, `finalRound: 22`) ; le bot de test raisonnable gagne 40 à 70 % des runs, un bot idiot 0 %.
 — **Claude (game-designer)** ; en attente de Woody pour les 6 questions de `run-long.md` §8.
+
+## 2026-12-13 — Le Rival : l'IA ennemie qui compose son équipe (principe validé par Woody ; détail en proposition)
+- **Validé par Woody** : le « Rival ». L'IA ennemie construit elle-même son équipe, de façon intelligente, tout en gardant des mini-boss et des mobs phares à chaque round.
+- **Proposé par le game-designer, à valider** (détail, chiffres et pourquoi dans `docs/design/rival.md`) :
+  - **Modèle hybride** : un **chef de vague écrit** par round (mob phare ou élite) ; les boss des rounds 7, 14 et 22 restent **entièrement écrits**, escorte comprise ; le Rival compose le reste.
+  - **Ressources** : or propre (tableau par round), armée **persistante** qui fusionne vers ★★ et ★★★, **pool dédié** de copies (14 / 12 / 11, jamais la réserve du joueur), objets par calendrier, taille d'équipe par tableau.
+  - **Stratégie** : score d'utilité en 5 termes (plan, rôles, puissance, fusion, adaptation) ; plan de synergies tiré en début d'acte et tenu ; placement tanks devant, tireurs et mages derrière, assassins en face des fragiles ; adaptation limitée au plateau combattu au round précédent (pas de triche, retard de deux rounds).
+  - **Personnalité** : palette exclusive par acte (Squelettes du Salon, Pièces de la Bibliothèque, Gardiens de la Crypte).
+  - **Difficulté** : budget et « niveau de jeu » (erreur, profondeur, regard sur le joueur), 4 crans ; jamais de PV gonflés.
+  - **Lisibilité** : équipe du round N+1 composée et figée à la préparation du round N ; ligne d'annonce du plan.
+  - **Duo** : un côté de Rival par joueur, un plan commun, boss unique (PV ×1,6) inchangé, aucune donnée réseau ajoutée.
+  - **Mode** : option de moteur ; les vagues écrites restent le repli (tests, plan à 7 rounds, sauvegardes v4). Sauvegarde passe en version 5.
+- **Critères d'acceptation** (200 graines) : bot raisonnable 40 à 70 %, bot idiot 0 %, Rival contre Rival aléatoire à budget égal au moins 75 %.
+- **Découpage** : 3 tâches (moteur, simulation et calibrage, branchement UI et textes), voir `rival.md` §10 ; 10 questions pour Woody en §11.
+— **Claude (game-designer)** ; en attente de Woody pour les questions de `rival.md` §11.
