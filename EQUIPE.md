@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 19 h 35**.
+> Dernière mise à jour : **2026-12-14, 00 h 05**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,11 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 00 h 00 | Codex | En cours : gels d'autoshot (#085), puis votes, portes et Intérêt du duc (#082) |
+| 23 h 55 | Claude + Codex | **0.17.0 livrée** : relais duo (#080), carte procédurale en jeu (#081) |
+| 23 h 30 | Claude + Codex | **0.16.0 livrée** : duo de 15,5 à 48 % (#078), synergies partagées (#079) |
+| 23 h 15 | Claude | Générateur de carte procédurale (ManorMap), diagnostic du duo |
+| 21 h 00 | Claude + Codex | 0.15.0 et 0.15.1 : refonte de l'interface, Aurun, menu ≡ ; dépôt GitHub privé |
 | 19 h 30 | Codex | En cours : refonte de l'interface (#071 à #073) |
 | 19 h 25 | Claude + Codex | **0.14.1 livrée** : animations d'Auron en jeu (#070) |
 | 19 h 05 | narrative-designer | Catalogue d'événements aléatoires (docs/design/evenements.md) |
