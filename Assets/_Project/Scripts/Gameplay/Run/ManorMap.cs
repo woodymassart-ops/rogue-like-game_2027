@@ -58,6 +58,13 @@ namespace RogueLikeGame.Gameplay.Run
 
         public MapColumn this[int round] => Columns[round - 1];
 
+        public bool Audacious(int round, int door, int level)
+        {
+            var column = this[round];
+            return level < 3 && door == 1 && column.IsFork &&
+                Act(column.Act).First(c => c.IsFork && !c.Doors.Contains(RoomKind.Mystery)) == column;
+        }
+
         public IEnumerable<MapColumn> Act(int act) => Columns.Where(c => c.Act == act);
 
         public static ManorMap Generate(ulong seed)

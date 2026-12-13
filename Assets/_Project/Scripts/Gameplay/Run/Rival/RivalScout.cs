@@ -21,7 +21,7 @@ namespace RogueLikeGame.Gameplay.Run
 
     public static class RivalScout
     {
-        public static ScoutReport Read(RunEngine engine, RunState state, int player)
+        public static ScoutReport Read(RunEngine engine, RunState state, int player, int interest = 0)
         {
             var report = new ScoutReport();
             var visible = new List<(int hp, int col, BoardRow row)>();
@@ -45,6 +45,27 @@ namespace RogueLikeGame.Gameplay.Run
             foreach (var cell in visible.OrderBy(c => c.hp))
                 if (cell.row == BoardRow.Front) report.FragileFront.Add(cell.col);
                 else if (cell.hp <= 45) report.FragileBack.Add(cell.col);
+            if (interest >= 3)
+            {
+                var deployed = state.Players[player].Units.Where(u => !u.OnBench).ToArray();
+                var tiers = RunEngine.SynergyTiers(deployed.Select(u => engine.DefinitionOf(u, player)));
+                if (tiers.earth > 0 && tiers.earth >= tiers.abyss && tiers.earth >= tiers.goblins)
+                    report.Wall = System.Math.Max(3, report.Wall);
+                else if (tiers.abyss > 0 && tiers.abyss >= tiers.goblins)
+                    report.ManaReliant = System.Math.Max(3, report.ManaReliant);
+                else if (tiers.goblins > 0)
+                    report.Stuns = true;
+
+                var carrier = deployed.OrderByDescending(u => u.Items.Count).ThenBy(u => u.Column).FirstOrDefault();
+                if (interest >= 5 && carrier?.Items.Count > 0)
+                {
+                    int column = carrier.Column - player * RunEngine.ColumnsPerPlayer;
+                    var targets = carrier.Row == BoardRow.Front ? report.FragileFront : report.FragileBack;
+                    targets.Remove(column);
+                    targets.Insert(0, column);
+                    if (carrier.Row == BoardRow.Front) report.TopAttackFront = column;
+                }
+            }
             return report;
         }
     }

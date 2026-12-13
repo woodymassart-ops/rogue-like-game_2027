@@ -23,16 +23,68 @@ namespace RogueLikeGame.Gameplay.Run
         public RivalSide[] Alternative = Array.Empty<RivalSide>();
         public RivalTeam[] OtherTeams = Array.Empty<RivalTeam>();
         public int[] Votes;
-        public int SelectedDoor => Votes[0]; // Égalité à deux voix : priorité au premier joueur.
+        public bool[] Vetoes = new bool[2], Spent = new bool[2];
+        public int TiePlayer, Interest, RaisedRound;
+        public string Causes = "", LastCombatCauses = "";
+        public bool CanVeto(int player) => Votes.Length == 2 && !Spent[player];
+        public int WinningPlayer(int[] votes, bool[] vetoes)
+        {
+            if (votes.Length == 1 || votes[0] == votes[1]) return -1;
+            return vetoes[0] == vetoes[1] ? TiePlayer : vetoes[0] ? 0 : 1;
+        }
+
+        public int SelectedDoor => Votes[Math.Max(0, WinningPlayer(Votes, Vetoes))];
+
+        public void AcceptMalus(int round) => Raise(round, "malus");
+
+        internal void Raise(int round, string reason)
+        {
+            if (RaisedRound != round)
+            {
+                RaisedRound = round;
+                Causes = "";
+                Interest = Math.Min(5, Interest + 1);
+            }
+            if (!Causes.Contains(reason)) Causes += (Causes.Length == 0 ? "" : " · ") + reason;
+        }
+
+        internal void Finish(int round, CombatResult result)
+        {
+            Causes = "";
+            LastCombatCauses = "";
+            if (result.Outcome != CombatOutcome.Victory)
+            {
+                Interest = Math.Max(0, Interest - 1);
+                LastCombatCauses = "défaite";
+                return;
+            }
+            int initial = 0, alive = 0;
+            foreach (var u in result.Units)
+                if (u.Side == CombatSide.Player && !u.IsSummon)
+                {
+                    initial++;
+                    if (u.IsAlive) alive++;
+                }
+            if (initial > 0 && alive * 5 >= initial * 4)
+            {
+                Raise(round, "victoire ≥80 %");
+                LastCombatCauses = Causes;
+                Causes = "";
+            }
+        }
         public int DoorCount => OtherTeams.Length + 1;
 
         internal void EnterDoor()
         {
+            int winner = WinningPlayer(Votes, Vetoes);
+            if (winner >= 0 && Vetoes[winner]) Spent[winner] = true;
             if (SelectedDoor == 1)
             {
                 Sides = Alternative;
                 Teams[Teams.Count - 1] = OtherTeams[0];
             }
+            Array.Clear(Vetoes, 0, 2);
+            TiePlayer = 0;
             Alternative = Array.Empty<RivalSide>();
             OtherTeams = Array.Empty<RivalTeam>();
             Array.Clear(Votes, 0, Votes.Length);

@@ -227,7 +227,11 @@ namespace RogueLikeGame.UI
                     Vector2 delta = (last.Value - e.newRect.size) * _pixels;
                     if (Mathf.Abs(delta.x) <= .5f && Mathf.Abs(delta.y) <= .5f) return;
                 }
-                if (!guard.Allow(element)) return;
+                if (!guard.Allow(element))
+                {
+                    _watchdog?.RepeatedResize(element, e);
+                    return;
+                }
                 last = e.newRect.size;
                 resize(e.newRect.size);
             });

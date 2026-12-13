@@ -265,6 +265,7 @@ namespace RogueLikeGame.Gameplay.Run
 
             var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
+            state.Rival?.Finish(state.Round, result);
             state.Streak = won ? Math.Max(0, state.Streak) + 1 : Math.Min(0, state.Streak) - 1;
             if (!won)
             {
@@ -289,8 +290,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (won && line.Loot == LootKind.Relic)
                 foreach (var player in state.Players) player.RelicPending = true;
             if (won && line.Halt) state.Veil = Math.Min(Plan.VeilMax, state.Veil + RunPlan.HaltHeal);
-            int reward = won && state.Rival != null
-                ? RivalTables.DoorReward(state.Round, state.Rival.Teams[0].Door) : 0;
+            int reward = won && state.Rival != null &&
+                Map(state.Seed).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
+                ? RivalTables.AudacityReward : 0;
             if (!won && line.Retry) state.Attempt++;
             else
             {
@@ -299,13 +301,17 @@ namespace RogueLikeGame.Gameplay.Run
                     int door = state.Rival.SelectedDoor;
                     state.Route += door == 0 ? "0" : "1";
                     state.Rival.EnterDoor();
+                    var map = Map(state.Seed);
+                    if (map[state.Round + 1].Local == 1) Array.Clear(state.Rival.Spent, 0, 2);
+                    if (map.Audacious(state.Round + 1, door, state.Rival.Level))
+                        state.Rival.Raise(state.Round + 1, "audace");
                     ResolveRoom(state, Map(state.Seed)[state.Round + 1], door);
                 }
                 state.Round++;
                 state.Attempt = 0;
             }
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
-            Prepare(state, reward > 0 ? reward : loot, won ? line.Bonus : 0);
+            Prepare(state, loot, reward + (won ? line.Bonus : 0));
             return Success();
         }
     }

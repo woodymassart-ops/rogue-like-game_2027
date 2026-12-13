@@ -32,8 +32,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var allSignals = new ScoutReport { Wall = 3, ManaReliant = 3, FragileBack = { 0,1 } };
             foreach (string id in Ids) w.Write(allSignals.Adapt(id).bonus);
-            foreach (var round in Plan.Rounds)
-                for (int i = 0; i < 2; i++) w.Write(DoorReward(round.Round, i));
+            w.Write(AudacityReward);
             w.Write(_rival.Level);
             w.Write(_rival.DuoBudgetPercent);
             w.Write((int)_rival.Policy);
@@ -108,6 +107,10 @@ namespace RogueLikeGame.Gameplay.Run
                 w.Write(g.Round); w.Write(g.Owner); w.Write(g.InstanceId);
                 w.Write(g.Id); w.Write(g.Stars); w.Write(g.Price);
             }
+            w.Write(r.Interest); w.Write(r.RaisedRound); w.Write(r.Causes ?? ""); w.Write(r.LastCombatCauses ?? "");
+            w.Write(r.TiePlayer);
+            foreach (bool spent in r.Spent) w.Write(spent);
+            foreach (bool veto in r.Vetoes) w.Write(veto);
             foreach (int vote in r.Votes) w.Write(vote);
             foreach (var plan in r.ActPlan) w.Write(plan ?? "");
             w.Write(r.Sides.Length);
@@ -158,6 +161,10 @@ namespace RogueLikeGame.Gameplay.Run
             bool fork = state.Round < FinalRound && HasTwoDoors(r.Advanced);
             if (r.OtherTeams?.Length != (fork ? 1 : 0) || r.Alternative?.Length != (fork ? r.Sides.Length : 0) ||
                 r.Votes?.Length != r.Sides.Length || r.Votes.Any(x => (uint)x >= r.DoorCount)) return false;
+            if (r.Spent?.Length != 2 || r.Vetoes?.Length != 2 || (uint)r.Interest > 5 ||
+                (uint)r.RaisedRound > state.Round || r.Causes == null ||
+                r.TiePlayer != (fork && r.Sides.Length == 2 ? RivalDirector.Tie(state.Seed, r.Advanced) : 0) ||
+                r.Vetoes.Where((v,i) => v && (!fork || !r.CanVeto(i))).Any()) return false;
             var line = Plan[r.Advanced];
             for (int i = 0; i < line.Act; i++)
                 if (r.ActPlan[i] != Plans[2*i].id && r.ActPlan[i] != Plans[2*i+1].id) return false;

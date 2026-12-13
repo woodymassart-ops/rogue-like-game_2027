@@ -7,6 +7,9 @@ namespace RogueLikeGame.Gameplay.Run
 {
     internal static class RivalDirector
     {
+        internal static int Tie(ulong seed, int round) => new Pcg32(seed, 0)
+            .Fork(FormattableString.Invariant($"vote/{round}")).NextInt(2);
+
         internal static RivalState Start(RivalSettings settings, int players) => new RivalState
         {
             Level = settings.Level, Votes = new int[players],
@@ -35,17 +38,22 @@ namespace RogueLikeGame.Gameplay.Run
                 rival.Teams.Add(team);
                 int plan = Array.FindIndex(Plans, p => p.id == team.Plan);
                 bool fork = line.Round == state.Round + 1 && through == line.Round && HasTwoDoors(line.Round);
+                rival.TiePlayer = fork && rival.Sides.Length == 2 ? Tie(state.Seed, line.Round) : 0;
+                int interest = line.Kind == RoundKind.Normal ? rival.Interest : 0;
+                var alternate = fork && engine.Map(state.Seed).Audacious(line.Round, 1, settings.Level)
+                    ? new RivalSettings(settings.Lookup, settings.Level + 1, settings.DuoBudgetPercent, settings.Policy)
+                    : settings;
                 rival.Alternative = fork ? new RivalSide[rival.Sides.Length] : Array.Empty<RivalSide>();
                 rival.OtherTeams = fork ? new[] { new RivalTeam { Round = line.Round, Door = 1,
                     Plan = Plans[plan ^ 1].id, Signals = new RivalSignal[rival.Sides.Length] } } : Array.Empty<RivalTeam>();
                 for (int j = 0; j < rival.Sides.Length; j++)
                 {
-                    var scout = line.Round <= 2 || settings.Scout == 0 ? new ScoutReport() : RivalScout.Read(engine,state,j);
+                    var scout = line.Round <= 2 || settings.Scout == 0 && interest < 3 ? new ScoutReport() : RivalScout.Read(engine,state,j,interest);
                     string prefix = FormattableString.Invariant($"rival/s{j}/round-{line.Round}/");
                     var ghost = rival.Revenants.Find(x => x.Round == line.Round && x.Owner == j);
                     var original = rival.Sides[j];
                     if (fork) rival.Sides[j] = CopySide(original);
-                    Compose(rival.Sides[j], line, settings, team, j, plan, scout, ghost,
+                    Compose(rival.Sides[j], line, settings, interest, team, j, plan, scout, ghost,
                         root.Fork(prefix+"shop"), root.Fork(prefix+"choice"), root.Fork(prefix+"items"));
                     if (!fork) continue;
                     var alt = root.Fork(prefix + "alt");
@@ -61,7 +69,7 @@ namespace RogueLikeGame.Gameplay.Run
                         var stream = attempt == 0 ? alt : alt.Fork(FormattableString.Invariant($"retry-{attempt}"));
                         var side = attempt == attempts - 1 ? original : CopySide(original);
                         var candidate = new RivalTeam { Signals = new RivalSignal[rival.Sides.Length] };
-                        Compose(side, line, settings, candidate, j, plan ^ 1, scout, ghost,
+                        Compose(side, line, alternate, interest, candidate, j, plan ^ 1, scout, ghost,
                             stream.Fork("shop"), stream.Fork("choice"), stream.Fork("items"));
                         double power = Strength(candidate, j, settings);
                         double ratio = Math.Min(power, target) / Math.Max(power, target);
@@ -105,7 +113,7 @@ namespace RogueLikeGame.Gameplay.Run
             return Math.Sqrt(health * damage);
         }
 
-        private static void Compose(RivalSide side, RoundPlan line, RivalSettings settings, RivalTeam team,
+        private static void Compose(RivalSide side, RoundPlan line, RivalSettings settings, int interest, RivalTeam team,
             int j, int plan, ScoutReport scout, Revenant ghost, Pcg32 shop, Pcg32 choice, Pcg32 items)
         {
             var army = side.Army;
@@ -116,7 +124,7 @@ namespace RogueLikeGame.Gameplay.Run
                 army.Chest.AddRange(u.Items);
                 army.Units.Remove(u);
             }
-            army.Lueurs += settings.Income(line, team.Signals.Length == 2);
+            army.Lueurs += settings.Income(line, team.Signals.Length == 2, interest);
             army.Rank = line.RivalRank;
             army.Lueurs -= ghost?.Price ?? 0;
             var evaluator = new RivalEvaluator(line, settings, plan, scout);

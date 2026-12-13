@@ -229,6 +229,10 @@ namespace RogueLikeGame.UI
                 Text(line, T("revenant.name", DataFor(ghost.Id).DisplayName), "muted");
                 StarRow(line, ghost.Stars);
             }
+            var pressure = State.Rival;
+            Text(_rivalBody, $"Intérêt {pressure.Interest}/5 · budget +{2 * pressure.Interest} % max.", "detail");
+            if (!string.IsNullOrEmpty(pressure.LastCombatCauses)) Text(_rivalBody, pressure.LastCombatCauses, "detail");
+            if (pressure.Causes.Length > 0) Text(_rivalBody, pressure.Causes, "detail");
             foreach (string line in RivalLines(team)) Text(_rivalBody, line, "detail");
             RivalPreview(_rivalBody);
             ShowRival(_drawerOpen || !_shooting && _announcedAct != round.Act);
@@ -251,6 +255,7 @@ namespace RogueLikeGame.UI
                 var plate = Add(row, new Button(() =>
                 {
                     _audio.Play(Sound.UiClick);
+                    if (State.Players.Length == 2) { OpenMap(); return; }
                     Send(Command.ChooseDoor(0, next - 1, index));
                     if (_run.Engine.Map(State.Seed)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
@@ -271,9 +276,9 @@ namespace RogueLikeGame.UI
                     }
                     Inspect(tile, unit, tap: false, enemy: enemy);
                 }
-                int reward = RivalTables.DoorReward(next, index);
-                Text(plate, reward == 0 ? T("door.fixed") :
-                    T(reward == 1 ? "door.reward.one" : "door.reward.many", reward), "doorReward");
+                bool bold = _run.Engine.Map(State.Seed).Audacious(next, index, rival.Level);
+                Text(plate, bold ? "+1 cran · +2 si gagné" :
+                    rival.DoorCount == 1 ? T("door.fixed") : "Sans surcoût", "doorReward");
             }
         }
 

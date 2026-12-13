@@ -37,6 +37,10 @@ namespace RogueLikeGame.UI
         private static void BeforeScene()
         {
             _traceBoot = false;
+            // Une perte de focus peut suspendre le Player dès la première trame,
+            // avant le lancement différé de Shots. Le délai temps réel continue alors à courir.
+            _shotFolder = ShotFolder(Environment.GetCommandLineArgs());
+            if (_shotFolder != null) Application.runInBackground = true;
             StopWatchdog();
             Application.quitting -= StopWatchdog;
             _watchdog = new BootWatchdog();
@@ -68,6 +72,18 @@ namespace RogueLikeGame.UI
             private long _lastFrame;
             private int _frames;
             private volatile string[] _checkpoint;
+            private volatile bool _focused = Application.isFocused;
+            private readonly bool _background = Application.runInBackground;
+            private volatile string _resize;
+
+            public void Focus(bool focused) => _focused = focused;
+            public void RepeatedResize(VisualElement element, GeometryChangedEvent change)
+            {
+                if (_resize != null) return;
+                string id = string.IsNullOrEmpty(element.name)
+                    ? string.Join(".", element.GetClasses()) : element.name;
+                _resize = $"{element.GetType().Name} [{id}] {change.oldRect.size} → {change.newRect.size}";
+            }
 
             public void Mark(string step)
             {
@@ -77,6 +93,7 @@ namespace RogueLikeGame.UI
 
             public void Frame()
             {
+                _resize = null;
                 Interlocked.Exchange(ref _lastFrame, _clock.ElapsedMilliseconds);
                 Interlocked.Increment(ref _frames);
             }
@@ -102,6 +119,9 @@ namespace RogueLikeGame.UI
                     if (!blocked && (startupLogged || now < 5000)) continue;
                     var point = _checkpoint;
                     string message = $"[Gel] {DateTime.UtcNow:O} trames={frames}, dernière étape [Boot] : {point[0]}";
+                    message += $", focus={_focused}, arrière-plan={_background}";
+                    var resize = _resize;
+                    if (resize != null) message += $"\n[Gel] Redimensionnements répétés : {resize}";
                     startupLogged = true;
                     if (blocked)
                     {
@@ -116,6 +136,8 @@ namespace RogueLikeGame.UI
                 }
             }
         }
+
+        private void OnApplicationFocus(bool focused) => _watchdog?.Focus(focused);
 
         private void Awake() => Boot("PrototypeGameController.Awake");
         private void OnEnable() => Boot("PrototypeGameController.OnEnable");

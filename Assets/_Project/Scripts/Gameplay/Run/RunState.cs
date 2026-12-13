@@ -74,8 +74,8 @@ namespace RogueLikeGame.Gameplay.Run
         public static Command ToggleMerchant(int player, int round) =>
             new Command { Kind = CommandKind.ToggleMerchant, PlayerId = player, Round = round };
 
-        public static Command ChooseDoor(int player, int round, int index) =>
-            new Command { Kind = CommandKind.ChooseDoor, PlayerId = player, Round = round, Slot = index };
+        public static Command ChooseDoor(int player, int round, int index, bool veto = false) =>
+            new Command { Kind = CommandKind.ChooseDoor, Amount = veto ? 1 : 0, PlayerId = player, Round = round, Slot = index };
 
         public static Command Ready(int playerId, int round) =>
             new Command { Kind = CommandKind.Ready, PlayerId = playerId, Round = round };

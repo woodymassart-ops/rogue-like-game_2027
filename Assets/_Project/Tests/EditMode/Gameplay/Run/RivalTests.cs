@@ -75,6 +75,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.AreEqual(ulong.MaxValue, seed);
             Assert.IsFalse(state.Ticket.TryReadSeed(ticket + "x", out _));
             Assert.IsFalse(engine.Create(1, 2).Ticket.TryReadSeed(ticket, out _));
+            state.Version = 7;
+            Assert.AreEqual(CommandError.Version, engine.ValidateLoad(state).Code);
             state.Version = 6;
             Assert.IsFalse(state.Ticket.TryReadSeed(ticket, out _));
             Assert.AreEqual(CommandError.Version, engine.ValidateLoad(state).Code);
@@ -94,6 +96,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             while (state.Round < col.Round - 1) Step(engine, state);
             int door = col.Doors.ToList().IndexOf(kind);
             Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, state.Round, door)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, state.Round, door)).Success);
             if (kind == RoomKind.Merchant)
                 Assert.IsTrue(engine.Apply(state, Command.ToggleMerchant(0, state.Round)).Success);
             state.Veil = veil;
@@ -175,7 +178,91 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Step(engine, state);
                 return state.Players[0].Lueurs - before;
             }
-            Assert.AreEqual(1, Gold(1) - Gold(0));
+            Assert.AreEqual(2, Gold(1) - Gold(0));
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void VetoOnlyChargesWinnerAtEntry(bool left, bool right)
+        {
+            var engine = Engine();
+            var winners = new HashSet<int>();
+            for (ulong seed = 0; seed < 16; seed++)
+            {
+                var state = engine.Create(seed, 2);
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, 0, left)).Success);
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 1, 1, right)).Success);
+                int winner = left == right ? state.Rival.TiePlayer : left ? 0 : 1;
+                winners.Add(winner);
+                Assert.AreEqual(winner, state.Rival.SelectedDoor);
+                Assert.IsFalse(state.Rival.Spent.Any(v => v));
+                var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(engine.ValidateLoad(copy).Success);
+                Step(engine, copy);
+                Assert.AreEqual(winner, copy.Rival.Teams[0].Door);
+                Assert.AreEqual(left || right, copy.Rival.Spent[winner]);
+                Assert.IsFalse(copy.Rival.Spent[1 - winner]);
+                Assert.AreEqual(!(left || right), engine.Apply(copy, Command.ChooseDoor(winner, 2, 0, true)).Success);
+            }
+            Assert.AreEqual(left == right ? 2 : 1, winners.Count);
+        }
+
+        [Test]
+        public void AgreementPreservesTokensAndActRestoresThem()
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            foreach (int i in new[] { 0, 1 })
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(i, 1, 1, true)).Success);
+            Step(engine, state);
+            Assert.IsFalse(state.Rival.Spent.Any(v => v));
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 2, 1, true)).Success);
+            while (state.Round < 7) Step(engine, state);
+            Assert.IsTrue(state.Rival.Spent[1]);
+            Step(engine, state);
+            Assert.IsTrue(state.Rival.CanVeto(1));
+        }
+
+        [Test]
+        public void AudacityDoesNotRaiseTwiceOrRewritePreview()
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            Assert.IsTrue(engine.Map(42).Audacious(2, 1, 1));
+            string announced = Wave(engine.PreviewRival(state, 2, door: 1));
+            foreach (int i in new[] { 0, 1 })
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(i, 1, 1)).Success);
+            Step(engine, state);
+            Assert.AreEqual(2, state.Rival.Interest);
+            Assert.AreEqual(announced, Wave(engine.EnemiesOf(state)));
+            state.Rival.AcceptMalus(2);
+            Step(engine, state);
+            Assert.AreEqual(2, state.Rival.Interest);
+        }
+
+        [Test]
+        public void DukeCapsBudgetAndSuppressesAudacity()
+        {
+            var engine = Engine(3);
+            var duke = new RivalSettings(Unit, 3);
+            var state = engine.Create(42, 2);
+            var map = engine.Map(42);
+            for (int act = 0; act < 3; act++)
+            {
+                var bold = map.Act(act).Single(c => map.Audacious(c.Round, 1, 2));
+                Assert.IsFalse(bold.Doors.Contains(RoomKind.Mystery));
+                Assert.IsFalse(map.Act(act).Any(c => map.Audacious(c.Round, 1, 3)));
+                var line = engine.Plan[bold.Round];
+                if (act < 2) Assert.AreEqual(duke.Income(line, true), duke.Income(line, true, 5));
+                else Assert.Greater(duke.Income(line, true, 5), duke.Income(line, true));
+            }
+            state.Rival.AcceptMalus(1);
+            Step(engine, state);
+            Assert.AreEqual(1, state.Rival.Interest);
+            while (state.Round < 7) Step(engine, state);
+            Assert.AreEqual(5, state.Rival.Interest);
         }
 
         [Test]
@@ -204,7 +291,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
-        public void TwoStarRevenantConsumesEntireThirdRoundIncome()
+        public void TwoStarRevenantLeavesOnlyInterestBonus()
         {
             var engine = Engine();
             var state = engine.Create(42);
@@ -218,8 +305,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             side.Army.Lueurs = 0;
             int next = side.NextUnitId;
             Step(engine, state);
-            Assert.AreEqual(next, state.Rival.Sides[0].NextUnitId);
-            Assert.AreEqual(next, state.Rival.Alternative[0].NextUnitId);
+            Assert.AreEqual(1, state.Rival.Interest);
+            foreach (var army in new[] { state.Rival.Sides[0], state.Rival.Alternative[0] })
+                Assert.AreEqual(1, army.NextUnitId - next + army.Army.Lueurs);
             Assert.AreEqual(2, engine.PreviewRival(state, 3).Single(e => e.Ghost).Placement.Definition.Stars);
         }
 
@@ -373,14 +461,16 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         {
             var e = Engine();
             var s = Rounds(e).ElementAt(6);
-            var before = RivalFingerprint(s);
+            var before = s.Rival.Interest;
+            var teams = s.Rival.Teams.ToArray();
             var wave = Wave(e.EnemiesOf(s));
             s.Players[0].Units.Clear();
             s.Players[0].Units.Add(new RunUnit { Id = "human" });
             s.Phase = RunPhase.Combat;
             Assert.IsTrue(e.ApplyCombatResult(s,CombatSimulator.Run(e.BuildCombatSetup(s))).Success);
             Assert.AreEqual((7,1),(s.Round,s.Attempt));
-            Assert.AreEqual(before,RivalFingerprint(s));
+            Assert.AreEqual(before - 1, s.Rival.Interest);
+            CollectionAssert.AreEqual(teams, s.Rival.Teams);
             Assert.AreEqual(wave,Wave(e.EnemiesOf(s)));
         }
 

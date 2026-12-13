@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -204,7 +204,7 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            if (state?.Version == 6 || state?.Version == 5)
+            if (state?.Version == 7 || state?.Version == 6 || state?.Version == 5)
             {
                 if (state.Rival != null && state.Rival.Advanced > 0)
                     return new CommandResult(CommandError.Version, "Ancienne carte incompatible.");
@@ -598,6 +598,10 @@ namespace RogueLikeGame.Gameplay.Run
                 case CommandKind.ChooseDoor:
                     if (state.Rival == null || state.Round >= FinalRound || (uint)command.Slot >= state.Rival.DoorCount)
                         return new CommandResult(CommandError.Offer, "Porte indisponible.");
+                    if ((uint)command.Amount > 1 || command.Amount == 1 &&
+                        (state.Rival.DoorCount != 2 || !state.Rival.CanVeto(command.PlayerId)))
+                        return new CommandResult(CommandError.Offer, "Veto indisponible.");
+                    state.Rival.Vetoes[command.PlayerId] = command.Amount == 1;
                     if (Map(state.Seed)[state.Round + 1].Doors[command.Slot] != RoomKind.Merchant)
                         p.BuyAtMerchant = false;
                     state.Rival.Votes[command.PlayerId] = command.Slot;

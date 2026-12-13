@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -41,28 +41,50 @@ namespace RogueLikeGame.UI
             int next = State.Round + 1;
             var target = map[next];
             var columns = map.Act(target.Act).ToArray();
-            int choice = State.Rival.SelectedDoor;
-            bool buy = Player.BuyAtMerchant;
+            var rival = State.Rival;
+            bool duo = State.Players.Length == 2 && target.IsFork;
+            int player = 0;
+            var votes = (int[])rival.Votes.Clone();
+            var vetoes = (bool[])rival.Vetoes.Clone();
+            var buys = State.Players.Select(p => p.BuyAtMerchant).ToArray();
+            int choice = votes[0];
             string act = new[] { "Salon", "Bibliothèque", "Crypte" }[target.Act];
             var header = Box(panel, "row");
             Text(header, $"Acte {target.Act + 1} · {act}", "grow title");
             Text(header, "Voile  ", "gold");
             header.Add(HudControls.Number(State.Veil.ToString(), "gold"));
-            Text(header, $"    {Player.Lueurs} lueurs", "gold");
+            var purse = Text(header, "", "gold");
+            var controls = duo ? Box(panel, "row") : null;
             var graph = Box(panel, "row mapGraph");
             var detail = Text(panel, "", "center mapDetail");
+            var nodes = new VisualElement[columns.Length, 2];
+            Button merchant = null, confirm = null;
+            Button switcher = null, veto = null;
+            if (duo)
+            {
+                switcher = Click(controls, "", () =>
+                {
+                    player = 1 - player;
+                    choice = votes[player];
+                    Refresh();
+                }, "grow");
+                veto = Click(controls, "", () => { vetoes[player] = !vetoes[player]; Refresh(); }, "grow");
+            }
             var footer = Box(panel, "row");
             Click(footer, "Retour", CloseMap, "grow");
             Click(footer, "Copier le billet", () => GUIUtility.systemCopyBuffer = State.Ticket.ToString(), "grow");
-            var nodes = new VisualElement[columns.Length, 2];
-            Button merchant = null;
-            merchant = Click(footer, "", () => { buy = !buy; Refresh(); }, "grow");
-            Click(footer, "Confirmer", () =>
+            merchant = Click(footer, "", () => { buys[player] = !buys[player]; Refresh(); }, "grow");
+            confirm = Click(footer, "Confirmer", () =>
             {
                 CloseMap();
-                if (choice != State.Rival.SelectedDoor) Send(Command.ChooseDoor(0, State.Round, choice));
-                bool order = target.Doors[choice] == RoomKind.Merchant && buy;
-                if (order != Player.BuyAtMerchant) Send(Command.ToggleMerchant(0, State.Round));
+                for (int i = 0; i < votes.Length; i++)
+                {
+                    if (State.Players[i].Ready) continue;
+                    if (votes[i] != rival.Votes[i] || vetoes[i] != rival.Vetoes[i])
+                        Send(Command.ChooseDoor(i, State.Round, votes[i], vetoes[i]));
+                    bool order = target.Doors[votes[i]] == RoomKind.Merchant && buys[i];
+                    if (order != State.Players[i].BuyAtMerchant) Send(Command.ToggleMerchant(i, State.Round));
+                }
             }, "primary grow");
 
             for (int i = 0; i < columns.Length; i++)
@@ -85,7 +107,7 @@ namespace RogueLikeGame.UI
                             _ => name
                         };
                     VisualElement node = column == target
-                        ? Click(stack, name, () => { choice = index; Refresh(); }, "mapRoom")
+                        ? Click(stack, name, () => { votes[player] = choice = index; Refresh(); }, "mapRoom")
                         : Text(stack, name, "mapRoom center");
                     nodes[i, j] = node;
                     if (column.Round <= State.Round && State.Route[column.Round - 1] == '0' + j)
@@ -122,11 +144,25 @@ namespace RogueLikeGame.UI
                 var room = target.Doors[choice];
                 var team = choice == 0 ? State.Rival.Teams.Single(t => t.Round == next) : State.Rival.OtherTeams[0];
                 string plan = T(_run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);
-                bool full = Player.Chest.Count >= RunEngine.ChestSize;
+                var owner = State.Players[player];
+                purse.text = $"    {owner.Lueurs} lueurs";
+                bool buy = buys[player];
+                if (duo)
+                {
+                    int winner = rival.WinningPlayer(votes, vetoes);
+                    confirm.text = winner < 0 ? "Accord" : (vetoes[0] == vetoes[1] ? "Tirage" : "Veto") + $" · J{winner + 1}";
+                    string Vote(int i) => $"J{i + 1} {(votes[i] == 0 ? "haut" : "bas")}" + (vetoes[i] ? "!" : "");
+                    switcher.text = $"{Vote(0)} / {Vote(1)} · éditer J{2 - player}";
+                    veto.text = $"J{player + 1} · " + (!rival.CanVeto(player) ? "Veto utilisé" :
+                        vetoes[player] ? "Retirer le veto" : "Veto !");
+                    veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
+                    for (int j = 0; j < 2; j++) nodes[target.Local - 1, j].SetEnabled(!owner.Ready);
+                }
+                bool full = owner.Chest.Count >= RunEngine.ChestSize;
                 bool trade = room == RoomKind.Merchant;
                 merchant.style.display = trade ? DisplayStyle.Flex : DisplayStyle.None;
                 merchant.text = buy ? "Annuler achat" : "Acheter · 2";
-                merchant.SetEnabled(buy || (!full && Player.Lueurs >= RunEngine.MerchantPrice));
+                merchant.SetEnabled(!owner.Ready && (buy || (!full && owner.Lueurs >= RunEngine.MerchantPrice)));
                 string effect = room switch
                 {
                     RoomKind.Rest when State.Veil < _run.Engine.Plan.VeilMax => "+2 Voile",
@@ -137,8 +173,8 @@ namespace RogueLikeGame.UI
                     RoomKind.Mystery => "?",
                     _ => "Passage obligatoire"
                 };
-                int reward = RivalTables.DoorReward(next, choice);
-                string gain = reward > 0 ? $" · victoire +{reward}" : "";
+                string gain = map.Audacious(next, choice, rival.Level)
+                    ? " · +1 cran · +2 si gagné" : " · sans surcoût";
                 detail.text = $"R{next} · {RoomName(room)} · {plan}{gain}\n{effect}";
             }
             Refresh();

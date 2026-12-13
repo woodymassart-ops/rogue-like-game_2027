@@ -14,14 +14,21 @@ namespace RogueLikeGame.UI
         private bool _shooting;
         private Action _showOffer;
 
+        private static string _shotFolder;
+
+        private static string ShotFolder(string[] args)
+        {
+            int index = Array.IndexOf(args, "-autoshot");
+            return index >= 0 && index + 1 < args.Length && !string.IsNullOrWhiteSpace(args[index + 1])
+                ? args[index + 1] : null;
+        }
+
         private void StartShots()
         {
-            string[] args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, "-autoshot");
-            if (index < 0 || index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1])) return;
+            if (_shotFolder == null) return;
             _traceBoot = true;
             _shooting = true;
-            StartCoroutine(Shots(args[index + 1]));
+            StartCoroutine(Shots(_shotFolder));
         }
 
         private void CheckZones(params VisualElement[] zones)
@@ -194,7 +201,7 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
                         }
                     if (name == "13-portes") CheckDoorLayout();
-                    if (name == "22-carte")
+                    if (name == "22-carte" || name == "23-veto")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
                         if (rooms.Count != 11 || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
@@ -394,6 +401,11 @@ namespace RogueLikeGame.UI
             Relay(1);
             yield return capture("21-offre-relais");
             Dismiss();
+            if (!_run.Send(Command.ChooseDoor(1, State.Round, 1, true)).Success)
+                throw new InvalidOperationException("Veto impossible");
+            OpenMap();
+            yield return capture("23-veto");
+            CloseMap();
         }
 
         private RunUnit GiveUnit(string id, bool bench, BoardRow row, int column)

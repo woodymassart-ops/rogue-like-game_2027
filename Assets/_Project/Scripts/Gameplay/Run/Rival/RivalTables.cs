@@ -10,9 +10,7 @@ namespace RogueLikeGame.Gameplay.Run
         public static bool HasTwoDoors(int round) => round > 1 && round <= 22 &&
             (round - 1) % ManorMap.ColumnsPerAct + 1 is >= ManorMap.FirstFork and <= ManorMap.LastFork;
 
-        // Butin de victoire par porte, en remplacement des lueurs calculées sur les ennemis vaincus.
-        private static readonly int[] DoorLueurs = { 1, 2 };
-        public static int DoorReward(int round, int index) => HasTwoDoors(round) ? DoorLueurs[index] : 0;
+        public const int AudacityReward = 2;
 
         public const int Savings = 6, Rerolls = 6, Threshold = 1, MaxErrors = 2;
         internal static readonly (string id, int stars, BoardRow row, int column)[] Chiefs =
