@@ -151,6 +151,18 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (name == "18-jonction" || name == "19-vente-duo")
+                    {
+                        var preview = _page.parent.Q(className: "teamPreview");
+                        if (preview == null) throw new InvalidOperationException("Aperçu duo absent");
+                        CheckZones(preview);
+                        CheckZones(preview.Q<ScrollView>(), preview.Q(className: "sellButtons"));
+                        var actions = preview.Query<Button>().ToList();
+                        if (actions.Count != 2 || actions.Any(b => b.worldBound.yMax > preview.worldBound.yMax + 1 ||
+                            b.worldBound.height < 43.9f || b.isElided))
+                            throw new InvalidOperationException("Confirmation duo tronquée");
+                        CheckZones(actions.ToArray());
+                    }
                     if (_replay != null) CheckCombatLayout();
                     if (_mobile)
                         foreach (var button in _page.parent.Query<Button>().ToList())
@@ -245,6 +257,7 @@ namespace RogueLikeGame.UI
             {
                 yield return FusionShots(Capture);
                 yield return SynergyShots(Capture);
+                yield return TeamShots(Capture);
                 yield return StrikeShots(Capture);
                 yield return RelicShots(Capture);
                 yield return EndShots(Capture);
@@ -302,6 +315,37 @@ namespace RogueLikeGame.UI
             }
             finally { _reduced = reduced; }
             Application.Quit();
+        }
+
+        private IEnumerator TeamShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(17, 2);
+            _lesson = Lesson.Off;
+            RunUnit Place(string id, int column)
+            {
+                State.Reserve.First(s => s.Id == id).Remaining--;
+                var unit = new RunUnit { Id = id, Column = column, Row = BoardRow.Front, InstanceId = State.NextUnitId++ };
+                State.Players[column / RunEngine.ColumnsPerPlayer].Units.Add(unit);
+                return unit;
+            }
+            var brok = Place("brok", 3);
+            Place("thierry", 1);
+            Place("haraald", 6);
+            Place("brikk", 7);
+            Prepare();
+            void Dismiss()
+            {
+                _page.parent.Q(className: "veil")?.RemoveFromHierarchy();
+                _page.SetEnabled(true);
+            }
+            var move = Command.Move(0, State.Round, brok.InstanceId, 4, BoardRow.Front, false);
+            PreviewMove(move);
+            yield return capture("18-jonction");
+            Dismiss();
+            Send(move);
+            Sell(brok);
+            yield return capture("19-vente-duo");
+            Dismiss();
         }
 
         private RunUnit GiveUnit(string id, bool bench, BoardRow row, int column)

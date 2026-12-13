@@ -105,8 +105,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
-                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer, minimumDelay: 8,
-                    silenceStartTime: line.SilenceStart, timeLimit: line.TimeLimit), modifiers);
+                line.SettingsFor(state.Players.Length), modifiers);
             state.EnemyWeights = weights.ToArray();
             return setup;
         }

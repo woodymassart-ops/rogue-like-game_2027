@@ -433,3 +433,66 @@ Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4
 ## Journal des ajustements
 - 2026-12-12 — v1 : premier chiffrage complet du prototype (unités, synergies, économie, Voile, ennemis du Manoir, Silence, courbe et 5 simulations à la main) — **balance-designer**, tâche #032.
 - 2026-12-12 — 0.7 : réserve 14 / 12 / 11 (★★★ atteignable à tous les coûts, simulation au §4.2), Éveils appliqués après les multiplicateurs d'étoiles (§1.6) — **gameplay-programmer**, tâche #042.
+
+## #078 — Difficulté duo, 13 décembre 2026
+
+**Décision.** Au R22 duo seulement, Orsolf garde 160 % de PV et ses zones. Sept escortes par moitié (14 au lieu de 18, dont une seule Ysold). Retrait des deux spectres centraux, du grimoire gauche et de la seconde Ysold. Silence au tic 420 et limite à 680. Aucun changement de boutique, de Voile, de sauvegarde ou de profil du bot de référence.
+
+Bot raisonnable contre Rusé sans Campement ni Intérêt, graines appariées. Simulations C# hors Unity avec substituts pour les objets Unity. Tests explicites EditMode `RunSimulation.ValidateDuo` et `ReplayFrozenBoards`. Le diagnostic préparatoire utilisait des mesures antérieures. Sur cette branche, avant réglage, le R22 donne 31/118 (26,3 %) en duo et 117/147 (79,6 %) en solo. Les 51 nuls duo sur 232 essais (22,0 %) viennent tous de la limite. On distingue les premiers essais des tentatives cumulées.
+
+| Graines | Solo avant → après | Duo avant → après | R22 duo après, premier essai | Limites duo avant → après |
+|---|---:|---:|---:|---:|
+| 1–200 | 58,5 → 58,5 % | 15,5 → 48,0 % | 96/118 | 51/232 → 25/158 |
+| 201–1 200, validation | 57,8 → 57,8 % | 16,6 → 48,8 % | 488/607 | 477/1 326 → 123/794 |
+
+### A et B — R22 isolé et variantes avant correction
+
+Premiers 200 plateaux solo arrivés au R22 par graine croissante. Rejouer avec la graine brute de la run, en copiant à droite unités et modificateurs initiaux sans recalcul des synergies. Médianes supérieures en tics, morts observées uniquement (effectif entre parenthèses). Chaque variante repart du duo initial. Les deux dernières colonnes suivent séparément les vraies runs duo des graines 1–200, avec réserve commune.
+
+| Variante | Victoires figées /200 | Nuls /200 | Fin | Mort Gisant | Mort Ombre | R22 réel, 1er essai | Nuls réels, tous essais |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Solo | 160 | 8 | 384 | 320 (178) | 380 (161) | 117/147 | 33/199 |
+| Duo initial | 188 | 5 | 340 | 300 (192) | 338 (188) | 31/118 | 51/232 |
+| Une vague, Ysold unique | 200 | 0 | 216 | 180 (200) | 216 (200) | 118/118 | 0/118 |
+| Dalle et Dernier Silence sur la moitié du lanceur | 188 | 6 | 336 | 290 (193) | 332 (188) | 32/118 | 73/243 |
+| Silence 420, limite 680 | 189 | 3 | 340 | 300 (193) | 338 (189) | 37/118 | 11/200 |
+| Deux phases à 130 % | 189 | 5 | 320 | 280 (194) | 312 (189) | 33/118 | 45/226 |
+| Une escorte de moins par moitié (les Ysold) | 198 | 2 | 300 | 260 (200) | 300 (198) | 62/118 | 96/226 |
+| Réglage retenu | 200 | 0 | 288 | 252 (200) | 288 (200) | 96/118 | 31/158 |
+
+Avec 14 escortes seules, 85/200 runs gagnées mais 100 nuls sur 208 essais au R22. Le délai supplémentaire porte le résultat à 96/200 et ramène les nuls à 31/158 (25 limites et 6 éliminations mutuelles). La médiane passe de 540 à 500 tics, contre 391 avant les deux changements. Les interrupteurs expérimentaux ont été testés sur copies temporaires du moteur.
+
+### C et D — Réserve et Voile
+
+Au premier R22, les plateaux solo ont en moyenne 6,30 unités ★★★, contre 6,65 pour les deux joueurs réunis. Si le second bot exclut les références détenues par le premier, le duo atteint 8,56 ★★★ et gagne 124/200 runs avant réglage, puis **190/200 après**. Ce profil coordonné dépasse la cible. Garder le bot historique pour mesurer le gain à stratégie constante et surveiller les binômes coordonnés au jalon 7. Le test figé surestime lui aussi la puissance du duo.
+
+Avant réglage, le Voile s’épuise avant le R22 dans 82 des 169 défaites duo (48,5 %), dont 70 au R14 et 6 aux R15–21 (3,6 % des défaites). Après réglage, les mêmes 82 éliminations représentent 82/104 défaites. Le R14 est désormais le premier obstacle.
+
+### Comparatif par round, graines 1–200
+
+Victoires au premier essai sur les runs arrivées. Les trois dernières colonnes donnent les totaux solo / duo sur tous les essais. Une cascade compte chaque fusion. Les rounds 1–21 sont identiques avant et après. Au R22 duo avant réglage, 2 275 points de Voile perdus, 0 fusion et 87 éliminations.
+
+| R | Solo | Duo | Voile perdu | Fusions | Éliminations |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 200/200 | 200/200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 2 | 197/200 | 200/200 | 11 / 0 | 18 / 39 | 0 / 0 |
+| 3 | 182/200 | 198/200 | 87 / 12 | 19 / 122 | 0 / 0 |
+| 4 | 167/200 | 196/200 | 202 / 27 | 86 / 245 | 0 / 0 |
+| 5 | 188/200 | 200/200 | 87 / 0 | 278 / 665 | 0 / 0 |
+| 6 | 189/200 | 200/200 | 100 / 0 | 139 / 239 | 2 / 0 |
+| 7 | 197/198 | 200/200 | 3 / 0 | 390 / 790 | 0 / 0 |
+| 8 | 197/198 | 200/200 | 6 / 0 | 0 / 1 | 0 / 0 |
+| 9 | 191/198 | 198/200 | 56 / 20 | 331 / 665 | 1 / 0 |
+| 10 | 170/197 | 194/200 | 234 / 50 | 428 / 784 | 2 / 0 |
+| 11 | 176/195 | 192/200 | 165 / 76 | 477 / 626 | 3 / 1 |
+| 12 | 151/192 | 170/199 | 388 / 256 | 127 / 121 | 4 / 2 |
+| 13 | 173/188 | 168/197 | 113 / 276 | 354 / 438 | 7 / 3 |
+| 14 | 113/181 | 116/194 | 1033 / 1757 | 533 / 409 | 34 / 70 |
+| 15 | 147/147 | 122/124 | 0 / 18 | 789 / 311 | 0 / 0 |
+| 16 | 147/147 | 123/124 | 0 / 6 | 211 / 34 | 0 / 0 |
+| 17 | 147/147 | 117/124 | 0 / 78 | 127 / 5 | 0 / 0 |
+| 18 | 147/147 | 117/124 | 0 / 68 | 55 / 2 | 0 / 1 |
+| 19 | 147/147 | 115/123 | 0 / 73 | 17 / 0 | 0 / 2 |
+| 20 | 147/147 | 110/121 | 0 / 128 | 6 / 0 | 0 / 2 |
+| 21 | 147/147 | 112/119 | 0 / 47 | 1 / 0 | 0 / 1 |
+| 22 | 117/147 | 96/118 | 796 / 504 | 0 / 0 | 30 / 22 |

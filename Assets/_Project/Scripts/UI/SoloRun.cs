@@ -15,11 +15,11 @@ namespace RogueLikeGame.UI
         public int VeilLost { get; private set; }
         public int Income { get; private set; }
 
-        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave)
+        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1)
         {
             _engine = engine;
             _wave = wave;
-            State = engine.Create(seed);
+            State = engine.Create(seed, players);
         }
 
         [Serializable]

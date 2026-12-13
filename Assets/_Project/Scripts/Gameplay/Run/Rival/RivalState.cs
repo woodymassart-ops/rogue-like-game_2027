@@ -7,6 +7,13 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class RivalState
     {
+        internal RivalState ForSalePreview()
+        {
+            var copy = (RivalState)MemberwiseClone();
+            copy.Revenants = new List<Revenant>(Revenants);
+            return copy;
+        }
+
         public int Level, Advanced;
         public List<Revenant> Revenants = new List<Revenant>();
         public string ReturnId = "";

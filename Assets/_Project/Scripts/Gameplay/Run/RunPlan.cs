@@ -19,6 +19,12 @@ namespace RogueLikeGame.Gameplay.Run
         public readonly string Signature;
         public readonly bool Retry;
         public readonly IReadOnlyList<(BoardRow row, int column, string id, int stars)> Wave;
+        public bool IsOrsolfDuo(int players) => Round == 22 && Kind == FinalBoss && players == 2;
+
+        public CombatSettings SettingsFor(int players) =>
+            new CombatSettings(columns: players * RunEngine.ColumnsPerPlayer, minimumDelay: 8,
+                silenceStartTime: IsOrsolfDuo(players) ? 420 : SilenceStart,
+                timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
         public bool Hand => Boss;
         public (string id, int stars, BoardRow row, int column) Chief => RivalTables.Chiefs[Round - 1];
         public int RivalIncome => RivalTables.Income[Round - 1];
@@ -95,7 +101,17 @@ namespace RogueLikeGame.Gameplay.Run
             if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
             if (players < 1 || players > 2) throw new ArgumentOutOfRangeException(nameof(players));
             var cells = this[round].Wave;
-            return Enumerable.Range(0, players).SelectMany(p => cells.Where(c => p == 0 || !IsBoss(c.id))
+            bool duoFinal = this[round].IsOrsolfDuo(players);
+            // Sept escortes par moitié. Retirer les deux spectres centraux,
+            // le grimoire de gauche et la deuxième Ysold.
+            bool Keep(int p, BoardRow row, int column, string id)
+            {
+                if (IsBoss(id)) return p == 0;
+                if (!duoFinal) return true;
+                if (row == BoardRow.Front) return column != (p == 0 ? RunEngine.ColumnsPerPlayer - 1 : 0);
+                return p == 0 ? id != "grimoire" : id != "ysold";
+            }
+            return Enumerable.Range(0, players).SelectMany(p => cells.Where(c => Keep(p, c.row, c.column, c.id))
                 .Select(c => (c.row, p * RunEngine.ColumnsPerPlayer + c.column, c.id, c.stars)));
         }
 

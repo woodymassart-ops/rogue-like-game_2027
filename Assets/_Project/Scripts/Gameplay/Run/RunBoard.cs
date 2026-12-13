@@ -6,6 +6,72 @@ namespace RogueLikeGame.Gameplay.Run
 {
     public sealed partial class RunEngine
     {
+        // Même validation que la commande réelle. Une vente peut aussi modifier le stock et les revenants.
+        public bool PreviewTeam(RunState state, Command action, out TeamPreview before, out TeamPreview after)
+        {
+            before = after = null;
+            if (state.Phase != RunPhase.Preparation || action == null ||
+                (action.Kind != CommandKind.MoveUnit && action.Kind != CommandKind.SellUnit)) return false;
+            var copy = state.ForForecast(action);
+            if (action.Kind == CommandKind.SellUnit)
+            {
+                copy.Reserve = System.Array.ConvertAll(state.Reserve, s => new Stock { Id = s.Id, Remaining = s.Remaining });
+                if (state.Rival != null)
+                    copy.Rival = state.Rival.ForSalePreview();
+            }
+            if (!Apply(copy, action).Success) return false;
+            before = ReadTeam(state);
+            after = ReadTeam(copy);
+            return true;
+        }
+
+        public sealed class TeamPreview
+        {
+            public readonly List<UnitDefinition> Deployed = new List<UnitDefinition>();
+            public readonly List<(int source, int target, string skill, EffectKind effect, int flat, bool conditional)> Coverage =
+                new List<(int, int, string, EffectKind, int, bool)>();
+        }
+
+        // Portée au placement. Les soins ciblés restent soumis aux blessures au moment du lancer.
+        private TeamPreview ReadTeam(RunState state)
+        {
+            var result = new TeamPreview();
+            for (int owner = 0; owner < state.Players.Length; owner++)
+            foreach (var source in state.Players[owner].Units.Where(u => !u.OnBench))
+            {
+                var def = DefinitionOf(source, owner);
+                result.Deployed.Add(def);
+                if (state.Players.Length != 2) continue;
+                foreach (var skill in new[] { def.Offensive, def.Defensive, def.Ultimate, def.Periodic, def.OnDeath })
+                {
+                    if (skill == null) continue;
+                    foreach (var effect in skill.Effects)
+                    {
+                        if (effect.Scope == EffectScope.Self || effect.Kind == EffectKind.Summon) continue;
+                        foreach (var ally in state.Players[1 - owner].Units.Where(u => !u.OnBench))
+                        {
+                            bool adjacent = source.Row == ally.Row && System.Math.Abs(source.Column - ally.Column) == 1;
+                            bool conditional = effect.Scope != EffectScope.AdjacentAllies &&
+                                (skill.Targeting == TargetRule.AllyMostWounded || skill.Targeting == TargetRule.AllyMostHealthLost ||
+                                 skill.Targeting == TargetRule.AdjacentAllyMostHealthLost || skill.Targeting == TargetRule.AllyWithUnitId);
+                            bool covers = effect.Scope == EffectScope.AdjacentAllies ? adjacent : skill.Targeting switch
+                            {
+                                TargetRule.SelfAndAdjacentAllies => adjacent && effect.Scope != EffectScope.PrimaryTarget,
+                                TargetRule.AllyFrontRow => ally.Row == BoardRow.Front,
+                                TargetRule.AllyAll => true,
+                                TargetRule.AllyMostWounded or TargetRule.AllyMostHealthLost => true,
+                                TargetRule.AdjacentAllyMostHealthLost => adjacent,
+                                TargetRule.AllyWithUnitId => ally.Id == skill.TargetUnitId,
+                                _ => false
+                            };
+                            if (covers) result.Coverage.Add((source.InstanceId, ally.InstanceId, skill.Name, effect.Kind, effect.Flat, conditional));
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
         private static CommandResult Move(PlayerState player, RunUnit unit, Command c)
         {
             if (unit == null) return new CommandResult(CommandError.Unit, "Unité inconnue.");

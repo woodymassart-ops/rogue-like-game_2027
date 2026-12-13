@@ -22,6 +22,78 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _engine = PrototypeManor.CreateEngine(_db, 22);
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        public void Preview_CentralShieldUsesSameRowAndResolvesSwap(int owner)
+        {
+            var state = _engine.Create(17, 2);
+            int edge = owner == 0 ? 4 : 5;
+            var source = new RunUnit { Id = "brok", InstanceId = state.NextUnitId++, Column = edge, Row = BoardRow.Back };
+            var target = new RunUnit { Id = "thierry", InstanceId = state.NextUnitId++, Column = 9 - edge, Row = BoardRow.Front };
+            state.Players[owner].Units.Add(source);
+            state.Players[1 - owner].Units.RemoveAll(u => u.Column == target.Column);
+            state.Players[1 - owner].Units.Add(target);
+            var move = Command.Move(owner, state.Round, source.InstanceId, edge, BoardRow.Front, false);
+            Assert.IsTrue(_engine.PreviewTeam(state, move, out var before, out var after));
+            Assert.IsFalse(before.Coverage.Any(x => x.source == source.InstanceId && x.target == target.InstanceId));
+            Assert.IsTrue(after.Coverage.Any(x => x.source == source.InstanceId && x.target == target.InstanceId &&
+                x.effect == EffectKind.Shield));
+            Assert.AreEqual(BoardRow.Back, source.Row);
+            Assert.IsTrue(_engine.Apply(state, move).Success);
+            Assert.AreEqual(BoardRow.Front, source.Row);
+            Assert.IsFalse(_engine.PreviewTeam(state, Command.Move(owner, state.Round, source.InstanceId,
+                target.Column, BoardRow.Front, false), out _, out _));
+        }
+
+        [Test]
+        public void Preview_BenchSwapSeparatesAwakenedNeighbourHealFromConditionalHeal()
+        {
+            var state = _engine.Create(17, 2);
+            var neighbour = state.Players[1].Units.Single(u => u.Hero);
+            var healer = new RunUnit { Id = "dagslys", Stars = 2, Awakening = 2,
+                InstanceId = state.NextUnitId++, OnBench = true };
+            state.Players[0].Units.Add(healer);
+            state.Players[0].Units.Add(new RunUnit { Id = "brok", Column = 4, InstanceId = state.NextUnitId++ });
+            var move = Command.Move(0, state.Round, healer.InstanceId, 4, BoardRow.Front, false);
+            Assert.IsTrue(_engine.PreviewTeam(state, move, out var before, out var after));
+            Assert.IsTrue(before.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Shield));
+            Assert.IsFalse(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Shield));
+            Assert.IsTrue(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Heal &&
+                !x.conditional && x.flat == 10));
+            Assert.IsTrue(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Heal && x.conditional));
+            Assert.IsTrue(healer.OnBench);
+        }
+
+        [TestCase(false, 2)]
+        [TestCase(true, 4)]
+        public void Preview_SaleCountsDistinctAcrossBothBoardsWithoutConsumingStock(bool duplicate, int expected)
+        {
+            var engine = PrototypeManor.CreateEngine(_db, 22, new RivalSettings(id =>
+                _db.Entries.OfType<UnitData>().First(u => u.Id == id).ToDefinition()));
+            var state = engine.Create(17, 2);
+            RunUnit Place(string id, int column)
+            {
+                state.Reserve.First(s => s.Id == id).Remaining--;
+                var unit = new RunUnit { Id = id, InstanceId = state.NextUnitId++, Column = column };
+                state.Players[column / 5].Units.Add(unit);
+                return unit;
+            }
+            var sold = Place("brok", 4);
+            Place("thierry", 1);
+            Place("haraald", 6);
+            Place("brikk", 7);
+            if (duplicate) Place("brok", 8);
+            var command = Command.Sell(0, state.Round, sold.InstanceId);
+            string original = JsonUtility.ToJson(state);
+            Assert.IsTrue(engine.PreviewTeam(state, command, out var before, out var after));
+            Assert.AreEqual(original, JsonUtility.ToJson(state));
+            Assert.AreEqual(4, RunEngine.SynergyTiers(before.Deployed).earth);
+            Assert.AreEqual(expected, RunEngine.SynergyTiers(after.Deployed).earth);
+            Assert.IsTrue(engine.Apply(state, command).Success);
+            var actual = state.Players.SelectMany((p, i) => p.Units.Select(u => engine.DefinitionOf(u, i)));
+            Assert.AreEqual(RunEngine.SynergyTiers(actual), RunEngine.SynergyTiers(after.Deployed));
+        }
+
         [TearDown]
         public void Clear()
         {
@@ -44,12 +116,32 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.That(enemies.Length, Is.InRange(1, 10));
                 Assert.AreEqual(enemies.Length, row.Wave.Select(x => (x.row, x.column)).Distinct().Count());
                 var duo = PrototypeManor.Enemies(_db, row.Round, 2).ToArray();
-                Assert.AreEqual(2 * enemies.Length - (row.Boss ? 1 : 0), duo.Length);
+                Assert.AreEqual(row.Round == 22 ? 15 : 2 * enemies.Length - (row.Boss ? 1 : 0), duo.Length);
                 if (!row.Boss) continue;
                 var boss = duo.Single(x => x.Weight == 0).Placement.Definition;
                 Assert.AreEqual(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth * 16 / 10, boss.MaxHealth);
                 if (boss.Id == "orsolf") Assert.AreEqual(528, boss.OnDeath.Effects.Single().SummonUnit.MaxHealth);
             }
+        }
+
+        [Test]
+        public void OrsolfDuo_SplitsEscortsAndExtendsOnlyTheFinalFight()
+        {
+            var wave = PrototypeManor.Wave(22, 2).ToArray();
+            Assert.AreEqual(1, wave.Count(x => x.id == "ysold"));
+            Assert.AreEqual(1, wave.Count(x => x.id == "orsolf"));
+            Assert.AreEqual(15, wave.Select(x => (x.row, x.column)).Distinct().Count());
+            for (int p = 0; p < 2; p++)
+                Assert.AreEqual(7, wave.Count(x => x.id != "orsolf" && x.column / RunEngine.ColumnsPerPlayer == p));
+            foreach (var row in _engine.Plan.Rounds)
+            {
+                var solo = row.SettingsFor(1);
+                var duo = row.SettingsFor(2);
+                Assert.AreEqual(row.Round == 22 ? 420 : solo.SilenceStartTime, duo.SilenceStartTime);
+                Assert.AreEqual(row.Round == 22 ? 680 : solo.TimeLimit, duo.TimeLimit);
+            }
+            Assert.AreEqual(360, _engine.Plan[22].SettingsFor(1).SilenceStartTime);
+            Assert.AreEqual(560, _engine.Plan[22].SettingsFor(1).TimeLimit);
         }
 
         [Test]

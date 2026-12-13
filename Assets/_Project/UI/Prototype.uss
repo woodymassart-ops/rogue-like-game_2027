@@ -859,3 +859,13 @@
 .compactHud .windowScroll .menu { justify-content: flex-start; }
 .compactHud .awakening .small { white-space: normal; }
 .compactHud .offer .fusionLabel { top: 8px; }
+
+.summary.compact.teamPreview { margin: auto; max-width: 94%; max-height: 96%; }
+.teamChanges { height: 184px; flex-shrink: 1; min-height: 48px; }
+.teamChanges .detail { white-space: normal; flex-shrink: 0; }
+.compactHud .summary.compact.teamPreview { padding: 8px 16px; }
+.compactHud .teamPreview .teamChanges { height: 112px; }
+.compactHud .teamPreview .sellHead { height: 56px; margin-bottom: 0; }
+.compactHud .teamPreview .portrait { width: 52px; height: 52px; }
+.compactHud .teamPreview .sellButtons { margin-top: 2px; }
+.compactHud .teamPreview .action { min-height: 44px; }

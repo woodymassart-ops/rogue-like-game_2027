@@ -140,6 +140,27 @@ namespace RogueLikeGame.UI
             cell.RegisterCallback<DetachFromPanelEvent>(_ => Reset());
         }
 
+        private void PreviewMove(Command command)
+        {
+            var changes = TeamChanges(command);
+            if (changes.Count == 0) { Send(command); return; }
+            HideTip();
+            var overlay = Box(_page.parent, "veil");
+            _page.SetEnabled(false);
+            var modal = Box(overlay, "summary compact teamPreview");
+            Text(modal, "Déplacement · équipe", "title");
+            ShowChanges(modal, changes);
+            void Close()
+            {
+                overlay.RemoveFromHierarchy();
+                _page.SetEnabled(true);
+                FocusFirst();
+            }
+            var buttons = Box(modal, "row sellButtons");
+            Click(buttons, T("ui.sell.cancel"), Close, "grow choice").Focus();
+            Click(buttons, "Déplacer", () => { Close(); Send(command); }, "grow primary");
+        }
+
         // La commande part seulement à l'expiration. Aucun état du moteur à restaurer.
         private void Sell(RunUnit unit)
         {
@@ -159,6 +180,12 @@ namespace RogueLikeGame.UI
             Text(words, value == 1 ? T("ui.sell.value.one") : T("ui.sell.value", value), "gold");
             if (unit.Items.Count > 0)
                 Text(modal, "Retour à la Malle · " + string.Join(", ", unit.Items.Select(x => Definition(x).Name)), "detail");
+            var changes = TeamChanges(Command.Sell(0, State.Round, unit.InstanceId));
+            if (changes.Count > 0)
+            {
+                modal.AddToClassList("teamPreview");
+                ShowChanges(modal, changes);
+            }
             var prompt = Text(modal, T("ui.confirm", name), "detail center");
             void Close()
             {
@@ -191,7 +218,7 @@ namespace RogueLikeGame.UI
                 Tick();
                 ScheduleGuarded(modal, Tick).Every(100);
             }
-            if (unit.Stars < 2) Delay();
+            if (unit.Stars < 2 && changes.Count == 0) Delay();
             else
             {
                 Button confirm = null;

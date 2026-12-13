@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RogueLikeGame.Data;
+using RogueLikeGame.Gameplay.Run;
 using RogueLikeGame.Gameplay.Combat;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,7 +21,57 @@ namespace RogueLikeGame.UI
         private IEnumerable<SynergyData> Synergies => _database.Entries.OfType<SynergyData>();
 
         private List<UnitDefinition> DeployedDefinitions() =>
-            Player.Units.Where(u => !u.OnBench).Select(u => _run.Engine.DefinitionOf(u, 0)).ToList();
+            State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench)
+                .Select(u => _run.Engine.DefinitionOf(u, owner))).ToList();
+
+        private List<string> TeamChanges(Command command)
+        {
+            var changes = new List<string>();
+            if (State.Players.Length != 2 || !_run.Engine.PreviewTeam(State, command, out var before, out var after))
+                return changes;
+            var oldLines = SynergyView.Lines(Synergies, before.Deployed);
+            var newLines = SynergyView.Lines(Synergies, after.Deployed);
+            foreach (var family in Synergies)
+            {
+                int previous = oldLines.Find(l => l.Data == family)?.Reached ?? 0;
+                int next = newLines.Find(l => l.Data == family)?.Reached ?? 0;
+                if (previous == next) continue;
+                int Tier(int n) => n == 0 ? 0 : family.Tiers[n - 1].Count;
+                changes.Add($"{family.DisplayName}  {Tier(previous)} → {Tier(next)}  ·  " +
+                    (next == 0 ? "Bonus perdu" : family.Tiers[next - 1].Description));
+            }
+
+            string Member(int id)
+            {
+                int owner = System.Array.FindIndex(State.Players, p => p.Units.Any(u => u.InstanceId == id));
+                var unit = State.Players[owner].Units.Find(u => u.InstanceId == id);
+                return $"J{owner + 1} {DataFor(unit.Id).DisplayName} #{id}";
+            }
+            void Compare(RunEngine.TeamPreview from, RunEngine.TeamPreview to, string label)
+            {
+                foreach (var link in from.Coverage.Except(to.Coverage))
+                {
+                    string effect = link.effect switch
+                    {
+                        EffectKind.Heal => $"soin {link.flat} PV",
+                        EffectKind.Shield => $"bouclier {link.flat}",
+                        EffectKind.NegateNextUltimate => "protection ultime",
+                        _ => "zone"
+                    };
+                    changes.Add($"{label} · {Member(link.source)} → {Member(link.target)}\n" +
+                        $"{link.skill} · {effect}" + (link.conditional ? " · cible possible" : ""));
+                }
+            }
+            Compare(before, after, "Hors portée");
+            Compare(after, before, "À portée");
+            return changes;
+        }
+
+        private void ShowChanges(VisualElement modal, List<string> changes)
+        {
+            var scroll = Add(modal, new ScrollView(ScrollViewMode.Vertical), "teamChanges");
+            foreach (string change in changes) Text(scroll, change, "detail");
+        }
 
         private static string FamilyIcon(SynergyData synergy) =>
             synergy.Races.Count > 0 ? "Rarity" : synergy.Element.ToString();
@@ -95,6 +146,8 @@ namespace RogueLikeGame.UI
         {
             foreach (var (unit, cell) in _unitCells)
                 cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _run.Engine.DefinitionOf(unit, 0)));
+            foreach (var tile in _allyTiles.Where(t => t.Unit != null && t.Column >= RunEngine.ColumnsPerPlayer))
+                tile.Cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _run.Engine.DefinitionOf(tile.Unit, 1)));
         }
 
         private void Celebrate(SynergyLine line)

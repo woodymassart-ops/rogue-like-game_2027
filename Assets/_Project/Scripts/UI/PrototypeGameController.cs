@@ -148,7 +148,7 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed)
+        private void CreateRun(ulong seed, int players = 1)
         {
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
@@ -165,7 +165,7 @@ namespace RogueLikeGame.UI
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
             _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
-                round => PrototypeManor.Enemies(_database, round));
+                round => PrototypeManor.Enemies(_database, round), players);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement
@@ -508,7 +508,7 @@ namespace RogueLikeGame.UI
             int owner = bench ? 0 : column / RunEngine.ColumnsPerPlayer;
             var unit = State.Players[owner].Units.Find(u => u.OnBench == bench && u.Column == column && (bench || u.Row == rank));
             Command Placement(RunUnit source) => Command.Move(0, State.Round, source.InstanceId, column, rank, bench);
-            void Move(RunUnit source) => Send(Placement(source));
+            void Move(RunUnit source) => PreviewMove(Placement(source));
             void Select()
             {
                 if (_held != null)
