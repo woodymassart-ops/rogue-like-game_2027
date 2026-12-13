@@ -148,6 +148,10 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var r = state.Rival;
             if (r == null) return true;
+            if (state.Route?.Length != state.Round || state.Route.Where((c, i) =>
+                    c != '0' && (c != '1' || !HasTwoDoors(i + 1))).Any() ||
+                r.Teams == null || r.Teams.Count == 0 || r.Teams[0]?.Door != state.Route[state.Round - 1] - '0')
+                return false;
             if (state.Round > FinalRound || r.Advanced != Math.Min(state.Round + 1,FinalRound) ||
                 r.Sides?.Length != state.Players.Length || r.ActPlan?.Length != 3 ||
                 r.Teams?.Count != r.Advanced - state.Round + 1) return false;

@@ -45,7 +45,8 @@ namespace RogueLikeGame.UI
             {
                 int owner = System.Array.FindIndex(State.Players, p => p.Units.Any(u => u.InstanceId == id));
                 var unit = State.Players[owner].Units.Find(u => u.InstanceId == id);
-                return $"J{owner + 1} {DataFor(unit.Id).DisplayName} #{id}";
+                string name = unit.Id == "auron" ? "Aurun" : DataFor(unit.Id).DisplayName;
+                return owner == 0 ? name : name + " (allié)";
             }
             void Compare(RunEngine.TeamPreview from, RunEngine.TeamPreview to, string label)
             {
@@ -58,19 +59,26 @@ namespace RogueLikeGame.UI
                         EffectKind.NegateNextUltimate => "protection ultime",
                         _ => "zone"
                     };
-                    changes.Add($"{label} · {Member(link.source)} → {Member(link.target)}\n" +
-                        $"{link.skill} · {effect}" + (link.conditional ? " · cible possible" : ""));
+                    string verb = link.effect switch
+                    {
+                        EffectKind.Heal => "soigne",
+                        EffectKind.Shield or EffectKind.NegateNextUltimate => "protège",
+                        _ => "couvre"
+                    };
+                    changes.Add($"{label} {Member(link.source)} {verb} {Member(link.target)} : {effect}" +
+                        (link.conditional ? " si ciblé" : ""));
                 }
             }
-            Compare(before, after, "Hors portée");
-            Compare(after, before, "À portée");
+            Compare(before, after, "Perdu ·");
+            Compare(after, before, "Gain ·");
             return changes;
         }
 
         private void ShowChanges(VisualElement modal, List<string> changes)
         {
-            var scroll = Add(modal, new ScrollView(ScrollViewMode.Vertical), "teamChanges");
-            foreach (string change in changes) Text(scroll, change, "detail");
+            VisualElement list = changes.Count <= 4 ? Box(modal, "teamChanges shortList") :
+                Add(modal, new ScrollView(ScrollViewMode.Vertical), "teamChanges");
+            foreach (string change in changes) Text(list, change, "detail");
         }
 
         private static string FamilyIcon(SynergyData synergy) =>

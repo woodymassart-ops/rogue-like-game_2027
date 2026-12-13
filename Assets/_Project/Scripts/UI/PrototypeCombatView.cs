@@ -240,7 +240,7 @@ namespace RogueLikeGame.UI
             if (State.Round >= _run.Engine.FinalRound) return;
             int next = State.Round + 1;
             var panel = Box(side, "rivalPreview");
-            Text(panel, T("rival.next.title", next), "rivalRound");
+            Click(panel, "Carte · round " + next, OpenMap, "choice");
             var row = Box(panel, "row doors");
             var rival = State.Rival;
             var line = _run.Engine.Plan[next];
@@ -252,9 +252,10 @@ namespace RogueLikeGame.UI
                 {
                     _audio.Play(Sound.UiClick);
                     Send(Command.ChooseDoor(0, next - 1, index));
+                    if (_run.Engine.Map(State.Seed)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
                 plate.EnableInClassList("chosen", rival.SelectedDoor == index);
-                Text(plate, T($"door.room.{line.Act}.{index}"), "doorName");
+                Text(plate, RoomName(_run.Engine.Map(State.Seed)[next].Doors[index]), "doorName");
                 Text(plate, T(line.Hand ? "door.boss" : "door.plan." + team.Plan), "doorPlan");
                 var strip = Box(plate, "row rivalStrip");
                 foreach (var enemy in _run.Engine.PreviewRival(State, next, door: index))

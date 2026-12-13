@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 7;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -204,6 +204,12 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
+            if (state?.Version == 6 || state?.Version == 5)
+            {
+                if (state.Rival != null && state.Rival.Advanced > 0)
+                    return new CommandResult(CommandError.Version, "Ancienne carte incompatible.");
+                state.Version = CurrentVersion;
+            }
             // La sérialisation inline de Unity peut matérialiser un objet vide à la place de null.
             if (state?.Version == CurrentVersion && state.CatalogFingerprint == _fingerprint &&
                 state.Rival?.Advanced == 0 && !(state.Rival.Sides?.Length > 0)) state.Rival = null;
@@ -219,7 +225,7 @@ namespace RogueLikeGame.Gameplay.Run
                 return new CommandResult(CommandError.Catalog, "Ancien catalogue incompatible.");
             if (!check.Success) return check;
             var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
-            if (state.Round < 1 || state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
+            if (state.Round < 1 || state.Round > FinalRound || state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
                 state.Reserve == null || state.Reserve.Length != _catalog.Count || state.EnemyWeights == null ||
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
@@ -228,6 +234,10 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var p = state.Players[i];
                 if (p?.Units == null || p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != 5 || p.Locked?.Length != 5 ||
+                    (!string.IsNullOrEmpty(p.RequestedCopy) && !_catalog.ContainsKey(p.RequestedCopy)) ||
+                    (state.Players.Length == 1 && (p.RelayUsed || !string.IsNullOrEmpty(p.RequestedCopy))) ||
+                    (p.OfferedUnitId != 0 && (!p.RelayUsed || !p.Units.Any(u => u != null &&
+                        u.InstanceId == p.OfferedUnitId && u.OnBench && !u.Hero && !u.PendingAwakening))) ||
                     (p.ShopRandom.Increment & 1) == 0 ||
                     p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
@@ -282,7 +292,11 @@ namespace RogueLikeGame.Gameplay.Run
                     });
                 Starter(state, player);
             }
-            if (_rivalFingerprint != null) state.Rival = RivalDirector.Start(_rival, playerCount);
+            if (_rivalFingerprint != null)
+            {
+                state.Rival = RivalDirector.Start(_rival, playerCount);
+                state.Route = "0";
+            }
             Prepare(state, 0);
             return state;
         }
@@ -323,6 +337,9 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Release(state, player);
                 player.Ready = false;
+                player.RelayUsed = false;
+                player.OfferedUnitId = 0;
+                player.RequestedCopy = null;
                 player.Lueurs += Income(Plan[state.Round], player.Lueurs, state.Streak, loot) + bonus;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
@@ -475,9 +492,10 @@ namespace RogueLikeGame.Gameplay.Run
                     p.Lueurs += value;
                     break;
                 case CommandKind.Reroll:
-                    if (p.Lueurs < 1) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                    if (!p.FreeRoll && p.Lueurs < 1) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     if (p.Locked.All(x => x)) return new CommandResult(CommandError.AllLocked, "Toutes les offres sont verrouillées.");
-                    p.Lueurs--;
+                    if (p.FreeRoll) p.FreeRoll = false;
+                    else p.Lueurs--;
                     Release(state, p);
                     Fill(state, p);
                     break;
@@ -493,6 +511,9 @@ namespace RogueLikeGame.Gameplay.Run
                 case CommandKind.MoveUnit:
                     return Move(p, unit, command);
                 case CommandKind.GiveLueurs:
+                case CommandKind.RequestCopy:
+                case CommandKind.AcceptRelay:
+                case CommandKind.DeclineRelay:
                 case CommandKind.GiveUnit:
                     if (ally == null || ally.Ready) return new CommandResult(CommandError.Ally, "Allié indisponible.");
                     if (command.Kind == CommandKind.GiveLueurs)
@@ -502,15 +523,39 @@ namespace RogueLikeGame.Gameplay.Run
                         ally.Lueurs += command.Amount;
                         break;
                     }
-                    if (unit == null || !unit.OnBench) return new CommandResult(CommandError.Transfer, "Le relais exige une unité du banc.");
+                    if (command.Kind == CommandKind.RequestCopy)
+                    {
+                        if (!string.IsNullOrEmpty(command.ExpectedUnitId) && !_catalog.ContainsKey(command.ExpectedUnitId))
+                            return new CommandResult(CommandError.Unit, "Recrue inconnue.");
+                        p.RequestedCopy = command.ExpectedUnitId;
+                        break;
+                    }
+                    if (command.Kind == CommandKind.AcceptRelay || command.Kind == CommandKind.DeclineRelay)
+                    {
+                        if (ally.OfferedUnitId == 0 || ally.OfferedUnitId != command.UnitId)
+                            return new CommandResult(CommandError.Transfer, "Offre expirée.");
+                        if (command.Kind == CommandKind.AcceptRelay)
+                        {
+                            var gift = ally.Units.Find(u => u.InstanceId == command.UnitId);
+                            if (gift == null || !gift.OnBench || gift.PendingAwakening || gift.Hero)
+                                return new CommandResult(CommandError.Transfer, "Recrue indisponible.");
+                            fusions = new List<Fusion>();
+                            if (!FitsFusion(p, gift)) return FullChest();
+                            if (!Receive(p, gift, fusions)) return new CommandResult(CommandError.BenchFull, "Banc plein.");
+                            ally.Units.Remove(gift);
+                            if (p.RequestedCopy == gift.Id) p.RequestedCopy = null;
+                            SyncRelics(p);
+                            SyncRelics(ally);
+                        }
+                        ally.OfferedUnitId = 0;
+                        break;
+                    }
+                    if (p.RelayUsed) return new CommandResult(CommandError.Transfer, "Relais déjà proposé.");
+                    if (unit == null || unit.Hero || !unit.OnBench) return new CommandResult(CommandError.Transfer, "Le relais exige une unité du banc.");
                     // Seul le propriétaire choisit l'Éveil ; une ★★ éveillée garde le sien chez l'allié.
                     if (unit.PendingAwakening) return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
-                    fusions = new List<Fusion>();
-                    if (!FitsFusion(ally, unit)) return FullChest();
-                    if (!Receive(ally, unit, fusions)) return new CommandResult(CommandError.BenchFull, "Banc allié plein.");
-                    p.Units.Remove(unit);
-                    SyncRelics(p);
-                    SyncRelics(ally);
+                    p.RelayUsed = true;
+                    p.OfferedUnitId = unit.InstanceId;
                     break;
                 case CommandKind.EquipItem:
                 case CommandKind.MoveItem:
@@ -544,9 +589,17 @@ namespace RogueLikeGame.Gameplay.Run
                     unit.Awakening = command.Slot + 1;
                     unit.PendingAwakening = false;
                     break;
+                case CommandKind.ToggleMerchant:
+                    if (state.Rival == null || state.Round >= FinalRound ||
+                        !Map(state.Seed)[state.Round + 1].Doors.Contains(RoomKind.Merchant))
+                        return new CommandResult(CommandError.Offer, "Aucun marchand.");
+                    p.BuyAtMerchant = !p.BuyAtMerchant;
+                    break;
                 case CommandKind.ChooseDoor:
                     if (state.Rival == null || state.Round >= FinalRound || (uint)command.Slot >= state.Rival.DoorCount)
                         return new CommandResult(CommandError.Offer, "Porte indisponible.");
+                    if (Map(state.Seed)[state.Round + 1].Doors[command.Slot] != RoomKind.Merchant)
+                        p.BuyAtMerchant = false;
                     state.Rival.Votes[command.PlayerId] = command.Slot;
                     break;
                 case CommandKind.Ready:
@@ -566,6 +619,12 @@ namespace RogueLikeGame.Gameplay.Run
                 default:
                     return new CommandResult(CommandError.UnknownCommand, "Commande inconnue.");
             }
+            // Une vente, un placement ou une fusion peut périmer une offre en attente.
+            foreach (var owner in state.Players)
+                if (owner.OfferedUnitId != 0 && (p.Ready ||
+                    fusions?.Any(f => f.InstanceId == owner.OfferedUnitId) == true || !owner.Units.Any(u =>
+                    u.InstanceId == owner.OfferedUnitId && u.OnBench && !u.PendingAwakening)))
+                    owner.OfferedUnitId = 0;
             return new CommandResult(CommandError.None, null, created, fusions);
         }
     }

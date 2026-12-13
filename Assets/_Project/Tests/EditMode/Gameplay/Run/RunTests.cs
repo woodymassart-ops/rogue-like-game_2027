@@ -422,6 +422,82 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void RelayResetsOnlyAtNextPreparation()
+        {
+            var engine = new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 20) }, Unit("hero"));
+            var state = engine.Create(42, 2);
+            var donor = state.Players[0];
+            Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "a")).Success);
+            int id = donor.Units.Single(u => !u.Hero).InstanceId;
+            Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 1, id)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Unready(1, 1)).Success);
+            Assert.AreEqual(0, donor.OfferedUnitId);
+            Assert.IsFalse(engine.Apply(state, Command.GiveUnit(0, 1, id)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
+            var setup = engine.BuildCombatSetup(state, new[] { Enemy("e") });
+            Assert.IsTrue(engine.ApplyCombatResult(state, CombatSimulator.Run(setup)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 2, id)).Success);
+            Assert.AreEqual(CommandError.Round, engine.Apply(state, Command.ReplyRelay(1, 1, id, true)).Code);
+            Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1, 2, id, true)).Success);
+        }
+
+        [Test]
+        public void DeclineConsumesOnlyTheDonorsOffer()
+        {
+            _state = _engine.Create(9, 2);
+            Ok(Cmd(BuyUnit));
+            Ok(Cmd(BuyUnit, player: 1));
+            Ok(Command.GiveUnit(0, 1, 1));
+            Reject(Command.ReplyRelay(0, 1, 1, true));
+            Reject(Command.ReplyRelay(1, 1, 2, true));
+            Ok(Command.ReplyRelay(1, 1, 1, false));
+            Reject(Command.GiveUnit(0, 1, 1));
+            Reject(Command.ReplyRelay(1, 1, 1, true));
+            Assert.AreEqual(1, P.Units.Single().InstanceId);
+            Ok(Command.GiveUnit(1, 1, 2));
+            Ok(Command.ReplyRelay(0, 1, 2, true));
+            Assert.IsEmpty(_state.Players[1].Units);
+            CollectionAssert.AreEquivalent(new[] { 1, 2 }, P.Units.Select(u => u.InstanceId));
+            Assert.IsTrue(_state.Players.All(p => p.Lueurs == 5));
+        }
+
+        [Test]
+        public void FullBenchRejectsAtomicallyButAllowsFusion()
+        {
+            _state = _engine.Create(9, 2);
+            Ok(Cmd(BuyUnit));
+            var ally = _state.Players[1];
+            for (int i = 0; i < RunEngine.BenchSize; i++)
+                ally.Units.Add(new RunUnit { Id = "b" + i, OnBench = true, Column = i, InstanceId = _state.NextUnitId++ });
+            Ok(Command.GiveUnit(0, 1, 1));
+            Reject(Command.ReplyRelay(1, 1, 1, true));
+            ally.Units[0].Id = ally.Units[1].Id = "a";
+            Ok(Command.ReplyRelay(1, 1, 1, true));
+            Assert.IsEmpty(P.Units);
+            Assert.AreEqual(5, ally.Units.Count);
+            Assert.AreEqual(2, ally.Units.Single(u => u.Id == "a").Stars);
+        }
+
+        [Test]
+        public void RelaySurvivesReloadAndExpiresAfterSale()
+        {
+            _state = _engine.Create(9, 2);
+            _state.Version = 5;
+            Assert.IsTrue(_engine.ValidateLoad(_state).Success);
+            Assert.AreEqual(RunEngine.CurrentVersion, _state.Version);
+            Ok(Cmd(BuyUnit));
+            Ok(Command.GiveUnit(0, 1, 1));
+            _state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(_state));
+            Assert.IsTrue(_engine.ValidateLoad(_state).Success);
+            Assert.AreEqual(1, P.OfferedUnitId);
+            Ok(Cmd(SellUnit, unit: 1));
+            Assert.AreEqual(0, P.OfferedUnitId);
+            Reject(Command.ReplyRelay(1, 1, 1, true));
+        }
+
+        [Test]
         public void DuoSharesStockAndTransfersOnlyBenchUnits()
         {
             _state = _engine.Create(9, 2);
@@ -441,7 +517,12 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Ok(Cmd(PlaceUnit, unit: 1));
             Reject(Cmd(GiveUnit, unit: 1));
             Ok(Cmd(MoveUnit, unit: 1, bench: true));
-            var transfer = _engine.Apply(_state, Command.GiveUnit(0, 1, 1));
+            Ok(Command.RequestCopy(1, 1, "a"));
+            Ok(Command.GiveUnit(0, 1, 1));
+            Assert.AreEqual(1, P.Units.Count);
+            var transfer = _engine.Apply(_state, Command.ReplyRelay(1, 1, 1, true));
+            Assert.IsNull(ally.RequestedCopy);
+            Reject(Command.ReplyRelay(1, 1, 1, true));
             Assert.IsTrue(transfer.Success);
             Assert.IsEmpty(transfer.CreatedInstanceIds);
             Assert.AreEqual(2, transfer.Fusions.Single().InstanceId);

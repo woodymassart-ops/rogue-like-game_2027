@@ -141,7 +141,7 @@ namespace RogueLikeGame.UI
 
         private void Restart(ulong seed)
         {
-            CreateRun(seed);
+            CreateRun(seed, State.Players.Length);
             Prepare();
         }
 
@@ -214,13 +214,13 @@ namespace RogueLikeGame.UI
             Click(menu, "Recommencer", () =>
             {
                 var panel = MenuPanel(PreparationMenu);
-                Text(panel, "Recommencer avec cette graine ?", "detail center");
-                var input = Add(panel, new TextField { value = State.Seed.ToString(), maxLength = 20 }, "restartSeed");
+                Text(panel, "Graine ou billet compatible", "detail center");
+                var input = Add(panel, new TextField { value = State.Seed.ToString(), maxLength = 128 }, "restartSeed");
                 var error = Text(panel, "", "error");
                 MenuCancel(panel);
                 Click(panel, "Recommencer", () =>
                 {
-                    if (!ulong.TryParse(input.value, out ulong value))
+                    if (!ulong.TryParse(input.value, out ulong value) && !State.Ticket.TryReadSeed(input.value, out value))
                     {
                         error.text = T("ui.hud.seed_invalid");
                         return;
@@ -468,6 +468,8 @@ namespace RogueLikeGame.UI
             }
             if (guiding && !_mobile)
                 Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
+            if (State.Players.Length == 2)
+                Add(side, HudControls.ActionButton("Relais", () => Relay(0)), "relayOpen");
             TeamLine(side);
             RefreshRival();
             _reserve.Clear();
@@ -608,8 +610,8 @@ namespace RogueLikeGame.UI
                 Guard(button, error);
                 if (error == CommandError.None) Tooltip(button, false, false, () => Text(_tip, help, "detail"));
             }
-            ActionPrice("dice", "Relancer", 1, () => Send(Command.Reroll(0, State.Round)),
-                Preparation.Refresh(Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", 1));
+            ActionPrice("dice", "Relancer", Player.FreeRoll ? 0 : 1, () => Send(Command.Reroll(0, State.Round)),
+                Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.FreeRoll ? 0 : 1));
             bool max = Player.Rank >= _run.Engine.MaxRank;
             ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
                 () => Send(Command.LevelUpOutpost(0, State.Round)),

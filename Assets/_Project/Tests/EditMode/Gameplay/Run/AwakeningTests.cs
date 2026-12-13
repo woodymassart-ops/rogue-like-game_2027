@@ -142,6 +142,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 engine.Apply(state, Command.ChooseAwakening(1, 1, unit.InstanceId, 0)).Code, "L'allié ne choisit pas.");
             Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(0, 1, unit.InstanceId, 0)).Success);
             Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 1, unit.InstanceId)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1, 1, unit.InstanceId, true)).Success);
             var gift = right.Units.Single(x => x.Id == "a");
             Assert.AreEqual(2, gift.Stars);
             Assert.AreSame(Bounce, engine.ChosenAwakening(gift));

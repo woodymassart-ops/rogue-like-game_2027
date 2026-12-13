@@ -8,7 +8,7 @@ namespace RogueLikeGame.Gameplay.Run
     public static class RivalTables
     {
         public static bool HasTwoDoors(int round) => round > 1 && round <= 22 &&
-            round != 6 && round != 7 && round != 13 && round != 14 && round != 20 && round != 22;
+            (round - 1) % ManorMap.ColumnsPerAct + 1 is >= ManorMap.FirstFork and <= ManorMap.LastFork;
 
         // Butin de victoire par porte, en remplacement des lueurs calculées sur les ennemis vaincus.
         private static readonly int[] DoorLueurs = { 1, 2 };

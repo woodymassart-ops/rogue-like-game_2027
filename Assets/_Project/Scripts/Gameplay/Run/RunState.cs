@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -56,6 +56,11 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.PlaceUnit, PlayerId = playerId, Round = round, UnitId = unitId, Column = column, Row = row };
         public static Command ToggleLock(int playerId, int round, int slot) =>
             new Command { Kind = CommandKind.ToggleLock, PlayerId = playerId, Round = round, Slot = slot };
+        public static Command RequestCopy(int player, int round, string id) =>
+            new Command { Kind = CommandKind.RequestCopy, PlayerId = player, Round = round, ExpectedUnitId = id };
+        public static Command ReplyRelay(int player, int round, int unitId, bool accept) =>
+            new Command { Kind = accept ? CommandKind.AcceptRelay : CommandKind.DeclineRelay,
+                PlayerId = player, Round = round, UnitId = unitId };
         public static Command GiveUnit(int playerId, int round, int unitId) =>
             new Command { Kind = CommandKind.GiveUnit, PlayerId = playerId, Round = round, UnitId = unitId };
         public static Command GiveLueurs(int playerId, int round, int amount) =>
@@ -66,6 +71,9 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.EquipRelic, PlayerId = playerId, Round = round, UnitId = unitId };
         public static Command ChooseAwakening(int playerId, int round, int unitId, int slot) =>
             new Command { Kind = CommandKind.ChooseAwakening, PlayerId = playerId, Round = round, UnitId = unitId, Slot = slot };
+        public static Command ToggleMerchant(int player, int round) =>
+            new Command { Kind = CommandKind.ToggleMerchant, PlayerId = player, Round = round };
+
         public static Command ChooseDoor(int player, int round, int index) =>
             new Command { Kind = CommandKind.ChooseDoor, PlayerId = player, Round = round, Slot = index };
 
@@ -131,6 +139,8 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         public RivalState Rival;
+        public string Route = ""; // Une position par round entré, y compris les colonnes fixes.
+        public RunTicket Ticket => new RunTicket(Seed, Version, CatalogFingerprint, Players.Length, Rival?.Level ?? -1);
         public ulong Seed;
         public int Version;
         public string CatalogFingerprint;
@@ -185,6 +195,10 @@ namespace RogueLikeGame.Gameplay.Run
         public int UpgradeCost = 5;
         public bool Upgraded;
         public bool Ready;
+        public string RequestedCopy;
+        public bool FreeRoll, BuyAtMerchant;
+        public bool RelayUsed;
+        public int OfferedUnitId;
         public string[] Offers = new string[5]; // chaîne vide si indisponible
         public bool[] Locked = new bool[5];
         public List<RunUnit> Units = new List<RunUnit>();

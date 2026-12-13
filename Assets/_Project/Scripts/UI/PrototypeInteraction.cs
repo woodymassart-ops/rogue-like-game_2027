@@ -140,6 +140,84 @@ namespace RogueLikeGame.UI
             cell.RegisterCallback<DetachFromPanelEvent>(_ => Reset());
         }
 
+        // Prototype local : passer la main sans changer le propriétaire de la préparation.
+        private void Relay(int owner, int index = 0, string message = null)
+        {
+            HideTip();
+            var overlay = Box(_page.parent, "veil");
+            _page.SetEnabled(false);
+            var modal = Box(overlay, "summary compact teamPreview relayPanel");
+            var player = State.Players[owner];
+            var ally = State.Players[1 - owner];
+            int round = State.Round;
+            void Close()
+            {
+                overlay.RemoveFromHierarchy();
+                _page.SetEnabled(true);
+                FocusFirst();
+            }
+            void Open(int side, int selected = 0, string feedback = null)
+            {
+                Close();
+                Relay(side, selected, feedback);
+            }
+            void Act(Command command, int next, string feedback)
+            {
+                var result = _run.Send(command);
+                if (!result.Success) { Open(owner, index, result.Error); return; }
+                _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
+                _selected = null;
+                RefreshPreparation(true);
+                Open(next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
+            }
+
+            Text(modal, owner == 0 ? "Relais · votre banc" : "Relais · banc allié", "title");
+            string Name(string id) => DataFor(id).DisplayName;
+            var gift = ally.Units.Find(u => u.InstanceId == ally.OfferedUnitId);
+            if (gift != null)
+            {
+                Text(modal, "On vous propose " + Name(gift.Id) + Stars(gift.Stars), "gold center");
+                bool fusion = gift.Stars < 3 && player.Units.Count(u =>
+                    !u.Hero && u.Id == gift.Id && u.Stars == gift.Stars) >= 2;
+                Text(modal, message ?? (fusion ? "Fusion à la réception" :
+                    player.Units.Count(u => u.OnBench) >= RunEngine.BenchSize ?
+                    "Banc plein · la recrue reste chez le donneur" : "Transfert gratuit avec son équipement"), "detail center");
+                var reply = Box(modal, "row");
+                void Reply(bool accept) => Act(Command.ReplyRelay(owner, round, gift.InstanceId, accept),
+                    owner, accept ? "Recrue reçue" : "Offre refusée");
+                Click(reply, "Refuser", () => Reply(false), "grow choice").Focus();
+                Click(reply, "Accepter", () => Reply(true), "grow primary");
+                return;
+            }
+
+            Text(modal, string.IsNullOrEmpty(ally.RequestedCopy) ? "L’allié ne cherche aucune copie" :
+                "L’allié cherche " + Name(ally.RequestedCopy), "gold center");
+            Text(modal, message ?? (player.RelayUsed ? "Relais utilisé pour ce round" :
+                "Une proposition gratuite par round, même en cas de refus"), "detail center");
+            var units = player.Units.Where(u => !u.Hero).OrderByDescending(u => u.OnBench)
+                .ThenBy(u => u.Column).ThenBy(u => u.InstanceId).ToArray();
+            if (units.Length > 0)
+            {
+                var unit = units[index];
+                var pick = Box(modal, "row");
+                Click(pick, "‹", () => Open(owner, (index + units.Length - 1) % units.Length), "relayArrow");
+                string place = unit.OnBench ? "Banc " + (unit.Column + 1) : "Plateau";
+                Text(pick, place + " · " + Name(unit.Id) + Stars(unit.Stars), "grow detail center");
+                Click(pick, "›", () => Open(owner, (index + 1) % units.Length), "relayArrow");
+                var actions = Box(modal, "row");
+                bool wanted = player.RequestedCopy == unit.Id;
+                Click(actions, wanted ? "Retirer la demande" : "Chercher une copie",
+                    () => Act(Command.RequestCopy(owner, round, wanted ? null : unit.Id), owner,
+                        wanted ? "Demande retirée" : "Copie signalée à l’allié"));
+                Click(actions, "Proposer", () => Act(Command.GiveUnit(owner, round, unit.InstanceId),
+                    1 - owner, null), "grow primary").SetEnabled(unit.OnBench && !unit.PendingAwakening && !player.RelayUsed);
+            }
+            else Text(modal, "Aucune recrue disponible", "detail center");
+            var footer = Box(modal, "row");
+            Click(footer, "Fermer", Close, "grow choice").Focus();
+            Click(footer, "Passer la main", () => Open(1 - owner));
+        }
+
         private void PreviewMove(Command command)
         {
             var changes = TeamChanges(command);

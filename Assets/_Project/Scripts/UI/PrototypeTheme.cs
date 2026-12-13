@@ -148,6 +148,12 @@ namespace RogueLikeGame.UI
             {
                 HideTip();
                 _longPress = null;
+                if (_mapOverlay != null)
+                {
+                    e.StopPropagation();
+                    CloseMap();
+                    return;
+                }
                 if (_menuBack != null)
                 {
                     e.StopPropagation();
@@ -267,18 +273,24 @@ namespace RogueLikeGame.UI
                 var resume = Click(menu, "Continuer", ContinueRun, "primary");
                 resume.name = "continueRun";
             }
-            void StartGame(bool tutorial)
+            void StartGame(bool tutorial, bool daily = false)
             {
                 void Play()
                 {
                     if (saved) ForgetSave();
-                    if (tutorial) _lesson = Lesson.Buy;
+                    if (daily)
+                    {
+                        CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow));
+                        _lesson = Lesson.Off;
+                    }
+                    else if (tutorial) _lesson = Lesson.Buy;
                     Prepare();
                 }
                 if (saved) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, TitleBack);
                 else Play();
             }
             Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
+            Click(menu, "Défi du jour · UTC", () => StartGame(false, true), "choice");
             Click(menu, T("ui.replay"), () => StartGame(true), "choice");
             Options(menu);
             if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");

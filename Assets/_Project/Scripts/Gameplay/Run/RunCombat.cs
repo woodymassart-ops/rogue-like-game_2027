@@ -294,7 +294,13 @@ namespace RogueLikeGame.Gameplay.Run
             if (!won && line.Retry) state.Attempt++;
             else
             {
-                state.Rival?.EnterDoor();
+                if (state.Rival != null)
+                {
+                    int door = state.Rival.SelectedDoor;
+                    state.Route += door == 0 ? "0" : "1";
+                    state.Rival.EnterDoor();
+                    ResolveRoom(state, Map(state.Seed)[state.Round + 1], door);
+                }
                 state.Round++;
                 state.Attempt = 0;
             }

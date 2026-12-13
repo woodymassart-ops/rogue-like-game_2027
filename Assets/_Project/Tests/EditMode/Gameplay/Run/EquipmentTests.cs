@@ -107,6 +107,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Ok(Command.Buy(0, 1, 0, "thierry"));
             Ok(Command.EquipItem(0, 1, Add("pion_duc"), 3));
             Ok(Command.GiveUnit(0, 1, 3));
+            Ok(Command.ReplyRelay(1, 1, 3, true));
             Assert.AreEqual("pion_duc", ally.Units.Last().Items.Single().Id);
             Ok(Command.Ready(0, 1));
             Reject(Command.GiveItem(1, 1, id), CommandError.Ally);

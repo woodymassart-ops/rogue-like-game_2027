@@ -156,11 +156,31 @@ namespace RogueLikeGame.UI
                         var preview = _page.parent.Q(className: "teamPreview");
                         if (preview == null) throw new InvalidOperationException("Aperçu duo absent");
                         CheckZones(preview);
-                        CheckZones(preview.Q<ScrollView>(), preview.Q(className: "sellButtons"));
+                        var list = preview.Q(className: "teamChanges");
+                        CheckZones(list, preview.Q(className: "sellButtons"));
+                        var lines = list.Query<Label>().ToList();
+                        if (lines.Count <= 4 && (list is ScrollView || lines.Any(l => l.isElided ||
+                            l.worldBound.yMax > list.worldBound.yMax + 1)))
+                            throw new InvalidOperationException("Aperçu court tronqué ou défilant");
+                        if (lines.Any(l => l.text.Contains("#") || l.text.Contains("J1 ") || l.text.Contains("J2 ")))
+                            throw new InvalidOperationException("Identifiant technique dans l’aperçu");
                         var actions = preview.Query<Button>().ToList();
                         if (actions.Count != 2 || actions.Any(b => b.worldBound.yMax > preview.worldBound.yMax + 1 ||
                             b.worldBound.height < 43.9f || b.isElided))
                             throw new InvalidOperationException("Confirmation duo tronquée");
+                        CheckZones(actions.ToArray());
+                    }
+                    if (name == "20-relais" || name == "21-offre-relais")
+                    {
+                        var panel = _page.parent.Q(className: "relayPanel");
+                        if (panel == null) throw new InvalidOperationException("Relais absent");
+                        CheckZones(panel);
+                        var actions = panel.Query<Button>().ToList();
+                        if (actions.Count != (name == "20-relais" ? 6 : 2) ||
+                            actions.Any(b => b.worldBound.height < 43.9f || b.worldBound.width < 43.9f ||
+                                b.worldBound.yMax > panel.worldBound.yMax + 1 || b.isElided) ||
+                            panel.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Relais tronqué");
                         CheckZones(actions.ToArray());
                     }
                     if (_replay != null) CheckCombatLayout();
@@ -174,6 +194,15 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
                         }
                     if (name == "13-portes") CheckDoorLayout();
+                    if (name == "22-carte")
+                    {
+                        var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
+                        if (rooms.Count != 11 || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
+                            b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f) ||
+                            _mapOverlay.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Carte tronquée");
+                        CheckZones(rooms.ToArray());
+                    }
                     Boot($"{name} / écriture PNG");
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
                     Boot($"{name} / enregistré");
@@ -297,6 +326,9 @@ namespace RogueLikeGame.UI
                     drawer.ScrollTo(drawer.Q(className: "doors"));
                 }
                 yield return Capture("13-portes");
+                OpenMap();
+                yield return Capture("22-carte");
+                CloseMap();
                 // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
                 for (int i = 0; i < 2; i++)
                 {
@@ -345,6 +377,22 @@ namespace RogueLikeGame.UI
             Send(move);
             Sell(brok);
             yield return capture("19-vente-duo");
+            Dismiss();
+            var gift = GiveUnit("haraald", true, BoardRow.Front, 0);
+            var copy = Place("haraald", 5);
+            copy.OnBench = true;
+            copy.Column = 0;
+            State.Reserve.First(s => s.Id == gift.Id).Remaining--;
+            if (!_run.Send(Command.RequestCopy(1, State.Round, gift.Id)).Success)
+                throw new InvalidOperationException("Demande de copie impossible");
+            RefreshPreparation(true);
+            Relay(0);
+            yield return capture("20-relais");
+            Dismiss();
+            if (!_run.Send(Command.GiveUnit(0, State.Round, gift.InstanceId)).Success)
+                throw new InvalidOperationException("Proposition impossible");
+            Relay(1);
+            yield return capture("21-offre-relais");
             Dismiss();
         }
 

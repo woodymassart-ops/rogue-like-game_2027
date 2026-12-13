@@ -52,6 +52,77 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 e.Placement.Row,e.Placement.Column,e.Placement.Definition.MaxHealth,e.Weight,string.Join(",",e.Items)).ToString()));
 
         [Test]
+        public void DailyUsesUtcAndSharesAnIdenticalStartPerMode()
+        {
+            var date = new DateTimeOffset(2026, 12, 14, 0, 30, 0, TimeSpan.FromHours(1));
+            var seed = RunTicket.DailySeed(date);
+            Assert.AreEqual(seed, RunTicket.DailySeed(date.ToUniversalTime().AddHours(-22)));
+            Assert.AreNotEqual(seed, RunTicket.DailySeed(date.AddMinutes(30)));
+            Assert.AreNotEqual(seed, RunTicket.DailySeed(date, 2));
+            var state = Engine().Create(seed);
+            Assert.AreEqual(JsonUtility.ToJson(state), JsonUtility.ToJson(Engine().Create(seed)));
+            Assert.AreNotEqual(state.Ticket.ToString(), Engine(2).Create(seed).Ticket.ToString());
+            Assert.AreNotEqual(state.Ticket.ToString(), Engine().Create(seed, 2).Ticket.ToString());
+        }
+
+        [Test]
+        public void TicketChecksCatalogModeAndRulesBeforeRestart()
+        {
+            var engine = Engine();
+            var state = engine.Create(1);
+            var ticket = engine.Create(ulong.MaxValue).Ticket.ToString();
+            Assert.IsTrue(state.Ticket.TryReadSeed(ticket, out ulong seed));
+            Assert.AreEqual(ulong.MaxValue, seed);
+            Assert.IsFalse(state.Ticket.TryReadSeed(ticket + "x", out _));
+            Assert.IsFalse(engine.Create(1, 2).Ticket.TryReadSeed(ticket, out _));
+            state.Version = 6;
+            Assert.IsFalse(state.Ticket.TryReadSeed(ticket, out _));
+            Assert.AreEqual(CommandError.Version, engine.ValidateLoad(state).Code);
+        }
+
+        [TestCase(RoomKind.Rest, 26)]
+        [TestCase(RoomKind.Rest, 29)]
+        [TestCase(RoomKind.Rest, 30)]
+        [TestCase(RoomKind.Combat, 26)]
+        [TestCase(RoomKind.Treasure, 26)]
+        [TestCase(RoomKind.Merchant, 26)]
+        public void RoomResolvesOnceBeforeInterestAndSurvivesReload(RoomKind kind, int veil)
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            var col = engine.Map(42).Act(0).First(c => c.IsFork && c.Doors.Contains(kind));
+            while (state.Round < col.Round - 1) Step(engine, state);
+            int door = col.Doors.ToList().IndexOf(kind);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, state.Round, door)).Success);
+            if (kind == RoomKind.Merchant)
+                Assert.IsTrue(engine.Apply(state, Command.ToggleMerchant(0, state.Round)).Success);
+            state.Veil = veil;
+            foreach (var p in state.Players) p.Lueurs = 10;
+            var saved = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(saved).Success);
+            Step(engine, state);
+            Step(engine, saved);
+            Assert.AreEqual(JsonUtility.ToJson(state), JsonUtility.ToJson(saved));
+            Assert.AreEqual(door, state.Route.Last() - '0');
+            Assert.AreEqual(kind == RoomKind.Rest ? Math.Min(30, veil + 2) : veil, state.Veil);
+            var player = state.Players[0];
+            Assert.AreEqual(kind == RoomKind.Merchant ? 3 : 0, state.Players[1].Lueurs - player.Lueurs);
+            if (kind is RoomKind.Merchant or RoomKind.Treasure)
+                Assert.AreEqual(engine.RoomItem(42, col.Round, door).Id, player.Chest.Last().Id);
+            Assert.AreEqual(kind == RoomKind.Combat || kind == RoomKind.Rest && veil == 30, player.FreeRoll);
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            if (player.FreeRoll)
+            {
+                int before = player.Lueurs;
+                Assert.IsTrue(engine.Apply(state, Command.Reroll(0, state.Round)).Success);
+                Assert.AreEqual(before, player.Lueurs);
+                Assert.IsFalse(player.FreeRoll);
+            }
+            state.Route = "1" + state.Route.Substring(1);
+            Assert.IsFalse(engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
         public void DoorsFollowScheduleAndDefaultToFirst()
         {
             var engine = Engine();
@@ -61,7 +132,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 if (expected != null) Assert.AreEqual(expected, Wave(engine.EnemiesOf(state)));
                 int next = state.Round + 1;
                 if (next > 22) break;
-                bool single = new[] { 6, 7, 13, 14, 20, 22 }.Contains(next);
+                bool single = new[] { 6, 7, 8, 13, 14, 15, 20, 21, 22 }.Contains(next);
                 Assert.AreEqual(single ? 1 : 2, state.Rival.DoorCount);
                 if (single) Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, state.Round, 1)).Success);
                 else Assert.AreNotEqual(state.Rival.Teams[1].Plan, state.Rival.OtherTeams[0].Plan);
@@ -128,6 +199,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "human")).Success);
             int id = state.Players[0].Units.Single(u => !u.Hero).InstanceId;
             Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 1, id)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1, 1, id, true)).Success);
             Assert.IsEmpty(state.Rival.Revenants);
         }
 
@@ -530,7 +602,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);
                 Assert.IsNull(s.Rival);
-                Assert.AreEqual(5,s.Version);
+                Assert.AreEqual(RunEngine.CurrentVersion, s.Version);
                 if (rounds == 7) Assert.IsNull(active.Create(9).Rival);
                 for (int k = 1; k <= 7; k++)
                 {

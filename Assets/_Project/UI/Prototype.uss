@@ -860,12 +860,44 @@
 .compactHud .awakening .small { white-space: normal; }
 .compactHud .offer .fusionLabel { top: 8px; }
 
-.summary.compact.teamPreview { margin: auto; max-width: 94%; max-height: 96%; }
+.summary.compact.teamPreview { width: 660px; margin: auto; max-width: 94%; max-height: 96%; }
 .teamChanges { height: 184px; flex-shrink: 1; min-height: 48px; }
 .teamChanges .detail { white-space: normal; flex-shrink: 0; }
-.compactHud .summary.compact.teamPreview { padding: 8px 16px; }
+.compactHud .summary.compact.teamPreview { width: 94%; padding: 8px 16px; }
 .compactHud .teamPreview .teamChanges { height: 112px; }
 .compactHud .teamPreview .sellHead { height: 56px; margin-bottom: 0; }
 .compactHud .teamPreview .portrait { width: 52px; height: 52px; }
 .compactHud .teamPreview .sellButtons { margin-top: 2px; }
 .compactHud .teamPreview .action { min-height: 44px; }
+.teamPreview .teamChanges.shortList { height: auto; min-height: 0; flex-shrink: 0; }
+.teamPreview .shortList .detail { margin: 1px 0; padding: 0; }
+.relayPanel .relayArrow { width: 48px; }
+.relayPanel .action, .readyGroup .relayOpen { margin: 2px; padding: 0 4px; font-size: var(--body); min-height: 44px; }
+.relayPanel .detail { margin: 2px 0; }
+
+/* Carte du manoir. Les tracés passent sous les salles. */
+.manorMap {
+    width: 96%; max-width: 1200px; height: 88%; max-height: 580px;
+    margin: auto; padding: 22px; background-color: #321f37;
+    border-width: 3px; border-color: #c68c53;
+}
+.mapGraph { flex-grow: 1; align-items: stretch; margin: 12px 0; }
+.mapStack { justify-content: space-around; }
+.manorMap .mapRoom {
+    height: 72px; min-height: 44px; margin: 0 10px; padding: 0;
+    background-image: none; background-color: #26223f; color: #ede1db;
+    font-size: var(--body); border-width: 2px; border-color: #746387;
+    -unity-text-align: middle-center;
+}
+.manorMap .action.mapRoom { border-color: #ffc96b; background-color: #633d48; }
+.manorMap .mapRoom.visited { background-color: #80512f; border-color: #ffd876; }
+.manorMap .mapRoom.selectedRoom, .manorMap .action.mapRoom:hover {
+    background-color: #ffda83; color: #371c36; text-shadow: 0 0 0 transparent;
+}
+.mapDetail { height: 60px; white-space: normal; font-size: var(--body); color: #ffda83; }
+.compactHud .manorMap { padding: 8px; height: 94%; }
+.compactHud .mapGraph { margin: 4px 0; }
+.compactHud .manorMap .mapRoom { margin: 0 3px; height: 46px; font-size: var(--body); }
+.compactHud .mapDetail { height: 42px; font-size: var(--body); }
+.compactHud .manorMap .action { font-size: var(--body); padding: 0; }
+.compactHud .manorMap .action.mapRoom { font-size: var(--body); }
