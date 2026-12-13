@@ -50,7 +50,7 @@ namespace RogueLikeGame.UI
                 CompleteTutorial();
                 line.RemoveFromHierarchy();
                 if (preparing) RefreshPreparation(false);
-                else if (_replay != null) { _timeline.parent.RemoveFromClassList("target"); _field.RemoveFromClassList("dim"); Banner(); }
+                else if (_replay != null) { _timeline.parent.RemoveFromClassList("target"); _stage.RemoveFromClassList("dim"); Banner(); }
             }, "skip");
         }
 
@@ -106,7 +106,7 @@ namespace RogueLikeGame.UI
                     line = Text(ghost, "", "roleLine");
                     BeginRoleHints(unit);
                 }
-                var hovered = _destinations.FindLast(x => x.worldBound.Contains(pos));
+                var hovered = _destinations.FindLast(x => HitSlot(x, pos));
                 var local = _page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
                     ? hovered.worldBound.center : pos);
                 ghost.style.left = local.x;
@@ -126,7 +126,7 @@ namespace RogueLikeGame.UI
             {
                 if (pointer != e.pointerId) return;
                 bool dragging = ghost != null;
-                var destination = dragging ? _destinations.FindLast(x => x.worldBound.Contains(e.position)) : null;
+                var destination = dragging ? _destinations.FindLast(x => HitSlot(x, e.position)) : null;
                 cell.ReleasePointer(pointer);
                 Reset();
                 e.StopPropagation();

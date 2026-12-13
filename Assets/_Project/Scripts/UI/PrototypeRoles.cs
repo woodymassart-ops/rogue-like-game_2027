@@ -102,6 +102,8 @@ namespace RogueLikeGame.UI
             var preferred = Preferred(unit);
             foreach (var tile in _allyTiles)
             {
+                if (tile.Column < RunEngine.ColumnsPerPlayer && (!unit.OnBench || (tile.Unit != null ? !tile.Unit.Hero : Deployed < Capacity)))
+                    tile.Cell.AddToClassList("dropValid");
                 if (tile.Unit != null || tile.Column >= RunEngine.ColumnsPerPlayer) continue;
                 bool good = tile.Row == preferred;
                 tile.Cell.AddToClassList(good ? "good" : "bad");
@@ -116,7 +118,7 @@ namespace RogueLikeGame.UI
         {
             foreach (var mark in _roleMarks) mark.RemoveFromHierarchy();
             _roleMarks.Clear();
-            foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
+            foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("dropValid"); tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
             StopAim();
         }
 

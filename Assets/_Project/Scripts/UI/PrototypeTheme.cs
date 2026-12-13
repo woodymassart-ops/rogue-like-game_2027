@@ -16,6 +16,33 @@ namespace RogueLikeGame.UI
         private float _pixels = 1;
         private PanelSettings _panel;
         private float _originalScale;
+        private System.Action _resizeScreen;
+
+        private sealed class LayoutGuard
+        {
+            private int _frame = -1, _passes;
+
+            public bool Allow(VisualElement element)
+            {
+                if (_frame != Time.frameCount)
+                {
+                    _frame = Time.frameCount;
+                    _passes = 0;
+                }
+                if (++_passes == 4)
+                    Debug.LogWarning($"Ajustement interrompu après trois passes dans la trame {_frame} : {element}");
+                return _passes <= 3;
+            }
+        }
+
+        private static void SetBounds(VisualElement element, float x, float y, float width, float height)
+        {
+            var style = element.style;
+            if (style.left != new StyleLength(x)) style.left = x;
+            if (style.top != new StyleLength(y)) style.top = y;
+            if (style.width != new StyleLength(width)) style.width = width;
+            if (style.height != new StyleLength(height)) style.height = height;
+        }
 
         private void SetupPage(VisualElement root)
         {
@@ -24,9 +51,8 @@ namespace RogueLikeGame.UI
             _originalScale = _panel.scale;
             _decor = Box(root, "decor");
             _decor.pickingMode = PickingMode.Ignore;
-            var scroll = Add(root, new ScrollView(ScrollViewMode.VerticalAndHorizontal), "viewport");
-            scroll.contentContainer.AddToClassList("canvas");
-            _page = Box(scroll.contentContainer, "page");
+            var viewport = Box(root, "viewport canvas");
+            _page = Box(viewport, "page");
             _tip = Box(root, "tip");
             _tip.pickingMode = PickingMode.Ignore;
             OnSizeChanged(_tip, PositionTip);
@@ -35,43 +61,44 @@ namespace RogueLikeGame.UI
             root.RegisterCallback<NavigationCancelEvent>(_ => HideTip());
             Rect previous = default;
             Vector2 size = default;
+            var guard = new LayoutGuard();
             void Resize()
             {
                 var safe = Screen.safeArea;
                 var screen = new Vector2(Screen.width, Screen.height);
+                if (safe.width <= 0 || safe.height <= 0) safe = new Rect(Vector2.zero, screen);
                 if (screen.x <= 0 || screen.y <= 0 || (previous == safe && size == screen)) return;
-                previous = safe;
-                size = screen;
+                if (!guard.Allow(viewport)) return;
                 // PanelSettings en mode Expand, référence 1280 × 720.
                 float fit = Mathf.Min(screen.x / 1280, screen.y / 720);
-                _pixels = Mathf.Max(1, Mathf.Min(safe.width / 1280, safe.height / 720));
-                _panel.scale = _pixels / fit;
+                float available = Mathf.Min(safe.width / 1280, safe.height / 720);
+                previous = safe;
+                size = screen;
+                _pixels = available < 1 ? available : Mathf.Floor(available * 2) / 2;
+                float scale = _pixels / fit;
+                if (!Mathf.Approximately(_panel.scale, scale)) _panel.scale = scale;
                 PlaceDecor(screen);
-                scroll.style.left = safe.xMin / _pixels;
-                scroll.style.top = (screen.y - safe.yMax) / _pixels;
-                scroll.style.width = safe.width / _pixels;
-                scroll.style.height = safe.height / _pixels;
-                scroll.contentContainer.style.minWidth = safe.width / _pixels;
-                scroll.contentContainer.style.minHeight = safe.height / _pixels;
+                viewport.EnableInClassList("safeClip", safe != new Rect(Vector2.zero, screen));
+                SetBounds(viewport, safe.xMin / _pixels, (screen.y - safe.yMax) / _pixels,
+                    safe.width / _pixels, safe.height / _pixels);
                 HideTip();
             }
+            root.RegisterCallback<PointerMoveEvent>(e =>
+                _look = Mathf.Clamp((e.position.x - root.contentRect.center.x) / 640, -1, 1), TrickleDown.TrickleDown);
             Resize();
-            root.schedule.Execute(Resize).Every(200);
+            _resizeScreen = Resize;
         }
 
         private static void OnSizeChanged(VisualElement element, System.Action<Vector2> resize)
         {
-            int frame = -1, passes = 0;
+            var guard = new LayoutGuard();
+            Vector2? last = null;
             element.RegisterCallback<GeometryChangedEvent>(e =>
             {
                 if (e.oldRect.size == e.newRect.size) return;
-                if (frame != Time.frameCount)
-                {
-                    frame = Time.frameCount;
-                    passes = 0;
-                }
-                if (++passes <= 8) resize(e.newRect.size);
-                else if (passes == 9) Debug.LogError($"Mise en page instable après 8 passes : {element}");
+                if (last == e.newRect.size || !guard.Allow(element)) return;
+                last = e.newRect.size;
+                resize(e.newRect.size);
             });
         }
 
@@ -84,6 +111,10 @@ namespace RogueLikeGame.UI
         private void ClearPage()
         {
             HideTip();
+            _stage = _runeFloor = _highlights = null;
+            if (_foreground.parent != _decor) _decor.Add(_foreground);
+            _foreground.style.opacity = 1;
+            _page.RemoveFromClassList("salon");
             _page.Clear();
             _page.RemoveFromClassList("home");
         }

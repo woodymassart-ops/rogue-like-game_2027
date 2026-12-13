@@ -75,7 +75,7 @@ namespace RogueLikeGame.UI
             if (_lesson == Lesson.Timeline)
             {
                 _timeline.parent.AddToClassList("target");
-                _field.AddToClassList("dim");
+                _stage.AddToClassList("dim");
             }
             Banner();
             _speech = Box(_field, "speech");
@@ -97,7 +97,9 @@ namespace RogueLikeGame.UI
 
         private void Update()
         {
+            _resizeScreen?.Invoke();
             _audio.Update();
+            TickSalon();
             if (_replay != null && !_shooting) UpdateReplay();
             else _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
@@ -133,7 +135,7 @@ namespace RogueLikeGame.UI
             }
             UpdateStrike();
             float force = _shake ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
-            _field.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
+            _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
             _timeline.style.translate = new Translate(188 * _slide * _slide, 0, 0);
             _animate?.Invoke();
@@ -253,14 +255,14 @@ namespace RogueLikeGame.UI
 
         private sealed class CombatSlot
         {
-            public readonly VisualElement Cell;
+            public readonly RuneSlot Cell;
             public readonly CombatSide Side;
             public readonly BoardRow Row;
             public readonly int Column;
             private (CombatReplay.Piece, int, int, int, int, bool, string) _last;
             private bool _animated;
 
-            public CombatSlot(VisualElement cell, CombatSide side, BoardRow row, int column)
+            public CombatSlot(RuneSlot cell, CombatSide side, BoardRow row, int column)
             {
                 Cell = cell;
                 Side = side;
@@ -333,12 +335,12 @@ namespace RogueLikeGame.UI
                     if (p.Unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2, "glyph awake");
                 }
                 Dots(content, bearer);
-                Impact(content, p);
+                Impact(content, p, cell.LocalFeet);
             }
             _log.text = T("ui.combat.tick", _replay.Time) + "  /  " + _replay.Message;
         }
 
-        private void Impact(VisualElement cell, CombatReplay.Piece p)
+        private void Impact(VisualElement cell, CombatReplay.Piece p, Vector2 anchor)
         {
             var idle = Frames(p.Unit.Id)[0];
             int height = idle == null ? 64 : Head(idle.texture) - Feet(idle.texture);
@@ -349,7 +351,7 @@ namespace RogueLikeGame.UI
                 _animate += () =>
                 {
                     float t = Mathf.Clamp01(_age / .4f);
-                    float feet = cell.contentRect.center.y;
+                    float feet = anchor.y;
                     float top = feet - height * BoardScale / _pixels - 40;
                     number.style.top = offset + top - 18 * Mathf.Sin(t * 2.4f);
                     number.style.opacity = Mathf.Clamp01((1 - t) * 3);
@@ -368,8 +370,8 @@ namespace RogueLikeGame.UI
                 {
                     float t = Mathf.Clamp01(_age * 4);
                     float radius = 14 + 34 * t * (2 - t);
-                    spark.style.left = cell.layout.width / 2 + Mathf.Round(radius * Mathf.Cos(angle));
-                    spark.style.top = -12 + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
+                    spark.style.left = anchor.x + Mathf.Round(radius * Mathf.Cos(angle));
+                    spark.style.top = anchor.y - 28 * BoardScale / _pixels + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
                     spark.style.opacity = 1 - t;
                 };
             }

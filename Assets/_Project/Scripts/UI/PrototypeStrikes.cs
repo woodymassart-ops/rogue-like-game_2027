@@ -66,17 +66,16 @@ namespace RogueLikeGame.UI
         {
             var slot = SlotOf(id);
             if (slot == null || _fx == null) return Vector2.zero;
-            var bound = slot.Cell.worldBound;
-            return _fx.WorldToLocal(new Vector2(bound.center.x, bound.center.y - 28 * BoardScale / _pixels));
+            return Chest(slot.Cell);
         }
+
+        // La couche FX et les camps partagent la même origine sur le plateau.
+        private Vector2 Chest(RuneSlot cell) => cell.BoardFeet - Vector2.up * (28 * BoardScale / _pixels);
 
         private Rect TileRect(int id)
         {
-            var slot = SlotOf(id);
-            if (slot == null) return default;
-            var bound = slot.Cell.worldBound;
-            Vector2 min = _fx.WorldToLocal(bound.min), max = _fx.WorldToLocal(bound.max);
-            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            var cell = SlotOf(id)?.Cell;
+            return cell == null ? default : new Rect(cell.BoardFeet - cell.LocalFeet, cell.LocalFeet * 2);
         }
 
         /// <summary>Après chaque étape : une nouvelle action commence l'élan (et le cut-in d'une Ultime).</summary>
@@ -94,6 +93,8 @@ namespace RogueLikeGame.UI
                 _strikeAge = 0;
                 // Le camp qui agit passe devant, pour que la ruée ne passe pas sous les silhouettes d'en face.
                 (caster.Side == CombatSide.Enemy ? _enemyCamp : _allyCamp)?.BringToFront();
+                _highlights.BringToFront();
+                _foreground.BringToFront();
                 _fx?.BringToFront();
                 _cutInLength = _cutInLeft = _replay.CastSlot == SkillSlot.Ultimate ? PresentationMath.CutInSeconds(_speed, _reduced) : 0;
                 if (_cutInLeft > 0) OpenCutIn(caster.Definition);
@@ -102,6 +103,8 @@ namespace RogueLikeGame.UI
             {
                 _strike = null;
                 _allyCamp?.BringToFront();
+                _highlights.BringToFront();
+                _foreground.BringToFront();
                 _fx?.BringToFront();
             }
         }

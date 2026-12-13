@@ -83,17 +83,26 @@ namespace RogueLikeGame.UI
             var frames = Frames(id);
             if (frames[0] == null) return false;
 
-            // Sur une dalle : la silhouette se pose au centre de la case et déborde vers le haut sans être rognée.
+            // Les pieds restent au centre de la rune pendant les animations.
             bool onboard = parent.ClassListContains("onboard");
             var box = Box(parent, onboard ? "portrait standee" : piece == null ? "portrait" : "portrait battle");
             if (onboard)
             {
+                var anchor = Vector2.zero;
+                if ((parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot slot)
+                {
+                    anchor = slot.LocalFeet;
+                    slot.PortraitBox = box;
+                    var shadow = Box(parent, "contactShadow");
+                    shadow.pickingMode = PickingMode.Ignore;
+                    shadow.SendToBack();
+                }
                 float s = Logical;
                 box.pickingMode = PickingMode.Ignore;
-                box.style.left = Length.Percent(50);
+                box.style.left = anchor.x;
                 box.style.marginLeft = -72 * s;
                 box.style.width = 144 * s;
-                box.style.bottom = Length.Percent(50);
+                box.style.top = anchor.y - 128 * s;
                 box.style.height = 128 * s;
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
@@ -239,6 +248,13 @@ namespace RogueLikeGame.UI
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
                 image.style.left = left / _pixels;
                 int bottom = lift - feet * scale;
+#if UNITY_ASSERTIONS
+                if (onboard && (parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot cell)
+                {
+                    cell.UnitImage = image;
+                    cell.Moving = lift != 0 || recoil != 0;
+                }
+#endif
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
                 image.style.bottom = bottom / _pixels;
                 image.style.opacity = 1 - fall;

@@ -9,6 +9,7 @@
     text-shadow: 1px 1px 0 #1b1028;
 }
 .viewport { position: absolute; }
+.viewport.safeClip { overflow: hidden; }
 .canvas { flex-direction: column; align-items: center; justify-content: center; }
 .page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
 .page.home { width: 508px; height: 644px; }
@@ -138,16 +139,29 @@
 /* Décor du Manoir (#042) : le salon se voit entre des panneaux semi-transparents. */
 .decor {
     position: absolute;
-    background-image: url("../Art/Decor/Manoir/fond-salon.png");
+    background-color: #1b1028;
     -unity-background-scale-mode: stretch-to-fill;
 }
 .header, .sidebar, .card, .turn { -unity-background-image-tint-color: rgba(255,255,255,0.8); }
 .summary, .menu { -unity-background-image-tint-color: rgba(255,255,255,0.9); }
 
-/* Vue de côté, dalle et zone interactive partagent le même repère. */
+/* Repère commun du salon et des pieds des unités. */
+.page.salon { overflow: visible; }
+.stageSpace { flex-shrink: 0; }
+.moonBeams { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.tile .dotWeapon, .tile .dotAdornment { bottom: 50%; }
+.tile .dotWeapon { left: 8px; }
+.tile .dotAdornment { left: 29px; }
+.goldThread { position: absolute; left: 640px; top: 234px; width: 2px; bottom: 0; background-color: #ffe08a; }
+.salon .sidebar, .salon .shop .card { -unity-background-image-tint-color: rgba(255,255,255,0.78); }
+.salon .timeline { background-color: rgba(14,12,38,0.32); }
+.salon .camp .tile, .salon .camp .tile:hover, .salon .camp .tile:focus {
+    border-width: 0;
+    background-color: rgba(0,0,0,0);
+}
 .field { align-items: center; justify-content: flex-end; }
-.plateau { flex-shrink: 0; -unity-background-scale-mode: stretch-to-fill; }
-.camp { position: absolute; left: 0; overflow: visible; }
+.plateau { position: absolute; top: -8px; left: -12px; width: 1280px; height: 720px; }
+.camp { position: absolute; left: 0; top: 0; overflow: visible; }
 .camp.target { border-width: 0; }
 .tile {
     position: absolute;
@@ -418,12 +432,16 @@
 .shop .rarity { height: 20px; }
 .shop .familyBadge { padding: 0; margin: 0; }
 .shop .buy { width: 102px; }
-.tile .socle { border-radius: 10px; border-color: #3ddcdc; height: 16px; bottom: 50%; margin-bottom: -8px; }
+.contactShadow {
+    position: absolute; left: 50%; bottom: 50%; margin-left: -30px; margin-bottom: -6px;
+    width: 60px; height: 12px; border-radius: 6px; background-color: rgba(14,6,24,0.59);
+}
+.tile .socle { left: 18.75%; right: 18.75%; border-radius: 10px; border-color: #3ddcdc; height: 16px; bottom: 50%; margin-bottom: -8px; }
 .tile.secondLane .socle { border-color: #ff8c42; }
 .tile.foe .socle { border-color: #ff4d6d; }
 .ghost.onboard { width: 0; height: 0; }
 .ghost.onboard .roleLine { top: 10px; }
-.laneKey { position: absolute; bottom: 0; left: 16px; }
+.laneKey { position: absolute; top: 82px; left: 570px; }
 .duo .stock .bench .portrait { width: 32px; height: 54px; }
 .duo .stock .bench .cell, .duo .stock .chest .socket { min-width: 36px; margin: 1px; }
 .duo .familyPips, .duo .steps { display: none; }
