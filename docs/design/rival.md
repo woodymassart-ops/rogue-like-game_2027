@@ -613,3 +613,20 @@ Bot raisonnable contre Rusé. Victoires au premier essai et durée médiane en t
 | R20 | 100,0 % | 186 | 93,0 % | 264 |
 | R21 | 100,0 % | 228 | 96,9 % | 310 |
 | R22 | 79,4 % | 409 | 25,4 % | 466 |
+
+---
+
+## 12. Un Rival plus ou moins fort selon les choix du joueur (validé dans son principe par Woody, à chiffrer)
+
+Le moteur a déjà 4 crans de jeu (§6 : budget, erreur, profondeur, regard sur le joueur). Ces crans deviennent **une conséquence visible des choix du joueur**, et jamais une triche : tout est annoncé avant le combat.
+
+1. **Les portes audacieuses (#068 et suite).** Une porte peut annoncer un Rival d'un cran au-dessus (« Le duc joue sérieusement »), avec une récompense plus grosse. On choisit son risque.
+2. **L'Intérêt du duc** : une jauge visible, de 0 à 5.
+   - Elle **monte** quand le joueur écrase un combat (victoire avec presque toutes ses unités), choisit des portes audacieuses ou prend des salles à malus.
+   - Elle **baisse** après une défaite.
+   - Chaque niveau donne au Rival un peu plus de budget, puis **une meilleure lecture du joueur** : il cible les synergies du joueur et contre ses porteurs d'objets.
+   - Effet : le jeu reste tendu pour un bon joueur sans écraser un débutant, avec un ajustement **lisible**, pas un rattrapage caché.
+3. **La Traque (idée 9 de pistes-fun.md).** Si le joueur bat trois fois de suite le même plan, le Rival en change et prépare un **contre** annoncé (« Le duc a étudié vos Pièces »).
+4. **Les Défis du duc (méta, plus tard).** Avant la run, on accepte des clauses qui rendent le Rival plus fort (budget +, un cran +, revenants plus fréquents), en échange de récompenses de méta (Domaine), à la manière de la Chaleur de Hades. C'est le futur mode difficile.
+
+Garde-fous : l'Intérêt ne dépasse jamais le cran « Duc » avant l'acte 3, et le bot raisonnable doit rester entre 40 et 70 % de victoires avec la jauge active. La jauge et ses raisons sont affichées dans la pastille du Rival.
