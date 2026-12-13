@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 14 h 35**.
+> Dernière mise à jour : **2026-12-13, 15 h 40**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,7 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15 h 35 | art-director + Codex | **0.11.1 livrée** : vrai art du Grimoire, du Veilleur, d'Orélie et d'Orsolf (#061) |
 | 14 h 30 | Claude + Codex | **0.11.0 livrée** : run long de 22 rounds en 3 actes, boss final Orsolf (#060) |
 | 13 h 55 | game-designer | Conception du run long (docs/design/run-long.md) |
 | 13 h 35 | Claude + Codex | **0.10.0 livrée** : décor selon le round (salon, bibliothèque, crypte), fondu et titre parchemin (#059) |
