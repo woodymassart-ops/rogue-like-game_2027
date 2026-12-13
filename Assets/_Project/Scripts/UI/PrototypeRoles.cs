@@ -102,7 +102,7 @@ namespace RogueLikeGame.UI
             var preferred = Preferred(unit);
             foreach (var tile in _allyTiles)
             {
-                if (tile.Unit != null) continue;
+                if (tile.Unit != null || tile.Column >= RunEngine.ColumnsPerPlayer) continue;
                 bool good = tile.Row == preferred;
                 tile.Cell.AddToClassList(good ? "good" : "bad");
                 var mark = Box(tile.Cell, "roleMark");
@@ -167,7 +167,6 @@ namespace RogueLikeGame.UI
             var pips = Box(line, "row teamDots");
             for (int i = 0; i < 6; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
-            Text(line, T("ui.bench.count", Bench, RunEngine.BenchSize), Bench >= RunEngine.BenchSize ? "gold teamLabel" : "muted teamLabel");
             Tooltip(line, true, false, () =>
             {
                 Text(_tip, T("ui.team.hero"), "detail");

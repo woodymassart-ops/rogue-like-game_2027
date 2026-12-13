@@ -101,16 +101,17 @@ namespace RogueLikeGame.UI
                     if ((pos - start).sqrMagnitude < 64) return;
                     HideTip();
                     _audio.Play(Sound.BoardPickup);
-                    ghost = Box(_page, "ghost");
+                    ghost = Box(_page, "ghost onboard");
                     Portrait(ghost, unit.Id);
                     line = Text(ghost, "", "roleLine");
                     BeginRoleHints(unit);
                 }
-                var local = _page.WorldToLocal(pos);
-                ghost.style.left = local.x + 10;
-                ghost.style.top = local.y + 10;
+                var hovered = _destinations.FindLast(x => x.worldBound.Contains(pos));
+                var local = _page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
+                    ? hovered.worldBound.center : pos);
+                ghost.style.left = local.x;
+                ghost.style.top = local.y;
                 target?.RemoveFromClassList("hoverDrop");
-                var hovered = _destinations.Find(x => x.worldBound.Contains(pos));
                 if (hovered != target)
                 {
                     target = hovered;
@@ -125,7 +126,7 @@ namespace RogueLikeGame.UI
             {
                 if (pointer != e.pointerId) return;
                 bool dragging = ghost != null;
-                var destination = dragging ? _destinations.Find(x => x.worldBound.Contains(e.position)) : null;
+                var destination = dragging ? _destinations.FindLast(x => x.worldBound.Contains(e.position)) : null;
                 cell.ReleasePointer(pointer);
                 Reset();
                 e.StopPropagation();

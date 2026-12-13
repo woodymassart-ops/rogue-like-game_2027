@@ -8,7 +8,7 @@ using static RogueLikeGame.UI.UiText;
 
 namespace RogueLikeGame.UI
 {
-    // Colonne des synergies à gauche du plateau (#045, à la TFT) : familles entamées triées par activité, compteur,
+    // Colonne des synergies à droite du plateau : familles entamées triées par activité, compteur,
     // paliers en pastilles, info-bulle et unités illuminées au survol, animation et son quand un palier s'allume.
     // Les paliers et leurs effets viennent des SynergyData ; le comptage suit RunCombat.SynergyTiers.
     public sealed partial class PrototypeGameController
@@ -25,14 +25,11 @@ namespace RogueLikeGame.UI
         private static string FamilyIcon(SynergyData synergy) =>
             synergy.Races.Count > 0 ? "Rarity" : synergy.Element.ToString();
 
-        /// <summary>Colonne de gauche : titre, familles, puis la graine et « Recommencer » en bas.</summary>
         private void Families(VisualElement main)
         {
             var column = Box(main, "families");
             Text(column, T("ui.synergy.title"), "muted familiesTitle");
-            _synergyList = Box(column, "familyList");
-            var seed = Box(column, "familySeed");
-            SeedControls(seed);
+            _synergyList = Add(column, new ScrollView(ScrollViewMode.Vertical), "familyList");
         }
 
         private void RefreshSynergies()

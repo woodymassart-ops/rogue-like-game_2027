@@ -307,7 +307,7 @@ namespace RogueLikeGame.UI
             var local = _page.WorldToLocal(pos);
             _dragIcon.style.left = local.x + 10;
             _dragIcon.style.top = local.y + 10;
-            PreviewItem(_unitCells.Find(x => x.cell.worldBound.Contains(pos)).unit);
+            PreviewItem(_unitCells.FindLast(x => x.cell.worldBound.Contains(pos)).unit);
         }
 
         private void PreviewItem(RunUnit unit)
@@ -330,7 +330,7 @@ namespace RogueLikeGame.UI
         private void DropItem(Vector2 pos)
         {
             if (_held == null) return;
-            var target = _unitCells.Find(x => x.cell.worldBound.Contains(pos));
+            var target = _unitCells.FindLast(x => x.cell.worldBound.Contains(pos));
             if (target.unit != null)
             {
                 foreach (var child in target.cell.Children())

@@ -352,7 +352,7 @@ namespace RogueLikeGame.UI
                 var tile = _allyTiles.FirstOrDefault(x => x.Unit == null && x.Row != DataFor(otherId).RecommendedRow) ??
                     _allyTiles.FirstOrDefault(x => x.Unit == null);
                 BeginRoleHints(misplaced);
-                var ghost = Box(_page, "ghost");
+                var ghost = Box(_page, "ghost onboard");
                 Portrait(ghost, misplaced.Id);
                 var line = Text(ghost, "", "roleLine");
                 // Laisser passer deux mises en page : les cases viennent d’être recréées par ChooseAwakening.
@@ -364,8 +364,8 @@ namespace RogueLikeGame.UI
                 if (tile != null)
                 {
                     var local = _page.WorldToLocal(tile.Cell.worldBound.center);
-                    ghost.style.left = local.x + 10;
-                    ghost.style.top = local.y + 10;
+                    ghost.style.left = local.x;
+                    ghost.style.top = local.y;
                     UpdateRoleHints(misplaced, tile.Cell, line);
                 }
                 yield return capture("02d-eveil-plateau");

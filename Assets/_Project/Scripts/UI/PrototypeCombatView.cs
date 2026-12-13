@@ -45,11 +45,11 @@ namespace RogueLikeGame.UI
             foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
             {
                 bool enemy = side == CombatSide.Enemy;
-                var camp = Camp(board, enemy, "arena");
+                var camp = Camp(board, "arena");
                 if (enemy) _enemyCamp = camp;
                 else _allyCamp = camp;
-                foreach (var rank in Ranks(enemy))
-                    for (int i = 0; i < columns; i++)
+                foreach (int i in DepthOrder(columns))
+                    foreach (var rank in Ranks)
                         _slots.Add(new CombatSlot(Tile(camp, enemy, rank, i, "duel"), side, rank, i));
             }
             PrepareStrikes(board);
@@ -288,7 +288,7 @@ namespace RogueLikeGame.UI
                 Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
                 var bearer = Bearer(_run.Combat.Units[p.Id]);
                 Inspect(content, p.Unit, piece: p, bearer: bearer);
-                // Barres compactes en haut à gauche de la case : vie (bouclier en surimpression), mana, états.
+                // Barres au-dessus de la tête : vie (bouclier en surimpression), mana, états.
                 var overhead = Box(content, "overhead");
                 var life = Box(overhead, "track pip");
                 Fill(life, p.Health, p.Maximum, "health");
@@ -313,6 +313,8 @@ namespace RogueLikeGame.UI
 
         private void Impact(VisualElement cell, CombatReplay.Piece p)
         {
+            var idle = Frames(p.Unit.Id)[0];
+            int height = idle == null ? 64 : Head(idle.texture) - Feet(idle.texture);
             void Pop(string value, string kind, int offset)
             {
                 var number = Text(cell, value, "impact " + kind);
@@ -320,7 +322,9 @@ namespace RogueLikeGame.UI
                 _animate += () =>
                 {
                     float t = Mathf.Clamp01(_age / .4f);
-                    number.style.top = offset - 64 - 24 * Mathf.Sin(t * 2.4f);
+                    float feet = cell.contentRect.center.y;
+                    float top = feet - height * BoardScale / _pixels - 40;
+                    number.style.top = offset + top - 18 * Mathf.Sin(t * 2.4f);
                     number.style.opacity = Mathf.Clamp01((1 - t) * 3);
                 };
             }
@@ -337,7 +341,7 @@ namespace RogueLikeGame.UI
                 {
                     float t = Mathf.Clamp01(_age * 4);
                     float radius = 14 + 34 * t * (2 - t);
-                    spark.style.left = 94 + Mathf.Round(radius * Mathf.Cos(angle));
+                    spark.style.left = cell.layout.width / 2 + Mathf.Round(radius * Mathf.Cos(angle));
                     spark.style.top = -12 + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
                     spark.style.opacity = 1 - t;
                 };

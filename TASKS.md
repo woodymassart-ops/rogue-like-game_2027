@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #054 — Plateau en vue de côté — Codex (UI et art technique) — `codex/054-plateau-cote`
+  - Géométrie commune à la préparation et au combat, zigzag duo, sprites du plateau ×2/×3 en solo et ×1/×2 en duo (720p/1080p), pieds centrés et barres plafonnées sous la frise (à confirmer en jeu après 081). Les PNG facultatifs vont dans `Art/Decor/Manoir/cote/Resources/Manor/cote/` (fond-salon-cote, plateau-cote-estrade et plateau-cote-estrade-duo).
+  - Retour captures 081 (52 images) — pieds et socles centrés, glissement et effets alignés, cartes de combat à 44, marges Banc/Malle. Roslyn UI hors Unity réussi (deux avertissements CS0649 existants dans PrototypeSoundBank). Calcul sur 120 positions (20 solo et 40 duo par résolution), bordures 0/2/3 et marges transparentes 0 à 32. À vérifier dans Unity en 720p et 1080p : frise et première rangée, gestes, équipements, ruées, cut-in et série complète `-autoshot`. Le prototype démarre toujours en solo.
+
 - [À relire] #053 — Équipements phase 1, UI E-U1 à E-U4 — Codex — `codex/053-equipements-ui`
   - Malle sous le banc, clic et glissement, remplacement et abandon confirmés, pastilles, fiche, frise, butin et porteur, 12 glyphes et sons Kenney. Don si un allié est présent. Le prototype démarre en solo.
   - Roslyn hors Unity, 18 cas moteur EquipmentTests réussis. Vérifier en jeu les gestes et les captures 02i à 02k en 1280×720 et 1920×1080. L’API exige une place en Malle pour prendre le butin ou jeter/donner un objet porté.

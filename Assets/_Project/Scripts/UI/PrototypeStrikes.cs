@@ -61,13 +61,13 @@ namespace RogueLikeGame.UI
             return piece == null ? null : _slots.Find(s => s.Side == piece.Side && s.Row == piece.Row && s.Column == piece.Column);
         }
 
-        // Milieu du corps : la silhouette se tient au bas de la case et déborde vers le haut.
+        // Milieu du corps : la silhouette se tient au centre de la case et déborde vers le haut.
         private Vector2 Chest(int id)
         {
             var slot = SlotOf(id);
             if (slot == null || _fx == null) return Vector2.zero;
             var bound = slot.Cell.worldBound;
-            return _fx.WorldToLocal(new Vector2(bound.center.x, bound.yMax - 24 * Logical));
+            return _fx.WorldToLocal(new Vector2(bound.center.x, bound.center.y - 28 * BoardScale / _pixels));
         }
 
         private Rect TileRect(int id)
@@ -116,8 +116,14 @@ namespace RogueLikeGame.UI
             {
                 Vector2 from = Chest(_strike.Caster), to = Chest(_strike.Targets[0]);
                 Vector2 path = to - from;
-                if (path.magnitude > 200) path = path.normalized * 200;
-                offset = path * PresentationMath.Lunge(_strikeAge, _strike.Kind == StrikeKind.Melee);
+                bool melee = _strike.Kind == StrikeKind.Melee;
+                float phase = PresentationMath.Lunge(_strikeAge, melee);
+                if (melee && phase > 0)
+                {
+                    path.x -= Mathf.Sign(path.x) * 76 / _pixels;
+                    offset = path * (2 * phase);
+                }
+                else offset.x = Mathf.Clamp(path.x, -200, 200) * phase;
             }
             if (_lunging != null && _lunging != body) _lunging.style.translate = new Translate(0, 0, 0);
             _lunging = body;
@@ -318,10 +324,10 @@ namespace RogueLikeGame.UI
             {
                 var image = Add(art, new Image { image = sprite.texture, scaleMode = ScaleMode.StretchToFill,
                     pickingMode = PickingMode.Ignore }, "cutSprite");
-                int k = _boardScale + 1;
+                const int k = 2;
                 image.style.width = sprite.texture.width * k / _pixels;
                 image.style.height = sprite.texture.height * k / _pixels;
-                if (enemy && !FacingLeft.Contains(unit.Id.Replace("-elite", "")))
+                if (enemy != FacingLeft.Contains(unit.Id.Replace("-elite", "")))
                     image.style.scale = new Scale(new Vector3(-1, 1, 1));
             }
             var words = Box(band, "cutWords");
