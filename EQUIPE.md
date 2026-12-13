@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 13 h 40**.
+> Dernière mise à jour : **2026-12-13, 14 h 35**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,8 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 14 h 30 | Claude + Codex | **0.11.0 livrée** : run long de 22 rounds en 3 actes, boss final Orsolf (#060) |
+| 13 h 55 | game-designer | Conception du run long (docs/design/run-long.md) |
 | 13 h 35 | Claude + Codex | **0.10.0 livrée** : décor selon le round (salon, bibliothèque, crypte), fondu et titre parchemin (#059) |
 | 13 h 05 | art-director | Scènes bibliothèque et crypte |
 | 03 h 00 | Claude + Codex | **0.9.0 livrée** : scène peinte du salon (#057), personnages vivants (#056), kit bois et or (#055) ; boucle de mise en page 1080p corrigée |
