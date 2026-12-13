@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -204,7 +204,7 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            if (state?.Version == 7 || state?.Version == 6 || state?.Version == 5)
+            if (state?.Version == 8 || state?.Version == 7 || state?.Version == 6 || state?.Version == 5)
             {
                 if (state.Rival != null && state.Rival.Advanced > 0)
                     return new CommandResult(CommandError.Version, "Ancienne carte incompatible.");
@@ -241,7 +241,7 @@ namespace RogueLikeGame.Gameplay.Run
                     (p.ShopRandom.Increment & 1) == 0 ||
                     p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
-                        !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
+                        (uint)u.GrantedCopies >= RivalTables.Copies(u.Stars) || !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
                         (u.Hero ? _heroes[i]?.Id != u.Id : !_catalog.ContainsKey(u.Id)))) return invalid;
             }
             if (migrate)
@@ -254,7 +254,8 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Version = CurrentVersion;
                 state.CatalogFingerprint = _fingerprint;
             }
-            if (!ValidItems(state) || !ValidRival(state)) return invalid;
+            if (state.Rival == null) state.Events = new MysteryState();
+            if (!ValidItems(state) || !ValidEvents(state) || !ValidRival(state)) return invalid;
             foreach (var p in state.Players) SyncRelics(p);
             return Success();
         }
@@ -326,7 +327,7 @@ namespace RogueLikeGame.Gameplay.Run
             RivalDirector.Advance(this, _rival, state, through);
         }
 
-        private void Prepare(RunState state, int loot, int bonus = 0)
+        private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1)
         {
             if (state.Rival != null && state.Attempt == 0)
                 AdvanceRival(state, Math.Min(FinalRound, state.Round + 1));
@@ -341,6 +342,7 @@ namespace RogueLikeGame.Gameplay.Run
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
                 player.Lueurs += Income(Plan[state.Round], player.Lueurs, state.Streak, loot) + bonus;
+                if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
                 player.Upgraded = false;
@@ -423,6 +425,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (command == null || command.PlayerId < 0 || state.Players == null || command.PlayerId >= state.Players.Length)
                 return new CommandResult(CommandError.Player, "Joueur inconnu.");
             if (command.Round != state.Round) return new CommandResult(CommandError.Round, "Round périmé.");
+            if (state.Events.Pending != 0)
+                return command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
+                    new CommandResult(CommandError.Phase, "Terminez la rencontre.");
             var p = state.Players[command.PlayerId];
             if (command.Kind == CommandKind.Unready)
             {
@@ -464,7 +469,7 @@ namespace RogueLikeGame.Gameplay.Run
                 case CommandKind.SellUnit:
                     int value = SellValue(unit);
                     var stock = state.Reserve?.FirstOrDefault(x => x != null && x.Id == unit?.Id);
-                    int copies = unit?.Stars == 1 ? 1 : unit?.Stars == 2 ? 3 : 9;
+                    int copies = unit == null ? 0 : RivalTables.Copies(unit.Stars) - unit.GrantedCopies;
                     if (value == 0 || stock == null || stock.Remaining < 0 ||
                         stock.Remaining > _catalog[unit.Id].Copies - copies || p.Lueurs > int.MaxValue - value)
                         return new CommandResult(CommandError.Sale, "Vente impossible.");
@@ -474,12 +479,15 @@ namespace RogueLikeGame.Gameplay.Run
                     SyncRelics(p);
                     // N+1 est déjà annoncé. Réserver les copies de la première vente éligible pour N+2.
                     int due = state.Round + 2;
-                    if (state.Rival != null && !unit.Returned && due <= FinalRound && !Plan[due].Hand &&
+                    bool protectedSale = state.Events.ProtectedSales[command.PlayerId] > 0;
+                    if (protectedSale) state.Events.ProtectedSales[command.PlayerId]--;
+                    state.Events.Sold = true;
+                    if (!protectedSale && state.Rival != null && !unit.Returned && due <= FinalRound && !Plan[due].Hand &&
                         !state.Rival.Revenants.Any(x => x.Round == due))
                     {
                         int budget = _rival.Income(Plan[due], state.Players.Length == 2);
                         int stars = Math.Min(unit.Stars, Plan[due].RivalMaxStars);
-                        while (stars > 0 && GetCost(unit.Id) * RivalTables.Copies(stars) > budget) stars--;
+                        while (stars > 0 && (RivalTables.Copies(stars) > copies || GetCost(unit.Id) * RivalTables.Copies(stars) > budget)) stars--;
                         if (stars > 0)
                         {
                             copies -= RivalTables.Copies(stars);

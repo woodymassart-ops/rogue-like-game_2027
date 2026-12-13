@@ -64,12 +64,14 @@ namespace RogueLikeGame.Gameplay.Run
         private void ResolveRoom(RunState state, MapColumn column, int door)
         {
             var room = column.Doors[door];
+            if (room == RoomKind.Mystery)
+                state.Events.Pending = DrawEvent(state, column);
             bool heal = room == RoomKind.Rest && state.Veil < Plan.VeilMax;
             if (heal) state.Veil = Math.Min(Plan.VeilMax, state.Veil + 2);
             foreach (var player in state.Players)
             {
                 // Le mystère sans fiche disponible donne la relance de secours.
-                player.FreeRoll = column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery ||
+                player.FreeRoll = column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery && state.Events.Pending == 0 ||
                     room == RoomKind.Rest && !heal);
                 bool buy = room == RoomKind.Merchant && player.BuyAtMerchant && player.Lueurs >= MerchantPrice;
                 player.BuyAtMerchant = false;

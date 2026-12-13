@@ -58,6 +58,17 @@ namespace RogueLikeGame.Gameplay.Run
 
         public MapColumn this[int round] => Columns[round - 1];
 
+        internal ManorMap DoubleFollowUp()
+        {
+            // Le deuxième couloir sans mystère est toujours sans audace.
+            var columns = Columns.ToArray();
+            var extra = Act(2).Last(c => c.IsFork && !c.Doors.Contains(RoomKind.Mystery));
+            var doors = extra.Doors.ToArray();
+            doors[Array.IndexOf(doors, RoomKind.Combat)] = RoomKind.Mystery;
+            columns[extra.Round - 1] = new MapColumn(2, extra.Local, extra.Round, doors);
+            return new ManorMap(Seed, columns);
+        }
+
         public bool Audacious(int round, int door, int level)
         {
             var column = this[round];

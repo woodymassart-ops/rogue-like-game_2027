@@ -21,7 +21,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 new UnitDefinition("hero", "hero", Race.None, Element.None, 5000, 1000, 15),
                 finalRound: rounds, rival: enabled ? new RivalSettings(Unit,level) : null);
 
-        private static void Step(RunEngine engine, RunState state)
+        private static void Step(RunEngine engine, RunState state, bool leave = true)
         {
             for (int j = 0; j < state.Players.Length; j++)
             {
@@ -34,6 +34,265 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var result = CombatSimulator.Run(engine.BuildCombatSetup(state));
             Assert.AreEqual(CombatOutcome.Victory,result.Outcome);
             Assert.IsTrue(engine.ApplyCombatResult(state,result).Success);
+            if (leave && state.Events.Pending != 0) Assert.IsTrue(engine.Apply(state,Command.Mystery(state.Round)).Success);
+        }
+
+        private static void NextMystery(RunEngine engine, RunState state)
+        {
+            while (state.Round < 19)
+            {
+                var column = engine.Map(state)[state.Round + 1];
+                int door = column.Doors.ToList().IndexOf(RoomKind.Mystery);
+                for (int i = 0; i < state.Players.Length; i++)
+                {
+                    if (door >= 0)
+                        Assert.IsTrue(engine.Apply(state,Command.ChooseDoor(i,state.Round,door)).Success);
+                    // Privilégier les communs pour laisser des reliques uniques à l’urne.
+                    int common = state.Players[i].Loot.FindIndex(id => ManorItems.Find(id).Rarity == ItemRarity.Common);
+                    if (common >= 0 && state.Players[i].Chest.Count < ChestSize)
+                        Assert.IsTrue(engine.Apply(state,Command.ChooseLoot(i,state.Round,common)).Success);
+                    foreach (var item in state.Players[i].Chest.ToArray())
+                        Assert.IsTrue(engine.Apply(state,Command.DiscardItem(i,state.Round,item.InstanceId)).Success);
+                }
+                Step(engine,state,false);
+                if (state.Events.Pending == 0) continue;
+                Assert.IsTrue(engine.ValidateLoad(state).Success,"entrée " + state.Round);
+                return;
+            }
+            Assert.Fail("Mystère absent");
+        }
+
+        private static void ResolveOnce(RunEngine engine, RunState state, int first = 0, int second = 0, int mask = 0)
+        {
+            var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            var cmd = Command.Mystery(state.Round,first,second,mask);
+            var result = engine.Apply(state,cmd);
+            Assert.IsTrue(result.Success,result.Error);
+            Assert.IsTrue(engine.Apply(copy,cmd).Success);
+            Assert.IsTrue(engine.ValidateLoad(state).Success,"sortie " + state.Round);
+            string expected = JsonUtility.ToJson(state);
+            Assert.AreEqual(expected,JsonUtility.ToJson(copy));
+            Assert.IsFalse(engine.Apply(state,cmd).Success);
+            Assert.AreEqual(expected,JsonUtility.ToJson(state));
+        }
+
+        [Test]
+        public void TwoHundredPairedRoutesHaveUniqueEventsAndSharedDice()
+        {
+            var engine = Engine();
+            int rooms = 0, rolls = 0;
+            for (ulong seed = 0; seed < 200; seed++)
+            {
+                var s = engine.Create(seed,2);
+                for (int j = 0; j < 6; j++)
+                {
+                    NextMystery(engine,s);
+                    int n = s.Events.Pending;
+                    Assert.IsFalse(s.Events.Seen.Contains(n));
+                    if (j == 4 && !s.Events.Seen.Any(id => id >= 25)) Assert.AreEqual(27,n);
+                    foreach (var owner in s.Players) owner.Lueurs = 30;
+                    int choice = n == 2 ? 2 : 0;
+                    var cmd = Command.Mystery(s.Round,choice,choice);
+                    var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(s));
+                    Assert.IsTrue(engine.ValidateLoad(copy).Success);
+                    Assert.IsTrue(engine.Apply(copy,cmd).Success);
+                    Assert.IsTrue(engine.Apply(s,cmd).Success);
+                    Assert.AreEqual(JsonUtility.ToJson(s),JsonUtility.ToJson(copy));
+                    if (n == 2)
+                    {
+                        rolls++;
+                        Assert.AreEqual(s.Players[0].Lueurs,s.Players[1].Lueurs);
+                    }
+                    rooms++;
+                }
+            }
+            Console.WriteLine($"{rooms} salles, {rolls} paris communs");
+            Assert.Greater(rolls,0);
+        }
+
+        [Test]
+        public void DoubleFollowUpPreservesServicesAndSafeDoors()
+        {
+            var engine = Engine();
+            var state = engine.Create(1,2);
+            state.Events.Promise = state.Events.Loans = 1;
+            for (ulong seed = 0; seed < 10000; seed++)
+            {
+                state.Seed = seed;
+                var map = engine.Map(state);
+                var forks = map.Act(2).Where(c => c.IsFork).ToArray();
+                var doors = forks.SelectMany(c => c.Doors).ToArray();
+                Assert.AreEqual(3,doors.Count(x => x == RoomKind.Mystery));
+                Assert.AreEqual(3,doors.Count(x => x is RoomKind.Rest or RoomKind.Merchant or RoomKind.Treasure));
+                Assert.IsTrue(forks.All(c => Enumerable.Range(0,2).Any(i =>
+                    c.Doors[i] != RoomKind.Mystery && !map.Audacious(c.Round,i,1))));
+            }
+        }
+
+        [Test]
+        public void DoubleSuiteAndReservedUrnSurviveReload()
+        {
+            var engine = Engine();
+            var s = engine.Create(55,2);
+            foreach (int n in new[] { 3,2,7,10,17,18,27 })
+            {
+                NextMystery(engine,s);
+                Assert.AreEqual(n,s.Events.Pending);
+                if (n == 3) ResolveOnce(engine,s,1,1);
+                else if (n == 10)
+                {
+                    foreach (var p in s.Players) p.Lueurs = 15;
+                    ResolveOnce(engine,s,2,0);
+                    Assert.AreEqual(7,s.Players[1].Lueurs - s.Players[0].Lueurs);
+                    var forks = engine.Map(s).Act(2).Where(c => c.Doors.Contains(RoomKind.Mystery)).ToArray();
+                    Assert.AreEqual(3,forks.Length);
+                    CollectionAssert.AreEquivalent(new[] { 17,18,0 },forks.Select(c => engine.FollowUp(s,c.Round)));
+                }
+                else if (n == 17)
+                {
+                    s.Veil = 20;
+                    ResolveOnce(engine,s,1,1);
+                    Assert.AreEqual(24,s.Veil);
+                    CollectionAssert.AreEqual(new[] {15,15},s.Events.Mana);
+                }
+                else if (n == 18)
+                {
+                    bool paid = LoanPaid(s,0);
+                    foreach (var p in s.Players) p.Lueurs = 30;
+                    Assert.IsFalse(engine.Apply(s,Command.Mystery(s.Round,1,1)).Success);
+                    ResolveOnce(engine,s,1);
+                    Assert.AreEqual(paid ? 12 : 3,s.Players[0].Lueurs - s.Players[1].Lueurs);
+                }
+                else ResolveOnce(engine,s);
+            }
+            Assert.AreEqual(7,s.Events.Seen.Distinct().Count());
+        }
+
+        [Test]
+        public void ChessNeedsConsentAndReservesOnlyFirstMystery()
+        {
+            var engine = Engine();
+            var s = engine.Create(19,2);
+            NextMystery(engine,s);
+            Assert.AreEqual(4,s.Events.Pending);
+            foreach (var p in s.Players) p.Lueurs = 10;
+            string before = JsonUtility.ToJson(s);
+            Assert.IsFalse(engine.Apply(s,Command.Mystery(s.Round,2,0,1)).Success);
+            Assert.AreEqual(before,JsonUtility.ToJson(s));
+            ResolveOnce(engine,s,2,2);
+            NextMystery(engine,s);
+            ResolveOnce(engine,s);
+            NextMystery(engine,s);
+            Assert.AreEqual(9,s.Events.Pending);
+            ResolveOnce(engine,s,1,2,2);
+            CollectionAssert.AreEqual(new[] { false,true },s.Rival.Spent);
+        }
+
+        [TestCase(1,1,6)]
+        [TestCase(1,2,3)]
+        [TestCase(2,1,0)]
+        public void UniqueKeyHasOneOwnerOrTwoGifts(int left,int right,int difference)
+        {
+            var engine = Engine();
+            var s = engine.Create(1,2);
+            NextMystery(engine,s);
+            Assert.AreEqual(25,s.Events.Pending);
+            foreach (var p in s.Players) p.Lueurs = 30;
+            ResolveOnce(engine,s,left,right);
+            Assert.AreEqual(difference,Math.Abs(s.Players[1].Lueurs - s.Players[0].Lueurs));
+            Assert.AreEqual(difference == 0 ? 0 : 1,s.Players.Sum(p => p.Chest.Count));
+            Assert.AreEqual(difference == 3 ? 1 : 0,s.Rival.Spent.Count(x => x));
+        }
+
+        [Test]
+        public void ForcedLockCannotKillAndOnlyChargesOnce()
+        {
+            var engine = Engine();
+            int successes = 0, failures = 0;
+            for (ulong seed = 0; seed < 100; seed++)
+            {
+                var s = engine.Create(seed,2);
+                NextMystery(engine,s);
+                if (s.Events.Pending != 25) continue;
+                s.Veil = 2;
+                Assert.IsFalse(engine.Apply(s,Command.Mystery(s.Round,3,3)).Success);
+                s.Veil = 3;
+                ResolveOnce(engine,s,3,3);
+                if (s.Veil == 1) failures++;
+                else { Assert.AreEqual(3,s.Veil); successes++; }
+                Assert.IsTrue(s.Players.All(p => p.Chest.Count == (s.Veil == 1 ? 0 : 1)));
+            }
+            Assert.Greater(successes,0);
+            Assert.Greater(failures,0);
+        }
+
+        [Test]
+        public void BookChecksBothPursesBeforeGiving()
+        {
+            var engine = Engine();
+            var s = engine.Create(1,2);
+            do
+            {
+                NextMystery(engine,s);
+                if (s.Events.Pending == 26) break;
+                ResolveOnce(engine,s);
+            } while (true);
+            s.Players[0].Lueurs = 30;
+            s.Players[1].Lueurs = 4;
+            string before = JsonUtility.ToJson(s);
+            Assert.IsFalse(engine.Apply(s,Command.Mystery(s.Round,1,1)).Success);
+            Assert.AreEqual(before,JsonUtility.ToJson(s));
+            s.Players[1].Lueurs = 30;
+            var mutual = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(s));
+            ResolveOnce(engine,mutual,1,1);
+            CollectionAssert.AreEqual(new[] {5,5},mutual.Events.Choices.Last().Gold);
+            ResolveOnce(engine,s,1,2);
+            CollectionAssert.AreEqual(new[] {-2,7},s.Events.Choices.Last().Gold);
+            // Le donneur passe sous 30 et perd aussi un point d’intérêt.
+            Assert.AreEqual(10,s.Players[1].Lueurs-s.Players[0].Lueurs);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void UrnRequiresConsentOrTransfersOneRecruit(bool veil)
+        {
+            var engine = Engine();
+            var s = engine.Create(3,2);
+            s.Reserve[0].Remaining--;
+            s.Players[0].Units.Add(new RunUnit { Id = "human", InstanceId = s.NextUnitId++, OnBench = !veil, Column = 1 });
+            do
+            {
+                NextMystery(engine,s);
+                if (s.Events.Pending == 27) break;
+                ResolveOnce(engine,s);
+            } while (true);
+            string before = JsonUtility.ToJson(s);
+            Assert.IsFalse(engine.Apply(s,Command.Mystery(s.Round,2,0)).Success);
+            Assert.AreEqual(before,JsonUtility.ToJson(s));
+            int initial = s.Veil;
+            if (veil)
+            {
+                ResolveOnce(engine,s,2,2);
+                Assert.AreEqual(initial-3,s.Veil);
+                var promoted = s.Players[0].Units.Single(u => !u.Hero);
+                Assert.AreEqual(2,promoted.Stars);
+                Assert.AreEqual(2,promoted.GrantedCopies);
+                int stock = s.Reserve[0].Remaining;
+                Assert.IsTrue(engine.Apply(s,Command.Sell(0,s.Round,promoted.InstanceId)).Success);
+                Assert.AreEqual(stock+1,s.Reserve[0].Remaining + s.Rival.Revenants.Sum(g => g.Stars));
+                Assert.IsTrue(engine.ValidateLoad(s).Success);
+            }
+            else
+            {
+                ResolveOnce(engine,s,1,0);
+                Assert.AreEqual(initial,s.Veil);
+                Assert.AreEqual(1,s.Events.Relics);
+                Assert.AreEqual(1,s.Players[1].Chest.Count);
+                Assert.AreEqual(0,s.Rival.Revenants.Single().Owner);
+                Step(engine,s);
+                Assert.IsTrue(engine.EnemiesOf(s).Any(x => x.Ghost));
+            }
         }
 
         private static IEnumerable<RunState> Rounds(RunEngine engine, int players = 1, ulong seed = 42)
@@ -75,6 +334,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.AreEqual(ulong.MaxValue, seed);
             Assert.IsFalse(state.Ticket.TryReadSeed(ticket + "x", out _));
             Assert.IsFalse(engine.Create(1, 2).Ticket.TryReadSeed(ticket, out _));
+            state.Version = 8;
+            Assert.AreEqual(CommandError.Version, engine.ValidateLoad(state).Code);
             state.Version = 7;
             Assert.AreEqual(CommandError.Version, engine.ValidateLoad(state).Code);
             state.Version = 6;

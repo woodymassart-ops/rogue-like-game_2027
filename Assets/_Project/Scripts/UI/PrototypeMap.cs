@@ -37,7 +37,7 @@ namespace RogueLikeGame.UI
             _page.SetEnabled(false);
             _mapOverlay = Box(_page.parent, "veil");
             var panel = Box(_mapOverlay, "manorMap");
-            var map = _run.Engine.Map(State.Seed);
+            var map = _run.Engine.Map(State);
             int next = State.Round + 1;
             var target = map[next];
             var columns = map.Act(target.Act).ToArray();
@@ -54,6 +54,13 @@ namespace RogueLikeGame.UI
             Text(header, "Voile  ", "gold");
             header.Add(HudControls.Number(State.Veil.ToString(), "gold"));
             var purse = Text(header, "", "gold");
+            var pressure = Box(panel, "row pressure");
+            Text(pressure, "Intérêt du duc  ");
+            pressure.Add(HudControls.Number(rival.Interest.ToString(), "gold"));
+            Text(pressure, " / 5  ");
+            for (int k = 0; k < 5; k++) Box(pressure, k < rival.Interest ? "pip lit" : "pip");
+            string cause = string.Join(" · ", new[] { rival.LastCombatCauses, rival.Causes }.Where(x => !string.IsNullOrEmpty(x)));
+            Text(pressure, cause.Length > 0 ? "  " + cause : "  Aucune variation", "gold");
             var controls = duo ? Box(panel, "row") : null;
             var graph = Box(panel, "row mapGraph");
             var detail = Text(panel, "", "center mapDetail");
@@ -68,6 +75,7 @@ namespace RogueLikeGame.UI
                     choice = votes[player];
                     Refresh();
                 }, "grow");
+                switcher.AddToClassList("voteSummary");
                 veto = Click(controls, "", () => { vetoes[player] = !vetoes[player]; Refresh(); }, "grow");
             }
             var footer = Box(panel, "row");
@@ -97,7 +105,7 @@ namespace RogueLikeGame.UI
                 {
                     int index = j;
                     string name = RoomName(column.Doors[j]);
-                    if (column.Doors[j] == RoomKind.Mystery) name = "?";
+                    if (column.Doors[j] == RoomKind.Mystery) name = _run.Engine.FollowUp(State,column.Round) == 0 ? "?" : "?!";
                     else if (_mobile)
                         name = column.Doors[j] switch
                         {
@@ -150,11 +158,15 @@ namespace RogueLikeGame.UI
                 if (duo)
                 {
                     int winner = rival.WinningPlayer(votes, vetoes);
-                    confirm.text = winner < 0 ? "Accord" : (vetoes[0] == vetoes[1] ? "Tirage" : "Veto") + $" · J{winner + 1}";
-                    string Vote(int i) => $"J{i + 1} {(votes[i] == 0 ? "haut" : "bas")}" + (vetoes[i] ? "!" : "");
-                    switcher.text = $"{Vote(0)} / {Vote(1)} · éditer J{2 - player}";
-                    veto.text = $"J{player + 1} · " + (!rival.CanVeto(player) ? "Veto utilisé" :
-                        vetoes[player] ? "Retirer le veto" : "Veto !");
+                    string Vote(int i) => (votes[i] == 0 ? "haut" : "bas") + (vetoes[i] ? " (veto)" : "");
+                    string status = winner < 0 ? "accord" : "désaccord";
+                    string turn = player == 0 ? "À toi" : "À ton allié";
+                    switcher.text = _mobile
+                        ? $"Toi : {Vote(0)} · Allié : {Vote(1)}\n{status} · {turn} · changer de joueur"
+                        : $"Toi : porte du {Vote(0)} · Allié : porte du {Vote(1)} — {status}\n{turn} · changer de joueur";
+                    confirm.text = winner < 0 ? "Confirmer" : votes[winner] == 0 ? "Porte du haut" : "Porte du bas";
+                    veto.text = !rival.CanVeto(player) ? "Veto déjà utilisé" :
+                        vetoes[player] ? "Retirer mon veto" : (_mobile ? "Utiliser mon veto\n(1 par acte)" : "Utiliser mon veto (1 par acte)");
                     veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
                     for (int j = 0; j < 2; j++) nodes[target.Local - 1, j].SetEnabled(!owner.Ready);
                 }
@@ -170,7 +182,13 @@ namespace RogueLikeGame.UI
                     RoomKind.Merchant or RoomKind.Treasure when full => "Malle pleine",
                     RoomKind.Merchant or RoomKind.Treasure => _run.Engine.RoomItem(State.Seed, next, choice).Name +
                         (trade ? (buy ? " · achat prévu" : " · 2 lueurs") : " · offert"),
-                    RoomKind.Mystery => "?",
+                    RoomKind.Mystery => _run.Engine.FollowUp(State,next) switch
+                    {
+                        9 => "?! Le duc attend ton coup",
+                        17 => "?! Bertrande t’attend",
+                        18 => "?! Pinchon t’attend",
+                        _ => "Gain inconnu · tu pourras partir"
+                    },
                     _ => "Passage obligatoire"
                 };
                 string gain = map.Audacious(next, choice, rival.Level)

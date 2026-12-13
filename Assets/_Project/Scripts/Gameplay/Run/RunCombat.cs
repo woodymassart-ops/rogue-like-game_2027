@@ -84,7 +84,7 @@ namespace RogueLikeGame.Gameplay.Run
                     placements.Add(new UnitPlacement(DefinitionOf(unit, i), CombatSide.Player, unit.Row, unit.Column));
                 }
             }
-            var modifiers = StartBonuses(placements, deployed);
+            var modifiers = StartBonuses(placements, deployed, state.Events);
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -140,7 +140,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
-            List<RunUnit> deployed)
+            List<RunUnit> deployed, MysteryState events)
         {
             var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
             bool auron = deployed.Any(x => x.Hero && x.Id == "auron");
@@ -152,6 +152,9 @@ namespace RogueLikeGame.Gameplay.Run
                 var sources = unit.Items.OrderBy(x => x.Definition.Slot)
                     .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray();
                 var (attack, health, armor, mana) = Equipment(unit.Id, sources);
+                int side = cell.Column / ColumnsPerPlayer;
+                mana += events.Mana[side];
+                if (events.Bearer[side] == unit.InstanceId) mana += 20;
                 if (auron && unit.Items.Count != 0) mana += 20;
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
@@ -267,6 +270,7 @@ namespace RogueLikeGame.Gameplay.Run
             bool won = result.Outcome == CombatOutcome.Victory;
             state.Rival?.Finish(state.Round, result);
             state.Streak = won ? Math.Max(0, state.Streak) + 1 : Math.Min(0, state.Streak) - 1;
+            state.Events.EndFight();
             if (!won)
             {
                 int loss = VeilLoss(line, weight, result.Outcome == CombatOutcome.Draw);
@@ -291,7 +295,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var player in state.Players) player.RelicPending = true;
             if (won && line.Halt) state.Veil = Math.Min(Plan.VeilMax, state.Veil + RunPlan.HaltHeal);
             int reward = won && state.Rival != null &&
-                Map(state.Seed).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
+                Map(state).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
                 ? RivalTables.AudacityReward : 0;
             if (!won && line.Retry) state.Attempt++;
             else
@@ -301,17 +305,26 @@ namespace RogueLikeGame.Gameplay.Run
                     int door = state.Rival.SelectedDoor;
                     state.Route += door == 0 ? "0" : "1";
                     state.Rival.EnterDoor();
-                    var map = Map(state.Seed);
+                    var map = Map(state);
                     if (map[state.Round + 1].Local == 1) Array.Clear(state.Rival.Spent, 0, 2);
                     if (map.Audacious(state.Round + 1, door, state.Rival.Level))
                         state.Rival.Raise(state.Round + 1, "audace");
-                    ResolveRoom(state, Map(state.Seed)[state.Round + 1], door);
+                    ResolveRoom(state, map[state.Round + 1], door);
                 }
                 state.Round++;
                 state.Attempt = 0;
             }
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
-            Prepare(state, loot, reward + (won ? line.Bonus : 0));
+            int bonus = reward + (won ? line.Bonus : 0);
+            if (state.Events.Pending != 0)
+            {
+                state.Events.Loot = loot;
+                state.Events.Bonus = bonus;
+                state.Rival.Teams.RemoveAll(t => t.Round < state.Round);
+                state.Phase = RunPhase.Preparation;
+                foreach (var p in state.Players) { p.Ready = false; p.OfferedUnitId = 0; }
+            }
+            else Prepare(state, loot, bonus);
             return Success();
         }
     }

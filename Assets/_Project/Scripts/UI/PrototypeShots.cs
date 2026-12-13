@@ -201,10 +201,18 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
                         }
                     if (name == "13-portes") CheckDoorLayout();
-                    if (name == "22-carte" || name == "23-veto")
+                    var encounter = _page.Q(className: "encounter");
+                    if (encounter != null)
+                    {
+                        CheckZones(encounter);
+                        if (encounter.Query<Button>().ToList().Any(b => b.isElided || b.worldBound.height < 43.9f) ||
+                            encounter.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Rencontre tronquée");
+                    }
+                    if (name == "22-carte" || name == "23-veto" || name == "29-double-suite")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
-                        if (rooms.Count != 11 || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
+                        if (rooms.Count != (name == "29-double-suite" ? 12 : 11) || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
                             b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f) ||
                             _mapOverlay.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Carte tronquée");
@@ -345,6 +353,7 @@ namespace RogueLikeGame.UI
                     if (!_run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||
                         !_run.Send(Command.Ready(0, State.Round)).Success || !_run.Finish().Success)
                         throw new InvalidOperationException("Vente ou combat impossible");
+                    if (State.Events.Pending != 0) _run.Send(Command.Mystery(State.Round));
                     if (Player.Loot.Count > 0) _run.Send(Command.ChooseLoot(0, State.Round, 0));
                 }
                 if (!_run.Enemies.Any(e => e.Ghost)) throw new InvalidOperationException("Revenant absent");
@@ -405,6 +414,26 @@ namespace RogueLikeGame.UI
                 throw new InvalidOperationException("Veto impossible");
             OpenMap();
             yield return capture("23-veto");
+            CloseMap();
+            foreach (var shot in new[] { (3,"24-promesse"), (25,"25-cle"), (26,"26-livre"), (27,"27-urne") })
+            {
+                State.Events.Pending = shot.Item1;
+                OpenMystery();
+                yield return capture(shot.Item2);
+            }
+            State.Events.Pending = 0;
+            MysteryResult("La clé unique",25,State.Players.Select(p =>
+                p.Inventory.Select(x => x.InstanceId).ToArray()).ToArray(),State.Veil);
+            yield return capture("28-bilan-mystere");
+            Prepare();
+            State.Events.Promise = State.Events.Loans = 1;
+            State.Round = 15;
+            State.Route = new string('0',15);
+            _run.Engine.AdvanceRival(State,16);
+            State.Rival.Interest = 3;
+            State.Rival.LastCombatCauses = "victoire ≥80 %";
+            OpenMap();
+            yield return capture("29-double-suite");
             CloseMap();
         }
 

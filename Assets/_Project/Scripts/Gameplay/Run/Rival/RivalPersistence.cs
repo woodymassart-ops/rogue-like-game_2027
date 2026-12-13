@@ -23,7 +23,9 @@ namespace RogueLikeGame.Gameplay.Run
             int index = door ?? (round == state.Round + 1 ? rival.SelectedDoor : 0);
             var team = (index == 0 ? rival.Teams.AsEnumerable() : rival.OtherTeams)
                 .Single(t => t.Round == round);
-            return team.Cells.Select(c => new RunEnemy(new UnitPlacement(AtStars(resolve(c.Id), c.Stars),
+            return team.Cells.Select(c => new RunEnemy(new UnitPlacement(AtStars(resolve(c.Id),
+                Math.Min(3, c.Stars + (round == state.Round && state.Events.EnemyStar[c.Column / ColumnsPerPlayer] &&
+                    team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0))),
                 CombatSide.Enemy, c.Row, c.Column), c.Id == "ysold" ? 2 * c.Stars + 1 : c.Stars,
                 items: Array.AsReadOnly(c.Items), ghost: c.Ghost)).ToArray();
         }
@@ -155,10 +157,10 @@ namespace RogueLikeGame.Gameplay.Run
                     c != '0' && (c != '1' || !HasTwoDoors(i + 1))).Any() ||
                 r.Teams == null || r.Teams.Count == 0 || r.Teams[0]?.Door != state.Route[state.Round - 1] - '0')
                 return false;
-            if (state.Round > FinalRound || r.Advanced != Math.Min(state.Round + 1,FinalRound) ||
+            if (state.Round > FinalRound || r.Advanced != (state.Events.Pending != 0 ? state.Round : Math.Min(state.Round + 1,FinalRound)) ||
                 r.Sides?.Length != state.Players.Length || r.ActPlan?.Length != 3 ||
                 r.Teams?.Count != r.Advanced - state.Round + 1) return false;
-            bool fork = state.Round < FinalRound && HasTwoDoors(r.Advanced);
+            bool fork = state.Events.Pending == 0 && state.Round < FinalRound && HasTwoDoors(r.Advanced);
             if (r.OtherTeams?.Length != (fork ? 1 : 0) || r.Alternative?.Length != (fork ? r.Sides.Length : 0) ||
                 r.Votes?.Length != r.Sides.Length || r.Votes.Any(x => (uint)x >= r.DoorCount)) return false;
             if (r.Spent?.Length != 2 || r.Vetoes?.Length != 2 || (uint)r.Interest > 5 ||
@@ -197,8 +199,7 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             if (r.Revenants == null || r.Revenants.Any(g => g == null || g.Id == null ||
-                !_catalog.ContainsKey(g.Id) || g.Round < state.Round || g.Round > state.Round + 2 ||
-                g.Round > FinalRound || Plan[g.Round].Hand || (uint)g.Owner >= r.Sides.Length ||
+                !_catalog.ContainsKey(g.Id) || g.Round < state.Round || g.Round > FinalRound || Plan[g.Round].Hand || (uint)g.Owner >= r.Sides.Length ||
                 g.InstanceId <= 0 || g.InstanceId >= state.NextUnitId ||
                 state.Players.Any(p => p.Units.Any(u => u.InstanceId == g.InstanceId)) ||
                 g.Stars < 1 || g.Stars > Plan[g.Round].RivalMaxStars ||

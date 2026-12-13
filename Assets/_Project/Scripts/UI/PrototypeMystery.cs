@@ -1,0 +1,178 @@
+using System.Linq;
+using RogueLikeGame.Gameplay.Run;
+using UnityEngine.UIElements;
+
+namespace RogueLikeGame.UI
+{
+    public sealed partial class PrototypeGameController
+    {
+        private void OpenMystery()
+        {
+            int n = State.Events.Pending, player = 0, mask = 0;
+            var choices = new int[2];
+            var gifts = new int[2];
+            var targets = new int[2];
+            var donations = new int[2];
+            bool duo = State.Players.Length == 2;
+            var card = Stories[n-1];
+            Show();
+
+            void Show(string error = "")
+            {
+                ClearPage();
+                var panel = Box(_page,"manorMap encounter");
+                var p = State.Players[player];
+                var header = Box(panel,"row");
+                Text(header,card[0],"grow title");
+                Text(header,"Voile  ","gold");
+                header.Add(HudControls.Number(State.Veil.ToString(),"gold"));
+                Text(header,$"    {p.Lueurs} lueurs","gold");
+                string who = player == 0 ? "À toi" : "À ton allié";
+                if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
+                var scroll = Add(panel,new ScrollView(),"grow eventList");
+                string story = card[1];
+                bool variant = n == 9 && State.Events.Chess == 1 || n == 17 && State.Events.Promise == 2 ||
+                    n == 18 && !RunEngine.LoanPaid(State,player);
+                if (variant && n == 9) story = "Ton pion attend sur le pupitre. Dame Orélie tient le score.";
+                if (variant && n == 18) story = "Pinchon est parti en tournée. Il a laissé son manteau. La caisse a disparu.";
+                Text(scroll,story,"detail");
+                string Name(RunUnit unit) => unit == null ? "—" : DataFor(unit.Id).DisplayName;
+                void Cycle(int[] ids, (int id,string name)[] options, string caption)
+                {
+                    if (options.Length == 0) return;
+                    int index = System.Math.Max(0,System.Array.FindIndex(options,x => x.id == ids[player]));
+                    ids[player] = options[index].id;
+                    if (options.Length == 1) return;
+                    Click(scroll,caption + " · " + options[index].name + " · changer",() =>
+                    {
+                        ids[player] = options[(index+1)%options.Length].id;
+                        Show();
+                    },"eventChoice");
+                }
+                if (n is 12 or 20 or 26 or 27)
+                    Cycle(gifts,RunEngine.BenchGifts(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"Sur ton banc");
+                if (n is 20 or 23 or 27)
+                    Cycle(targets,RunEngine.StarTargets(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"À renforcer");
+                if (n == 26)
+                    Cycle(donations,p.Chest.Select(x => (x.InstanceId,x.Definition.Name)).ToArray(),"Dans ta malle");
+                string gift = Name(RunEngine.Gift(p,gifts[player]));
+                for (int k = 1; k <= RunEngine.ChoiceCount(n); k++)
+                {
+                    int c = k;
+                    string item = ManorItems.Find(RunEngine.EventItem(State,player,c-1)).Name;
+                    string label = n switch
+                    {
+                        10 when c != 2 => $"Acheter {item} · −8 lueurs",
+                        21 when c > 2 => $"Forger {item} · −8 lueurs",
+                        21 => "Fondre deux communs · " + ManorItems.Find(RunEngine.ForgeRelics(State,player).ElementAtOrDefault(c-1) ?? "")?.Name,
+                        25 when c < 3 => (c == 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
+                        25 => "Forcer · 50 % un commun chacun, sinon −2 Voile",
+                        26 => c switch
+                        {
+                            1 => "Donner 5 lueurs", 2 => "Garder pour soi · +2 lueurs",
+                            3 => "Offrir " + gift, _ => "Offrir " + (p.Chest.FirstOrDefault(x => x.InstanceId == donations[player])?.Definition.Name ?? "un objet")
+                        },
+                        27 when c == 1 => $"Offrir {gift} comme Revenant · une relique pour l’autre",
+                        27 => $"−3 Voile avec accord · +1 ★ pour {(c-2 == player ? Name(RunEngine.StarTarget(p,targets[player])) : "la recrue de l’autre")} ({(c == 2 ? "toi" : "allié")})",
+                        _ => card[c + (variant ? 3 : 1)]
+                    };
+                    if ((n,c) is (7,1) or (14,1) or (16,1) or (19,1)) label += " Intérêt du duc +1.";
+                    if (n == 23 && c == 1) label += " · " + Name(RunEngine.StarTarget(p,targets[player]));
+                    if (n == 13 && c == 1 && (State.Events.Relics >= 2 || !RunEngine.Rare(State).Any()))
+                        label = "Lire à voix haute · 40 % un commun, sinon −3 Voile";
+                    if (n == 26 && c != 2) label += " · +3 lueurs (+5 si don mutuel)";
+                    if (n == 25 && c < 3 && c == 1)
+                        Text(scroll,"Deux demandes pour soi · veto ou tirage, +3 au perdant. Deux cadeaux · +5 chacun.","hint");
+                    if (n == 20 || n == 12 && c == 3) label += " · " + (c == 1 || n == 12 ? gift + " → " : "") +
+                        (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
+                    string reason = _run.Engine.Blocked(State,player,c,gifts[player],targets[player],donations[player]);
+                    var button = Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice");
+                    button.SetEnabled(reason == null);
+                }
+                if (error.Length > 0) Text(panel,error,"error center");
+                var footer = Box(panel,"row");
+                Click(footer,"Partir",() => Pick(0));
+                if (duo && RunEngine.Shared(n))
+                {
+                    int bit = 1 << player;
+                    bool available = State.Rival.CanVeto(player);
+                    Button veto = null;
+                    veto = Click(footer,available ? "Utiliser mon veto (1 par acte)" : "Veto déjà utilisé",() =>
+                    {
+                        mask ^= bit;
+                        veto.text = (mask & bit) == 0 ? "Utiliser mon veto (1 par acte)" : "Retirer mon veto";
+                    },"grow voteSummary");
+                    veto.SetEnabled(available);
+                }
+                FocusFirst();
+            }
+
+            void Pick(int c)
+            {
+                choices[player] = c;
+                if (duo && player == 0) { player = 1; Show(); return; }
+                int veil = State.Veil;
+                var before = State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
+                var result = _run.Send(Command.Mystery(State.Round,choices[0],choices[1],mask,gifts,targets,donations));
+                if (!result.Success) { player = mask = 0; Show(result.Error); return; }
+                MysteryResult(card[0],n,before,veil);
+            }
+        }
+
+        private void MysteryResult(string title,int n,int[][] before,int veil)
+        {
+            ClearPage();
+            var panel = Box(_page,"manorMap encounter");
+            Text(panel,title,"title center");
+            Text(panel,$"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5","hint");
+            var outcome = State.Events.Choices.LastOrDefault();
+            if (outcome?.Winner >= 0)
+                Text(panel,outcome.Winner == 0 ? "Ton choix l’emporte" : "Ton allié l’emporte","hint");
+            for (int i = 0; i < State.Players.Length; i++)
+            {
+                var p = State.Players[i];
+                string who = i == 0 ? "Toi" : "Ton allié";
+                int change = outcome?.Gold[i] ?? 0;
+                Text(panel,$"{who} · {change:+0;-0;0} lueurs · {p.Lueurs} après revenu","center");
+                var items = p.Inventory.Where(x => !before[i].Contains(x.InstanceId)).Select(x => x.Definition.Name);
+                if (items.Any()) Text(panel,string.Join(" · ",items),"hint");
+            }
+            if (n == 11 && !string.IsNullOrEmpty(State.Rival.ActPlan[2]))
+                Text(panel,"Crypte · " + UiText.T("door.plan." + State.Rival.ActPlan[2]),"hint");
+            Click(panel,"Préparer le combat",EnterPreparation,"primary");
+            FocusFirst();
+        }
+
+        // Textes français indexés comme le catalogue. Les suites ont deux variantes.
+        private static readonly string[][] Stories =
+        {
+            new[] { "Le râtelier du hall", "Un râtelier d’armes, toutes rouillées sauf une. Quelqu’un l’astique encore, la nuit. Personne n’a voulu dire qui.", "Prendre l’arme luisante · Un objet d’Arme commun.", "Tout emporter · Arme + Parure. 50 % : il s’écroule, Voile −3." },
+            new[] { "Les dés du majordome", "Le majordome n’a plus de mains, seulement des phalanges, mais il agite très bien le cornet. « La maison perd rarement, dit-il. Elle perd avec élégance. »", "Miser 3 lueurs · 50 % : +6 lueurs, sinon −3 lueurs.", "Miser 8 lueurs · 40 % : +16 lueurs, sinon −8 lueurs." },
+            new[] { "La promesse de Bertrande", "Une gouvernante en tablier vous époussette l’épaule d’une main qui ne touche rien. « Mon médaillon est resté dans la crypte, près d’Orsolf. Jamais pu le lui rendre. »", "Promettre, gratuitement · Voile +2. Suite à la Crypte : tenir parole rapporte.", "Promettre, contre salaire · +6 lueurs. Suite à la Crypte : elle rapporte moins." },
+            new[] { "L’échiquier du petit salon", "Une partie d’échecs, abandonnée au trente et unième coup. Sous la tour, un mot : « Jouez, ou je jouerai pour vous. — V. »", "Avancer un pion · +3 lueurs. Suite à la Bibliothèque.", "Sacrifier la Dame · −4 lueurs, Intérêt du duc +1. Suite : elle paie." },
+            new[] { "La chambre froide", "Quelqu’un dort ici, sous trois couvertures et une toile d’araignée. Il ne ronfle pas, mais l’air est plus doux près de lui.", "Dormir un instant · Voile +3. Pas de revenu de base au prochain round.", "Veiller le dormeur · +20 mana de départ (équipe). 30 % : Voile −1." },
+            new[] { "Le portrait du duc", "Le duc vous suit des yeux depuis son cadre doré. Quelqu’un a griffonné une moustache. Il n’a pas l’air de vouloir se venger. Pas encore.", "Lui tirer la langue · +6 lueurs. Intérêt du duc +1.", "S’incliner bien bas · −3 lueurs. Intérêt du duc −1." },
+            new[] { "Les dalles fendues", "Les dalles du couloir sont fendues d’une ligne trop droite pour être un accident. De l’autre côté, quelqu’un s’impatiente poliment.", "Passer en force · +8 lueurs. Un ennemi +1 ★ au prochain combat.", "Longer le mur · +3 lueurs. 25 % : une dalle cède, Voile −1." },
+            new[] { "Le visiteur égaré", "Il tient son chapeau à deux mains, comme un homme qui a oublié pourquoi. « Je suis venu pour une partie, dit-il. Il y a combien de temps, déjà ? »", "L’emmener · Une unité de coût 1 ou 2, tirée au hasard, sur le banc.", "Lui montrer la sortie · +3 lueurs et 1 relance gratuite à la boutique." },
+            new[] { "La partie reprend", "L’échiquier a changé de pièce : on l’a posé sur un pupitre de la Bibliothèque. Le duc a gardé votre Dame dans sa poche. Il vous laisse le trait.", "Annoncer le mat · 60 % : +12 lueurs, Rival −50 % budget. Sinon Intérêt +1.", "Offrir la nulle · +4 lueurs.", "Pousser l’avantage · 50 % : +4 lueurs, Rival −20 % budget, sinon −2 lueurs.", "Proposer la nulle · +4 lueurs." },
+            new[] { "Pinchon, colporteur", "Pinchon pousse sa charrette entre les rayonnages en criant : « Reliures, rabais, sorts garantis ! » La charrette sent la poussière et un peu le soufre.", "Acheter un objet · −8 lueurs. Un objet commun au choix parmi 2.", "Lui prêter 6 lueurs · 70 % : 12 lueurs rendues à la Crypte, sinon perdues." },
+            new[] { "Le copiste des coups", "Un Restant copie des parties à la plume, sans lever la tête. « Ce sont les coups du duc, dit-il. Les prochains, aussi. Je peux vous les lire. »", "Lire le plan de la Crypte · Plan de l’acte 3 révélé. Boutique à 4 offres, 1 fois.", "Brouiller ses copies · Le Rival ignore votre plateau 1 fois. 25 % : Intérêt +1." },
+            new[] { "Le registre des départs", "Dame Orélie tient le registre de ceux qui sont partis. D’une plume fine, elle vient d’y ajouter l’une des vôtres. « Elle reviendra, dit-elle. Ils reviennent tous. »", "Racheter la page · −5 lueurs. Un de vos Revenants revient sur le banc.", "Effacer la ligne · −2 lueurs. Vos 2 prochaines ventes sans Revenant.", "Y inscrire un nom · +8 lueurs. Une unité du banc passe chez le Rival." },
+            new[] { "Le grimoire qui murmure", "Un grimoire s’est ouvert tout seul sur un pupitre. Il murmure votre nom, avec le sérieux d’un notaire. On voit bien qu’il aimerait être lu à voix haute.", "Lire à voix haute · 40 % : une relique, sinon Voile −3.", "Lire en silence · +10 mana de départ (équipe) au prochain combat." },
+            new[] { "La dîme du Silence", "Un prêtre en robe rouge secoue un tronc devant la porte. « Une pièce pour le Silence, mes enfants. Il passera plus vite. » Il sourit comme un homme qui connaît la fin.", "Payer la dîme · −5 lueurs. Voile +4. Rival +15 % de budget.", "Vider le tronc · +9 lueurs, Intérêt +1. 40 % : les gardes, Voile −2." },
+            new[] { "Un gobelin dans les rayonnages", "Un gobelin à l’air de fouineur remplit sa besace de reliures dorées. Il vous voit, se fige et dit : « Je range. » Il ne range pas.", "Le dénoncer · +6 lueurs (Orélie est reconnaissante).", "L’aider à emballer · Un objet commun. 40 % : on vous surprend, Voile −2.", "Lui dire « frère » · Un gobelin (coût 1) au banc. Il faut 2 gobelins en jeu." },
+            new[] { "Le cadran arrêté", "Un cadran sur la cheminée s’est arrêté à minuit moins une. Dessous, un mot : « Ne pas remonter. » Quelqu’un a barré « ne pas ».", "Remonter le cadran · +20 mana de départ (équipe). Un ennemi +1 ★.", "Le remonter à moitié · +10 mana de départ (équipe). Rien d’autre." },
+            new[] { "Le médaillon", "Le médaillon pèse moins que l’air. Le Gisant dort sous sa pierre, une main sur la poitrine, comme s’il attendait qu’on lui rapporte quelque chose.", "Le poser sur la tombe · Voile +4 et +15 mana de départ (équipe).", "Le vendre · +10 lueurs. Voile −2 : les fantômes savent.", "Le poser sur la tombe · Voile +2.", "Le vendre · +10 lueurs. Voile −3 : elle vous a payé." },
+            new[] { "Pinchon revient", "Il est là. Pinchon vous attendait devant un cercueil transformé en comptoir. La caisse est intacte. Lui aussi, ce qui est plus surprenant.", "Reprendre son dû · +12 lueurs.", "Prendre la marchandise · Un objet commun et +6 lueurs.", "Fouiller le manteau · +3 lueurs.", "Garder le manteau · Un objet de Parure commun." },
+            new[] { "Frère Amadis", "Un prêtre en rouge, à genoux, ressoude les scellés d’un sarcophage avec de la cire et beaucoup de prières. « Chut, dit-il. Il est presque réveillé. Je n’ai pas fini. »", "Le laisser finir · +8 lueurs. Rival +15 % de budget.", "Briser les scellés · Voile −2. Rival −30 % de budget.", "Demander où frapper · +20 mana de départ à 1 unité. 50 % : Voile −1." },
+            new[] { "Le pacte du premier duc", "Le Gisant ne parle pas. Mais dans la pierre de son lit, une voix de basse propose un marché : « Un nom contre une force. Le nom, je le garde. »", "Donner un nom · +1 ★ à une unité. L’unité donnée devient Revenant.", "Donner du souffle · +1 ★ à une unité. Voile −2." },
+            new[] { "La forge funéraire", "Une forge froide au fond d’un caveau : on y fondait le plomb des cercueils. Le marteau est resté sur l’enclume, comme si l’ouvrier était juste sorti.", "Fondre deux objets · 2 objets communs rendus : une relique au choix parmi 2.", "Forger du neuf · −8 lueurs. Un objet commun au choix parmi 3." },
+            new[] { "Les tombes pillées", "Le long mur de niches : dans chacune, un squelette en armure, rangé comme un manteau au vestiaire. C’est ici que le duc range son armée. Personne ne garde.", "Piller les niches · Rival −35 % budget. 40 % : réveil des morts, Voile −3.", "Voler un casque · +6 lueurs. Intérêt du duc +1." },
+            new[] { "Le sarcophage vide", "Un sarcophage ouvert, vide, avec un coussin. On dirait que l’occupant est parti en voyage, ou que quelqu’un l’a invité à se lever.", "Fouiller le fond · 30 % : +1 ★ · 40 % : +8 lueurs · 30 % : Voile −2", "Prendre le coussin · +3 lueurs." },
+            new[] { "Le reliquaire intact", "Un reliquaire a échappé aux pilleurs, faute de les avoir intéressés : il est laid, et lourd. À l’intérieur, quelque chose cliquette doucement.", "L’ouvrir · Un objet commun.", "Le fondre · +9 lueurs.", "Y laisser une offrande · −3 lueurs. Voile +2." },
+            new[] { "La clé unique (Salon)", "Un coffre, une clé, deux voyageurs. La serrure est ancienne et très diplomate : elle ne s’ouvre que si l’on s’est mis d’accord, ou si l’on a menti avec aplomb.", "Désigner un bénéficiaire · Le coffre va à celui que vous désignez tous deux.", "Forcer la serrure · 50 % : un objet commun chacun, sinon Voile −2." },
+            new[] { "Le Grand Livre des dons", "Dame Orélie a ouvert un registre à deux colonnes : « Donné » et « Reçu ». Elle trouve le déséquilibre indécent et propose, avec une petite prime, de l’effacer.", "Offrir à l’autre · Une unité, un objet ou 5 lueurs. +3 lueurs pour vous.", "Garder pour soi · +2 lueurs." },
+            new[] { "L’urne des adieux (Crypte)", "Une urne de marbre, deux noms encore à graver. Ici, on offre ce qu’on a de plus cher, et on regarde l’autre dans les yeux en le faisant.", "Offrir une unité · L’autre prend une relique. Votre unité : Revenant.", "Offrir 3 de Voile · L’autre gagne +1 ★ sur une unité. Voile −3 (commun)." },
+        };
+    }
+}

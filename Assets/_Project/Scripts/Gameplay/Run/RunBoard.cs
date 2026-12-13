@@ -15,6 +15,7 @@ namespace RogueLikeGame.Gameplay.Run
             var copy = state.ForForecast(action);
             if (action.Kind == CommandKind.SellUnit)
             {
+                copy.Events = new MysteryState { ProtectedSales = (int[])state.Events.ProtectedSales.Clone() };
                 copy.Reserve = System.Array.ConvertAll(state.Reserve, s => new Stock { Id = s.Id, Remaining = s.Remaining });
                 if (state.Rival != null)
                     copy.Rival = state.Rival.ForSalePreview();
@@ -149,6 +150,7 @@ namespace RogueLikeGame.Gameplay.Run
             var survivor = pair[0];
             player.Units.Remove(pair[1]);
             MergeItems(player, survivor, pair[1], incoming);
+            survivor.GrantedCopies += incoming.GrantedCopies + pair[1].GrantedCopies;
             survivor.Stars++;
             awaken?.Invoke(survivor);
             fusions?.Add(new Fusion(survivor));
@@ -158,6 +160,7 @@ namespace RogueLikeGame.Gameplay.Run
                 var best = Ordered(pair.Append(survivor)).First();
                 player.Units.RemoveAll(x => x != best && (x == survivor || pair.Contains(x)));
                 MergeItems(player, best, survivor, pair[0], pair[1]);
+                best.GrantedCopies = survivor.GrantedCopies + pair[0].GrantedCopies + pair[1].GrantedCopies;
                 best.Stars++;
                 awaken?.Invoke(best);
                 fusions?.Add(new Fusion(best));

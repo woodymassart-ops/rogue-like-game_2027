@@ -361,6 +361,7 @@ namespace RogueLikeGame.UI
 
         private void EnterPreparation()
         {
+            if (State.Events.Pending != 0) { OpenMystery(); return; }
             var next = CurrentScene;
             if (_reduced || _shooting || next == _scene || next == ManorScene.Salon)
                 PrepareAt(next);
@@ -400,7 +401,11 @@ namespace RogueLikeGame.UI
             FocusPreparation();
         }
 
-        private void Prepare() => PrepareAt(CurrentScene);
+        private void Prepare()
+        {
+            if (State.Events.Pending != 0) OpenMystery();
+            else PrepareAt(CurrentScene);
+        }
 
         private void PrepareAt(ManorScene scene, bool deferPrompt = false)
         {

@@ -901,3 +901,20 @@
 .compactHud .mapDetail { height: 42px; font-size: var(--body); }
 .compactHud .manorMap .action { font-size: var(--body); padding: 0; }
 .compactHud .manorMap .action.mapRoom { font-size: var(--body); }
+
+.pressure { justify-content: center; height: 26px; }
+.pressure .pip { width: 18px; height: 10px; margin: 0 2px; background-color: #746387; }
+.pressure .lit { background-color: #ffda83; }
+.manorMap .voteSummary { flex-grow: 1.65; white-space: normal; }
+.manorMap.encounter { max-width: 860px; justify-content: center; }
+.encounter .eventList { min-height: 0; margin: 6px 0; }
+.encounter .detail { white-space: normal; margin: 4px; }
+.encounter .eventChoice { height: auto; min-height: 58px; white-space: normal; padding: 6px 10px; flex-shrink: 0; }
+.compactHud .encounter .eventChoice { min-height: 48px; padding: 4px 8px; }
+.compactHud .encounter .title { font-size: var(--body); white-space: normal; }
+.compactHud .manorMap .voteSummary { flex-grow: 1.5; }
+.compactHud .manorMap .action { white-space: normal; }
+.compactHud .manorMap .mapRoom { white-space: nowrap; }
+.compactHud .manorMap .title { font-size: var(--body); }
+.compactHud .manorMap .pressure { height: 22px; }
+.compactHud .manorMap .row .action { margin-top: 1px; margin-bottom: 1px; }

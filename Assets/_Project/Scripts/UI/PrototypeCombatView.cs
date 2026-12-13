@@ -257,10 +257,12 @@ namespace RogueLikeGame.UI
                     _audio.Play(Sound.UiClick);
                     if (State.Players.Length == 2) { OpenMap(); return; }
                     Send(Command.ChooseDoor(0, next - 1, index));
-                    if (_run.Engine.Map(State.Seed)[next].Doors[index] == RoomKind.Merchant) OpenMap();
+                    if (_run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
                 plate.EnableInClassList("chosen", rival.SelectedDoor == index);
-                Text(plate, RoomName(_run.Engine.Map(State.Seed)[next].Doors[index]), "doorName");
+                var room = _run.Engine.Map(State)[next].Doors[index];
+                bool announced = room == RoomKind.Mystery && _run.Engine.FollowUp(State,next) != 0;
+                Text(plate, announced ? "?! Suite" : RoomName(room), "doorName");
                 Text(plate, T(line.Hand ? "door.boss" : "door.plan." + team.Plan), "doorPlan");
                 var strip = Box(plate, "row rivalStrip");
                 foreach (var enemy in _run.Engine.PreviewRival(State, next, door: index))
@@ -276,7 +278,7 @@ namespace RogueLikeGame.UI
                     }
                     Inspect(tile, unit, tap: false, enemy: enemy);
                 }
-                bool bold = _run.Engine.Map(State.Seed).Audacious(next, index, rival.Level);
+                bool bold = _run.Engine.Map(State).Audacious(next, index, rival.Level);
                 Text(plate, bold ? "+1 cran · +2 si gagné" :
                     rival.DoorCount == 1 ? T("door.fixed") : "Sans surcoût", "doorReward");
             }
@@ -541,7 +543,7 @@ namespace RogueLikeGame.UI
             Icon(gains, "Veil");
             Text(gains, _run.VeilLost < 0 ? $"Voile restauré  +{-_run.VeilLost}" : T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");
             Icon(gains, "Light");
-            Text(gains, T("ui.result.lueurs_gained", _run.Income), "gold gainText");
+            Text(gains, State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", _run.Income), "gold gainText");
             _lesson = Preparation.ResultLesson(_lesson);
             if (_lesson == Lesson.Result) Bubble(panel);
             if (State.Phase == RunPhase.Preparation)

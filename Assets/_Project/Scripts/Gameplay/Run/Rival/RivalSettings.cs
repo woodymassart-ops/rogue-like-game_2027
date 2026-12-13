@@ -26,9 +26,9 @@ namespace RogueLikeGame.Gameplay.Run
         public int Error => Levels[Level].error;
         public int Depth => Levels[Level].depth;
         public int Scout => Policy == RivalPolicy.Random ? 0 : Levels[Level].scout;
-        public int Income(RoundPlan line, bool duo, int interest = 0)
+        public int Income(RoundPlan line, bool duo, int interest = 0, int modifier = 0)
         {
-            long budget = Levels[Level].budget * (100 + 2 * interest);
+            long budget = Levels[Level].budget * (100 + 2 * interest + modifier);
             if (line.Act < 3) budget = Math.Min(budget, Levels[3].budget * 100);
             return (int)((line.RivalIncome * budget * (duo ? DuoBudgetPercent : 100) + 999999) / 1000000);
         }

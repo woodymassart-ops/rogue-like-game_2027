@@ -199,6 +199,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 before = Gold();
                 var applied = engine.ApplyCombatResult(state, result);
                 if (!applied.Success) throw new InvalidOperationException(applied.Error);
+                if (state.Events.Pending != 0 && !engine.Apply(state, Command.Mystery(state.Round)).Success)
+                    throw new InvalidOperationException("Impossible de quitter la rencontre");
                 income = Gold() - before;
                 sample.Time = result.EndTime;
                 sample.Timeout = result.EndReason == CombatEndReason.TimeLimit;

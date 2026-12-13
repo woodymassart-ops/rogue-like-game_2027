@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -73,6 +73,13 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.ChooseAwakening, PlayerId = playerId, Round = round, UnitId = unitId, Slot = slot };
         public static Command ToggleMerchant(int player, int round) =>
             new Command { Kind = CommandKind.ToggleMerchant, PlayerId = player, Round = round };
+
+        // Les deux décisions locales sont validées ensemble avant le moindre débit.
+        public int[] Gifts, Targets, Donations;
+        public static Command Mystery(int round, int first = 0, int second = 0, int vetoMask = 0,
+            int[] gifts = null, int[] targets = null, int[] donations = null) =>
+            new Command { Kind = CommandKind.ResolveMystery, Round = round, Slot = first, Column = second, Amount = vetoMask,
+                Gifts = gifts, Targets = targets, Donations = donations };
 
         public static Command ChooseDoor(int player, int round, int index, bool veto = false) =>
             new Command { Kind = CommandKind.ChooseDoor, Amount = veto ? 1 : 0, PlayerId = player, Round = round, Slot = index };
@@ -138,6 +145,7 @@ namespace RogueLikeGame.Gameplay.Run
             return copy;
         }
 
+        public MysteryState Events = new MysteryState();
         public RivalState Rival;
         public string Route = ""; // Une position par round entré, y compris les colonnes fixes.
         public RunTicket Ticket => new RunTicket(Seed, Version, CatalogFingerprint, Players.Length, Rival?.Level ?? -1);
@@ -222,6 +230,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int InstanceId;
         public string Id;
         public int Stars = 1;
+        public int GrantedCopies; // Étoiles de rencontre, hors réserve.
         public int Awakening; // 0 sans choix, 1 et 2 pour les cartes de gauche et de droite (RunEngine.AwakeningOptions)
         public bool PendingAwakening; // fusion faite, Éveil à choisir (ChooseAwakening) avant Prêt
         public bool Hero;
