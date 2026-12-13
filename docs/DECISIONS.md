@@ -74,3 +74,8 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - **Critères d'acceptation** (200 graines) : bot raisonnable 40 à 70 %, bot idiot 0 %, Rival contre Rival aléatoire à budget égal au moins 75 %.
 - **Découpage** : 3 tâches (moteur, simulation et calibrage, branchement UI et textes), voir `rival.md` §10 ; 10 questions pour Woody en §11.
 — **Claude (game-designer)** ; en attente de Woody pour les questions de `rival.md` §11.
+
+## 2026-12-13 — Salles mystère (?) et événements aléatoires (demande de Woody ; catalogue en proposition)
+- **Demandé par Woody** : des événements aléatoires comme les salles « ? » de Slay the Spire ou les rencontres de Darkest Dungeon. Une porte « ? » ne révèle sa salle qu'en entrant : un texte court et 2 ou 3 choix.
+- **Proposé par le narrative-designer, à valider** (détail, 24 événements, 3 événements propres au duo et structure de données dans `docs/design/evenements.md`) : tirage par la graine, un événement une seule fois par run, pool par acte (Salon, Bibliothèque, Crypte), toujours un choix « Partir » sans effet, **risque annoncé avec sa probabilité, résultat caché**, effets limités aux mécanismes existants (lueurs, Voile, objets, reliques, unités, ★, boutique, mana de départ, Rival et Intérêt du duc, Revenants). 2 salles « ? » par acte (6 par run), 3 chaînes d'événements (Bertrande, l'échiquier du duc, Pinchon). Noms proposés : Bertrande, Pinchon, Frère Amadis.
+— **Claude (narrative-designer)** ; en attente de Woody pour les 7 questions de `evenements.md` §6.
