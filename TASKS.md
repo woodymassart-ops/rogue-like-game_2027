@@ -1,3 +1,5 @@
+> **#077 · Menu ≡ en partie · Codex (ui-developer) · À relire** — `codex/077-menu` · Modale, Échap, pause, options, copie de graine et confirmations. Sauvegarde solo locale au retour titre et à la sortie PC, reprise au même événement de combat. Deux cas EditMode et autoshot `17-menu.png` à mi-combat avec contrôles de disposition. Compilation Roslyn UI et tests de présentation OK, dimensions vérifiées par calcul en 720p, 1080p et mobile. Unity non lancé sur consigne de Woody, tests et captures à exécuter à l’intégration.
+
 > **Retours de Woody (13/12, soir)**
 > 1. Le menu ≡ des options n'a ni bouton « Retour au menu principal » ni bouton « Reprendre la partie ». À ajouter, avec une confirmation pour quitter.
 > 2. Les noms des personnages ne tiennent pas dans leur cadre : corrigé en #074, à vérifier aussi dans la frise, les fiches et les portes.

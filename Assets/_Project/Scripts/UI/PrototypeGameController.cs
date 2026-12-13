@@ -21,7 +21,6 @@ namespace RogueLikeGame.UI
         private RunUnit _selected;
         private bool _justBought;
         private Label _notice;
-        private string _seed;
         public RunState State => _run?.State;
         private PlayerState Player => _run.Player;
 
@@ -154,7 +153,9 @@ namespace RogueLikeGame.UI
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
-            _seed = seed.ToString();
+            CloseCutIn();
+            _strike = null;
+            _animate = null;
             _selected = null;
             _replay = null;
             _synergyReached.Clear();
@@ -178,7 +179,7 @@ namespace RogueLikeGame.UI
             Add(parent, new VisualElement(), classes);
         private VisualElement KitWindow(VisualElement parent, string classes)
         {
-            if (_mobile)
+            if (_mobile && classes != "awakening prepMenu")
             {
                 var scroll = Add(parent, new ScrollView(), "windowScroll");
                 scroll.contentContainer.style.alignItems = Align.Center;
@@ -200,42 +201,35 @@ namespace RogueLikeGame.UI
             return button;
         }
 
-        private void SeedControls(VisualElement parent, Label error)
+        private void SeedControls(VisualElement menu)
         {
-            var row = Box(parent, "row controls");
-            Text(row, T("ui.title.seed"), "muted seedLabel");
-            var input = Add(row, new TextField { value = _seed, maxLength = 20 }, "seed");
-
-            // Recommencer efface la partie en cours : un premier appui demande confirmation pendant 3 s.
-            float armed = -10;
-            Button restart = null;
-            input.RegisterValueChangedCallback(e =>
+            var row = Box(menu, "row menuSeed");
+            Text(row, "Graine · " + State.Seed, "grow center");
+            Button copy = null;
+            copy = Click(row, "Copier", () =>
             {
-                _seed = e.newValue;
-                error.text = "";
-                armed = -10;
-                restart.text = T("ui.hud.restart");
-                restart.RemoveFromClassList("armed");
-            });
-            restart = Click(row, T("ui.hud.restart"), () =>
+                GUIUtility.systemCopyBuffer = State.Seed.ToString();
+                copy.text = "Copiée";
+            }, "copySeed");
+            Click(menu, "Recommencer", () =>
             {
-                if (!ulong.TryParse(input.value, out ulong value)) { error.text = T("ui.hud.seed_invalid"); return; }
-                if (Time.unscaledTime - armed > 3)
+                var panel = MenuPanel(PreparationMenu);
+                Text(panel, "Recommencer avec cette graine ?", "detail center");
+                var input = Add(panel, new TextField { value = State.Seed.ToString(), maxLength = 20 }, "restartSeed");
+                var error = Text(panel, "", "error");
+                MenuCancel(panel);
+                Click(panel, "Recommencer", () =>
                 {
-                    float request = armed = Time.unscaledTime;
-                    restart.text = T("ui.hud.restart_confirm");
-                    restart.AddToClassList("armed");
-                    restart.schedule.Execute(() =>
+                    if (!ulong.TryParse(input.value, out ulong value))
                     {
-                        if (armed != request) return;
-                        restart.text = T("ui.hud.restart");
-                        restart.RemoveFromClassList("armed");
-                    }).StartingIn(3000);
-                    return;
-                }
-                CloseRelic();
-                Restart(value);
-            }, "grow restart");
+                        error.text = T("ui.hud.seed_invalid");
+                        return;
+                    }
+                    CloseRelic();
+                    ForgetSave();
+                    Restart(value);
+                }, "restart");
+            }, "restart");
         }
 
         private void Header(bool preparing = false)

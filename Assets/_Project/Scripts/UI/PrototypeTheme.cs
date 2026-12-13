@@ -142,7 +142,25 @@ namespace RogueLikeGame.UI
             {
                 if (_longPress != null) e.StopImmediatePropagation();
             }, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationCancelEvent>(_ => { HideTip(); _longPress = null; });
+            // Après un clic sur le fond, Échap cible la racine du panneau, hors du UIDocument.
+            var panelRoot = root.panel.visualTree;
+            void Cancel(NavigationCancelEvent e)
+            {
+                HideTip();
+                _longPress = null;
+                if (_menuBack != null)
+                {
+                    e.StopPropagation();
+                    _menuBack();
+                    return;
+                }
+                if (_relicOverlay != null || _fusionOverlay != null || _menuButton?.panel == null || !_page.enabledInHierarchy) return;
+                e.StopPropagation();
+                PreparationMenu();
+            }
+            panelRoot.RegisterCallback<NavigationCancelEvent>(Cancel, TrickleDown.TrickleDown);
+            root.RegisterCallback<DetachFromPanelEvent>(_ =>
+                panelRoot.UnregisterCallback<NavigationCancelEvent>(Cancel, TrickleDown.TrickleDown));
             Rect previous = default;
             Vector2 size = default;
             var guard = new LayoutGuard();
@@ -243,12 +261,25 @@ namespace RogueLikeGame.UI
             var menu = KitWindow(_page, "menu");
             Text(menu, T("ui.title.tagline"), "crest");
             Text(menu, T("ui.title.game"), "logo");
-            Click(menu, T("ui.title.play"), Prepare, "primary");
-            Click(menu, T("ui.replay"), () =>
+            bool saved = PlayerPrefs.HasKey(SaveKey);
+            if (saved)
             {
-                _lesson = Lesson.Buy;
-                Prepare();
-            }, "choice");
+                var resume = Click(menu, "Continuer", ContinueRun, "primary");
+                resume.name = "continueRun";
+            }
+            void StartGame(bool tutorial)
+            {
+                void Play()
+                {
+                    if (saved) ForgetSave();
+                    if (tutorial) _lesson = Lesson.Buy;
+                    Prepare();
+                }
+                if (saved) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, TitleBack);
+                else Play();
+            }
+            Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
+            Click(menu, T("ui.replay"), () => StartGame(true), "choice");
             Options(menu);
             if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
             FocusFirst();
@@ -256,22 +287,104 @@ namespace RogueLikeGame.UI
 
         private Button _menuButton;
 
-        private void PreparationMenu()
+        private const string SaveKey = "Manor.SoloRun";
+        private System.Action _menuBack;
+
+        private static void ForgetSave()
+        {
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.Save();
+        }
+
+        private void TitleBack()
+        {
+            CloseRelic();
+            _page.Q<Button>("continueRun")?.Focus();
+        }
+
+        private void ContinueRun()
+        {
+            if (!_run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor))
+            {
+                var panel = MenuPanel(TitleBack);
+                Text(panel, "Sauvegarde incompatible ou illisible.", "detail center");
+                var back = Click(panel, "Retour", TitleBack, "choice");
+                panel.schedule.Execute(back.Focus);
+                return;
+            }
+            _lesson = _run.SavedLesson;
+            if (_run.Combat != null)
+            {
+                SelectDecor(CurrentScene);
+                BeginReplay(cursor);
+            }
+            else Prepare();
+        }
+
+        private VisualElement MenuPanel(System.Action back)
         {
             OpenModal("prepMenu");
-            var menu = RelicModal;
-            Text(menu, "Options", "title");
-            var error = Text(menu, "", "error");
-            SeedControls(menu, error);
-            Options(menu);
-            var loot = _replay == null ? _run.Engine.PreviewLoot(State, 0) : null;
-            if (loot?.Count > 0) Text(menu, _run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
-                ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail");
-            if (_run.Combat != null) Click(menu, _replay == null ? "Journal du dernier combat" : "Journal", LastCombat, "choice");
+            _menuBack = back;
+            return RelicModal;
+        }
+
+        private void MenuCancel(VisualElement panel, System.Action back = null)
+        {
+            var cancel = Click(panel, "Annuler", back ?? PreparationMenu, "choice");
+            panel.schedule.Execute(cancel.Focus);
+        }
+
+        private void ConfirmMenu(string message, string label, System.Action accept, System.Action back = null)
+        {
+            var panel = MenuPanel(back ?? PreparationMenu);
+            Text(panel, message, "detail center");
+            MenuCancel(panel, back);
+            Click(panel, label, () => { CloseRelic(); accept(); }, "choice");
+        }
+
+        private void SaveAndLeave(bool quit)
+        {
+            try
+            {
+                PlayerPrefs.SetString(SaveKey, _run.Save(_replay?.Cursor ?? 0, _lesson));
+                PlayerPrefs.Save();
+            }
+            catch (PlayerPrefsException)
+            {
+                var panel = MenuPanel(PreparationMenu);
+                Text(panel, "Impossible de sauvegarder la partie.", "error");
+                MenuCancel(panel);
+                return;
+            }
+            if (quit) Application.Quit();
+            else { CreateRun(17); Title(); }
+        }
+
+        private void PreparationMenu()
+        {
             void Resume() { CloseRelic(); _menuButton.Focus(); }
-            var back = Click(menu, "Reprendre", Resume, "choice");
-            menu.schedule.Execute(back.Focus);
-            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => Resume());
+            var menu = MenuPanel(Resume);
+            var resume = Click(menu, "Reprendre la partie", Resume, "primary");
+            menu.schedule.Execute(resume.Focus);
+            Click(menu, "Options", () =>
+            {
+                var options = MenuPanel(PreparationMenu);
+                if (_replay == null && _run.Engine.PreviewLoot(State, 0)?.Count > 0)
+                    Text(options, _run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
+                        ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail center");
+                Options(options);
+                var row = Box(options, "row");
+                if (_run.Combat != null) Click(row, "Journal", LastCombat);
+                var back = Click(row, "Retour", PreparationMenu);
+                options.schedule.Execute(back.Focus);
+            }, "choice");
+            SeedControls(menu);
+            Click(menu, "Retour au menu principal", () => ConfirmMenu(
+                "La partie est sauvegardée, tu pourras la reprendre", "Retour au menu principal",
+                () => SaveAndLeave(false)), "choice");
+            if (!_mobile && !Application.isMobilePlatform)
+                Click(menu, "Quitter le jeu", () => ConfirmMenu("Sauvegarder et quitter le jeu ?",
+                    "Quitter le jeu", () => SaveAndLeave(true)), "choice");
         }
 
         private void LastCombat()

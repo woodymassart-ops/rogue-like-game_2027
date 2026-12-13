@@ -9,7 +9,7 @@ namespace RogueLikeGame.UI
     {
         private readonly RunEngine _engine;
         private readonly Func<int, IEnumerable<RunEnemy>> _wave;
-        public RunState State { get; }
+        public RunState State { get; private set; }
         public PlayerState Player => State.Players[0];
         public CombatResult Combat { get; private set; }
         public int VeilLost { get; private set; }
@@ -20,6 +20,48 @@ namespace RogueLikeGame.UI
             _engine = engine;
             _wave = wave;
             State = engine.Create(seed);
+        }
+
+        [Serializable]
+        private sealed class Checkpoint
+        {
+            public RunState Run;
+            public int Cursor;
+            public Lesson Tutorial;
+        }
+
+        public Lesson SavedLesson { get; private set; }
+
+        public string Save(int cursor = 0, Lesson tutorial = Lesson.Off) =>
+            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Cursor = cursor, Tutorial = tutorial });
+
+        public bool TryLoad(string json, out int cursor)
+        {
+            cursor = 0;
+            if (string.IsNullOrEmpty(json)) return false;
+            Checkpoint saved;
+            try { saved = UnityEngine.JsonUtility.FromJson<Checkpoint>(json); }
+            catch (ArgumentException) { return false; }
+            var state = saved?.Run;
+            if (state?.Players?.Length != 1 || state.Round > _engine.FinalRound ||
+                state.Phase is not (RunPhase.Preparation or RunPhase.Combat) ||
+                !_engine.ValidateLoad(state).Success || saved.Cursor < 0 ||
+                state.Players[0].Ready != (state.Phase == RunPhase.Combat)) return false;
+
+            // Le journal est déterministe. Ne jamais appliquer le résultat avant la fin de la lecture.
+            CombatResult combat = null;
+            if (state.Phase == RunPhase.Combat)
+            {
+                var enemies = state.Rival == null && _wave != null ? _wave(state.Round) : _engine.EnemiesOf(state);
+                combat = CombatSimulator.Run(_engine.BuildCombatSetup(state, enemies));
+            }
+            if (saved.Cursor > (combat?.Events.Count ?? 0)) return false;
+            State = state;
+            SavedLesson = saved.Tutorial;
+            Combat = combat;
+            Income = VeilLost = 0;
+            cursor = saved.Cursor;
+            return true;
         }
 
         public RunEngine Engine => _engine;

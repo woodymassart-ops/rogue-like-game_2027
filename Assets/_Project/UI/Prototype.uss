@@ -631,9 +631,11 @@
 .resources .hudChip { min-width: 92px; margin-right: 8px; }
 .resources .purse { border-color: var(--gold); }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
-.awakening.prepMenu { width: 600px; align-items: stretch; }
-.prepMenu .seed { width: 244px; }
-.prepMenu .choice { align-self: center; width: 440px; }
+.awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }
+.prepMenu .menuSeed { height: 50px; flex-shrink: 0; }
+.prepMenu .copySeed { width: 100px; }
+.prepMenu .restartSeed { height: 44px; font-size: var(--body); }
+.prepMenu .action { flex-shrink: 0; }
 .historyLines { width: 724px; height: 440px; }
 .historyLine { width: 690px; white-space: normal; margin-bottom: 8px; }
 .tip.shortTip { min-height: 0; }
@@ -766,10 +768,10 @@
 .compactHud .lessonPlate .detail { -unity-text-align: middle-left; }
 .compactHud .wideMobile .roundPlate.lessonPlate { width: 72%; }
 .compactHud .page .roundPlate.combatLesson { top: 108px; width: 62%; height: 66px; }
-.compactHud .resources { top: 0; right: 0; height: 40px; }
+.compactHud .resources { top: 0; right: 0; height: 44px; }
 .compactHud .resources .hudChip { min-width: 60px; height: 40px; padding: 0 2px; margin-right: 4px; }
 .compactHud .resources .icon { width: 16px; height: 16px; }
-.compactHud .action.menuToggle { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+.compactHud .action.menuToggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 .compactHud .forecast { left: 50%; margin-left: -130px; top: 0; width: 260px; height: 52px; }
 .compactHud .forecast .turn { width: 40px; height: 52px; }
 .compactHud .forecast .turn.firstTurn { translate: 0 0; }
@@ -840,8 +842,10 @@
 .compactHud .awakening .action.awakeningCard.relicCard { width: 30%; margin: 2px; }
 .compactHud .relicFooter .later { width: 168px; }
 .compactHud .relicFooter .relicConfirm { width: 300px; }
-.compactHud .prepMenu .seed { width: 192px; }
-.compactHud .volume SliderInt { height: 40px; }
+.compactHud .awakening.prepMenu { margin: auto; width: 480px; max-width: 94%; padding: 10px 20px; }
+.compactHud .prepMenu .action { margin: 1px 3px; min-height: 44px; }
+.compactHud .prepMenu .menuSeed { height: 46px; }
+.compactHud .volume, .compactHud .volume SliderInt { height: 44px; margin-top: 0; margin-bottom: 0; }
 .segment .hudValue { color: var(--cream); margin: 0; padding: 0; }
 .segment.current .hudValue { color: var(--ink); text-shadow: none; }
 .compactHud .cutBand { height: 108px; padding: 0 12px; }

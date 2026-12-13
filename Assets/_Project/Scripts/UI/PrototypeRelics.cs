@@ -103,6 +103,7 @@ namespace RogueLikeGame.UI
             if (_relicOverlay == null) return;
             _relicOverlay.RemoveFromHierarchy();
             _relicOverlay = null;
+            _menuBack = null;
             _pickRelic = null;
             _confirmRelic = null;
             _page.SetEnabled(true);

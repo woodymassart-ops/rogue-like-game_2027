@@ -41,6 +41,24 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private void CheckMenuLayout()
+        {
+            var panel = RelicModal;
+            CheckZones(panel);
+            var buttons = panel.Query<Button>().ToList();
+            CheckZones(buttons.ToArray());
+            var bounds = panel.worldBound;
+            foreach (var control in buttons.Cast<VisualElement>().Concat(panel.Query<Label>().ToList()))
+            {
+                var rect = control.worldBound;
+                if (rect.xMin < bounds.xMin || rect.xMax > bounds.xMax ||
+                    rect.yMin < bounds.yMin || rect.yMax > bounds.yMax ||
+                    control is TextElement text && text.isElided ||
+                    _mobile && control is Button && (rect.width < 43.9f || rect.height < 43.9f))
+                    throw new InvalidOperationException($"Menu hors cadre, tronqué ou cible trop petite : {control} {rect}");
+            }
+        }
+
         private void CheckCombatLayout()
         {
             CheckZones(_banner, _actorHud, _forecast, _menuButton.parent, _log, _speeds);
@@ -132,6 +150,7 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
+                    if (name == "17-menu") CheckMenuLayout();
                     if (_replay != null) CheckCombatLayout();
                     if (_mobile)
                         foreach (var button in _page.parent.Query<Button>().ToList())
@@ -212,6 +231,9 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return Capture("04-combat");
+            PreparationMenu();
+            yield return Capture("17-menu");
+            CloseRelic();
             LastCombat();
             yield return Capture("04-journal");
             CloseRelic();

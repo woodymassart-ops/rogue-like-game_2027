@@ -73,6 +73,48 @@ namespace RogueLikeGame.Tests.EditMode
         private static UnitDefinition Unit(string id, int hp = 10) =>
             new UnitDefinition(id, id, Race.None, Element.Earth, hp, 10, 5);
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ContinueRestoresPurchaseAndReplayWithoutResolvingTwice(bool inCombat)
+        {
+            SoloRun NewRun(ulong seed) => new SoloRun(
+                new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) }, Unit("auron", 100)),
+                seed, _ => new[] { new RunEnemy(new UnitPlacement(Unit("e", 1), CombatSide.Enemy, BoardRow.Front, 0), 1) });
+            var original = NewRun(17);
+            Assert.That(original.Send(Command.Buy(0, 1, 0, "a")).Success);
+            int cursor = 0;
+            if (inCombat)
+            {
+                Assert.That(original.Send(Command.Ready(0, 1)).Success);
+                var replay = new CombatReplay(original.Combat);
+                Assert.That(replay.Step());
+                cursor = replay.Cursor;
+            }
+
+            var resumed = NewRun(99);
+            Assert.That(resumed.TryLoad(original.Save(cursor, Lesson.Place), out int restored));
+            Assert.That(resumed.SavedLesson, Is.EqualTo(Lesson.Place));
+            Assert.That(restored, Is.EqualTo(cursor));
+            Assert.That(resumed.State.Seed, Is.EqualTo(original.State.Seed));
+            Assert.That(resumed.Player.Lueurs, Is.EqualTo(original.Player.Lueurs));
+            Assert.That(resumed.Player.Units.Select(u => u.Id), Is.EqualTo(original.Player.Units.Select(u => u.Id)));
+            Assert.That(resumed.State.Phase, Is.EqualTo(original.State.Phase));
+            if (!inCombat)
+            {
+                Assert.That(resumed.Combat, Is.Null);
+                Assert.That(resumed.Send(Command.Ready(0, 1)).Success);
+                Assert.That(original.Send(Command.Ready(0, 1)).Success);
+            }
+            Assert.That(resumed.Combat.Outcome, Is.EqualTo(original.Combat.Outcome));
+            Assert.That(resumed.Combat.Fingerprint, Is.EqualTo(original.Combat.Fingerprint));
+            Assert.That(resumed.Finish().Success);
+            Assert.That(original.Finish().Success);
+            Assert.That(resumed.State.Round, Is.EqualTo(original.State.Round));
+            Assert.That(resumed.Player.Offers, Is.EqualTo(original.Player.Offers));
+            Assert.That(resumed.Player.Lueurs, Is.EqualTo(original.Player.Lueurs));
+            Assert.That(resumed.Finish().Success, Is.False);
+        }
+
         [Test]
         public void SelectionSwapsAndSurfacesEngineErrors()
         {

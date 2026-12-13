@@ -26,7 +26,7 @@ namespace RogueLikeGame.UI
         private bool _flash;
         private int _nextTurn;
 
-        private void BeginReplay()
+        private void BeginReplay(int cursor = 0)
         {
             _audio.Theme(PrototypeAudio.CombatTheme(State.Round, _run.Engine.FinalRound));
             Header();
@@ -70,7 +70,8 @@ namespace RogueLikeGame.UI
             Click(_speeds, T("ui.combat.skip") + " »", FinishReplay, "battleSkip");
             _replay = new CombatReplay(_run.Combat);
             CloseCutIn();
-            AdvanceReplay();
+            if (cursor == 0) AdvanceReplay();
+            else while (_replay.Cursor < cursor && _replay.Step()) { }
             DrawFrame();
             BeginStrike();
             _remaining = 2.5f;
@@ -102,7 +103,7 @@ namespace RogueLikeGame.UI
             _audio.Update();
             TickDecor();
             if (_replay != null && !_shooting && _relicOverlay == null) UpdateReplay();
-            else _portraitTime = Time.unscaledTime;
+            else if (_replay == null) _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
         }
 
@@ -507,6 +508,7 @@ namespace RogueLikeGame.UI
             _replay = null;
             int round = State.Round;
             var result = _run.Finish();
+            if (!_shooting && State.Phase is RunPhase.Won or RunPhase.Lost) ForgetSave();
             _audio.Result(_run.Combat.Outcome, _run.VeilLost, _run.Income);
             CloseCutIn();
             _strike = null;
