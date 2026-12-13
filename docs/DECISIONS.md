@@ -83,3 +83,8 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 
 Woody valide une police distincte pour les chiffres, le regroupement de la graine, de Recommencer et des options dans le menu ≡, la disparition des étapes après le tutoriel et le profil mobile ×2 (780 × 360). Pour l’essai T1, Codex utilise LegacyRuntime avec atlas SDF dynamique pour les nombres et conserve Pixelify Sans pour les mots. La comparaison en jeu des chiffres à 16, 24 et 32 px reste à faire.
 — **Woody**, consigné par **Codex**.
+
+
+## 2026-12-13 — Jalon « manoir à deux »
+
+Woody valide le jalon complet de docs/design/campement-carte-duo.md : les tâches 1 à 7 du §4, Codex #078 à #084. Le Campement viendra ensuite (tâche 8). Recommandations adoptées : quatre bifurcations par acte, deux spécialistes libres en duo, cour commune à capacité fixe.
