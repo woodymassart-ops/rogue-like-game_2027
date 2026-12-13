@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 16 h 50**.
+> Dernière mise à jour : **2026-12-13, 17 h 10**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,7 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17 h 05 | Claude | **0.13.1 livrée** : aperçu du Rival au round suivant (#067) |
 | 16 h 45 | game-designer + Codex + Claude | **0.13.0 livrée** : le Rival (#064-#066) ; Codex en limite d'usage jusqu'à 18 h |
 | 16 h 05 | Codex | **0.12.0 livrée** : débordements d'interface, animation des ultimes (#062-#063) |
 | 15 h 35 | art-director + Codex | **0.11.1 livrée** : vrai art du Grimoire, du Veilleur, d'Orélie et d'Orsolf (#061) |
