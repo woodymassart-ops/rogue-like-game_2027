@@ -148,6 +148,12 @@ namespace RogueLikeGame.UI
                 State.Round = 15;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("08-crypte");
+                State.Round = 22;
+                PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+                yield return Capture("09-boss-orsolf");
+                State.Round = 14;
+                PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+                yield return Capture("10-orelie");
             }
             finally { _reduced = reduced; }
             Application.Quit();

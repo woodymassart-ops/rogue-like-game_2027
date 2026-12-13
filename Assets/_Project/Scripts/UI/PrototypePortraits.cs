@@ -43,19 +43,8 @@ namespace RogueLikeGame.UI
             return mask;
         }
 
-        public static (string sprite, Color tint) EnemyArt(string id) => id switch
-        {
-            "grimoire" => ("fou", new Color(.65f, .85f, 1f)),
-            "veilleur" => ("tour", new Color(.62f, 1f, .75f)),
-            "orelie" => ("ysold", new Color(.74f, .8f, 1f)),
-            "orsolf" => ("varimas", new Color(1f, .78f, .52f)),
-            "orsolf-ombre" => ("spectre", new Color(.85f, .52f, 1f)),
-            _ => (id, Color.white)
-        };
-
         private Sprite[] Frames(string id)
         {
-            id = EnemyArt(id).sprite;
             if (!_portraits.TryGetValue(id, out var frames))
             {
                 frames = new Sprite[5];
@@ -70,7 +59,7 @@ namespace RogueLikeGame.UI
         }
 
         // Identifiants de base des PNG déjà dessinés vers la gauche (sprites Agent Sprite Forge des ennemis).
-        private static readonly HashSet<string> FacingLeft = new HashSet<string> { "guerrier", "archer", "slime", "petit-slime", "alchimiste", "pion", "tour", "fou", "rejeton", "objet-anime", "ysold", "varimas" };
+        private static readonly HashSet<string> FacingLeft = new HashSet<string> { "guerrier", "archer", "slime", "petit-slime", "alchimiste", "pion", "tour", "fou", "rejeton", "objet-anime", "ysold", "varimas", "grimoire", "veilleur", "orelie", "orsolf", "orsolf-ombre" };
 
         private readonly Dictionary<Texture2D, int> _heads = new Dictionary<Texture2D, int>();
 
@@ -117,7 +106,6 @@ namespace RogueLikeGame.UI
                 box.style.height = 128 * s;
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
-            image.tintColor = EnemyArt(id).tint;
             if (onboard && overhead != null)
             {
                 box.Add(overhead);
@@ -128,7 +116,7 @@ namespace RogueLikeGame.UI
 
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
-            float facing = enemy != FacingLeft.Contains(EnemyArt(id).sprite.Replace("-elite", "")) ? -1 : 1;
+            float facing = enemy != FacingLeft.Contains(id.Replace("-elite", "")) ? -1 : 1;
             image.style.scale = new Scale(new Vector3(facing, 1, 1));
             uint seed = unchecked((uint)instanceId * 2654435761u);
             float phase = (seed >> 16) * (2 * Mathf.PI / 65536);

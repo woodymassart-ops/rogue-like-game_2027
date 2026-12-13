@@ -6,13 +6,17 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #061 — Art des cinq ennemis du run long — Codex — `codex/061-art-ennemis`.
+  - Sprites propres au Grimoire, au Veilleur, à Orélie et aux deux formes d’Orsolf. Portraits et test EditMode sur les identifiants réels. Autoshot 09 au round 22 et 10 au round 14.
+  - Copies vérifiées par SHA-256 et règle d’import contrôlée dans le code. À l’intégration Unity, générer les .meta, lancer le test et vérifier les captures.
+
 - [À relire] #060 — Run long — Codex — `codex/060-run-long` — Gameplay, Data, Editor, UI, tests et docs/design/run-long.md.
   - Préparation : progression uniquement à droite, aide contextuelle conservée sur la frise. Capacité vérifiée dans le code (rang + 1, hors héros).
   - 22 rounds, 3 actes, haltes, Orsolf en deux phases, nouvelles tentatives, rang 6, migration v3 → v4. Plan à 7 rounds conservé par défaut. La scène complète en mémoire une ancienne base jusqu’à régénération par PrototypeGenerator.
   - Vérifications hors Unity : compilation séparée des assemblies, 270 cas réussis (substituts pour ScriptableObject, JsonUtility et base en mémoire), dont les 9 tests du §6, les anciennes empreintes et ThreeStarsAreReachableAtEveryCost.
   - RunSimulation, 200 graines par bot : raisonnable 135 victoires, paresseux 0, idiot 0. Réglages et rapport dans docs/design/run-long.md. À surveiller en playtest : acte 1 facile, paresseux sous la cible indicative, combats longs, durée réelle visée de 40 minutes.
   - Intégration Claude Code : générer les .meta des nouveaux scripts. Vérifier rendu, audio, haltes et durée de l’autoshot (< 100 s) dans Unity. La capture de fin force le round 22 avec 1 de Voile.
-  - Art à produire : Grimoire hanté, Veilleur des tombes, Dame Orélie, Orsolf (Gisant et Ombre), icônes Plume et Linceul.
+  - Art à produire : icônes Plume et Linceul.
 
 - [À relire] #059 — Décors par étape — Codex — `codex/059-variantes` — Art/Decor/Manoir, Scripts/UI, UI et Tests/EditMode.
   - Salon 1–7, bibliothèque 8–14, crypte 15–22. Fondu et plaque désactivés en effets réduits. Le prototype reste limité au round 7. Autoshot force les rounds 8 et 15 pour 07-bibliotheque.png et 08-crypte.png.
