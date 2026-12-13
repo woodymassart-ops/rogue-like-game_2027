@@ -555,3 +555,11 @@
 .gaugeWell { flex-grow: 1; }
 .gauges .gauge { flex-grow: 1; flex-basis: 0; }
 .actorHud .gauge { height: 16px; }
+
+/* Aperçu du Rival au round suivant (colonne de droite) */
+.rivalPreview { margin: 4px 0 4px 0; padding: 3px 4px 4px 4px; background-color: rgba(16,12,34,0.85); border-width: 2px; border-color: #5a2f45; flex-shrink: 0; }
+.rivalRound { font-size: 14px; color: #f0a0a8; margin: 0 0 2px 0; white-space: nowrap; }
+.rivalStrip { flex-wrap: wrap; }
+.rivalUnit { width: 36px; height: 34px; margin: 1px; flex-shrink: 0; overflow: hidden; background-color: rgba(60,20,36,0.6); }
+.rivalUnit .portrait, .rivalUnit .badge { position: absolute; left: 0; top: 0; width: 36px; height: 34px; }
+.rivalUnit .rivalStars { position: absolute; right: 0; top: 0; }

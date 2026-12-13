@@ -458,6 +458,7 @@ namespace RogueLikeGame.UI
                 Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             TeamLine(side);
             Families(side);
+            RivalPreview(side);
             _reserve.Clear();
             Text(_reserve, T("ui.bench.count", Bench, RunEngine.BenchSize), "gold");
             var bench = Box(_reserve, "row bench");

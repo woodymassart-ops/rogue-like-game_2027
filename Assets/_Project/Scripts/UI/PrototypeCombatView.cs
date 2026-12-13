@@ -191,8 +191,6 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private const bool ShowRivalStrip = false;
-
         private void RivalBanner()
         {
             Text(_banner, T("ui.hud.world"), "title");
@@ -203,12 +201,16 @@ namespace RogueLikeGame.UI
             int index = 0;
             if (lines.Length > 1)
                 label.schedule.Execute(() => label.text = lines[++index % lines.Length]).Every(4000).StartingIn(4000);
-            // L'aperçu N+1 en bandeau débordait de l'en-tête : à replacer hors de l'en-tête (#066).
-            if (!ShowRivalStrip || State.Round >= _run.Engine.FinalRound) return;
+        }
 
-            var strip = Box(panel, "row rivalStrip");
+        // Aperçu de l'équipe du Rival au round suivant, dans la colonne de droite (rival.md §7).
+        private void RivalPreview(VisualElement side)
+        {
+            if (State.Rival == null || _lesson != Lesson.Off || State.Round >= _run.Engine.FinalRound) return;
             int next = State.Round + 1;
-            Text(strip, T("rival.next", next), "rivalRound");
+            var panel = Box(side, "rivalPreview");
+            Text(panel, T("rival.next.title", next), "rivalRound");
+            var strip = Box(panel, "row rivalStrip");
             foreach (var enemy in _run.Engine.PreviewRival(State, next))
             {
                 var unit = enemy.Placement.Definition;

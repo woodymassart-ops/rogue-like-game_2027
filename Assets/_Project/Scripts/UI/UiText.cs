@@ -293,6 +293,7 @@ namespace RogueLikeGame.UI
             { "rival.adapt.Mana", "Il a vu vos Ultimes : il vient les cueillir." },
             { "rival.adapt.Wall", "Il a vu votre mur : il apporte de quoi le ronger." },
             { "rival.next", "R{0}" },
+            { "rival.next.title", "Rival au round {0}" },
             { "rival.item", "{0} · {1}" },
             { "tuto.05.ready", "Quand tu es prêt, appuie sur « Prêt ». Les lueurs non dépensées, garde-les pour la suite." },
             { "tuto.06.timeline", "Voilà la frise : elle dit qui agit ensuite. Quand une unité brille, son Ultime arrive." },
