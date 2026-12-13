@@ -142,6 +142,7 @@ namespace RogueLikeGame.UI
                 _lesson = Lesson.Off;
                 GiveUnit("thierry", false, BoardRow.Front, 1);
                 GiveUnit("dagslys", false, BoardRow.Back, 2);
+                _run.Engine.AdvanceRival(State, _run.Engine.FinalRound);
                 State.Round = 8;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("07-bibliotheque");
@@ -154,6 +155,12 @@ namespace RogueLikeGame.UI
                 State.Round = 14;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("10-orelie");
+                State.Round = 9;
+                PrepareAt(CurrentScene);
+                yield return Capture("11-rival-annonce");
+                State.Round = 16;
+                PrepareAt(CurrentScene);
+                yield return Capture("12-rival-crypte");
             }
             finally { _reduced = reduced; }
             Application.Quit();
@@ -292,6 +299,7 @@ namespace RogueLikeGame.UI
         {
             CreateRun(17);
             _lesson = Lesson.Off;
+            _run.Engine.AdvanceRival(State, 8);
             State.Round = 7;
             Player.Rank = 3;
             Player.RelicPending = true;
@@ -317,6 +325,7 @@ namespace RogueLikeGame.UI
         {
             CreateRun(17);
             _lesson = Lesson.Off;
+            _run.Engine.AdvanceRival(State, _run.Engine.FinalRound);
             State.Round = _run.Engine.FinalRound;
             State.Veil = 1;
             SelectDecor(CurrentScene);

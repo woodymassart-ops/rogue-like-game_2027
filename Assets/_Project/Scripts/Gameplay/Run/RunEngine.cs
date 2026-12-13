@@ -17,7 +17,9 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
+        private readonly RivalSettings _rival;
+        private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
         public int MaxRank => Plan.MaxRank;
 
@@ -25,7 +27,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int FinalRound { get; }
 
         public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null,
-            int finalRound = 7, IEnumerable<ItemDefinition> items = null)
+            int finalRound = 7, IEnumerable<ItemDefinition> items = null, RivalSettings rival = null)
         {
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
@@ -43,6 +45,8 @@ namespace RogueLikeGame.Gameplay.Run
                     _items[item.Id] = item;
                 }
             }
+            _rival = rival;
+            if (rival != null && finalRound == 22) _rivalFingerprint = Fingerprint(true, rival: true);
             _legacyFingerprint = Fingerprint(false);
             _fingerprint = Fingerprint(true);
             // Une somme de poids doit tenir dans NextInt.
@@ -51,7 +55,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         // Encodage déterministe, y compris les compétences et les invocations imbriquées.
-        private string Fingerprint(bool includeItems, bool v3 = false)
+        private string Fingerprint(bool includeItems, bool v3 = false, bool rival = false)
         {
             using var bytes = new MemoryStream();
             using var writer = new BinaryWriter(bytes);
@@ -166,6 +170,13 @@ namespace RogueLikeGame.Gameplay.Run
                     writer.Write((int)e.Priority);
                 }
             }
+            if (rival)
+            {
+                WriteRivalTables(writer);
+                foreach (var id in Plan.Rounds.SelectMany(r => r.Wave.Select(c => c.id))
+                    .Concat(RivalTables.Ids).Distinct().OrderBy(id => id, StringComparer.Ordinal))
+                    WriteUnit(_rival.Lookup(id));
+            }
             writer.Flush();
             using var hash = SHA256.Create();
             return Convert.ToBase64String(hash.ComputeHash(bytes.ToArray()));
@@ -175,7 +186,8 @@ namespace RogueLikeGame.Gameplay.Run
         {
             if (state == null || state.Version != CurrentVersion)
                 return new CommandResult(CommandError.Version, "Version de sauvegarde incompatible.");
-            if (state.CatalogFingerprint != _fingerprint)
+            if (state.Rival != null && (_rivalFingerprint == null || state.Rival.Level != _rival.Level) ||
+                state.CatalogFingerprint != (state.Rival == null ? _fingerprint : _rivalFingerprint))
                 return new CommandResult(CommandError.Catalog, "Catalogue ou héros différent de la sauvegarde.");
             return Success();
         }
@@ -183,6 +195,15 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
+            // La sérialisation inline de Unity peut matérialiser un objet vide à la place de null.
+            if (state?.Version == CurrentVersion && state.CatalogFingerprint == _fingerprint &&
+                state.Rival?.Advanced == 0 && !(state.Rival.Sides?.Length > 0)) state.Rival = null;
+            if (state?.Version == 4)
+            {
+                if (state.CatalogFingerprint != _fingerprint) return new CommandResult(CommandError.Catalog, "Catalogue incompatible.");
+                state.Rival = null;
+                state.Version = CurrentVersion;
+            }
             bool migrate = state?.Version == 2 || state?.Version == 3;
             var check = migrate ? Success() : CheckCompatibility(state);
             if (migrate && state.CatalogFingerprint != (state.Version == 2 ? _legacyFingerprint : Fingerprint(true, true)) && state.CatalogFingerprint != _fingerprint)
@@ -206,6 +227,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (migrate)
             {
+                state.Rival = null;
                 if (state.Version == 2 && !MigrateItems(state)) return invalid;
                 foreach (var p in state.Players)
                     if (p.Rank == 5 && MaxRank > 5) p.UpgradeCost = RunPlan.Ranks[p.Rank].cost;
@@ -213,7 +235,7 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Version = CurrentVersion;
                 state.CatalogFingerprint = _fingerprint;
             }
-            if (!ValidItems(state)) return invalid;
+            if (!ValidItems(state) || !ValidRival(state)) return invalid;
             foreach (var p in state.Players) SyncRelics(p);
             return Success();
         }
@@ -234,7 +256,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Version = CurrentVersion,
                 Veil = Plan.VeilMax,
-                CatalogFingerprint = _fingerprint,
+                CatalogFingerprint = _rivalFingerprint ?? _fingerprint,
                 Seed = seed,
                 Players = new PlayerState[playerCount],
                 Reserve = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
@@ -251,6 +273,7 @@ namespace RogueLikeGame.Gameplay.Run
                     });
                 Starter(state, player);
             }
+            if (_rivalFingerprint != null) state.Rival = RivalDirector.Start(_rival, playerCount);
             Prepare(state, 0);
             return state;
         }
@@ -270,8 +293,20 @@ namespace RogueLikeGame.Gameplay.Run
             new Pcg32(state.Seed, 0).Fork(FormattableString.Invariant($"{key}/round-{state.Round}") +
                 (state.Attempt > 0 ? FormattableString.Invariant($"/try-{state.Attempt}") : ""));
 
+        // Point d'entrée des simulations hors combat. Le jeu avance uniquement dans Prepare.
+        public void AdvanceRival(RunState state, int through)
+        {
+            if (state?.Rival == null || !CheckCompatibility(state).Success)
+                throw new ArgumentException("Rival absent ou incompatible.", nameof(state));
+            if (through < state.Rival.Advanced || through > FinalRound)
+                throw new ArgumentOutOfRangeException(nameof(through));
+            RivalDirector.Advance(this, _rival, state, through);
+        }
+
         private void Prepare(RunState state, int loot, int bonus = 0)
         {
+            if (state.Rival != null && state.Attempt == 0)
+                AdvanceRival(state, Math.Min(FinalRound, state.Round + 1));
             state.Phase = RunPhase.Preparation;
             state.EnemyWeights = Array.Empty<EnemyWeight>();
             // Les deux étals rendent leurs offres avant le premier tirage.
@@ -308,11 +343,11 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var rng = new Pcg32(player.ShopRandom);
             for (int i = 0; i < player.Offers.Length; i++)
-                if (!player.Locked[i]) player.Offers[i] = Draw(state, player.Rank, rng);
+                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost);
             player.ShopRandom = rng.GetState();
         }
 
-        private string Draw(RunState state, int rank, Pcg32 rng)
+        internal static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string,int> price)
         {
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
@@ -320,13 +355,13 @@ namespace RogueLikeGame.Gameplay.Run
             for (; cost >= 1; cost--)
             {
                 int total = 0;
-                foreach (var stock in state.Reserve)
-                    if (_catalog[stock.Id].Cost == cost) total += stock.Remaining;
+                foreach (var stock in pool)
+                    if (price(stock.Id) == cost) total += stock.Remaining;
                 if (total == 0) continue;
                 int index = rng.NextInt(total);
-                foreach (var stock in state.Reserve)
+                foreach (var stock in pool)
                 {
-                    if (_catalog[stock.Id].Cost != cost) continue;
+                    if (price(stock.Id) != cost) continue;
                     if (index < stock.Remaining)
                     {
                         stock.Remaining--;
@@ -346,7 +381,12 @@ namespace RogueLikeGame.Gameplay.Run
         public int SellValue(RunUnit unit)
         {
             if (unit == null || unit.Hero || unit.Id == null || !_catalog.TryGetValue(unit.Id, out var entry)) return 0;
-            return unit.Stars switch { 1 => Math.Max(1, entry.Cost - 1), 2 => entry.Cost * 2, 3 => entry.Cost * 6, _ => 0 };
+            return SalePrice(unit.Stars, entry.Cost);
+        }
+
+        internal static int SalePrice(int stars, int cost)
+        {
+            return stars switch { 1 => Math.Max(1, cost - 1), 2 => cost * 2, 3 => cost * 6, _ => 0 };
         }
 
         public CommandResult Apply(RunState state, Command command)

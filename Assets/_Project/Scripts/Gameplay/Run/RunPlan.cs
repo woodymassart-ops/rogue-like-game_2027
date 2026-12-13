@@ -19,6 +19,13 @@ namespace RogueLikeGame.Gameplay.Run
         public readonly string Signature;
         public readonly bool Retry;
         public readonly IReadOnlyList<(BoardRow row, int column, string id, int stars)> Wave;
+        public bool Hand => Boss;
+        public (string id, int stars, BoardRow row, int column) Chief => RivalTables.Chiefs[Round - 1];
+        public int RivalIncome => RivalTables.Income[Round - 1];
+        public int RivalSlots => RivalTables.Slots[Round - 1];
+        public int RivalRank => RivalTables.Rank[Round - 1];
+        public int RivalMaxStars => Round < 10 ? 2 : 3;
+        public bool RivalItem => Array.IndexOf(RivalTables.Gifts, Round) >= 0;
         public bool Halt => Kind == MiniBoss;
         public bool Boss => Halt || Kind == FinalBoss;
 

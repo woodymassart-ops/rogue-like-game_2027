@@ -10,13 +10,15 @@ namespace RogueLikeGame.Gameplay.Run
     {
         public UnitPlacement Placement { get; }
         public int Weight { get; }
+        public IReadOnlyList<string> Items { get; }
         public bool GrantsLoot { get; }
 
-        public RunEnemy(UnitPlacement placement, int weight, bool grantsLoot = true)
+        public RunEnemy(UnitPlacement placement, int weight, bool grantsLoot = true, IReadOnlyList<string> items = null)
         {
             if (placement == null || placement.Side != CombatSide.Enemy)
                 throw new ArgumentException("Camp ennemi attendu.", nameof(placement));
             if (weight < 0) throw new ArgumentOutOfRangeException(nameof(weight));
+            Items = items ?? Array.Empty<string>();
             Placement = placement;
             Weight = weight;
             GrantsLoot = grantsLoot;
@@ -57,10 +59,20 @@ namespace RogueLikeGame.Gameplay.Run
             }
             var modifiers = StartBonuses(placements, deployed);
             var weights = new List<EnemyWeight>();
+            int sourceId = 1_000_000;
+            if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
             foreach (var enemy in enemies)
             {
                 var cell = enemy.Placement ?? throw new ArgumentException("Ennemi absent.", nameof(enemies));
                 placements.Add(cell);
+                if (enemy.Items.Count > 0)
+                {
+                    var sources = enemy.Items.OrderBy(id => ItemById(id).Slot)
+                        .Select(id => (sourceId++, ItemById(id).Effects)).ToArray();
+                    var (attack, health, armor, mana) = Equipment(cell.Definition.Id, sources);
+                    modifiers.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, mana: mana,
+                        attack: attack, armor: armor, maxHealth: health, equipment: sources, capStartingMana: true));
+                }
                 weights.Add(new EnemyWeight { Row = cell.Row, Column = cell.Column,
                     Weight = enemy.Weight, GrantsLoot = enemy.GrantsLoot });
             }
@@ -71,6 +83,25 @@ namespace RogueLikeGame.Gameplay.Run
             state.EnemyWeights = weights.ToArray();
             return setup;
         }
+
+        internal static (int attack, int health, int armor, int mana) Equipment(string id,
+            IEnumerable<(int instanceId, ItemEffects effects)> sources)
+        {
+            int attack = 0, health = 0, armor = 0, mana = 0;
+            foreach (var (_, effect) in sources)
+            {
+                attack += effect.Attack + (id == effect.SpecialBearer ? effect.ExtraAttack : 0);
+                health += effect.Health;
+                armor += effect.Armor;
+                mana += effect.Mana;
+            }
+            return (attack, health, armor, mana);
+        }
+
+        public CombatSetup BuildCombatSetup(RunState state) => BuildCombatSetup(state, null);
+
+        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> ForecastTurnOrder(
+            RunState state, int count, Command move = null) => ForecastTurnOrder(state, null, count, move);
 
         private static bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin;
 
@@ -92,17 +123,9 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var cell = board[i];
                 var unit = deployed[i];
-                int attack = 0, health = 0, armor = 0, mana = 0;
                 var sources = unit.Items.OrderBy(x => x.Definition.Slot)
                     .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray();
-                foreach (var source in sources)
-                {
-                    var effect = source.effects;
-                    attack += effect.Attack + (unit.Id == effect.SpecialBearer ? effect.ExtraAttack : 0);
-                    health += effect.Health;
-                    armor += effect.Armor;
-                    mana += effect.Mana;
-                }
+                var (attack, health, armor, mana) = Equipment(unit.Id, sources);
                 if (auron && unit.Items.Count != 0) mana += 20;
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;

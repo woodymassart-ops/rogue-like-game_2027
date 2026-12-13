@@ -1,5 +1,7 @@
 # BALANCE — Chiffrage du prototype
 
+Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#réglages-appliqués) pour la courbe de revenus et les résultats de #065.
+
 Tenu par l'agent `balance-designer`. Version **v1** du 2026-12-12 (tâche #032, partie chiffrage).
 Statut : **proposition**, à valider par Woody, puis à vérifier par l'outil de simulation et le playtest (#033).
 Périmètre : **prototype solo** — Auron, 10 unités, 3 synergies, le Manoir des Haukke en 7 rounds (`docs/GDD.md` §9).

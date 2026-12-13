@@ -174,6 +174,52 @@ namespace RogueLikeGame.UI
             return tile;
         }
 
+        private RunEnemy[] _currentEnemies = System.Array.Empty<RunEnemy>();
+
+        private RunEnemy EnemyAt(BoardRow row, int column) =>
+            _currentEnemies.FirstOrDefault(e => e.Placement.Row == row && e.Placement.Column == column);
+
+        private void RivalDots(VisualElement parent, RunEnemy enemy)
+        {
+            if (enemy.Items == null) return;
+            foreach (string id in enemy.Items)
+            {
+                var item = _run.Engine.ItemById(id);
+                var socket = Box(parent, "socket dot" + item.Slot);
+                int size = parent.ClassListContains("rivalUnit") ? 12 : parent.ClassListContains("turn") ? 14 : 18;
+                ItemSource(socket, new ItemInstance { Id = id }, size, false);
+            }
+        }
+
+        private const bool ShowRivalStrip = false;
+
+        private void RivalBanner()
+        {
+            Text(_banner, T("ui.hud.world"), "title");
+            var panel = Box(_banner, "grow rivalPanel");
+            var team = State.Rival.Teams.Single(t => t.Round == State.Round);
+            var lines = RivalLines(team).ToArray();
+            var label = Text(panel, lines[0], "rivalNote");
+            int index = 0;
+            if (lines.Length > 1)
+                label.schedule.Execute(() => label.text = lines[++index % lines.Length]).Every(4000).StartingIn(4000);
+            // L'aperçu N+1 en bandeau débordait de l'en-tête : à replacer hors de l'en-tête (#066).
+            if (!ShowRivalStrip || State.Round >= _run.Engine.FinalRound) return;
+
+            var strip = Box(panel, "row rivalStrip");
+            int next = State.Round + 1;
+            Text(strip, T("rival.next", next), "rivalRound");
+            foreach (var enemy in _run.Engine.PreviewRival(State, next))
+            {
+                var unit = enemy.Placement.Definition;
+                var tile = Box(strip, "rivalUnit");
+                Badge(tile, unit);
+                StarRow(tile, unit.Stars, 1, "rivalStars");
+                RivalDots(tile, enemy);
+                Inspect(tile, unit, enemy: enemy);
+            }
+        }
+
         private void Forecast(Command move = null)
         {
             if (State.Phase != RunPhase.Preparation) return;
@@ -182,7 +228,11 @@ namespace RogueLikeGame.UI
             if (move != null && !ghost) turns = _run.Forecast(6);
             _forecast.Clear();
             string hint = ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help");
-            if (ghost || _forecastHelp && State.Attempt == 0)
+            if (_lesson != Lesson.Off && State.Rival != null && !ghost)
+                Text(_forecast, T(State.Rival.Teams[0].AnnouncementKey), "rivalNote");
+            else if (!ghost && State.Rival != null && (State.Round == 2 || State.Round == 3))
+                Text(_forecast, T("ui.fusion.onboarding"), "hint");
+            else if (ghost || _forecastHelp && State.Attempt == 0)
                 Text(_forecast, hint, "hint");
             var row = Box(_forecast, ghost ? "row projected" : "row");
             if (ghost && _held != null)
@@ -213,6 +263,7 @@ namespace RogueLikeGame.UI
                 var tile = TurnTile(row, p.Definition, p.Side);
                 Text(tile, T("ui.turn_distance", ++distance), "count");
                 if (p.Side == CombatSide.Player) Dots(tile, Bearer(p.Row, p.Column), projected: ghost);
+                else RivalDots(tile, EnemyAt(p.Row, p.Column));
                 if (ghost) continue;
                 var cell = p.Side == CombatSide.Enemy ? _enemyTiles[(p.Row, p.Column)] :
                     _allyTiles.First(x => x.Row == p.Row && x.Column == p.Column).Cell;
@@ -241,7 +292,9 @@ namespace RogueLikeGame.UI
             {
                 var info = _run.Combat.Units[actor];
                 var tile = TurnTile(timeline, info.Definition, info.Side);
-                Inspect(tile, info.Definition, bearer: Bearer(info));
+                var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
+                Inspect(tile, info.Definition, bearer: Bearer(info), enemy: enemy);
+                RivalDots(tile, enemy);
                 Dots(tile, Bearer(info));
                 if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
                 if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RogueLikeGame.Gameplay.Run;
 
 namespace RogueLikeGame.UI
 {
@@ -278,7 +279,21 @@ namespace RogueLikeGame.UI
             { "tuto.01.buy", "Salut, chef ! Je suis Peikko. Achète une unité à l’étal : appuie sur « Acheter »." },
             { "tuto.02.place", "Elle dort sur le banc. Touche-la, puis touche une case du rang avant." },
             { "tuto.03.ranks", "L’avant encaisse les coups, l’arrière frappe à l’abri. Les tireurs et les soigneurs, derrière !" },
-            { "tuto.04.preview", "En haut, ce sont les squelettes qui t’attendent : trois guerriers, au front. Rien d’affolant." },
+            { "tuto.04.preview", "En haut, le Rival a placé ses troupes. Touche un ennemi pour l’inspecter." },
+            { "rival.plan.nuee", "Le Rival mise sur la Nuée." },
+            { "rival.plan.revenants", "Le Rival mise sur les Restants." },
+            { "rival.plan.pieces", "Le Rival mise sur les Pièces." },
+            { "rival.plan.archives", "Le Rival mise sur les Archives." },
+            { "rival.plan.gardiens", "Le Rival mise sur les Gardiens." },
+            { "rival.plan.choeur", "Le Rival mise sur le Chœur." },
+            { "rival.boss.7", "Le duc joue sa propre partie." },
+            { "rival.boss.14", "L’archiviste range ses livres." },
+            { "rival.boss.22", "Le Gisant se lève." },
+            { "rival.adapt.Back", "Il a repéré votre arrière-garde." },
+            { "rival.adapt.Mana", "Il a vu vos Ultimes : il vient les cueillir." },
+            { "rival.adapt.Wall", "Il a vu votre mur : il apporte de quoi le ronger." },
+            { "rival.next", "R{0}" },
+            { "rival.item", "{0} · {1}" },
             { "tuto.05.ready", "Quand tu es prêt, appuie sur « Prêt ». Les lueurs non dépensées, garde-les pour la suite." },
             { "tuto.06.timeline", "Voilà la frise : elle dit qui agit ensuite. Quand une unité brille, son Ultime arrive." },
             { "tuto.07.result", "Bien joué ! Les lueurs des vaincus sont à toi. Et le Voile, c’est notre vie à tous : on le garde entier." },
@@ -299,6 +314,14 @@ namespace RogueLikeGame.UI
             { "ui.inspect", "Touche une unité alliée." },
             { "ui.preview", "Touche un ennemi." },
         };
+
+        public static IEnumerable<string> RivalLines(RivalTeam team)
+        {
+            yield return T(team.AnnouncementKey);
+            if (RunPlan.Long22[team.Round].Hand) yield break;
+            foreach (var signal in new[] { RivalSignal.Back, RivalSignal.Mana, RivalSignal.Wall })
+                if ((team.Signals[0] & signal) != 0) yield return T("rival.adapt." + signal);
+        }
 
         public static string T(string key, params object[] values) =>
             values.Length == 0 ? French[key] : string.Format(French[key], values);

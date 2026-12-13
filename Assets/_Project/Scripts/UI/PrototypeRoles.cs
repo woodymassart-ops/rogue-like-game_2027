@@ -37,9 +37,9 @@ namespace RogueLikeGame.UI
         private static string RowName(BoardRow row) => T(row == BoardRow.Front ? "ui.board.front" : "ui.board.back");
 
         /// <summary>Ligne de mire : couche transparente au-dessus du plateau, dessinée au Painter2D.</summary>
-        private void PrepareAim(VisualElement board)
+        private void PrepareAim(VisualElement board, RunEnemy[] wave)
         {
-            _wave = PrototypeManor.Enemies(_database, State.Round, State.Players.Length).Select(e => e.Placement).ToList();
+            _wave = wave.Select(e => e.Placement).ToList();
             _aiming = false;
             _aim = Box(board, "aim");
             _aim.pickingMode = PickingMode.Ignore;

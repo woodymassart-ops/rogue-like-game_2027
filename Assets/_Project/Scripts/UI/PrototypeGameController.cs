@@ -165,7 +165,8 @@ namespace RogueLikeGame.UI
             ClearItem(false);
             _relicPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
-            _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count), seed,
+            var rival = new RivalSettings(id => DataFor(id).ToDefinition());
+            _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round));
         }
 
@@ -261,6 +262,8 @@ namespace RogueLikeGame.UI
             if (_banner.parent.ClassListContains("combatHeader"))
                 _banner.parent.style.display = _lesson == Lesson.Off ? DisplayStyle.None : DisplayStyle.Flex;
             if (_lesson != Lesson.Off) Bubble(_banner);
+            else if (State.Rival != null && _banner.parent.ClassListContains("prepHeader"))
+                RivalBanner();
             else
             {
                 Text(_banner, T("ui.hud.world"), "title");
@@ -379,17 +382,17 @@ namespace RogueLikeGame.UI
             SeedControls(Box(left, "familySeed"));
             var board = Plateau(main, Columns, preparation: true);
             _enemies = Camp(board, "preview");
-            var wave = PrototypeManor.Wave(State.Round, State.Players.Length).ToArray();
+            _currentEnemies = _run.Enemies.ToArray();
             _enemyTiles.Clear();
             foreach (int i in DepthOrder(Columns))
             {
                 foreach (var rank in Ranks)
                 {
-                    var enemy = wave.FirstOrDefault(x => x.column == i && x.row == rank);
+                    var enemy = EnemyAt(rank, i);
                     var cell = Tile(_enemies, true, rank, i, "watch");
                     _enemyTiles[(rank, i)] = cell;
-                    if (enemy.id == null) continue;
-                    var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
+                    if (enemy.Placement == null) continue;
+                    var unit = enemy.Placement.Definition;
                     Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
                     Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
                     if (unit.Stars > 1)
@@ -398,13 +401,14 @@ namespace RogueLikeGame.UI
                         marks.pickingMode = PickingMode.Ignore;
                         StarRow(marks, unit.Stars, 2);
                     }
-                    Inspect(cell, unit);
+                    RivalDots(cell, enemy);
+                    Inspect(cell, unit, enemy: enemy);
                     cell.RegisterCallback<ClickEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                     cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                 }
             }
             _allies = Camp(board, "allies");
-            PrepareAim(board);
+            PrepareAim(board, _currentEnemies);
             var side = Box(main, "sidebar grow");
             _guide = Box(side, "guide");
             _shop = Box(_page, "shop");

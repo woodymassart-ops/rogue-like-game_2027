@@ -23,14 +23,16 @@ namespace RogueLikeGame.UI
         }
 
         public RunEngine Engine => _engine;
+        public IEnumerable<RunEnemy> Enemies => State.Rival == null && _wave != null
+            ? _wave(State.Round) : _engine.EnemiesOf(State);
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
-            _engine.ForecastTurnOrder(State, _wave(State.Round), count, move);
+            _engine.ForecastTurnOrder(State, Enemies, count, move);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         public CommandResult Send(Command command)
         {
             var result = _engine.Apply(State, command);
             if (result.Success && State.Phase == RunPhase.Combat)
-                Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, _wave(State.Round)));
+                Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Enemies));
             return result;
         }
 

@@ -555,3 +555,61 @@ Fin : une run complète jouable avec le Rival, frise stable en préparation, ann
 | 8 | **Garder les vagues écrites comme mode de repli ?** | A. Oui, activable (tests, sauvegardes v4, plan à 7 rounds) (proposé) / B. Les supprimer | **A** : aucun risque de régression, et un « mode scripté » reste utile pour l'apprentissage |
 | 9 | **Chefs : noms et étoiles du tableau §1.2** | Valider, ou fournir ses propres mobs phares | À valider ; les noms définitifs et les anecdotes de chaque mob phare sont à confier au `narrative-designer` |
 | 10 | **Cran « Duc » : chefs avec une étoile de plus ?** | A. Oui, aux élites seulement / B. Non, le budget suffit | **B** : on n'inflate pas l'ennemi ; à rouvrir quand ce mode existera |
+
+## Réglages appliqués
+
+Codex, #065, 13 décembre 2026. Ces valeurs remplacent les propositions des §2 à 4. Les décisions du §11 sont 1A à 5A, 6C, 7A, 8A, chefs du §1.2 et 10B. L’affichage relève de R3.
+
+| Acte | Revenu par round et par côté au cran Rusé | Total | Plan / Rôles / Puissance / Fusion / Adaptation |
+|---|---|---:|---|
+| Salon | 4, 3, 3, 3, 4, 4, 3 | 24 | 25 / 10 / 35 / 25 / 5 |
+| Bibliothèque | 9, 13, 15, 19, 20, 19, 5 | 100 | 5 / 5 / 57 / 3 / 30 |
+| Crypte | 30, 28, 14, 12, 11, 10, 9, 0 | 114 | 10 / 10 / 40 / 30 / 10 |
+
+Dans `RivalTables`, le seuil d’achat passe à 1. Les 238 lueurs sur la run renforcent le début de la Crypte pour que les fusions arrivent dès le contrôle R16. Les poids de la Bibliothèque donnent plus d’importance à la puissance et au repérage. Sur le catalogue de test de #064, la part de Fous passe de 5,86 % à 22,87 % face à une arrière-garde fragile (+17,01 points). Aucun effet à Naïf.
+
+Les crans du §6 restent dans `RivalSettings`. Dans l’ordre budget, erreur, profondeur et regard, Naïf vaut 80 % / 35 % / 1 / 0 %, Rusé 100 % / 12 % / 2 / 50 %, Maître 110 % / 4 % / 3 / 100 % et Duc 125 % / 0 % / 3 / 100 %. Rusé reste le cran par défaut. Aucune modification des unités, des chefs, des boss ou des stratégies des bots.
+
+### Résultats sur les graines 1 à 200
+
+`RunSimulation.Simulate` mesure en solo 156 victoires contre Naïf (78 %), 131 contre Rusé (65,5 %) et 110 contre Maître (55 %). En moyenne, une victoire contre Rusé dure 5 064 tics de combat. Les bots idiot et paresseux perdent les 200 runs dans chaque mode à Rusé.
+
+`SimulateDuo` joue deux bots identiques avec la réserve commune. Le raisonnable gagne 33 runs (16,5 %, 4 794 tics par victoire). Le seuil de 40–70 % du §9.1 est atteint uniquement en solo. Les boss écrits R14 et R22 éliminent 53 et 93 duos. Avec la courbe initiale, même à 0 % du revenu du Rival, ils en éliminaient 175 à eux deux. On conserve donc 100 % par côté. À revoir en playtest avec les boss et l’économie coopérative. En solo, surveiller la facilité des R15–21 et les combats longs de R22 (20,2 % de nuls, contre 37,5 % en duo).
+
+`RivalDuelTests.RivalBeatsRandomRival` oppose les deux politiques de #064 sans plateau humain à observer. Les deux camps ont les mêmes revenus, chefs, stocks initiaux et flux de boutique. Leurs achats et relances peuvent ensuite différencier les offres disponibles. Chaque contrôle comprend 400 combats, avec équipements et inversion des camps à graine de combat identique. Un nul vaut un demi-point. Sur 2 400 combats par mode, le Rival obtient **79,19 % en solo** et **76,77 % en duo**.
+
+| Round | Score solo | Tics moyens | Score duo | Tics moyens |
+|---|---:|---:|---:|---:|
+| R5 | 79,50 % | 264,5 | 77,12 % | 300,9 |
+| R9 | 94,75 % | 252,6 | 89,25 % | 301,6 |
+| R12 | 74,25 % | 364,2 | 70,87 % | 407,3 |
+| R16 | 69,13 % | 305,2 | 65,25 % | 360,0 |
+| R19 | 77,50 % | 371,6 | 75,75 % | 407,4 |
+| R21 | 80,00 % | 365,1 | 82,37 % | 408,0 |
+
+Bot raisonnable contre Rusé. Victoires au premier essai et durée médiane en tics, toutes tentatives comprises.
+
+| Round | Solo | Tics | Duo | Tics |
+|---|---:|---:|---:|---:|
+| R1 | 100,0 % | 170 | 100,0 % | 168 |
+| R2 | 97,0 % | 228 | 99,5 % | 204 |
+| R3 | 89,5 % | 252 | 98,5 % | 204 |
+| R4 | 81,0 % | 240 | 99,0 % | 192 |
+| R5 | 94,5 % | 192 | 100,0 % | 156 |
+| R6 | 97,5 % | 216 | 100,0 % | 180 |
+| R7 | 100,0 % | 252 | 100,0 % | 204 |
+| R8 | 100,0 % | 156 | 100,0 % | 144 |
+| R9 | 99,5 % | 180 | 100,0 % | 168 |
+| R10 | 83,5 % | 288 | 96,5 % | 252 |
+| R11 | 91,0 % | 204 | 91,0 % | 228 |
+| R12 | 83,2 % | 264 | 86,0 % | 276 |
+| R13 | 92,5 % | 240 | 81,2 % | 264 |
+| R14 | 76,5 % | 300 | 70,1 % | 300 |
+| R15 | 100,0 % | 204 | 97,8 % | 282 |
+| R16 | 100,0 % | 168 | 96,3 % | 238 |
+| R17 | 100,0 % | 176 | 90,3 % | 248 |
+| R18 | 100,0 % | 210 | 94,0 % | 290 |
+| R19 | 100,0 % | 216 | 97,7 % | 300 |
+| R20 | 100,0 % | 186 | 93,0 % | 264 |
+| R21 | 100,0 % | 228 | 96,9 % | 310 |
+| R22 | 79,4 % | 409 | 25,4 % | 466 |

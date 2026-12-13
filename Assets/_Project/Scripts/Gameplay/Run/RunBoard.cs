@@ -39,7 +39,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         // L'arrivant peut fusionner même sans place libre. À chaque palier, priorité
         // au plateau, puis avant/arrière, colonne croissante, enfin au banc.
-        private static bool FitsFusion(PlayerState player, RunUnit incoming)
+        internal static bool FitsFusion(PlayerState player, RunUnit incoming)
         {
             var pair = Partners(player, incoming);
             if (pair.Count < 2) return true;
@@ -61,14 +61,18 @@ namespace RogueLikeGame.Gameplay.Run
             }
         }
 
-        private bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions)
+        private bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions) =>
+            Receive(player, incoming, fusions, Awaken, BenchSize);
+
+        internal static bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions,
+            System.Action<RunUnit> awaken, int capacity)
         {
             var pair = Partners(player, incoming);
             if (pair.Count < 2)
             {
                 int slot = 0;
-                while (slot < BenchSize && player.Units.Any(x => x.OnBench && x.Column == slot)) slot++;
-                if (slot == BenchSize) return false;
+                while (slot < capacity && player.Units.Any(x => x.OnBench && x.Column == slot)) slot++;
+                if (slot == capacity) return false;
                 incoming.OnBench = true;
                 incoming.Column = slot;
                 incoming.Row = BoardRow.Front;
@@ -80,8 +84,8 @@ namespace RogueLikeGame.Gameplay.Run
             player.Units.Remove(pair[1]);
             MergeItems(player, survivor, pair[1], incoming);
             survivor.Stars++;
-            Awaken(survivor);
-            fusions.Add(new Fusion(survivor));
+            awaken?.Invoke(survivor);
+            fusions?.Add(new Fusion(survivor));
             pair = Partners(player, survivor);
             if (pair.Count == 2)
             {
@@ -89,8 +93,8 @@ namespace RogueLikeGame.Gameplay.Run
                 player.Units.RemoveAll(x => x != best && (x == survivor || pair.Contains(x)));
                 MergeItems(player, best, survivor, pair[0], pair[1]);
                 best.Stars++;
-                Awaken(best);
-                fusions.Add(new Fusion(best));
+                awaken?.Invoke(best);
+                fusions?.Add(new Fusion(best));
             }
             return true;
         }

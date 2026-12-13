@@ -12,14 +12,14 @@ namespace RogueLikeGame.Data
         /// <summary>BALANCE §4. Exemplaires de chaque unité dans la réserve commune, par coût (indice 0 inutilisé).</summary>
         public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11 };
 
-        public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7)
+        public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7, RivalSettings rival = null)
         {
             var catalog = database.Entries.OfType<UnitData>().Where(u => u.Cost > 0).Select(u =>
             {
                 var set = PrototypeAwakenings.For(u.Id);
                 return new CatalogUnit(u.ToDefinition(), u.Cost, ReserveCopies[u.Cost], set?.Awakenings, set?.Transcendence);
             });
-            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound,
+            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound, rival: rival,
                 items: database.Entries.OfType<ItemData>().Select(x => x.ToDefinition()));
         }
 

@@ -81,7 +81,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             state.Players[0].Rank = 5;
             state.Players[0].UpgradeCost = 0;
             Assert.IsTrue(engine.ValidateLoad(state).Success);
-            Assert.AreEqual(4, state.Version);
+            Assert.AreEqual(RunEngine.CurrentVersion, state.Version);
+            Assert.IsNull(state.Rival);
             Assert.AreEqual(0, state.Attempt);
             Assert.AreEqual(13, state.Veil);
             Assert.AreEqual(rounds == 7 ? 0 : 12, state.Players[0].UpgradeCost);
@@ -176,6 +177,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             while (p.Rank < 5) Assert.IsTrue(_engine.Apply(state, Command.LevelUpOutpost(0, 1)).Success);
             Assert.AreEqual(12, p.UpgradeCost);
             var waiting = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(_engine.ValidateLoad(waiting).Success);
             for (int i = 0; i < 8; i++)
             {
                 if (waiting.Players[0].Loot.Count > 0)

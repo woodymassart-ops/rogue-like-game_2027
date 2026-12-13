@@ -6,6 +6,19 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [En cours] #066 — Rival R3, interface, textes, autoshots, tests et docs/design/rival.md — Codex — `codex/064-rival`.
+
+- [À relire] #065 — Simulation et calibrage du Rival (R2), Gameplay, fabrique PrototypeManor, tests et docs/design/rival.md, docs/BALANCE.md — Codex — `codex/064-rival`.
+  - Duels Rusé à budget égal sur 2 400 combats par mode, solo 79,19 %, duo 76,77 %. Sur 200 graines, raisonnable solo 78 / 65,5 / 55 % (Naïf / Rusé / Maître), idiot 0 % dans les deux modes. Règle 14 de #064 résolue (+17,01 points). Voir « Réglages appliqués ».
+  - Duo raisonnable 16,5 %, dont 146 éliminations aux boss écrits R14 et R22. Budget conservé à 100 % par côté. R3 peut passer le paramètre facultatif rival à PrototypeManor.CreateEngine.
+  - Roslyn C# 9 hors Unity, Gameplay séparé, 238 cas Gameplay et Data réussis, simulations explicites incluses. Catalogue généré en mémoire et System.Text.Json en remplacement des API Unity.
+
+- [À relire] #064 — Moteur du Rival (R1), Gameplay et tests de règles — Codex — `codex/064-rival`.
+  - Sur 22 rounds, passer `rival: new RivalSettings(lookup)` au constructeur de `RunEngine`. Rusé par défaut, budget duo 100 % par côté. Combat et frise utilisent les équipes figées. Boss, plan court, absence de Rival et migration v4 conservent les vagues écrites. Pour R3, utiliser `EnemiesOf(state, lookup)` en repli et `state.Rival.Teams[0]` pour l’annonce si actif.
+  - Choix R1 : prix de vente réel (minimum 1), IF cible estimé sur la palette moyenne, progression des fusions évaluée par type à l’achat, place réservée pour éviter un banc bloqué aux élites. Les rounds écrits conservent la capacité du round précédent.
+  - Roslyn C# 9, Gameplay et tests séparés, hors Unity. 163 cas réussis et 1 échec explicite. Empreintes des sept combats vérifiées contre la révision v4 recompilée. Environ 2 ms pour 22 rounds sur catalogue synthétique. JSON substitué par System.Text.Json, tests dépendant des assets Unity non exécutés.
+  - R2 : règle 14 sur 200 graines, part de Fous parmi les unités alignées hors chef aux rounds 8–13 de 12,13 % à 20,30 % (+8,17 points, seuil +15 non atteint). Aucun effet à Naïf. Test explicite `ScoutingMovesPurchases` conservé avec le seuil demandé. Vérifier aussi la progression tardive sur le vrai catalogue.
+
 - [À relire] #063 — Animation procédurale des ultimes et autoshots — Codex — `codex/062-ui-ult`. Compilation Roslyn de l’UI et `git diff --check` réussis. À vérifier dans Unity : 04e (concentration), 04b (frappe), 04d (zone) et poses des soutiens selon la silhouette.
 - [À relire] #062 — Débordements UI et inventaire dans `docs/QA/ui-debordements.md` — Codex — `codex/062-ui-ult`. Contrôles statiques effectués, rendu à vérifier dans Unity.
 
@@ -83,6 +96,10 @@
 Statuts : `À faire` · `En cours` · `À relire` · `Terminé` · `Bloqué`
 Format : `- [statut] #ID — titre — **responsable** — branche`
 Remarques de relecture : en sous-liste sous la tâche.
+
+## À faire après #066 (Rival)
+- Aperçu de l'équipe du Rival au round N+1 : le bandeau débordait de l'en-tête, il est masqué (`ShowRivalStrip = false`). À replacer hors de l'en-tête (panneau de droite ou infobulle de la frise).
+- Duo : le bot raisonnable ne gagne que 16,5 % des runs (cible 40 à 70 %). Revoir les boss écrits et le budget du Rival en duo (balance-designer).
 
 ## Phase 0 — Mise en place
 - [Terminé] #001 — Installer Unity 7.0 Alpha (7000.0.0a23) + modules Android/iOS + Visual Studio (via Unity Hub, dans C:\Program Files\Unity\…) — **Claude (chat)**

@@ -127,6 +127,7 @@ namespace RogueLikeGame.Gameplay.Run
             return copy;
         }
 
+        public RivalState Rival;
         public ulong Seed;
         public int Version;
         public string CatalogFingerprint;

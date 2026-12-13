@@ -1,0 +1,409 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using NUnit.Framework;
+using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Random;
+using RogueLikeGame.Gameplay.Run;
+using UnityEngine;
+using static RogueLikeGame.Gameplay.Run.RunEngine;
+
+namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
+{
+    public sealed class RivalTests
+    {
+        private static UnitDefinition Unit(string id) =>
+            new UnitDefinition(id, id, Race.None, Element.None, 30, 5, 5);
+
+        private static RunEngine Engine(int level = 1, int rounds = 22, bool enabled = true) =>
+            new RunEngine(new[] { new CatalogUnit(Unit("human"), 1, 14) },
+                new UnitDefinition("hero", "hero", Race.None, Element.None, 5000, 1000, 15),
+                finalRound: rounds, rival: enabled ? new RivalSettings(Unit,level) : null);
+
+        private static void Step(RunEngine engine, RunState state)
+        {
+            for (int j = 0; j < state.Players.Length; j++)
+            {
+                var player = state.Players[j];
+                if (player.Chest.Count >= ChestSize)
+                    Assert.IsTrue(engine.Apply(state,Command.DiscardItem(j,state.Round,player.Chest[0].InstanceId)).Success);
+                if (player.Loot.Count > 0) Assert.IsTrue(engine.Apply(state,Command.ChooseLoot(j,state.Round,0)).Success);
+                Assert.IsTrue(engine.Apply(state,Command.Ready(j,state.Round)).Success);
+            }
+            var result = CombatSimulator.Run(engine.BuildCombatSetup(state));
+            Assert.AreEqual(CombatOutcome.Victory,result.Outcome);
+            Assert.IsTrue(engine.ApplyCombatResult(state,result).Success);
+        }
+
+        private static IEnumerable<RunState> Rounds(RunEngine engine, int players = 1, ulong seed = 42)
+        {
+            var state = engine.Create(seed,players);
+            for (int k = 1; k <= 22; k++)
+            {
+                Assert.AreEqual(k,state.Round);
+                yield return state;
+                if (k < 22) Step(engine,state);
+            }
+        }
+
+        private static string Wave(IEnumerable<RunEnemy> enemies) =>
+            string.Join(";",enemies.Select(e => (e.Placement.Definition.Id,e.Placement.Definition.Stars,
+                e.Placement.Row,e.Placement.Column,e.Placement.Definition.MaxHealth,e.Weight,string.Join(",",e.Items)).ToString()));
+
+        [Test]
+        public void SameSeedSameRival()
+        {
+            string[] Play(ulong seed) => Rounds(Engine(),1,seed).Select(RivalFingerprint).ToArray();
+            CollectionAssert.AreEqual(Play(1),Play(1));
+            CollectionAssert.AreNotEqual(Play(1),Play(2));
+            var e = Engine();
+            string[] Waves(ulong seed) => Rounds(e,1,seed).Select(s => Wave(e.EnemiesOf(s))).ToArray();
+            CollectionAssert.AreNotEqual(Waves(1),Waves(2));
+        }
+
+        [Test]
+        public void RivalSurvivesSaveLoad()
+        {
+            var engine = Engine();
+            var state = Rounds(engine).ElementAt(14);
+            var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            while (state.Round < 22)
+            {
+                Assert.AreEqual(RivalFingerprint(state),RivalFingerprint(copy));
+                Step(engine,state);
+                Step(engine,copy);
+            }
+            Assert.AreEqual(RivalFingerprint(state),RivalFingerprint(copy));
+            copy.Rival.Sides[0].Pool[0].Remaining++;
+            Assert.IsFalse(engine.ValidateLoad(copy).Success);
+        }
+
+        [Test]
+        public void RivalNeverReadsHiddenState()
+        {
+            var e = Engine();
+            var a = e.Create(33);
+            var b = e.Create(33);
+            var p = b.Players[0];
+            p.Lueurs += 30;
+            p.Locked[0] = true;
+            p.Offers[1] = "";
+            p.ShopRandom.State++;
+            p.Chest.Add(new ItemInstance { Id = "cotte", InstanceId = 50 });
+            p.Units.Add(new RunUnit { Id = "human", OnBench = true, Stars = 3 });
+            Step(e,a);
+            Step(e,b);
+            Assert.AreEqual(RivalFingerprint(a),RivalFingerprint(b));
+        }
+
+        [Test]
+        public void TeamIsFrozenDuringPreparation()
+        {
+            var e = Engine();
+            var state = e.Create(1);
+            var before = Wave(e.EnemiesOf(state));
+            var turns = e.ForecastTurnOrder(state,6).Select(t => (t.actor,t.time)).ToArray();
+            Assert.IsTrue(e.Apply(state,Command.Move(0,1,1,4)).Success);
+            Assert.AreEqual(before,Wave(e.EnemiesOf(state)));
+            CollectionAssert.AreEqual(turns,e.ForecastTurnOrder(state,6).Select(t => (t.actor,t.time)));
+        }
+
+        [Test]
+        public void NextRoundIsComposedOneRoundAhead()
+        {
+            var e = Engine();
+            string next = null;
+            foreach (var s in Rounds(e))
+            {
+                if (next != null) Assert.AreEqual(next,Wave(e.EnemiesOf(s)));
+                Assert.AreEqual(Math.Min(s.Round+1,22),s.Rival.Advanced);
+                if (s.Round < 22) next = Wave(e.PreviewRival(s,s.Round+1));
+            }
+        }
+
+        [Test]
+        public void BossRoundsStayHandWritten()
+        {
+            var e = Engine();
+            foreach (int n in new[] {1,2})
+            foreach (var s in Rounds(e,n).Where(s => e.Plan[s.Round].Boss))
+                Assert.AreEqual(Wave(e.Plan.Enemies(Unit,s.Round,n)),Wave(e.EnemiesOf(s)));
+        }
+
+        [Test]
+        public void ChiefIsAlwaysPresent()
+        {
+            var e = Engine(3);
+            foreach (var s in Rounds(e).Where(s => !e.Plan[s.Round].Boss))
+            {
+                var chief = e.Plan[s.Round].Chief;
+                var cell = e.EnemiesOf(s).Single(x => x.Placement.Column == 2 && x.Placement.Row == chief.row);
+                Assert.AreEqual((chief.id,chief.stars),(cell.Placement.Definition.Id,cell.Placement.Definition.Stars));
+                Assert.AreEqual(chief.id == "ysold" ? 2*chief.stars+1 : chief.stars,cell.Weight);
+            }
+        }
+
+        [Test]
+        public void RetryKeepsTeam()
+        {
+            var e = Engine();
+            var s = Rounds(e).ElementAt(6);
+            var before = RivalFingerprint(s);
+            var wave = Wave(e.EnemiesOf(s));
+            s.Players[0].Units.Clear();
+            s.Players[0].Units.Add(new RunUnit { Id = "human" });
+            s.Phase = RunPhase.Combat;
+            Assert.IsTrue(e.ApplyCombatResult(s,CombatSimulator.Run(e.BuildCombatSetup(s))).Success);
+            Assert.AreEqual((7,1),(s.Round,s.Attempt));
+            Assert.AreEqual(before,RivalFingerprint(s));
+            Assert.AreEqual(wave,Wave(e.EnemiesOf(s)));
+        }
+
+        [Test]
+        public void PlanIsHeldForTheAct()
+        {
+            var e = Engine();
+            string previous = "";
+            foreach (var s in Rounds(e))
+            {
+                string plan = s.Rival.Teams[0].Plan;
+                Assert.AreEqual(s.Round == 1 || s.Round == 8 || s.Round == 15,plan != previous);
+                previous = plan;
+            }
+        }
+
+        [Test]
+        public void PaletteIsExclusive()
+        {
+            var e = Engine();
+            foreach (var s in Rounds(e))
+            {
+                foreach (var c in s.Rival.Teams[0].Cells.Skip(1))
+                    Assert.IsTrue(RivalTables.Allowed(e.Plan[s.Round].Act,c.Id));
+                foreach (var u in s.Rival.Sides[0].Army.Units)
+                    Assert.IsTrue(RivalTables.Allowed(e.Plan[s.Rival.Advanced].Act,u.Id));
+            }
+        }
+
+        [Test]
+        public void PoolConservation()
+        {
+            var e = Engine();
+            foreach (var s in Rounds(e,2))
+            {
+                Assert.IsTrue(e.ValidateLoad(s).Success);
+                foreach (var side in s.Rival.Sides)
+                foreach (var stock in side.Pool)
+                {
+                    Assert.GreaterOrEqual(stock.Remaining,0);
+                    Assert.AreEqual(RivalTables.StockSize(stock.Id),stock.Remaining +
+                        side.Army.Units.Where(u => u.Id == stock.Id).Sum(u => RivalTables.Copies(u.Stars)));
+                }
+            }
+        }
+
+        [Test]
+        public void StarCapRespected()
+        {
+            var e = Engine(3);
+            foreach (var s in Rounds(e))
+            {
+                var cells = s.Rival.Teams[0].Cells;
+                Assert.LessOrEqual(cells.Count,e.Plan[s.Round].RivalSlots+1);
+                Assert.AreEqual(cells.Count,cells.Select(c => (c.Row,c.Column)).Distinct().Count());
+                Assert.IsTrue(cells.All(c => (uint)c.Column < 5));
+                Assert.IsTrue(cells.Skip(1).All(c => c.Stars <= e.Plan[s.Round].RivalMaxStars));
+                Assert.IsTrue(s.Rival.Sides[0].Army.Units.All(u => u.Stars <= e.Plan[s.Rival.Advanced].RivalMaxStars));
+            }
+        }
+
+        [Test]
+        public void PlacementRules()
+        {
+            var units = new[] {"pion","archer","grimoire","alchimiste","fou"}.Select(id => new RunUnit { Id = id }).ToList();
+            var scout = new ScoutReport { TopAttackFront = 1, FragileBack = {4,0} };
+            RivalPlacement.Place(units,RunPlan.Long22[10],scout,new Pcg32(1,0));
+            Assert.AreEqual(BoardRow.Front,units[0].Row);
+            Assert.AreEqual(1,units[0].Column);
+            Assert.IsTrue(units.Skip(1).All(u => u.Row == BoardRow.Back));
+            Assert.AreEqual(4,units.Last().Column);
+        }
+
+        private static (int seen, int bishops, int units) ScoutSample(int level, bool fragile, int seeds)
+        {
+            var e = Engine(level);
+            int seen = 0, bishops = 0, units = 0;
+            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            {
+                var s = e.Create(seed);
+                if (fragile)
+                    for (int i = 0; i < 2; i++)
+                        s.Players[0].Units.Add(new RunUnit { Id = "human", Row = BoardRow.Back, Column = i });
+                e.AdvanceRival(s,13);
+                foreach (var team in s.Rival.Teams.Where(t => t.Round >= 8))
+                {
+                    int count = team.Cells.Skip(1).Count(c => c.Id == "fou");
+                    if (count > 0) seen++;
+                    bishops += count;
+                    units += team.Cells.Count - 1;
+                }
+            }
+            return (seen,bishops,units);
+        }
+
+        [Test]
+        public void ScoutingFavorsBishopsOnlyWhenEnabled()
+        {
+            Assert.AreEqual(ScoutSample(0,false,20),ScoutSample(0,true,20));
+            Assert.Greater(ScoutSample(1,true,20).seen,ScoutSample(1,false,20).seen);
+        }
+
+        [Test, Explicit("Calibrage R2 sur 200 graines (§9.3, règle 14)")]
+        public void ScoutingMovesPurchases()
+        {
+            double Share(int level, bool fragile)
+            {
+                var sample = ScoutSample(level,fragile,200);
+                return 100.0 * sample.bishops / sample.units;
+            }
+            Assert.AreEqual(Share(0,false),Share(0,true));
+            double baseline = Share(1,false), adapted = Share(1,true);
+            Console.WriteLine($"Part de fous : {baseline:F2} % → {adapted:F2} %");
+            Assert.GreaterOrEqual(adapted-baseline,15);
+        }
+
+        [Test]
+        public void ItemRules()
+        {
+            var e = Engine();
+            int[] gifts = {4,6,9,11,13,16,18,20};
+            foreach (var s in Rounds(e))
+            {
+                var a = s.Rival.Sides[0].Army;
+                CollectionAssert.AreEquivalent(gifts.Where(k => k <= s.Rival.Advanced),a.Inventory.Select(i => i.InstanceId));
+                Assert.IsTrue(a.Inventory.All(i => i.Definition.Rarity == ItemRarity.Common));
+                foreach (var c in s.Rival.Teams[0].Cells)
+                    Assert.AreEqual(c.Items.Length,c.Items.Select(id => e.ItemById(id).Slot).Distinct().Count());
+            }
+        }
+
+        [Test]
+        public void RivalItemsReachCombat()
+        {
+            var e = Engine();
+            var s = Rounds(e).ElementAt(10);
+            var wearer = s.Rival.Teams[0].Cells.First(c => c.Items.Length > 0);
+            s.Players[0].Units[0].Items = wearer.Items.Select((id,i) => new ItemInstance { Id = id, InstanceId = i+1 }).ToList();
+            var mods = e.BuildCombatSetup(s).StartModifiers;
+            var a = mods.Single(m => m.Side == CombatSide.Player);
+            var b = mods.Single(m => m.Side == CombatSide.Enemy && m.Row == wearer.Row && m.Column == wearer.Column);
+            Assert.AreEqual((a.Attack,a.MaxHealth,a.Armor,a.Mana),(b.Attack,b.MaxHealth,b.Armor,b.Mana));
+            CollectionAssert.AreEqual(a.Sources.Select(x => x.effects),b.Sources.Select(x => x.effects));
+            Assert.IsTrue(b.Sources.All(x => x.instanceId >= 1000000));
+        }
+
+        [Test]
+        public void DifficultyLevelsAreOrdered()
+        {
+            for (int level = 0; level < 4; level++)
+            {
+                var settings = new RivalSettings(Unit,level);
+                Assert.AreEqual(new[] {35,12,4,0}[level],settings.Error);
+                Assert.AreEqual(new[] {16,20,22,25}[level],settings.Income(RunPlan.Long22[12],false));
+                var e = Engine(level);
+                foreach (var s in Rounds(e))
+                foreach (var enemy in e.EnemiesOf(s))
+                {
+                    var d = enemy.Placement.Definition;
+                    Assert.AreEqual(AtStars(Unit(d.Id),d.Stars).MaxHealth,d.MaxHealth);
+                }
+            }
+        }
+
+        [Test]
+        public void AnnouncementsExist()
+        {
+            foreach (string key in "plan.nuee plan.revenants plan.pieces plan.archives plan.gardiens plan.choeur boss.7 boss.14 boss.22 adapt.back adapt.mana adapt.wall".Split(' '))
+            {
+                string text = RivalTables.Text["rival."+key];
+                Assert.IsNotEmpty(text);
+                Assert.LessOrEqual(text.Length,56);
+            }
+        }
+
+        [Test]
+        public void DuoBuildsTwoSides()
+        {
+            var e = Engine(3);
+            foreach (var s in Rounds(e,2))
+            {
+                Assert.AreEqual(2,s.Rival.Sides.Length);
+                var enemies = e.EnemiesOf(s);
+                var line = e.Plan[s.Round];
+                if (line.Hand) Assert.AreEqual(48,enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth);
+                else for (int j = 0; j < 2; j++)
+                    Assert.IsTrue(enemies.Any(x => x.Placement.Column == j*5+2 && x.Placement.Row == line.Chief.row &&
+                        x.Placement.Definition.Id == line.Chief.id));
+            }
+            var duo = e.Create(11,2);
+            duo.Players[1].Units[0].Column = 9;
+            Assert.AreEqual(0,RivalScout.Read(e,duo,0).TopAttackFront);
+            Assert.AreEqual(4,RivalScout.Read(e,duo,1).TopAttackFront);
+        }
+
+        [Test]
+        public void DuoClientsStayInSync()
+        {
+            CollectionAssert.AreEqual(Rounds(Engine(),2).Select(RivalFingerprint).ToArray(),
+                Rounds(Engine(),2).Select(RivalFingerprint).ToArray());
+        }
+
+        [Test]
+        public void LegacyModesUntouched()
+        {
+            foreach (int rounds in new[] {7,22})
+            {
+                var old = Engine(rounds:rounds,enabled:false);
+                var active = Engine(rounds:rounds);
+                var s = old.Create(9);
+                // Capturé en recompilant la révision v4, avant l'ajout du Rival.
+                Assert.AreEqual(rounds == 7 ? "Xsg9rA4rPWanEWiOIX4tKJXTJ7c5OZx6KYNSbJwsFdA=" :
+                    "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
+                ulong[] fingerprints =
+                {
+                    1765886696813377087UL, 14938293316009299887UL, 6771096155010456864UL,
+                    4173895924771431431UL, 9806042172099014653UL, 5809088675921301280UL, 4173895924771431431UL
+                };
+                s.Version = 4;
+                Assert.IsTrue(active.ValidateLoad(s).Success);
+                Assert.IsNull(s.Rival);
+                Assert.AreEqual(5,s.Version);
+                if (rounds == 7) Assert.IsNull(active.Create(9).Rival);
+                for (int k = 1; k <= 7; k++)
+                {
+                    s.Round = k;
+                    Assert.AreEqual(fingerprints[k-1],
+                        CombatFingerprint.Compute(CombatSimulator.Run(active.BuildCombatSetup(s)).Events));
+                }
+            }
+        }
+
+        [Test]
+        public void RivalCompositionIsFast()
+        {
+            var e = Engine();
+            var timer = new Stopwatch();
+            for (ulong i = 0; i <= 50; i++)
+            {
+                if (i > 0) timer.Start();
+                var s = e.Create(i);
+                e.AdvanceRival(s,22);
+                timer.Stop();
+            }
+            Console.WriteLine($"22 rounds : {timer.Elapsed.TotalMilliseconds/50:F2} ms");
+            Assert.Less(timer.Elapsed.TotalMilliseconds/50,20);
+        }
+    }
+}
