@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 17 h 10**.
+> Dernière mise à jour : **2026-12-13, 18 h 10**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,10 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 18 h 10 | Codex | En cours : #068 les deux portes, puis #069 les Revenants |
+| 18 h 05 | art-director | En cours : pilote d'animations d'Auron ; maquette de la carte du manoir |
+| 18 h 00 | ui-developer | Refonte de l'interface proposée (docs/design/ui-refonte.md) |
+| 17 h 45 | game-designer | Pistes pour rendre le jeu plus fun (docs/design/pistes-fun.md) |
 | 17 h 05 | Claude | **0.13.1 livrée** : aperçu du Rival au round suivant (#067) |
 | 16 h 45 | game-designer + Codex + Claude | **0.13.0 livrée** : le Rival (#064-#066) ; Codex en limite d'usage jusqu'à 18 h |
 | 16 h 05 | Codex | **0.12.0 livrée** : débordements d'interface, animation des ultimes (#062-#063) |
