@@ -25,7 +25,32 @@ namespace RogueLikeGame.UI
         private VisualElement _fx, _allyCamp, _enemyCamp, _cutIn, _lunging;
         private readonly Dictionary<int, VisualElement> _bodies = new Dictionary<int, VisualElement>();
         private Strike _strike;
-        private float _strikeAge, _cutInLeft, _cutInLength;
+        private float _strikeAge;
+        private const float UltRelease = .45f, UltImpactTime = .75f, UltEnd = .95f;
+        private float UltReturn => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(UltImpactTime, UltEnd, _strikeAge));
+        private float UltCharge => Mathf.SmoothStep(0, 1, _strikeAge / .25f);
+        private float UltJump => Mathf.SmoothStep(0, 1, (_strikeAge - .25f) / .2f);
+        private float UltHit => Mathf.SmoothStep(0, 1, (_strikeAge - UltRelease) / .18f);
+        // Le projectile existant parcourt la plage 0,25 → Wind. Le souffle garde sa durée.
+        private float EffectAge => _strike?.Slot != SkillSlot.Ultimate ? _strikeAge :
+            _strikeAge < UltRelease ? .25f * _strikeAge / UltRelease :
+            _strikeAge < UltImpactTime ? Mathf.Lerp(.25f, PresentationMath.Wind, (_strikeAge - UltRelease) / .3f) :
+            PresentationMath.Wind + (_strikeAge - UltImpactTime);
+
+        private Vector2 UltimateOffset()
+        {
+            float k = BoardScale / _pixels * (_reduced ? .3f : 1);
+            float direction = _strike.Side == CombatSide.Enemy ? -1 : 1;
+            if (_strike.Kind == StrikeKind.Support) return Vector2.zero;
+            if (_strike.Kind != StrikeKind.Melee)
+                return Vector2.left * (direction * k * (3 * UltJump + 6 * UltHit) * (1 - UltReturn));
+            Vector2 path = Vector2.zero;
+            if (_strike.Targets.Length > 0)
+                path = Chest(_strike.Targets[0]) - Chest(_strike.Caster);
+            path = path.normalized * Mathf.Max(0, path.magnitude - 76 / _pixels);
+            return (path * (UltHit * (_reduced ? .25f : 1)) -
+                Vector2.right * (direction * 3 * k * (UltCharge - UltHit))) * (1 - UltReturn);
+        }
 
         // Couleur des sorts et des zones par élément du lanceur.
         private static Color32 ElementColor(Element element) => element switch
@@ -96,8 +121,9 @@ namespace RogueLikeGame.UI
                 _highlights.BringToFront();
                 _foreground.BringToFront();
                 _fx?.BringToFront();
-                _cutInLength = _cutInLeft = _replay.CastSlot == SkillSlot.Ultimate ? PresentationMath.CutInSeconds(_speed, _reduced) : 0;
-                if (_cutInLeft > 0) OpenCutIn(caster.Definition);
+                CloseCutIn();
+                if (_strike.Slot == SkillSlot.Ultimate && PresentationMath.CutInSeconds(_speed, _reduced) > 0)
+                    OpenCutIn(caster.Definition);
             }
             else if (_replay.Caster < 0 && _strike != null)
             {
@@ -114,7 +140,16 @@ namespace RogueLikeGame.UI
         {
             VisualElement body = null;
             Vector2 offset = Vector2.zero;
-            if (_strike != null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
+            if (_cutIn != null)
+            {
+                if (_reduced || _strikeAge >= UltRelease) CloseCutIn();
+                else DrawCutIn(_strikeAge / UltRelease);
+            }
+            if (_strike?.Slot == SkillSlot.Ultimate)
+            {
+                if (_bodies.TryGetValue(_strike.Caster, out body)) offset = UltimateOffset();
+            }
+            else if (_strike != null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
                 _strike.Kind != StrikeKind.Support)
             {
                 Vector2 from = Chest(_strike.Caster), to = Chest(_strike.Targets[0]);
@@ -139,14 +174,52 @@ namespace RogueLikeGame.UI
 
         private void PaintStrike(MeshGenerationContext context)
         {
-            if (_strike == null || _cutInLeft > 0) return;
+            if (_strike == null) return;
             var paint = context.painter2D;
-            float t = _strikeAge;
+            float t = EffectAge;
             Vector2 from = Chest(_strike.Caster);
             bool friendly = _strike.Kind == StrikeKind.Support;
             var color = friendly ? new Color32(140, 255, 170, 255) : ElementColor(_strike.Element);
             if (_strike.Slot == SkillSlot.Ultimate)
+            {
+                if (!_reduced && _strikeAge < UltRelease)
+                {
+                    // Voile limité au plateau, avec une ouverture autour du lanceur.
+                    Rect r = _fx.contentRect;
+                    paint.fillColor = new Color(.03f, .02f, .09f, .25f * UltCharge * (1 - UltJump));
+                    paint.BeginPath();
+                    paint.MoveTo(r.min);
+                    paint.LineTo(new Vector2(r.xMax, r.yMin));
+                    paint.LineTo(r.max);
+                    paint.LineTo(new Vector2(r.xMin, r.yMax));
+                    paint.ClosePath();
+                    float radius = 39 * BoardScale / _pixels;
+                    paint.MoveTo(from + Vector2.right * radius);
+                    paint.Arc(from, radius, Angle.Degrees(0), Angle.Degrees(360));
+                    paint.ClosePath();
+                    paint.Fill(FillRule.OddEven);
+                }
                 foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
+                float unit = BoardScale / _pixels;
+                if (!_reduced && _strikeAge < UltRelease)
+                    for (int i = 0; i < 7; i++)
+                    {
+                        float u = Mathf.Clamp01((_strikeAge - i * .024f) / .30f);
+                        float x = (i % 2 == 0 ? 1 : -1) * (12 + i * 2) * (1 - u);
+                        Disc(paint, from + new Vector2(x, 26 - 34 * u) * unit, unit * .85f,
+                            Fade(ElementColor(_strike.Element), 4 * u * (1 - u)));
+                    }
+                from += UltimateOffset() + Vector2.down * (6 * unit * UltJump * (1 - UltReturn) * (_reduced ? .3f : 1));
+                if (friendly && _strikeAge >= UltRelease && _strikeAge < UltEnd)
+                {
+                    float wave = (_strikeAge - UltRelease) / .5f;
+                    paint.strokeColor = Fade(color, 1 - wave);
+                    paint.lineWidth = 2 * unit * (1 - wave);
+                    paint.BeginPath();
+                    paint.Arc(from, (6 + 45 * wave) * unit, Angle.Degrees(0), Angle.Degrees(360));
+                    paint.Stroke();
+                }
+            }
             float aim = PresentationMath.AimAlpha(t);
             float flight = PresentationMath.Flight(t);
             foreach (int target in _strike.Targets)
@@ -313,7 +386,7 @@ namespace RogueLikeGame.UI
             }
         }
 
-        // --- Cut-in d'Ultime : écran assombri, bandeau avec le portrait et le nom de l'Ultime ---
+        // --- Cut-in d'Ultime : bandeau avec le portrait et le nom de l'Ultime ---
 
         private void OpenCutIn(UnitDefinition unit)
         {
@@ -321,8 +394,8 @@ namespace RogueLikeGame.UI
             bool enemy = _strike?.Side == CombatSide.Enemy;
             _cutIn = Box(_page, "cutIn");
             _cutIn.pickingMode = PickingMode.Ignore;
-            Box(_cutIn, "cutVeil").pickingMode = PickingMode.Ignore;
             var band = Box(_cutIn, enemy ? "row cutBand foe" : "row cutBand");
+            band.style.top = 0;
             band.pickingMode = PickingMode.Ignore;
             var art = Box(band, "cutArt");
             var sprite = StrikePose(unit.Id, true) ?? Frames(unit.Id)[3];
@@ -343,7 +416,7 @@ namespace RogueLikeGame.UI
             DrawCutIn(0);
         }
 
-        /// <summary>Progression 0 → 1 : le bandeau glisse, tient, puis s'efface ; le voile suit.</summary>
+        /// <summary>Progression 0 → 1 : le bandeau glisse, tient, puis s'efface.</summary>
         private void DrawCutIn(float progress)
         {
             if (_cutIn == null) return;
@@ -354,14 +427,12 @@ namespace RogueLikeGame.UI
             bool enemy = band.ClassListContains("foe");
             band.style.translate = new Translate(Mathf.Round((enemy ? 1 : -1) * 1256 * slide), 0, 0);
             band.style.opacity = 1 - leave;
-            _cutIn.Q(className: "cutVeil").style.opacity = Mathf.Min(1, progress / .12f) * (1 - leave);
         }
 
         private void CloseCutIn()
         {
             _cutIn?.RemoveFromHierarchy();
             _cutIn = null;
-            _cutInLeft = 0;
         }
 
         // --- Poses dessinées optionnelles : Resources/PrototypeUnits/{id}_attack et {id}_ultimate ---

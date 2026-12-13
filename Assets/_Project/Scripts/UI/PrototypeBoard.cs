@@ -156,7 +156,7 @@ namespace RogueLikeGame.UI
         {
             float t = Time.unscaledTime;
             if (_reduced) _angle = 0;
-            else if (_cutInLeft <= 0) _angle = _look;
+            else if (_cutIn == null) _angle = _look;
             _far.style.translate = new Translate(2 * Mathf.Round(_angle), 0);
             _wall.style.translate = new Translate(2 * Mathf.Round(2 * _angle), 0);
             _foreground.style.translate = new Translate(-2 * Mathf.Round(6 * _angle), 0);
@@ -164,8 +164,8 @@ namespace RogueLikeGame.UI
             bool combat = playing && !_preparingBoard;
             _moon.style.opacity = _reduced ? 0 : .03f * (1 + Mathf.Sin(t * 6.283f / 7));
             float pulse = _pulseBase + _pulseAmplitude * Mathf.Sin(Mathf.PI * t);
-            if (combat && _strike != null && _cutInLeft <= 0 && _strike.Kind != StrikeKind.Support)
-                pulse += .45f * Mathf.Clamp01(1 - Mathf.Abs(_strikeAge - .38f) / .12f);
+            if (combat && _strike != null && _cutIn == null && _strike.Kind != StrikeKind.Support)
+                pulse += .45f * Mathf.Clamp01(1 - Mathf.Abs(EffectAge - .38f) / .12f);
             _thread.style.opacity = combat && !_reduced ? pulse : 0;
             for (int i = 0; i < _flames.Length; i++)
             {

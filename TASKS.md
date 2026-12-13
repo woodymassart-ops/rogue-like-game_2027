@@ -6,6 +6,9 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #063 — Animation procédurale des ultimes et autoshots — Codex — `codex/062-ui-ult`. Compilation Roslyn de l’UI et `git diff --check` réussis. À vérifier dans Unity : 04e (concentration), 04b (frappe), 04d (zone) et poses des soutiens selon la silhouette.
+- [À relire] #062 — Débordements UI et inventaire dans `docs/QA/ui-debordements.md` — Codex — `codex/062-ui-ult`. Contrôles statiques effectués, rendu à vérifier dans Unity.
+
 - [À relire] #061 — Art des cinq ennemis du run long — Codex — `codex/061-art-ennemis`.
   - Sprites propres au Grimoire, au Veilleur, à Orélie et aux deux formes d’Orsolf. Portraits et test EditMode sur les identifiants réels. Autoshot 09 au round 22 et 10 au round 14.
   - Copies vérifiées par SHA-256 et règle d’import contrôlée dans le code. À l’intégration Unity, générer les .meta, lancer le test et vérifier les captures.

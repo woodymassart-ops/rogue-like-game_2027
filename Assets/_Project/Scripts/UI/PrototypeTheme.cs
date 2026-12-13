@@ -155,6 +155,7 @@ namespace RogueLikeGame.UI
             if (_panel != null) _panel.scale = _originalScale;
             foreach (var asset in _temporaryData) Destroy(asset);
             foreach (var mask in _masks.Values) Destroy(mask);
+            foreach (var pose in _raised.Values) Destroy(pose);
         }
 
         private void ClearPage()
@@ -229,15 +230,17 @@ namespace RogueLikeGame.UI
             float top = (Screen.height - safe.yMax) / _pixels;
             float bottom = (Screen.height - safe.yMin) / _pixels;
             float y = rect.yMin - top >= size.y ? rect.yMin - size.y : rect.yMax;
-            // Synergies : la bulle descend sur l'étal, à droite de la colonne, pour laisser voir le plateau illuminé.
+            float left = safe.xMin / _pixels;
+            float right = Mathf.Max(left, safe.xMax / _pixels - size.x);
+            // Garder la fiche de synergie en bas à droite, entièrement dans la zone sûre.
             if (_owner.ClassListContains("family"))
             {
-                SetPosition(_tip, Mathf.Max(safe.xMin / _pixels, rect.xMin),
+                SetPosition(_tip, Mathf.Clamp(rect.xMin, left, right),
                     Mathf.Max(top, bottom - size.y - 4));
                 return;
             }
-            SetPosition(_tip, Mathf.Clamp(rect.center.x - size.x / 2, safe.xMin / _pixels, safe.xMax / _pixels - size.x),
-                    Mathf.Clamp(y, top, bottom - size.y));
+            SetPosition(_tip, Mathf.Clamp(rect.center.x - size.x / 2, left, right),
+                    Mathf.Clamp(y, top, Mathf.Max(top, bottom - size.y)));
         }
 
         private void HideTip()

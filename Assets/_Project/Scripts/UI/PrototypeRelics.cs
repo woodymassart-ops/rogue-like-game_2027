@@ -167,7 +167,8 @@ namespace RogueLikeGame.UI
                 var socket = Box(cell, "socket dot" + type);
                 socket.userData = type;
                 var item = At(type);
-                if (item != null) ItemSource(socket, item, 18, interactive);
+                bool compact = cell.ClassListContains("turn") && cell.parent != _timeline;
+                if (item != null) ItemSource(socket, item, compact ? 14 : 18, interactive);
                 else
                 {
                     Text(socket, type == ItemSlot.Weapon ? "A" : "P", "emptySocket").pickingMode = PickingMode.Ignore;

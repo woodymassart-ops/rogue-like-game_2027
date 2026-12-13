@@ -43,6 +43,37 @@ namespace RogueLikeGame.UI
             return mask;
         }
 
+        // Sans squelette, relever progressivement les bords du buste (bras et manches).
+        // Trois hauteurs en pixels entiers, partagées entre tous les lancers du même sprite.
+        private readonly Dictionary<(Texture2D, int), Texture2D> _raised = new Dictionary<(Texture2D, int), Texture2D>();
+
+        private Texture2D RaiseArms(Texture2D source, int level)
+        {
+            if (level <= 0 || !source.isReadable) return source;
+            if (_raised.TryGetValue((source, level), out var pose)) return pose;
+            int w = source.width, h = source.height, feet = Feet(source);
+            int size = Head(source) - feet;
+            var pixels = source.GetPixels32();
+            var result = new Color32[pixels.Length];
+            for (int x = 0; x < w; x++)
+            {
+                float side = Mathf.Abs(x + .5f - w * .5f) / Mathf.Max(1, size);
+                float lift = Mathf.SmoothStep(0, 1, (side - .10f) / .20f) * level * .08f;
+                for (int y = 0; y < h; y++)
+                {
+                    float v = (y - feet) / (float)Mathf.Max(1, size);
+                    float sleeve = Mathf.SmoothStep(0, 1, (v - .24f) / .42f);
+                    int row = Mathf.Max(0, y - Mathf.RoundToInt(size * lift * sleeve));
+                    result[y * w + x] = pixels[row * w + x];
+                }
+            }
+            pose = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            pose.SetPixels32(result);
+            pose.Apply();
+            _raised.Add((source, level), pose);
+            return pose;
+        }
+
         private Sprite[] Frames(string id)
         {
             if (!_portraits.TryGetValue(id, out var frames))
@@ -128,7 +159,7 @@ namespace RogueLikeGame.UI
                 parent.RegisterCallback<PointerEnterEvent>(e => hover = e.pointerType == UnityEngine.UIElements.PointerType.mouse);
                 parent.RegisterCallback<PointerLeaveEvent>(_ => hover = false);
             }
-            bool ultimate = piece != null && _replay?.Casting == true && _replay.Caster == piece.Id &&
+            bool ultimate = onboard && piece != null && _replay != null && _replay.Caster == piece.Id &&
                 _replay.CastSlot == Gameplay.Combat.SkillSlot.Ultimate;
             int flashFrame = Time.frameCount;
             image.scaleMode = ScaleMode.StretchToFill;
@@ -162,8 +193,20 @@ namespace RogueLikeGame.UI
                     glow.Add(ring);
                 }
             }
-            if (attack && onboard) CreateGlow();
+            if ((attack || ultimate) && onboard) CreateGlow();
             else if (onboard && piece == null) box.userData = (System.Action)CreateGlow;
+            Image[] ghosts = null;
+            if (ultimate && !_reduced && _replay.Casting &&
+                StrikeStyle.Of(piece.Unit, _replay.CastSlot) == StrikeKind.Melee)
+            {
+                ghosts = new Image[3];
+                for (int i = 0; i < ghosts.Length; i++)
+                {
+                    ghosts[i] = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+                    ghosts[i].AddToClassList("sprite");
+                    box.Insert(0, ghosts[i]);
+                }
+            }
             var dust = dying && !_reduced ? new VisualElement[5] : null;
             if (dust != null)
                 for (int i = 0; i < dust.Length; i++)
@@ -179,6 +222,8 @@ namespace RogueLikeGame.UI
 
             void Draw()
             {
+                bool castingUlt = ultimate && _strike?.Caster == piece.Id && _strike.Slot == Gameplay.Combat.SkillSlot.Ultimate &&
+                    _strikeAge < UltEnd && !dying;
                 float age = piece == null ? 1 : _age;
                 float now = piece == null ? Time.unscaledTime : _portraitTime;
                 int tick = Mathf.FloorToInt(now * 8 + phase);
@@ -187,8 +232,10 @@ namespace RogueLikeGame.UI
                     image.style.translate = new Translate(sale > 0 && sale < .24f ?
                         Mathf.Round(Mathf.Sin(sale * 85) * (_reduced ? 1 : 4)) / _pixels : 0, 0, 0);
                 // Élan : anticipation (pose de repos ou pose dessinée), puis frappe (pose 3) à partir de 0,3 s.
-                int pose = dying || (hit && age < .12f) ? 4 : attack && age >= .3f ? 3 : IdleCycle[tick % IdleCycle.Length];
+                int pose = dying || (hit && age < .12f) ? 4 : (castingUlt ? _strikeAge >= UltRelease : attack && age >= .3f) ? 3 : IdleCycle[tick % IdleCycle.Length];
                 var texture = attack && special != null && pose != 4 ? special.texture : frames[pose].texture;
+                if (castingUlt && _strike.Kind == StrikeKind.Support)
+                    texture = RaiseArms(texture, Mathf.RoundToInt((_reduced ? 1 : 3) * UltHit * (1 - UltReturn)));
                 int feet = Feet(texture);
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
@@ -220,6 +267,15 @@ namespace RogueLikeGame.UI
                     float squash = (.09f * drop * drop + .11f * impact + .72f * fall * fall) * strength;
                     float zoom = hover ? .04f * strength : 0;
                     float sway = _reduced || dying ? 0 : .006f * Mathf.Cos(wave);
+                    if (castingUlt)
+                    {
+                        float land = 4 * UltReturn * (1 - UltReturn);
+                        squash += strength * (.22f * (UltCharge - UltJump) - .18f * (UltJump - UltHit)
+                            + .08f * land);
+                        float lean = _strike.Kind == StrikeKind.Melee ? .23f :
+                            _strike.Kind == StrikeKind.Support ? 0 : -.18f;
+                        sway += (enemy ? -1 : 1) * lean * UltHit * (1 - UltReturn) * strength;
+                    }
                     var stretch = new Scale(new Vector3(facing * (1 + zoom + squash * .4f),
                         1 + zoom + .016f * strength * breath - squash, 1));
                     var pivot = new TransformOrigin(Length.Percent(50), (height - feet * scale) / _pixels);
@@ -227,7 +283,9 @@ namespace RogueLikeGame.UI
                     if (!image.style.scale.value.Equals(stretch)) image.style.scale = stretch;
                     image.style.rotate = new Rotate(Angle.Radians(sway));
                     float rise = floating ? 1.5f + .5f * breath : 0;
-                    if (ultimate) rise += 2 * Mathf.Clamp01((_cutInLength - _cutInLeft + age) * 7);
+                    if (castingUlt)
+                        rise += 6 * UltJump * (1 - Mathf.SmoothStep(0, 1, UltReturn * 2))
+                            + 1.5f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(2 * UltReturn - 1));
                     lift = Mathf.RoundToInt(rise * scale * strength * (1 - fall));
                     if (dust != null)
                         for (int i = 0; i < dust.Length; i++)
@@ -241,7 +299,8 @@ namespace RogueLikeGame.UI
                 }
                 else if (single && pose < 3 && height - feet * scale < h && !_reduced)
                     lift = (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale;
-                image.image = flash && (Time.frameCount == flashFrame || _shooting && age < .09f) ? Mask(texture) : texture;
+                bool flare = castingUlt && !_reduced && _strikeAge >= .33f && _strikeAge < .40f;
+                image.image = flare || flash && (Time.frameCount == flashFrame || _shooting && age < .09f) ? Mask(texture) : texture;
                 SetSize(image, width / _pixels, height / _pixels);
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
                 int bottom = lift - feet * scale;
@@ -255,7 +314,26 @@ namespace RogueLikeGame.UI
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
                 SetBase(image, left / _pixels, bottom / _pixels);
                 image.style.opacity = 1 - fall;
-                bool lit = onboard && (attack && age < PresentationMath.Wind + .1f ||
+                if (ghosts != null)
+                {
+                    float trail = castingUlt && !_reduced ? UltHit * Mathf.Clamp01((UltImpactTime - _strikeAge) / .12f) : 0;
+                    Vector2 delta = trail > 0 ? UltimateOffset() : Vector2.zero;
+                    for (int i = 0; i < ghosts.Length; i++)
+                    {
+                        var ghost = ghosts[i];
+                        ghost.style.opacity = trail * (.48f - .12f * i);
+                        if (trail <= 0) continue;
+                        ghost.image = texture;
+                        ghost.tintColor = ElementColor(_strike.Element);
+                        ghost.style.scale = image.style.scale;
+                        ghost.style.rotate = image.style.rotate;
+                        ghost.style.transformOrigin = image.style.transformOrigin;
+                        SetSize(ghost, width / _pixels, height / _pixels);
+                        Vector2 lag = delta * (.16f * (i + 1));
+                        SetBase(ghost, left / _pixels - lag.x, bottom / _pixels + lag.y);
+                    }
+                }
+                bool lit = onboard && (castingUlt || attack && age < PresentationMath.Wind + .1f ||
                     piece == null && parent.ClassListContains("forecastLit"));
                 for (int i = 0; i < glow.Count; i++)
                 {
@@ -268,9 +346,9 @@ namespace RogueLikeGame.UI
                     if (ring.style.scale != image.style.scale) ring.style.scale = image.style.scale;
                     ring.style.rotate = image.style.rotate;
                     float pulse = _reduced ? .55f : piece == null ? 1 :
-                        ultimate ? .68f + .32f * Mathf.Sin((age + _cutInLength - _cutInLeft) * 16) :
                         .75f + .25f * Mathf.Sin(age * 30);
-                    ring.tintColor = new Color(1f, .86f, .45f, pulse);
+                    ring.tintColor = castingUlt ? (Color)Fade(ElementColor(_strike.Element),
+                        UltCharge * (1 - UltReturn) * (_reduced ? .55f : .9f)) : new Color(1f, .86f, .45f, pulse);
                     SetSize(ring, width / _pixels, height / _pixels);
                     SetBase(ring, (left + dx * scale) / _pixels, (bottom + dy * scale) / _pixels);
                 }

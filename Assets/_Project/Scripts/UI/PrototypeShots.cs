@@ -225,7 +225,7 @@ namespace RogueLikeGame.UI
         }
 
         /// <summary>
-        /// Attaques visibles : un projectile en vol (04c), le cut-in d'une Ultime (04b) puis son souffle sur les cases
+        /// Attaques visibles : un projectile en vol (04c), la concentration (04e), la frappe (04b) puis son souffle sur les cases
         /// touchées (04d). Combat réel du round 1 avec une lanceuse de bombes et une lanceuse de sorts à l'arrière.
         /// </summary>
         private IEnumerator StrikeShots(Func<string, IEnumerator> capture)
@@ -252,7 +252,6 @@ namespace RogueLikeGame.UI
             {
                 DrawFrame();
                 BeginStrike();
-                CloseCutIn();
                 _strikeAge = strike;
                 _age = _elapsed = age;
                 _animate?.Invoke();
@@ -268,16 +267,21 @@ namespace RogueLikeGame.UI
             Pose(.4f, .4f);
             yield return capture("04c-projectile");
             if (!Seek(() => _replay.Casting && _replay.CastSlot == SkillSlot.Ultimate)) { Fail("aucune Ultime"); yield break; }
-            Pose(0, 0);
-            var caster = _run.Combat.Units[_replay.Caster];
-            OpenCutIn(caster.Definition);
-            DrawCutIn(.45f);
+            Pose(.22f, .22f);
+            yield return capture("04e-ultime-concentration");
+            _strikeAge = _age = .65f;
+            UpdateStrike();
+            if (_cutIn != null || _strike?.Slot != SkillSlot.Ultimate || UltHit < .99f ||
+                !_bodies.ContainsKey(_strike.Caster) || PresentationMath.Flight(EffectAge) < 0)
+            {
+                Fail("pose de frappe de l’Ultime absente");
+                yield break;
+            }
             yield return capture("04b-ultime");
-            CloseCutIn();
             if (_replay.Step())
             {
                 _flash = true;
-                Pose(PresentationMath.Wind + .12f, .03f);
+                Pose(UltImpactTime + .12f, .03f);
                 yield return capture("04d-ultime-zone");
             }
             FinishReplay();

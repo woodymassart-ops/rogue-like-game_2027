@@ -31,7 +31,17 @@
 .sidebar { height: 508px; padding: 16px; }
 .seed { width: 162px; font-size: 16px; height: 44px; }
 .sidebar { overflow: hidden; }
-.seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
+.seed .unity-base-field__input, .seed .unity-text-input, .seed #unity-text-input {
+    background-image: url("../Art/UI/Kit/kit-case.png");
+    -unity-slice-left: 5; -unity-slice-right: 5; -unity-slice-top: 5; -unity-slice-bottom: 5;
+    background-color: #1b142c; border-width: 1px; border-color: #c89856;
+    border-radius: 0; margin: 0; padding: 0 8px; min-width: 0;
+    color: #fff3dc; -unity-text-align: middle-left;
+    --unity-cursor-color: #ffda83;
+}
+.seed .unity-base-field__input:focus, .seed:focus .unity-base-field__input,
+.seed #unity-text-input:focus, .seed:focus #unity-text-input { border-color: #99ffed; }
+.seed .unity-text-element { color: #fff3dc; }
 .controls { height: 50px; }
 .action {
     background-color: rgba(0,0,0,0);
@@ -83,7 +93,7 @@
 
 .window { overflow: hidden; margin-left: 14px; }
 .timeline { padding-left: 12px; height: 50px; background-color: rgba(14,12,38,0.6); }
-.turn { flex-shrink: 0; width: 182px; height: 44px; -unity-text-align: middle-center; font-size: 16px; }
+.turn { flex-shrink: 0; width: 168px; height: 44px; -unity-text-align: middle-center; font-size: 16px; }
 .combatHeader { height: 54px; }
 .timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
@@ -119,7 +129,7 @@
 .cell, .fighter, .turn { padding: 0; border-left-width: 4px; border-left-color: #9deff2; }
 .enemy { border-left-width: 0; border-right-width: 5px; border-right-color: #ffac99; }
 .turn { flex-direction: row; align-items: center; overflow: hidden; }
-.turn .portrait { width: 78px; height: 42px; }
+.turn .portrait { width: 72px; height: 38px; }
 .turnMark { position: absolute; top: 4px; right: 3px; font-size: 16px; color: #ffda83; }
 .turn .count { width: 86px; margin: 0; padding: 0; height: 20px; }
 .count, .skill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-center; }
@@ -298,7 +308,7 @@
 .teamDots .dot { margin-right: 1px; }
 .team .teamDots { flex-grow: 1; margin: 0; }
 .sidebar .action { font-size: 16px; white-space: normal; }
-.sidebar .sale { white-space: normal; }
+.sidebar .sale { white-space: normal; font-size: 14px; padding: 0 10px; min-width: 0; max-width: 100%; }
 .sidebar .cancel { width: 44px; flex-grow: 0; flex-shrink: 0; }
 .sidebar .error { font-size: 16px; }
 
@@ -316,7 +326,7 @@
 }
 .awakening .action.bearer.selected { border-width: 3px; border-color: #ffda83; }
 .bearer .portrait { width: 100px; height: 88px; }
-.bearer .name { width: 120px; font-size: 16px; height: 20px; }
+.bearer .name { width: 100%; max-width: 120px; height: 36px; flex-shrink: 0; margin: 0; padding: 0; font-size: 14px; white-space: normal; text-overflow: clip; }
 
 /* Bilan : gains en icônes, titre de fin de partie. */
 .gains { justify-content: center; }
@@ -354,12 +364,17 @@
 .prepHeader .detail { font-size: 16px; }
 .prepHeader .skip { width: 110px; font-size: 16px; }
 .prepHud { width: 248px; margin-left: 8px; flex-shrink: 0; }
-.prepHud .gold, .prepHud .copy { font-size: 16px; margin: 0; padding: 0; }
+.prepHud .gold, .prepHud .copy { font-size: 14px; margin: 0; padding: 0; white-space: normal; }
 .forecast { width: 552px; flex-shrink: 0; }
-.forecast .hint { height: 18px; margin: 0; padding: 0; font-size: 16px; }
-.forecast .turn { width: 92px; height: 40px; margin: 0; }
-.forecast .portrait, .forecast .badge { width: 31px; height: 38px; }
-.forecast .count { width: 56px; margin: 0; font-size: 16px; }
+.forecast .hint { height: 16px; margin: 0; padding: 0; font-size: 13px; white-space: nowrap; }
+.forecast .turn { width: 92px; height: 44px; margin: 0; }
+/* Portrait et objets à gauche, rang et délai à droite. */
+.forecast .portrait, .forecast .badge { position: absolute; left: 2px; top: 0; width: 34px; height: 25px; }
+.forecast .turn .turnMarks { left: auto; right: 6px; top: 7px; }
+.forecast .turnMarks .glyph { margin-right: 1px; }
+.forecast .turn .count { position: absolute; right: 2px; bottom: 3px; width: 46px; margin: 0; font-size: 13px; white-space: nowrap; }
+.forecast .turn .socket { width: 16px; height: 16px; bottom: 1px; }
+.forecast .turn .dotAdornment { left: 19px; }
 .forecast .projected { opacity: 0.72; }
 .forecast .turn:hover, .camp .tile.forecastLit { border-color: #ffda83; background-color: rgba(255,218,131,0.42); }
 .camp .tile.forecastLit { border-width: 3px; }
@@ -398,7 +413,7 @@
 .itemPreview { justify-content: center; align-items: center; height: 104px; }
 .dragItem { position: absolute; }
 .awakening .bearers { width: 740px; }
-.awakening .bearer .portrait { height: 76px; }
+.awakening .bearer .portrait { height: 60px; }
 
 
 /* 66 + 514 + 124 = 704 unités utiles dans la page. */
@@ -411,12 +426,12 @@
 .stock .chest .socket { flex-basis: 29%; height: 48px; margin: 2px; }
 .stock .familySeed .action { flex-basis: auto; }
 .guide .team { min-height: 40px; }
-.guide .primary { height: 62px; font-size: 18px; flex-shrink: 0; }
+.guide .primary { height: 62px; font-size: 16px; padding: 0 10px; flex-shrink: 0; }
 .guide .controls { flex-shrink: 0; }
 .shop { height: 124px; flex-shrink: 0; }
 .shop > .controls { height: 30px; }
 .shop .card .controls { height: 28px; flex-shrink: 0; }
-.shop .action { padding: 0; font-size: 14px; min-height: 28px; height: 28px; margin: 0 2px; }
+.shop .action { padding: 0 6px; font-size: 13px; min-height: 28px; height: 28px; margin: 0 2px; }
 .shop .offers { height: 94px; }
 .shop .card { padding: 4px; height: 92px; margin: 1px 3px; }
 .shop .card.fusion { padding: 1px; }
@@ -425,11 +440,11 @@
 .shop .heading .tag { flex-basis: 0; }
 .shop .heading .name { margin-right: 36px; }
 .shop .heading:focus { border-width: 0; background-color: #3b3a52; }
-.shop .boostText { font-size: 13px; margin: 0; }
+.shop .boostText { font-size: 12px; margin: 0; padding: 0; }
 .shop .dots { top: 8px; right: 6px; }
-.shop .heading .count { height: 18px; font-size: 14px; }
+.shop .heading .count { height: 17px; font-size: 13px; }
 .shop .heading .gold { font-size: 13px; margin: 0 0 0 2px; padding: 0; }
-.shop .rarity { height: 20px; }
+.shop .rarity { height: 22px; min-width: 0; }
 .shop .familyBadge { padding: 0; margin: 0; }
 .shop .buy { width: 102px; }
 .contactShadow {
@@ -439,6 +454,7 @@
 .tile .socle { left: 18.75%; right: 18.75%; border-radius: 10px; border-color: #3ddcdc; height: 16px; bottom: 50%; margin-bottom: -8px; }
 .tile.secondLane .socle { border-color: #ff8c42; }
 .tile.foe .socle { border-color: #ff4d6d; }
+.tile.foe .unitMarks { bottom: 50%; margin-bottom: 6px; left: 0; right: 0; justify-content: center; }
 .ghost.onboard { width: 0; height: 0; }
 .ghost.onboard .roleLine { top: 10px; }
 .laneKey { position: absolute; top: 82px; left: 570px; }
@@ -518,14 +534,16 @@
 .ribbon {
     background-image: url("../Art/UI/Kit/kit-ruban-rarete.png");
     -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-scale: 2;
-    height: 20px; margin: 0; padding: 0 12px; font-size: 12px; color: #1b1028;
+    height: 22px; min-width: 84px; max-width: 72%; margin: 0 3px 0 0; padding: 1px 16px;
+    white-space: nowrap; font-size: 12px; color: #1b1028;
     -unity-font-style: bold; -unity-text-align: middle-center; text-shadow: 0 0 0 rgba(0,0,0,0);
 }
 .common .ribbon { -unity-background-image-tint-color: #b8b8b8; }
 .uncommon .ribbon { -unity-background-image-tint-color: #53e4bf; }
 .rare .ribbon { -unity-background-image-tint-color: #4ea8de; }
 
-.actorHud { width: 96px; flex-shrink: 0; }
+/* 1256 = 12 + 186 + 14 + 6 × (168 + 6). */
+.actorHud { width: 186px; flex-shrink: 0; }
 .actorHud .count { margin: 0; padding: 0; height: 16px; font-size: 13px; }
 .gauge {
     background-image: url("../Art/UI/Kit/kit-barre-hud-vie.png");
