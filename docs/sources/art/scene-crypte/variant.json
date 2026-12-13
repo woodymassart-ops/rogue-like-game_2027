@@ -1,0 +1,169 @@
+{
+ "scene": "crypte",
+ "sources": {
+  "plate": "out/prise-1/plate/generated.png",
+  "fore": "out/prise-fore2/p1/generated.png",
+  "far": "out/prise-far/p1/generated.png"
+ },
+ "baseline_src": 369,
+ "fill": "#172636",
+ "fond": "#0f1a24",
+ "runes": {
+  "ally": "#bff4ff",
+  "enemy": "#ff9aa8",
+  "alpha_repos": 120
+ },
+ "flame": {
+  "outer": "#2fa58a",
+  "mid": "#8fe0b8",
+  "core": "#e4fff0"
+ },
+ "halo": "#4fd8a8",
+ "dust": {
+  "color": "#c8f5d8",
+  "count": 10
+ },
+ "line": {
+  "color": "#8fe0b8",
+  "alpha": 50,
+  "amp": 22
+ },
+ "beam_color": "#9ab4c4",
+ "frontier": "fissure",
+ "flames": [
+  [
+   234,
+   34
+  ],
+  [
+   405,
+   34
+  ],
+  [
+   47,
+   195
+  ],
+  [
+   34,
+   199
+  ],
+  [
+   60,
+   199
+  ],
+  [
+   576,
+   277
+  ],
+  [
+   587,
+   279
+  ],
+  [
+   597,
+   280
+  ]
+ ],
+ "flame_layer": {
+  "wall": [
+   0,
+   1
+  ],
+  "foreground": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "beams": [
+  [
+   [
+    0,
+    135
+   ],
+   [
+    90,
+    140
+   ],
+   [
+    180,
+    185
+   ],
+   [
+    150,
+    215
+   ],
+   [
+    50,
+    190
+   ],
+   [
+    0,
+    175
+   ]
+  ],
+  [
+   [
+    640,
+    135
+   ],
+   [
+    550,
+    140
+   ],
+   [
+    460,
+    185
+   ],
+   [
+    490,
+    215
+   ],
+   [
+    600,
+    190
+   ],
+   [
+    640,
+    175
+   ]
+  ]
+ ],
+ "dust_zones": [
+  [
+   10,
+   130,
+   200,
+   250
+  ],
+  [
+   440,
+   130,
+   630,
+   250
+  ]
+ ],
+ "mist": "#9fd8c8",
+ "mist_spots": [
+  [
+   30,
+   122
+  ],
+  [
+   170,
+   126
+  ],
+  [
+   390,
+   126
+  ],
+  [
+   520,
+   122
+  ]
+ ],
+ "far_focus": 1.0
+}

@@ -1,0 +1,174 @@
+{
+ "scene": "bibliotheque",
+ "sources": {
+  "plate": "out/prise-1/plate/generated.png",
+  "fore": "out/prise-fore/p1/generated.png",
+  "far": "out/prise-far/p1/generated.png"
+ },
+ "baseline_src": 333,
+ "fill": "#1f3328",
+ "fond": "#14201a",
+ "runes": {
+  "ally": "#9deff2",
+  "enemy": "#ff9aa8",
+  "alpha_repos": 110
+ },
+ "flame": {
+  "outer": "#ff9a3c",
+  "mid": "#ffd36b",
+  "core": "#fff1b8"
+ },
+ "halo": "#ffb04a",
+ "dust": {
+  "color": "#ffe08a",
+  "count": 18
+ },
+ "line": {
+  "color": "#ffe08a",
+  "alpha": 40,
+  "amp": 24
+ },
+ "beam_color": "#ffd36b",
+ "frontier": "tapis",
+ "flames": [
+  [
+   251,
+   53
+  ],
+  [
+   260,
+   53
+  ],
+  [
+   379,
+   53
+  ],
+  [
+   389,
+   53
+  ],
+  [
+   57,
+   128
+  ],
+  [
+   46,
+   137
+  ],
+  [
+   71,
+   141
+  ],
+  [
+   35,
+   151
+  ],
+  [
+   567,
+   232
+  ],
+  [
+   553,
+   245
+  ],
+  [
+   581,
+   246
+  ]
+ ],
+ "flame_layer": {
+  "wall": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "foreground": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ]
+ },
+ "beams": [
+  [
+   [
+    0,
+    125
+   ],
+   [
+    100,
+    135
+   ],
+   [
+    185,
+    200
+   ],
+   [
+    160,
+    235
+   ],
+   [
+    60,
+    200
+   ],
+   [
+    0,
+    170
+   ]
+  ],
+  [
+   [
+    640,
+    125
+   ],
+   [
+    545,
+    135
+   ],
+   [
+    450,
+    175
+   ],
+   [
+    480,
+    200
+   ],
+   [
+    600,
+    185
+   ],
+   [
+    640,
+    170
+   ]
+  ]
+ ],
+ "dust_zones": [
+  [
+   10,
+   125,
+   200,
+   250
+  ],
+  [
+   440,
+   125,
+   630,
+   230
+  ]
+ ],
+ "halos_extra": [
+  [
+   185,
+   24
+  ],
+  [
+   452,
+   24
+  ]
+ ]
+}

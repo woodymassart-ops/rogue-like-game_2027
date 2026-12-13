@@ -119,6 +119,7 @@ Méthode : `scene-salon/prompts/` + `process_layers.py`. Chaque variante coûte 
 | Boss (plus tard) | **Salle du trône** (idée) | décor plus grand, vitrail à rosace, brasiers ; à décider avec le `game-designer` |
 
 Chaque variante s'accompagne des mêmes fichiers (couches, runes recolorées si le sol est trop clair, positions identiques, ambiance). Hors budget de ce lot, à lancer après la validation du salon par Woody.
+(Bibliothèque et crypte produites : voir section 10.)
 Demande complémentaire : une **version large** du salon (peinture générée en 2048×1024, recadrée à 800×360 logiques) pour les écrans 20:9, sans rien changer à la zone centrale de 640 px.
 
 ## 9. Évaluation, limites et décisions pour Woody
@@ -135,3 +136,33 @@ Décisions à prendre par Woody :
 4. **Variantes** : lancer la bibliothèque et la crypte tout de suite après validation du salon.
 
 Reproduire : `py docs/sources/art/scene-salon/geometry.py` (positions), `py process_layers.py` (peintures vers couches), `py build_scene.py` (maquettes, runes), `py make_flammes.py` (ambiance). Prises : `out/prise-1` (écartée : tapis trop large, perspective trop forte, lumière plate), `out/prise-2` (retenue), `out/prise-fore`, `out/prise-far`. Route : Codex (local CLI), `generate2dmedia/scripts/route_media.py image`, 1536×1024, coût estimé 0 USD (forfait). Provenance dans les `job.json`.
+
+## 10. Variantes produites : bibliothèque et crypte (2026-12-13)
+
+Même géométrie que le salon (copie exacte de `positions.json`, plinthe à y = 117, tapis ou fissure à x = 320, couches 640×360 de mêmes tailles et origines, mêmes noms de fichiers). Dossiers : `docs/sources/art/scene-bibliotheque/` et `scene-crypte/` (`layers/`, `maquette-scene-sans-interface.png`, `maquette-scene.png`, `runes.png`, `scene.json`, `variant.json`, `prompts/`). Outils partagés : `docs/sources/art/scene-variantes/` (`process_variant.py <nom>` : peintures vers couches ; `build_variant.py <nom>` : runes, ambiance, scene.json, maquettes). Route : Codex local, 1 prise pour la plate, une seule fois chaque couche (la crypte : 2 prises pour le premier plan, flammes trop grandes à la première). La crypte a une plinthe peinte à y = 369 (au lieu de 329) : `process_variant.py` la recale à 117 (mur écrasé verticalement, sol intact).
+
+**Quel décor pour quelle étape.** Le GDD (§3) fixe 3 mondes-épreuves de 7 rounds (rounds 1-5 normaux, 6 élite ou événement, 7 gardien) puis le round 22 (boss final) ; les mondes sont tirés dans un ensemble selon la graine. Le décor suit donc le **monde**, pas le numéro du round :
+
+| Monde / étape | Décor | Rounds par défaut |
+|---|---|---|
+| Manoir des Haukke (monde 1) | Salon | 1 à 7 (gardien au 7) |
+| Monde 2 | Bibliothèque | 8 à 14 (gardien au 14) |
+| Monde 3 | Crypte | 15 à 21 (gardien au 21) |
+| Round 22, boss final (le Bibliothécaire) | Bibliothèque, ou salle du trône à décider avec le `game-designer` | 22 |
+
+Si la graine tire un autre ordre, chaque monde garde son décor ; seul le salon est lié au monde du manoir. La grande halte (avant-poste) garde son propre décor.
+
+| | Salon | Bibliothèque | Crypte |
+|---|---|---|---|
+| Teinte | violet, vin, bleu lune | ambre, vert sombre, laiton | bleu-vert froid, os |
+| Frontière | tapis lie-de-vin, filet d'or | tapis vert usé, filet de laiton | fissure lumineuse vert-menthe |
+| Flammes | orange `#ff9a3c` (12) | orange, 11 flammes ; 2 lustres en halo seul | vert-menthe `#2fa58a`, `#8fe0b8`, `#e4fff0` (8) |
+| Halos | orange | orange doré `#ffb04a` (+2 lustres) | vert `#4fd8a8` |
+| Faisceaux | bleu lune `#8fb4e8` | ambre `#ffd36b` (verrières) | bleu-gris `#9ab4c4` (soupiraux) |
+| Poussière | bleutée, 24 grains | dorée `#ffe08a`, 36 grains, plus dense | spores vert pâle `#c8f5d8`, 20 grains, montée plus lente, plus `brume.png` : 4 bandes de brume qui dérivent au ras du sol |
+| Runes (repos) | allié `#9deff2`, ennemi `#ff9aa8` | identiques au salon | allié `#bff4ff` (cyan glacé, le cyan se noie dans la pierre bleue), ennemi `#ff9aa8` ; états survol, valide, cible inchangés |
+| Fil de lumière (x = 320) | `#ffe08a` | `#ffe08a` | `#8fe0b8`, c'est la fissure : pulsation plus forte (alpha 28 à 72) |
+
+Les couleurs de socle de camp et de rareté ne changent pas. Palette de 32 couleurs propre à chaque lieu (`out/hibit-plate/palette.json`), partagée par ses trois peintures.
+
+**Limites** : (a) crypte : la fissure est large (environ 8 % en bas) et très lumineuse, elle prend le rôle du tapis mais attire l'œil ; à resserrer en retouche si Woody le demande ; (b) bibliothèque : le tapis est plus large que celui du salon en bas (environ 80 px) et le fond de la porte montre un lambris au lieu du couloir ; (c) lointain de la crypte décalé vers le haut (`far_focus` 1,0) pour que la lueur reste visible dans l'ouverture ; (d) lustres et étagères du mur de la bibliothèque : bougies peintes fixes, seuls les halos pulsent ; (e) rien n'est testé en jeu ni sur téléphone.
