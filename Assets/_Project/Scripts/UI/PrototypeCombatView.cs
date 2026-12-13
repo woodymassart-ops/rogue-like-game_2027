@@ -18,7 +18,9 @@ namespace RogueLikeGame.UI
         private VisualElement _timeline, _actorHud;
         private System.Action _animate;
         private float _age, _elapsed, _slide;
-        private int _freeze;
+        private float _freeze;
+        private bool _ultimateStopped;
+        private float _portraitTime;
         private bool _shake;
         private float _nextFlash;
         private bool _flash;
@@ -96,8 +98,18 @@ namespace RogueLikeGame.UI
         private void Update()
         {
             _audio.Update();
-            if (_replay == null || _shooting) return;
+            if (_replay != null && !_shooting) UpdateReplay();
+            else _portraitTime = Time.unscaledTime;
+            for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
+        }
+
+        private void UpdateReplay()
+        {
             float dt = Time.unscaledDeltaTime;
+            float paused = _reduced ? 0 : Mathf.Min(dt, _freeze);
+            _freeze = _reduced ? 0 : _freeze - paused;
+            dt -= paused;
+            _portraitTime += dt * _speed;
             _elapsed += dt;
             _slide = Mathf.Max(0, _slide - dt * 5);
             if (_cutInLeft > 0)
@@ -107,7 +119,7 @@ namespace RogueLikeGame.UI
                 DrawCutIn(1 - Mathf.Max(0, _cutInLeft) / Mathf.Max(.01f, _cutInLength));
                 if (_cutInLeft <= 0) CloseCutIn();
             }
-            else if (_freeze > 0) _freeze--;
+            else if (dt <= 0) return;
             else
             {
                 _remaining -= dt * _speed;
@@ -134,7 +146,10 @@ namespace RogueLikeGame.UI
             bool ultimate = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
             _remaining = PresentationMath.StepSeconds(_replay.Casting, impact, ultimate);
             _age = _elapsed = 0;
-            _freeze = _replay.Pieces.Any(p => p.Dying || p.Critical) ? 3 : 0;
+            if (_replay.Casting) _ultimateStopped = false;
+            bool ultimateImpact = ultimate && !_replay.Casting && !_ultimateStopped && impact;
+            _ultimateStopped |= ultimateImpact;
+            _freeze = !_reduced && (ultimateImpact || _replay.Pieces.Any(p => p.Critical)) ? .05f / _speed : 0;
             bool blast = ultimate && !_replay.Casting && _replay.Pieces.Any(p => p.Hit);
             _shake = PresentationMath.Shake(_reduced, _replay.Pieces.Any(p => p.Heavy || p.Dying), blast);
             _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
@@ -198,7 +213,11 @@ namespace RogueLikeGame.UI
                 if (ghost) continue;
                 var cell = p.Side == CombatSide.Enemy ? _enemyTiles[(p.Row, p.Column)] :
                     _allyTiles.First(x => x.Row == p.Row && x.Column == p.Column).Cell;
-                tile.RegisterCallback<PointerEnterEvent>(_ => cell.AddToClassList("forecastLit"));
+                tile.RegisterCallback<PointerEnterEvent>(_ =>
+                {
+                    if (cell.Q(className: "standee")?.userData is System.Action light) light();
+                    cell.AddToClassList("forecastLit");
+                });
                 tile.RegisterCallback<PointerLeaveEvent>(_ => cell.RemoveFromClassList("forecastLit"));
                 tile.RegisterCallback<DetachFromPanelEvent>(_ => cell.RemoveFromClassList("forecastLit"));
             }
@@ -305,7 +324,7 @@ namespace RogueLikeGame.UI
                 if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
                 foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 overhead.RemoveFromHierarchy();
-                Badge(content, p.Unit, p, overhead);
+                Badge(content, p.Unit, p, overhead, bearer?.InstanceId ?? ~p.Id);
                 if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
                 {
                     var marks = Box(content, "unitMarks");

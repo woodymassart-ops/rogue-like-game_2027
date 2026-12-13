@@ -123,7 +123,10 @@ namespace RogueLikeGame.UI
                     path.x -= Mathf.Sign(path.x) * 76 / _pixels;
                     offset = path * (2 * phase);
                 }
+                else if (phase < 0)
+                    offset.x = Mathf.Sign(path.x) * phase / (melee ? .08f : .05f) * 3 * BoardScale / _pixels;
                 else offset.x = Mathf.Clamp(path.x, -200, 200) * phase;
+                if (_reduced) offset *= .25f;
             }
             if (_lunging != null && _lunging != body) _lunging.style.translate = new Translate(0, 0, 0);
             _lunging = body;

@@ -172,6 +172,8 @@ namespace RogueLikeGame.UI
             {
                 prompt.text = T("ui.sell.pending");
                 float end = Time.realtimeSinceStartup + 3;
+                _salePortrait = heading;
+                _saleTime = Time.unscaledTime + 3;
                 void Tick()
                 {
                     int left = Mathf.CeilToInt(end - Time.realtimeSinceStartup);

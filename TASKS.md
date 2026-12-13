@@ -1,5 +1,10 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #056 — Vie des personnages — Codex (UI et art technique) — `codex/056-vie-persos` — `Assets/_Project/Scripts/UI/Prototype*.cs`
+  - Tick commun des portraits, respiration aux pieds et balancement par InstanceId (position pour la vague, identifiant de combat sans porteur). Flottement Auron, spectres et objet animé. Survol, dépôt et secousse du portrait de vente en fin de délai.
+  - Anticipation, recul, flash d’une trame avec limite existante de fréquence, poussière, ultime et pause de 50 ms à ×1 sur critique ou premier impact d’ultime. Vitesses et effets réduits pris en compte. Aucun changement Gameplay.
+  - Roslyn .NET 10 hors Unity réussi (deux CS0649 existants dans PrototypeSoundBank), git diff --check propre. Unity non lancé. Comparer les captures `02h-frise-prevue` et `02l-idle` à 550 ms d’écart, vérifier netteté, vente, ×1/×2/×4, effets réduits et GC Alloc au Profiler.
+
 - [À relire] #055 — Kit bois prune et or, lots 1 et 2 — Codex — `codex/055-kit-ui`
   - `docs/sources/art/kit-ui/build_assets.py` (Python + Pillow, option `--preview fichier.png`) produit 18 PNG dans `Assets/_Project/Art/UI/Kit/`. Intégration dans `Prototype.uss` et `Scripts/UI/Prototype*.cs` (cadres, arche, boutons, raretés, parchemin, jauges de la fiche et de l’acteur). Plateau inchangé.
   - Tranches adaptées aux boutons de 28 px et cartes de 92 px. En duo, cadre fin et marge horizontale de 8 px pour les trois cases de front. Contrôle ×4, alpha, tranches, régénération identique, références USS et calculs de dimensions en 720p/1080p réussis. Compilation Roslyn hors Unity réussie (deux CS0649 existants dans PrototypeSoundBank).

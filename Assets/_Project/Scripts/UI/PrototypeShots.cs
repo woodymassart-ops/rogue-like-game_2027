@@ -177,6 +177,8 @@ namespace RogueLikeGame.UI
             Prepare();
             yield return null;
             yield return capture("02h-frise-prevue");
+            yield return new WaitForSecondsRealtime(.55f);
+            yield return capture("02l-idle");
             var lines = SynergyView.Lines(Synergies, DeployedDefinitions());
             if (lines.Count == 0 || !_familyTips.TryGetValue(lines[0].Data, out var open)) { Fail("synergies absentes"); yield break; }
             open();

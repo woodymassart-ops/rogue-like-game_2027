@@ -224,6 +224,11 @@ namespace RogueLikeGame.UI
             if (State.Phase == RunPhase.Combat) BeginReplay();
             else
             {
+                if (command.Kind == CommandKind.MoveUnit && !command.ToBench)
+                {
+                    _dropId = command.UnitId;
+                    _dropTime = Time.unscaledTime;
+                }
                 RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
                 if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
             }
@@ -232,9 +237,9 @@ namespace RogueLikeGame.UI
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
         private static string Stars(int stars) => stars > 1 ? " " + T("ui.stars", stars) : "";
         private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null,
-            VisualElement overhead = null)
+            VisualElement overhead = null, int instanceId = 0)
         {
-            if (Portrait(parent, unit.Id, piece, overhead)) return;
+            if (Portrait(parent, unit.Id, piece, overhead, instanceId)) return;
             Text(parent, Initials(unit.Name), "badge");
             if (overhead != null) parent.Add(overhead);
         }
@@ -261,7 +266,7 @@ namespace RogueLikeGame.UI
                     if (enemy.id == null) continue;
                     var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
                     Box(cell, "socle").pickingMode = PickingMode.Ignore;
-                    Badge(cell, unit);
+                    Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
                     Inspect(cell, unit);
                     cell.RegisterCallback<ClickEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                     cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
@@ -385,7 +390,7 @@ namespace RogueLikeGame.UI
                 if (unit != null)
                 {
                     var partner = _run.Engine.DefinitionOf(unit, owner);
-                    Badge(cell, partner);
+                    Badge(cell, partner, instanceId: unit.InstanceId);
                     Rank(cell, unit);
                     Dots(cell, unit);
                     Inspect(cell, partner);
@@ -412,7 +417,7 @@ namespace RogueLikeGame.UI
             bool misplaced = !bench && unit.Row != Preferred(unit);
             Inspect(cell, def, false, unit == _selected && !_justBought && !_shooting,
                 bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
-            Badge(cell, def);
+            Badge(cell, def, instanceId: unit.InstanceId);
             Rank(cell, unit);
             Dots(cell, unit, true);
             cell.RegisterCallback<PointerEnterEvent>(_ => PreviewItem(unit));
