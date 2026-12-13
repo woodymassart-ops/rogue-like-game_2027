@@ -164,6 +164,96 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return wins / (double)seeds;
         }
 
+        private sealed class Audit
+        {
+            public bool EnableRelay;
+            public int Wins, Final, Gifts, Votes, Vetoes, Events, Played, Peak, Fusions;
+            public readonly int[] Duo = new int[3];
+            public override string ToString() =>
+                $"wins={Wins} final={Final} gifts={Gifts} votes={Votes} vetoes={Vetoes} events={Events} played={Played} duo={string.Join(",", Duo)} peak={Peak} fusions={Fusions}";
+        }
+
+        private Audit _audit;
+
+        private Audit Campaign(GameDatabase db, int players, ulong first, int count, bool relay = true, bool coordinate = false)
+        {
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var a = _audit = new Audit { EnableRelay = relay };
+            try
+            {
+                for (ulong seed = first; seed < first + (ulong)count; seed++)
+                {
+                    _samples.Clear();
+                    _ratios.Clear();
+                    var state = Play(db, seed, Bot.Raisonnable, rival: rival, players: players, coordinate: coordinate);
+                    Assert.IsTrue(state.Phase == RunPhase.Won || state.Phase == RunPhase.Lost);
+                    if (state.Phase == RunPhase.Won) a.Wins++;
+                    if (_samples.Any(x => x.Round == 22)) a.Final++;
+                    a.Fusions += _samples.Sum(x => x.Fusions);
+                }
+                Console.WriteLine($"{first} J{players} relay={relay} coordinate={coordinate} {a}");
+                return a;
+            }
+            finally { _audit = null; }
+        }
+
+        [Test, Explicit("Manoir complet, 1 000 graines appariées")]
+        public void ValidateManor()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var solo = Campaign(db, 1, 1201, 1000);
+            var duo = Campaign(db, 2, 1201, 1000);
+            Campaign(db, 2, 1201, 1000, relay: false);
+            Campaign(db, 2, 1201, 1000, coordinate: true);
+            Assert.IsTrue(duo.Duo.All(n => n > 0) && duo.Gifts > 0 && duo.Vetoes > 0);
+            Assert.That(duo.Wins, Is.InRange(500, 600));
+            Assert.Less(Math.Abs(duo.Wins - solo.Wins), 100);
+        }
+
+        [Test]
+        public void ReplayManorWithGiftsAndVotes()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var first = Campaign(db, 2, 1201, 5);
+            Assert.IsTrue(first.Gifts > 0 && first.Vetoes > 0 && first.Played > 0);
+            Assert.AreEqual(first.ToString(), Campaign(db, 2, 1201, 5).ToString());
+        }
+
+        private void Relay(RunEngine engine, RunState state)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var ally = state.Players[1-i];
+                var gift = RunEngine.BenchGifts(state.Players[i]).FirstOrDefault(u =>
+                    u.Stars == 1 && RunEngine.FusionStarsOnBuy(ally, u.Id) > 1);
+                if (gift == null) continue;
+                Assert.IsTrue(engine.Apply(state, Command.GiveUnit(i, state.Round, gift.InstanceId)).Success);
+                int before = ally.Units.Count;
+                Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1-i, state.Round, gift.InstanceId, true)).Success);
+                Assert.Less(ally.Units.Count, before);
+                _audit.Gifts++;
+                _audit.Fusions += (before + 1 - ally.Units.Count) / 2;
+                foreach (var u in RunEngine.PendingAwakenings(ally))
+                    Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(1-i, state.Round, u.InstanceId, 0)).Success);
+            }
+        }
+
+        private Command Encounter(RunEngine engine, RunState state)
+        {
+            int n = state.Events.Pending;
+            int choice = n switch { 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
+            int players = state.Players.Length;
+            if (choice != 0 && Enumerable.Range(0, players).Any(i =>
+                !string.IsNullOrEmpty(engine.Blocked(state, i, choice)))) choice = 0;
+            _audit.Events++;
+            if (choice != 0)
+            {
+                _audit.Played++;
+                if (n >= 25) _audit.Duo[n-25]++;
+            }
+            return Command.Mystery(state.Round, choice, players == 2 ? choice : 0);
+        }
+
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null)
@@ -183,6 +273,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 }
                 int before = Gold(), veil = state.Veil;
                 int fusions = 0;
+                if (_audit != null)
+                {
+                    for (int i = 0; i < players; i++)
+                        foreach (var u in RunEngine.PendingAwakenings(state.Players[i]))
+                            Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
+                    if (_audit.EnableRelay && players == 2) Relay(engine, state);
+                }
                 for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate);
                 var sample = new Sample
                 {
@@ -199,8 +296,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 before = Gold();
                 var applied = engine.ApplyCombatResult(state, result);
                 if (!applied.Success) throw new InvalidOperationException(applied.Error);
-                if (state.Events.Pending != 0 && !engine.Apply(state, Command.Mystery(state.Round)).Success)
+                if (state.Events.Pending != 0 && !engine.Apply(state, _audit == null ? Command.Mystery(state.Round) : Encounter(engine, state)).Success)
                     throw new InvalidOperationException("Impossible de quitter la rencontre");
+                if (_audit != null && state.Rival.Interest == 5) _audit.Peak++;
                 income = Gold() - before;
                 sample.Time = result.EndTime;
                 sample.Timeout = result.EndReason == CombatEndReason.TimeLimit;
@@ -282,7 +380,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 }
                 double left = Strength(0), right = Strength(1);
                 if (player == 0) _ratios.Add(Math.Min(left, right) / Math.Max(left, right));
-                Send(Command.ChooseDoor(player, r, right <= left ? 1 : 0));
+                int door = right <= left ? 1 : 0;
+                bool veto = false;
+                if (_audit != null)
+                {
+                    _audit.Votes++;
+                    var doors = engine.Map(state)[r + 1].Doors;
+                    int mystery = doors.ToList().IndexOf(RoomKind.Mystery);
+                    if (player == 1 && mystery >= 0 && mystery != door)
+                    {
+                        door = mystery;
+                        veto = state.Rival.CanVeto(player);
+                        if (veto) _audit.Vetoes++;
+                    }
+                }
+                Send(Command.ChooseDoor(player, r, door, veto));
             }
             Send(Command.Ready(player, r));
             return fusions;
