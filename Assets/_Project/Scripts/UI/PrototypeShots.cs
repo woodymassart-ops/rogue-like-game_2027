@@ -209,7 +209,7 @@ namespace RogueLikeGame.UI
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
                     }
-                    if (name == "22-carte" || name == "23-veto" || name == "29-double-suite")
+                    if (name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
                         if (rooms.Count != (name == "29-double-suite" ? 12 : 11) || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
@@ -217,6 +217,19 @@ namespace RogueLikeGame.UI
                             _mapOverlay.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Carte tronquée");
                         CheckZones(rooms.ToArray());
+                        var pawn = _mapOverlay.Q(className: "mapPawn");
+                        if (pawn.resolvedStyle.backgroundImage.texture == null ||
+                            _mapOverlay.Q(className: "mapGraph").resolvedStyle.backgroundImage.texture == null ||
+                            rooms.Any(r => r.Q(className: "mapArt").resolvedStyle.backgroundImage.texture == null))
+                            throw new InvalidOperationException("Illustration de carte absente");
+                        if (name == "22-carte" || name == "22b-deplacement")
+                        {
+                            var start = rooms.Single(r => r.ClassListContains("visited")).worldBound.center;
+                            var end = rooms.Single(r => r.ClassListContains("selectedRoom")).worldBound.center;
+                            var expected = name == "22-carte" ? start : (start + end) / 2;
+                            if (Vector2.Distance(pawn.worldBound.center, expected) > 2)
+                                throw new InvalidOperationException("Pion hors trajet");
+                        }
                     }
                     Boot($"{name} / écriture PNG");
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
@@ -343,6 +356,8 @@ namespace RogueLikeGame.UI
                 yield return Capture("13-portes");
                 OpenMap();
                 yield return Capture("22-carte");
+                _positionMapPawn(0.5f);
+                yield return Capture("22b-deplacement");
                 CloseMap();
                 // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
                 for (int i = 0; i < 2; i++)
