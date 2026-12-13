@@ -6,6 +6,10 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #059 — Décors par étape — Codex — `codex/059-variantes` — Art/Decor/Manoir, Scripts/UI, UI et Tests/EditMode.
+  - Salon 1–7, bibliothèque 8–14, crypte 15–22. Fondu et plaque désactivés en effets réduits. Le prototype reste limité au round 7. Autoshot force les rounds 8 et 15 pour 07-bibliotheque.png et 08-crypte.png.
+  - Hors Unity, compilation UI réussie, 8 cas NUnit exécutés directement et 49 PNG vérifiés par SHA-256. Import .meta, rendu, transition et captures à vérifier dans Unity.
+
 - [À relire] #058 — Gel intermittent — Codex — `codex/058-gel` — Scripts/UI et docs/QA/gel-intermittent.md.
   - Deux abonnements géométriques et 14 tâches planifiées audités. Seuil de 0,5 px physique, garde de trois passes, surveillance tous modes dès BeforeSceneLoad, autoshot au dixième Update. Cause intermittente à confirmer sur Windows.
   - Roslyn avec assertions OK (deux CS0649 connus). Version initiale uniquement — test isolé du chien de garde OK à 5, 10 et 15 s. Unity non lancé.

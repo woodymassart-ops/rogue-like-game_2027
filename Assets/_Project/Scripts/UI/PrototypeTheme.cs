@@ -176,6 +176,7 @@ namespace RogueLikeGame.UI
             _audio.Theme(Sound.Titre);
             Boot("Title / construction du menu");
             ClearPage();
+            SelectDecor(ManorScene.Salon);
             _page.AddToClassList("home");
             var menu = KitWindow(_page, "menu");
             Text(menu, T("ui.title.tagline"), "crest");

@@ -315,10 +315,56 @@ namespace RogueLikeGame.UI
             if (overhead != null) parent.Add(overhead);
         }
 
-        private void Prepare()
+        private ManorScene CurrentScene => ManorScenes.SceneFor(State.Round, _run.Engine.FinalRound);
+
+        private void EnterPreparation()
+        {
+            var next = CurrentScene;
+            if (_reduced || _shooting || next == _scene || next == ManorScene.Salon)
+                PrepareAt(next);
+            else
+                StartCoroutine(ChangeRoom(next));
+        }
+
+        private System.Collections.IEnumerator ChangeRoom(ManorScene next)
+        {
+            var veil = Box(_decor.parent, "roomFade");
+            _page.SetEnabled(false);
+            HideTip();
+            try
+            {
+                float start = Time.unscaledTime;
+                while (Time.unscaledTime - start < .6f)
+                {
+                    veil.style.opacity = (Time.unscaledTime - start) / .6f;
+                    yield return null;
+                }
+                veil.style.opacity = 1;
+                Text(veil, next == ManorScene.Bibliotheque ? "La Bibliothèque" : "La Crypte", "roomTitle");
+                PrepareAt(next, deferPrompt: true);
+                yield return new WaitForSecondsRealtime(.8f);
+                start = Time.unscaledTime;
+                while (Time.unscaledTime - start < .6f)
+                {
+                    veil.style.opacity = 1 - (Time.unscaledTime - start) / .6f;
+                    yield return null;
+                }
+            }
+            finally
+            {
+                veil.RemoveFromHierarchy();
+                _page.SetEnabled(true);
+            }
+            FocusPreparation();
+        }
+
+        private void Prepare() => PrepareAt(CurrentScene);
+
+        private void PrepareAt(ManorScene scene, bool deferPrompt = false)
         {
             _audio.Theme(Sound.Preparation);
             Header(true);
+            SelectDecor(scene);
             var main = Box(_page, "row main");
             var left = Box(main, "sidebar grow stock");
             _reserve = Box(left, "reserve");
@@ -349,6 +395,11 @@ namespace RogueLikeGame.UI
             _guide = Box(side, "guide");
             _shop = Box(_page, "shop");
             RefreshPreparation(true);
+            if (!deferPrompt) FocusPreparation();
+        }
+
+        private void FocusPreparation()
+        {
             FocusFirst();
             // La récompense de l'élite s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
             if (Player.Loot.Count > 0 && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();

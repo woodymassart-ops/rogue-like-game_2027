@@ -103,7 +103,7 @@ namespace RogueLikeGame.UI
             if (_startupFrames < 10 && ++_startupFrames == 10) StartShots();
             _resizeScreen?.Invoke();
             _audio.Update();
-            TickSalon();
+            TickDecor();
             if (_replay != null && !_shooting) UpdateReplay();
             else _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
@@ -432,7 +432,7 @@ namespace RogueLikeGame.UI
                 Click(panel, T("ui.result.next", State.Round), () =>
                 {
                     if (_lesson == Lesson.Result) CompleteTutorial();
-                    Prepare();
+                    EnterPreparation();
                 }, "primary");
             }
             else

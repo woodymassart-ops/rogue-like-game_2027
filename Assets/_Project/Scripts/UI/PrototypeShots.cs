@@ -138,6 +138,16 @@ namespace RogueLikeGame.UI
                 yield return StrikeShots(Capture);
                 yield return RelicShots(Capture);
                 yield return EndShots(Capture);
+                CreateRun(17);
+                _lesson = Lesson.Off;
+                GiveUnit("thierry", false, BoardRow.Front, 1);
+                GiveUnit("dagslys", false, BoardRow.Back, 2);
+                State.Round = 8;
+                PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+                yield return Capture("07-bibliotheque");
+                State.Round = 15;
+                PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+                yield return Capture("08-crypte");
             }
             finally { _reduced = reduced; }
             Application.Quit();

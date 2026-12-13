@@ -12,13 +12,14 @@ namespace RogueLikeGame.UI
         private int _zoom = 2;
         private int BoardScale => _zoom;
         private const float Logical = 2;
-        private bool _duo, _preparingSalon;
+        private bool _duo, _preparingBoard;
 
-        private static Texture2D Salon(string name) => Resources.Load<Texture2D>("Manor/Salon/" + name);
+        private ManorScene _scene;
+        private Texture2D DecorTexture(string name) => Resources.Load<Texture2D>($"Manor/{_scene}/{name}");
 
-        private static Image Layer(VisualElement parent, string name, int x, int y, int w, int h)
+        private Image Layer(VisualElement parent, string name, int x, int y, int w, int h)
         {
-            var image = new Image { image = Salon(name), pickingMode = PickingMode.Ignore,
+            var image = new Image { image = DecorTexture(name), pickingMode = PickingMode.Ignore,
                 scaleMode = ScaleMode.StretchToFill };
             parent.Add(image);
             image.style.position = Position.Absolute;
@@ -29,12 +30,22 @@ namespace RogueLikeGame.UI
             return image;
         }
 
-        private static readonly Vector2Int[] Candles = {
+        private static readonly Vector2Int[] SalonCandles = {
             new(224,33), new(241,33), new(396,33), new(413,33),
             new(47,176), new(30,189), new(64,189), new(15,198), new(78,198),
             new(586,275), new(568,288), new(605,290)
         };
-        private readonly Image[] _flames = new Image[12], _halos = new Image[12], _dust = new Image[24];
+        // variant.json : les teintes des runes, flammes, halos et grains sont déjà dans les PNG.
+        private Image[] _flames, _halos, _dust, _mist;
+        private float _pulseBase, _pulseAmplitude;
+
+        private void SelectDecor(ManorScene scene)
+        {
+            if (_scene == scene) return;
+            _scene = scene;
+            _decor.Clear();
+            BuildDecor();
+        }
 
         private void PlaceDecor(Vector2 screen)
         {
@@ -43,7 +54,26 @@ namespace RogueLikeGame.UI
             SetBounds(_decor, (screen.x / _pixels - 1280) / 2, (screen.y / _pixels - 720) / 2, 1280, 720);
             var target = new Scale(new Vector3(scale, scale, 1));
             if (!_decor.style.scale.value.Equals(target)) _decor.style.scale = target;
-            if (_wall != null) return;
+            if (_wall == null) BuildDecor();
+        }
+
+        private void BuildDecor()
+        {
+            bool crypt = _scene == ManorScene.Crypte;
+            bool library = _scene == ManorScene.Bibliotheque;
+            Vector2Int[] candles = _scene switch
+            {
+                ManorScene.Bibliotheque => new Vector2Int[] { new(251,53), new(260,53), new(379,53), new(389,53), new(57,128), new(46,137), new(71,141), new(35,151), new(567,232), new(553,245), new(581,246) },
+                ManorScene.Crypte => new Vector2Int[] { new(234,34), new(405,34), new(47,195), new(34,199), new(60,199), new(576,277), new(587,279), new(597,280) },
+                _ => SalonCandles
+            };
+            int wallCount = crypt ? 2 : 4;
+            _flames = new Image[candles.Length];
+            _halos = new Image[candles.Length + (library ? 2 : 0)];
+            _dust = new Image[library ? 36 : crypt ? 20 : 24];
+            _mist = System.Array.Empty<Image>();
+            _pulseBase = crypt ? .50f : .40f;
+            _pulseAmplitude = crypt ? .22f : library ? .24f : .15f;
             // Prolonger les deux bords peints sur les formats larges.
             foreach (bool right in new[] { false, true })
             {
@@ -62,13 +92,26 @@ namespace RogueLikeGame.UI
             _moon.generateVisualContent += PaintMoon;
             _thread = Box(_decor, "goldThread");
             _thread.pickingMode = PickingMode.Ignore;
-            _foreground = Layer(_decor, "premier-plan", -12, 0, 664, 360);
-            for (int i = 0; i < Candles.Length; i++)
+            if (crypt)
             {
-                var parent = i < 4 ? _wall : _foreground;
-                int x = Candles[i].x + (i < 4 ? 4 : 12), y = Candles[i].y;
+                _thread.style.backgroundColor = (Color)new Color32(143, 224, 184, 255);
+                Vector2Int[] spots = { new(30,122), new(170,126), new(390,126), new(520,122) };
+                _mist = new Image[spots.Length];
+                for (int i = 0; i < spots.Length; i++)
+                    _mist[i] = Layer(_decor, "ambiance/brume", spots[i].x, spots[i].y, 96, 24);
+            }
+            _foreground = Layer(_decor, "premier-plan", -12, 0, 664, 360);
+            for (int i = 0; i < _flames.Length; i++)
+            {
+                var parent = i < wallCount ? _wall : _foreground;
+                int x = candles[i].x + (i < wallCount ? 4 : 12), y = candles[i].y;
                 _halos[i] = Layer(parent, "ambiance/halo-flamme", x - 16, y - 11, 32, 32);
                 _flames[i] = Layer(parent, "ambiance/flamme-4x", x - 4, y - 1, 8, 12);
+            }
+            if (library)
+            {
+                _halos[candles.Length] = Layer(_wall, "ambiance/halo-flamme", 185 + 4 - 16, 24 - 16, 32, 32);
+                _halos[candles.Length + 1] = Layer(_wall, "ambiance/halo-flamme", 452 + 4 - 16, 24 - 16, 32, 32);
             }
             for (int i = 0; i < _dust.Length; i++)
             {
@@ -76,10 +119,10 @@ namespace RogueLikeGame.UI
                 _dust[i] = Layer(_foreground, "ambiance/poussiere-3", 12, 0, 2, 2);
                 _dust[i].sourceRect = new Rect(grain == 2 ? 5 : grain * 2, 0, 2, 2);
             }
-            TickSalon();
+            TickDecor();
         }
 
-        private static void PaintMoon(MeshGenerationContext context)
+        private void PaintMoon(MeshGenerationContext context)
         {
             var pen = context.painter2D;
             pen.fillColor = new Color32(143, 180, 232, 255);
@@ -91,11 +134,25 @@ namespace RogueLikeGame.UI
                 pen.ClosePath();
                 pen.Fill();
             }
+            if (_scene == ManorScene.Bibliotheque)
+            {
+                pen.fillColor = new Color32(255, 211, 107, 255);
+                Beam(new(0,125), new(100,135), new(185,200), new(160,235), new(60,200), new(0,170));
+                Beam(new(640,125), new(545,135), new(450,175), new(480,200), new(600,185), new(640,170));
+                return;
+            }
+            if (_scene == ManorScene.Crypte)
+            {
+                pen.fillColor = new Color32(154, 180, 196, 255);
+                Beam(new(0,135), new(90,140), new(180,185), new(150,215), new(50,190), new(0,175));
+                Beam(new(640,135), new(550,140), new(460,185), new(490,215), new(600,190), new(640,175));
+                return;
+            }
             Beam(new(0,125), new(90,150), new(215,215), new(190,300), new(60,260), new(0,200));
             Beam(new(640,125), new(560,150), new(470,205), new(500,270), new(620,240), new(640,200));
         }
 
-        private void TickSalon()
+        private void TickDecor()
         {
             float t = Time.unscaledTime;
             if (_reduced) _angle = 0;
@@ -104,17 +161,25 @@ namespace RogueLikeGame.UI
             _wall.style.translate = new Translate(2 * Mathf.Round(2 * _angle), 0);
             _foreground.style.translate = new Translate(-2 * Mathf.Round(6 * _angle), 0);
             bool playing = _runeFloor != null;
-            bool combat = playing && !_preparingSalon;
+            bool combat = playing && !_preparingBoard;
             _moon.style.opacity = _reduced ? 0 : .03f * (1 + Mathf.Sin(t * 6.283f / 7));
-            float pulse = .4f + .15f * Mathf.Sin(Mathf.PI * t);
+            float pulse = _pulseBase + _pulseAmplitude * Mathf.Sin(Mathf.PI * t);
             if (combat && _strike != null && _cutInLeft <= 0 && _strike.Kind != StrikeKind.Support)
                 pulse += .45f * Mathf.Clamp01(1 - Mathf.Abs(_strikeAge - .38f) / .12f);
             _thread.style.opacity = combat && !_reduced ? pulse : 0;
-            for (int i = 0; i < Candles.Length; i++)
+            for (int i = 0; i < _flames.Length; i++)
             {
                 int frame = (i * 3 + Mathf.FloorToInt(t * (i % 4 == 0 ? 6 : 8))) % 4;
                 _flames[i].sourceRect = new Rect(8 * frame, 0, 8, 12);
                 _flames[i].style.opacity = _reduced ? 0 : 1;
+            }
+            for (int i = 0; i < _mist.Length; i++)
+            {
+                _mist[i].style.opacity = _reduced ? 0 : 1;
+                _mist[i].style.translate = new Translate(2 * Mathf.Round(10 * Mathf.Sin(.35f * t + i)), 0);
+            }
+            for (int i = 0; i < _halos.Length; i++)
+            {
                 _halos[i].style.opacity = _reduced ? 0 : .7f + .15f * Mathf.Sin(t * 6.283f / (.9f + i % 6 * .1f) + i * 2.4f);
             }
             for (int i = 0; i < _dust.Length; i++)
@@ -125,6 +190,15 @@ namespace RogueLikeGame.UI
                 float age = Mathf.Repeat(t + i * 1.73f, period);
                 float x = (i % 2 == 0 ? 15 : 425) + i * 83 % 206 + 3 * Mathf.Sin(t + i);
                 float y = 181 + i * 71 % (i % 2 == 0 ? 118 : 97) - age * (4 + i % 5);
+                if (_scene != ManorScene.Salon)
+                {
+                    bool crypt = _scene == ManorScene.Crypte;
+                    float top = crypt ? 130 : 125;
+                    float bottom = !crypt && i % 2 == 1 ? 230 : 250;
+                    x = (i % 2 == 0 ? 10 : 440) + i * 83 % 190 + 3 * Mathf.Sin(t + i);
+                    float speed = (4 + i % 5) * (crypt ? .5f : 1);
+                    y = Mathf.Lerp(top + period * speed, bottom, i * 71 % 101 / 100f) - age * speed;
+                }
                 grain.style.translate = new Translate(2 * Mathf.Round(x), 2 * Mathf.Round(y));
                 grain.style.opacity = (.3f + i % 4 * .1f) * Mathf.Clamp01(Mathf.Min(age, period - age));
             }
@@ -141,7 +215,7 @@ namespace RogueLikeGame.UI
                     _runeFloor.RemoveAt(i--);
                     continue;
                 }
-                slot.Refresh(_preparingSalon);
+                slot.Refresh(_preparingBoard);
                 if (slot.Edge && slot.PortraitBox?.panel != null) overlap = true;
             }
             _foreground.style.opacity = overlap ? .65f : 1;
@@ -160,7 +234,7 @@ namespace RogueLikeGame.UI
         private VisualElement Plateau(VisualElement parent, int columns, bool preparation = false)
         {
             _duo = columns > 5;
-            _preparingSalon = preparation;
+            _preparingBoard = preparation;
             parent.EnableInClassList("duo", _duo);
             _page.AddToClassList("salon");
             // Le bandeau, la frise et les panneaux passent devant la scène.
@@ -279,7 +353,7 @@ namespace RogueLikeGame.UI
                 Vector2 center = BoardPoint(mark);
                 Debug.Assert(Vector2.Distance(center, expected) <= 1 &&
                     Vector2.Distance(BoardPoint(tile), expected) <= 1, $"Rune {enemy}/{row}/{column} hors case");
-                if (!_preparingSalon && _fx?.panel != null)
+                if (!_preparingBoard && _fx?.panel != null)
                 {
                     Vector2 aim = camp.parent.WorldToLocal(_fx.LocalToWorld(Chest(tile) + Vector2.up * (28 * BoardScale / _pixels)));
                     Debug.Assert(Vector2.Distance(aim, center) <= 1, $"Cible combat {enemy}/{row}/{column} hors rune");
@@ -298,8 +372,8 @@ namespace RogueLikeGame.UI
 #endif
             tile.Light = Layer(_highlights, prefix + "survol", x - width / 2, y - 10, width, 20);
             tile.Hover = (Texture2D)tile.Light.image;
-            tile.Valid = Salon(prefix + "valide");
-            tile.Target = Salon(prefix + "cible");
+            tile.Valid = DecorTexture(prefix + "valide");
+            tile.Target = DecorTexture(prefix + "cible");
             tile.Light.style.display = DisplayStyle.None;
             tile.Light.image = null;
             return tile;

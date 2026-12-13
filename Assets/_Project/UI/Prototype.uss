@@ -481,13 +481,18 @@
     position: absolute; top: -10px; left: 50%; margin-left: -40px; width: 80px; height: 20px;
     background-image: url("../Art/UI/Kit/kit-fenetre-arche.png");
 }
-.logo, .summary > .title, .awakeningTitle, .awakening > .title {
+.roomFade {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    background-color: black; justify-content: center; align-items: center;
+}
+.logo, .summary > .title, .awakeningTitle, .awakening > .title, .roomTitle {
     background-image: url("../Art/UI/Kit/kit-titre.png");
     -unity-slice-left: 22; -unity-slice-right: 22; -unity-slice-top: 14; -unity-slice-bottom: 14;
     -unity-slice-scale: 2;
     min-height: 56px; padding: 0 44px; align-self: stretch; -unity-text-align: middle-center;
 }
-.logo, .summary > .title, .awakeningTitle .title, .awakening > .title {
+.roomTitle { align-self: center; font-size: 30px; height: 72px; }
+.logo, .summary > .title, .awakeningTitle .title, .awakening > .title, .roomTitle {
     color: #3a2340; text-shadow: 0 0 0 rgba(0,0,0,0); white-space: normal;
 }
 .action {
