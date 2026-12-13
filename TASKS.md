@@ -1,3 +1,10 @@
+> **Retours de Woody (13/12, soir)**
+> 1. Le menu ≡ des options n'a ni bouton « Retour au menu principal » ni bouton « Reprendre la partie ». À ajouter, avec une confirmation pour quitter.
+> 2. Les noms des personnages ne tiennent pas dans leur cadre : corrigé en #074, à vérifier aussi dans la frise, les fiches et les portes.
+> 3. **Le Campement (hub hors des parties)** : faire progresser le héros principal entre les runs (talents, équipement de départ, variantes). À concevoir avec le Domaine (pistes-fun.md idée 4).
+> 4. **La carte et les événements sont générés de façon procédurale** (graine) : chaque partie est différente.
+> 5. **Le duo** : définir l'identité de la coop, en s'inspirant de Slay the Spire 2 (coop) et de For the King (carte partagée, tours, choix communs).
+
 > **À faire après la refonte (#071 à #073)** : renommer le héros « Auron Steinhart » en **« Aurun Steinhart »** (choix de Woody, le 13/12 : éviter le nom de FFX). Seul le nom affiché change (UiText, données, docs/GDD.md) ; l'identifiant interne `auron` et les fichiers de sprites restent tels quels.
 
 > **Note de reprise (2026-12-13, 03 h 40)**
