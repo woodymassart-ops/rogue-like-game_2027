@@ -1,0 +1,20 @@
+{
+  "common": "Cute chibi toon proportions in the spirit of Celeste: big head, compact body, short legs. Bold dark outline, bright saturated flat colours, readable silhouette.",
+  "units": [
+    {"id": "grimoire", "class": "mob", "facing": "left", "pronoun": "it", "size": "about three quarters as tall as the first figure",
+     "subject": "a haunted floating grimoire, open book monster",
+     "identity": "A large open book floating in the air, tilted a little towards the left, thick dark violet leather cover with gold corner plates and a gold clasp, cream pages with faint violet rune scribbles, two angry glowing magenta eyes drawn on the open pages, three loose pages flying around it, a soft violet magic glow under the book; no limbs, no hands."},
+    {"id": "orelie", "class": "boss", "facing": "left", "pronoun": "she", "size": "about one and a half times as tall as the first figure, imposing",
+     "subject": "Lady Orelie, the spectral librarian of a manor, full body",
+     "identity": "Elderly ghost lady, semi-translucent pale blue-grey body, tall grey-white hair in a tight bun pierced by a big feather quill, small round gold spectacles over glowing pale eyes, stern face, high-collared slate-blue dress with a gold brooch, the lower body fades into a wisp of mist instead of feet, a ring of old brass keys at her belt; she holds a huge open ledger in one hand and a long glowing quill in the other, a few ink-violet sparks near the quill."},
+    {"id": "veilleur", "class": "mob", "facing": "left", "pronoun": "it", "size": "about one tenth taller than the first figure",
+     "subject": "a crypt watchman in heavy armour, full body",
+     "identity": "Stocky armoured guardian, full closed helm with a narrow glowing green slit for eyes and a small crest, dark green-grey iron armour with rust-brown patches and tarnished bronze trim, big round pauldrons, a long tattered grey cloak; he holds a halberd in one hand and a hanging iron lantern with a sickly green flame in the other, the green light shining on his armour."},
+    {"id": "orsolf", "class": "boss", "facing": "left", "pronoun": "he", "size": "about twice as tall as the first figure, the biggest figure of the game, massive and wide",
+     "subject": "Orsolf Haukke, the Gisant, a first duke carved in stone armour, full body",
+     "identity": "Massive towering effigy knight made of grey-beige carved stone armour with mossy green cracks, a full-face stone great helm with two pale cold-blue glowing eye slits, a cracked stone circlet crown on top, huge squared shoulders, a long stone cloak falling like carved drapery, heavy stone gauntlets; he holds a giant stone greatsword planted point-down in front of him; pale cold-teal glow leaking from cracks in the chest; slow, heavy, solemn."},
+    {"id": "orsolf-ombre", "class": "boss", "facing": "left", "pronoun": "he", "size": "about one and three quarter times as tall as the first figure, lean and menacing",
+     "subject": "Orsolf, the freed Shadow of the first duke, full body",
+     "identity": "Lean spectral shadow of an armoured duke, body made of near-black violet smoke shaped like a knight with broken crown-shaped horns of shadow, tattered smoky cloak streaming behind, two blazing white-cyan eyes, long clawed hands with curved shadow claws, leaning forward in a fast lunging stance, the legs dissolve into trailing smoke wisps, faint pale violet edge light on the silhouette."}
+  ]
+}
