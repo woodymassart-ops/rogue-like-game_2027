@@ -98,7 +98,7 @@ Format : `- [statut] #ID — titre — **responsable** — branche`
 Remarques de relecture : en sous-liste sous la tâche.
 
 ## À faire après #066 (Rival)
-- Aperçu de l'équipe du Rival au round N+1 : le bandeau débordait de l'en-tête, il est masqué (`ShowRivalStrip = false`). À replacer hors de l'en-tête (panneau de droite ou infobulle de la frise).
+- ~~Aperçu du Rival au round N+1~~ : fait en 0.13.1 (colonne de droite).
 - Duo : le bot raisonnable ne gagne que 16,5 % des runs (cible 40 à 70 %). Revoir les boss écrits et le budget du Rival en duo (balance-designer).
 
 ## Phase 0 — Mise en place
