@@ -1,5 +1,10 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #055 — Kit bois prune et or, lots 1 et 2 — Codex — `codex/055-kit-ui`
+  - `docs/sources/art/kit-ui/build_assets.py` (Python + Pillow, option `--preview fichier.png`) produit 18 PNG dans `Assets/_Project/Art/UI/Kit/`. Intégration dans `Prototype.uss` et `Scripts/UI/Prototype*.cs` (cadres, arche, boutons, raretés, parchemin, jauges de la fiche et de l’acteur). Plateau inchangé.
+  - Tranches adaptées aux boutons de 28 px et cartes de 92 px. En duo, cadre fin et marge horizontale de 8 px pour les trois cases de front. Contrôle ×4, alpha, tranches, régénération identique, références USS et calculs de dimensions en 720p/1080p réussis. Compilation Roslyn hors Unity réussie (deux CS0649 existants dans PrototypeSoundBank).
+  - Unity non lancé, aucun .meta créé. À valider après import avec `-autoshot` (26 vues par résolution, références 081), notamment les offres avec fusion et bonus, le banc en duo, les titres et les jauges. Vérifier les états au clavier et à la souris.
+
 - [À relire] #054 — Plateau en vue de côté — Codex (UI et art technique) — `codex/054-plateau-cote`
   - Géométrie commune à la préparation et au combat, zigzag duo, sprites du plateau ×2/×3 en solo et ×1/×2 en duo (720p/1080p), pieds centrés et barres plafonnées sous la frise (à confirmer en jeu après 081). Les PNG facultatifs vont dans `Art/Decor/Manoir/cote/Resources/Manor/cote/` (fond-salon-cote, plateau-cote-estrade et plateau-cote-estrade-duo).
   - Retour captures 081 (52 images) — pieds et socles centrés, glissement et effets alignés, cartes de combat à 44, marges Banc/Malle. Roslyn UI hors Unity réussi (deux avertissements CS0649 existants dans PrototypeSoundBank). Calcul sur 120 positions (20 solo et 40 duo par résolution), bordures 0/2/3 et marges transparentes 0 à 32. À vérifier dans Unity en 720p et 1080p : frise et première rangée, gestes, équipements, ruées, cut-in et série complète `-autoshot`. Le prototype démarre toujours en solo.

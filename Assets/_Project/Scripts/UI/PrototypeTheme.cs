@@ -98,7 +98,7 @@ namespace RogueLikeGame.UI
             Boot("Title / construction du menu");
             ClearPage();
             _page.AddToClassList("home");
-            var menu = Box(_page, "menu");
+            var menu = KitWindow(_page, "menu");
             Text(menu, T("ui.title.tagline"), "crest");
             Text(menu, T("ui.title.game"), "logo");
             Click(menu, T("ui.title.play"), Prepare, "primary");
@@ -185,6 +185,9 @@ namespace RogueLikeGame.UI
                     if (options.Count == 2)
                         Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail awakeningLine");
                 }
+                var gauges = Box(_tip, "row gauges");
+                Gauge(gauges, piece?.Health ?? unit.MaxHealth, piece?.Maximum ?? unit.MaxHealth, "health");
+                if (unit.MaxMana > 0) Gauge(gauges, piece?.Mana ?? unit.StartingMana, unit.MaxMana, "mana");
                 var stats = Box(_tip, "row");
                 void Stat(string icon, int value)
                 {

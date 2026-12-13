@@ -175,7 +175,7 @@ namespace RogueLikeGame.UI
             HideTip();
             var overlay = _awakeningOverlay = Box(_page.parent, "veil awakeningVeil");
             _page.SetEnabled(false);
-            var modal = Box(overlay, "awakening");
+            var modal = KitWindow(overlay, "awakening");
             var heading = Box(modal, "row awakeningTitle");
             Text(heading, T(unit.Stars >= 3 ? "ui.awakening.rechoose" : "ui.awakening.title", DataFor(unit.Id).DisplayName), "title");
             StarRow(heading, unit.Stars, 3);

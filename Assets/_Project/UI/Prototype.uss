@@ -11,18 +11,11 @@
 .viewport { position: absolute; }
 .canvas { flex-direction: column; align-items: center; justify-content: center; }
 .page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
-.page.home { width: 508px; height: 620px; }
+.page.home { width: 508px; height: 644px; }
 .row { flex-direction: row; align-items: center; }
 .grow, .cell, .fighter { flex-grow: 1; flex-basis: 0; min-width: 0; }
 
-.header, .sidebar, .menu, .summary, .card, .tip, .action, .cell, .fighter, .turn {
-    background-image: resource("Manor/Panel");
-    -unity-slice-left: 9;
-    -unity-slice-right: 9;
-    -unity-slice-top: 9;
-    -unity-slice-bottom: 9;
-}
-.header { height: 66px; padding: 0 12px; }
+.header { height: 66px; padding: 0 18px; }
 .title, .gold, .divider, .message, .logo { color: #ffda83; -unity-font-style: bold; }
 .title { text-shadow: 2px 2px 0 #1b1028; font-size: 24px; }
 .gold { font-size: 16px; }
@@ -34,13 +27,12 @@
 .team { margin: 0; padding: 0; flex-shrink: 0; flex-wrap: wrap; }
 .bench { height: 104px; flex-shrink: 0; flex-wrap: wrap; }
 .bench .cell { height: 46px; flex-basis: 29%; padding: 0; overflow: hidden; }
-.sidebar { height: 508px; padding: 6px 4px; }
+.sidebar { height: 508px; padding: 16px; }
 .seed { width: 162px; font-size: 16px; height: 44px; }
 .sidebar { overflow: hidden; }
 .seed .unity-text-input { color: #fff3dc; background-color: #10152e; -unity-text-align: middle-left; }
 .controls { height: 50px; }
 .action {
-    background-image: resource("Manor/Rest");
     background-color: rgba(0,0,0,0);
     border-radius: 0;
     border-width: 0;
@@ -56,12 +48,10 @@
     align-items: center;
 }
 .cell, .fighter, .turn {
-    background-image: resource("Manor/Common");
     margin: 3px;
     padding: 2px 5px;
     justify-content: center;
 }
-.enemy { background-image: resource("Manor/Enemy"); }
 .icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 2px; }
 .portrait { width: 68px; height: 64px; flex-shrink: 0; overflow: hidden; }
 .bench .portrait { width: 46px; height: 44px; }
@@ -72,7 +62,7 @@
 .small { font-size: 16px; }
 .wrap { white-space: normal; }
 .error { min-height: 22px; color: #ffac99; font-size: 16px; }
-.primary { background-image: resource("Manor/Uncommon"); color: #ffdf87; font-size: 24px; height: 48px; }
+.primary { font-size: 24px; height: 48px; }
 .refresh { width: 140px; }
 .upgrade { width: 268px; }
 .offers { height: 174px; }
@@ -82,19 +72,14 @@
 .card .action { margin: 0 2px; }
 .stats, .familyCount, .gainText { -unity-font-style: bold; }
 .rarity { justify-content: center; height: 22px; }
-.common { background-image: resource("Manor/Common"); }
-.uncommon { background-image: resource("Manor/Uncommon"); }
-.rare { background-image: resource("Manor/Rare"); }
 .card .action, .sidebar .action { font-size: 16px; }
 .heading { height: 52px; flex-shrink: 0; }
 .heading .portrait { width: 56px; height: 52px; }
 .heading .icon { width: 16px; height: 16px; }
 .name { font-size: 16px; -unity-font-style: bold; }
-.action:hover { background-image: resource("Manor/Hover"); }
 .action:focus, .heading:focus, .fighter:focus { border-width: 2px; border-color: #99ffed; }
-.action.selected, .acting { background-image: resource("Manor/Panel"); color: #ffe38f; }
-.action.selected:hover { background-image: resource("Manor/Hover"); }
-.action:active { background-image: resource("Manor/Down"); padding-top: 4px; }
+.action.selected, .acting { color: #ffe38f; }
+
 .window { overflow: hidden; margin-left: 14px; }
 .timeline { padding-left: 12px; height: 50px; background-color: rgba(14,12,38,0.6); }
 .turn { flex-shrink: 0; width: 182px; height: 44px; -unity-text-align: middle-center; font-size: 16px; }
@@ -115,8 +100,8 @@
 .summary, .menu { width: 610px; min-height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
 .menu { width: 508px; height: 620px; padding: 24px 42px; }
 .crest, .logo { -unity-text-align: middle-center; }
-.logo { font-size: 40px; -unity-text-outline: 2px #1b1028; text-shadow: 2px 4px 0 #1b1028; margin-bottom: 16px; }
-.tip { position: absolute; width: 380px; min-height: 260px; padding: 14px; justify-content: space-around; }
+.logo { font-size: 32px; margin-bottom: 12px; }
+.tip { position: absolute; width: 380px; min-height: 260px; padding: 18px; justify-content: space-around; }
 .detail { font-size: 16px; -unity-text-align: middle-left; }
 
 .guide { flex-grow: 1; flex-basis: 0; justify-content: space-between; }
@@ -140,11 +125,9 @@
 .skill { color: #ffda83; }
 .fighter { overflow: hidden; }
 .speech { position: absolute; top: 215px; left: 210px; right: 210px; flex-direction: row; padding: 14px; background-color: rgba(23,21,47,0.9); }
-.action:disabled { opacity: 0.55; background-image: resource("Manor/Common"); color: #dad8e3; }
 .buy { width: 104px; }
 .action.selected, .target, .hoverDrop, .action.hoverDrop, .ultimate { border-width: 3px; border-color: #ffda83; }
-.action.hoverDrop { opacity: 1; background-image: resource("Manor/Hover"); }
-.ultimate { background-image: resource("Manor/Rare"); }
+.action.hoverDrop { opacity: 1; }
 
 .sidebar .controls { height: 46px; }
 .sidebar .controls .action { margin-top: 1px; margin-bottom: 1px; }
@@ -228,20 +211,16 @@
 .fusionBanner .title { margin-right: 10px; }
 .flyer { position: absolute; }
 .awakening {
-    width: 800px; margin: auto; padding: 18px 24px; align-items: center;
-    background-image: resource("Manor/Panel");
-    -unity-slice-left: 9; -unity-slice-right: 9; -unity-slice-top: 9; -unity-slice-bottom: 9;
+    width: 800px; margin: auto; padding: 20px 24px; align-items: center;
 }
-.awakeningTitle { justify-content: center; height: 44px; }
+.awakeningTitle { justify-content: center; height: 56px; }
 .awakeningTitle .title { margin-right: 10px; }
 .center { -unity-text-align: middle-center; }
 .awakeningCards { justify-content: center; margin: 10px 0; }
 .awakening .action.awakeningCard {
     width: 350px; min-height: 270px; height: auto; margin: 0 10px; padding: 12px 16px; flex-direction: column;
     justify-content: flex-start; align-items: stretch; white-space: normal;
-    background-image: resource("Manor/Rare");
 }
-.awakening .action.awakeningCard:hover { background-image: resource("Manor/Hover"); }
 .awakeningArt { height: 66px; align-items: center; justify-content: center; flex-shrink: 0; }
 .awakeningCard .name { font-size: 24px; margin: 4px 0 0 0; }
 .awakeningCard .slot { font-size: 16px; -unity-text-align: middle-center; margin: 0 0 6px 0; }
@@ -266,9 +245,7 @@
 .tile.good .lockMark, .tile.bad .lockMark { display: none; }
 
 .families {
-    flex-grow: 1; flex-basis: 0; min-height: 0; padding: 6px 1px;
-    background-image: resource("Manor/Panel");
-    -unity-slice-left: 9; -unity-slice-right: 9; -unity-slice-top: 9; -unity-slice-bottom: 9;
+    flex-grow: 1; flex-basis: 0; min-height: 0; padding: 6px;
     -unity-background-image-tint-color: rgba(255,255,255,0.8);
 }
 .familiesTitle { font-size: 16px; margin: 0 0 4px 0; padding: 0; -unity-text-align: middle-center; }
@@ -313,16 +290,15 @@
 
 /* Récompense de l'élite : cartes de relique, confirmation, puis porteur. */
 .awakening .action.awakeningCard.relicCard { width: 230px; min-height: 250px; height: auto; margin: 0 8px; }
-.awakening .action.awakeningCard.selected { border-width: 4px; border-color: #ffda83; background-image: resource("Manor/Uncommon"); }
+.awakening .action.awakeningCard.selected { border-width: 4px; border-color: #ffda83; }
 .awakeningCard.relicCard .name { font-size: 16px; white-space: normal; }
 .relicCard .detail { font-size: 16px; }
 .relicFooter { justify-content: center; margin-top: 6px; }
 .relicFooter .later { width: 200px; flex-grow: 0; }
-.relicFooter .relicConfirm { width: 320px; flex-grow: 0; }
+.relicFooter .relicConfirm { width: 400px; font-size: 18px; white-space: normal; flex-grow: 0; }
 .bearers { justify-content: center; flex-wrap: wrap; margin: 10px 0 4px 0; }
 .awakening .action.bearer {
     width: 132px; height: 136px; margin: 4px; padding: 4px; flex-direction: column; justify-content: flex-end;
-    background-image: resource("Manor/Common");
 }
 .awakening .action.bearer.selected { border-width: 3px; border-color: #ffda83; }
 .bearer .portrait { width: 100px; height: 88px; }
@@ -366,9 +342,9 @@
 .prepHud { width: 248px; margin-left: 8px; flex-shrink: 0; }
 .prepHud .gold, .prepHud .copy { font-size: 16px; margin: 0; padding: 0; }
 .forecast { width: 552px; flex-shrink: 0; }
-.forecast .hint { height: 20px; margin: 0; padding: 0; font-size: 16px; }
-.forecast .turn { width: 92px; height: 44px; margin: 0; }
-.forecast .portrait, .forecast .badge { width: 31px; height: 42px; }
+.forecast .hint { height: 18px; margin: 0; padding: 0; font-size: 16px; }
+.forecast .turn { width: 92px; height: 40px; margin: 0; }
+.forecast .portrait, .forecast .badge { width: 31px; height: 38px; }
 .forecast .count { width: 56px; margin: 0; font-size: 16px; }
 .forecast .projected { opacity: 0.72; }
 .forecast .turn:hover, .camp .tile.forecastLit { border-color: #ffda83; background-color: rgba(255,218,131,0.42); }
@@ -414,37 +390,127 @@
 /* 66 + 514 + 124 = 704 unités utiles dans la page. */
 .reserve .gold { margin-top: 8px; margin-left: 6px; }
 .reserve { flex-grow: 1; justify-content: space-around; }
-.stock .bench { height: 152px; }
-.stock .bench .cell { min-width: 0; height: 70px; margin: 2px; }
-.stock .bench .portrait { width: 62px; height: 66px; }
-.stock .chest { height: 112px; flex-wrap: wrap; }
-.stock .chest .socket { flex-basis: 29%; height: 52px; margin: 2px; }
+.stock .bench { height: 140px; }
+.stock .bench .cell { min-width: 0; height: 66px; margin: 2px; }
+.stock .bench .portrait { width: 56px; height: 62px; }
+.stock .chest { height: 104px; flex-wrap: wrap; }
+.stock .chest .socket { flex-basis: 29%; height: 48px; margin: 2px; }
 .stock .familySeed .action { flex-basis: auto; }
 .guide .team { min-height: 40px; }
-.guide .primary { height: 62px; font-size: 20px; flex-shrink: 0; }
+.guide .primary { height: 62px; font-size: 18px; flex-shrink: 0; }
 .guide .controls { flex-shrink: 0; }
 .shop { height: 124px; flex-shrink: 0; }
-.shop .controls { height: 30px; }
-.shop .action { min-height: 28px; height: 28px; margin: 0 2px; }
+.shop > .controls { height: 30px; }
+.shop .card .controls { height: 28px; flex-shrink: 0; }
+.shop .action { padding: 0; font-size: 14px; min-height: 28px; height: 28px; margin: 0 2px; }
 .shop .offers { height: 94px; }
-.shop .card { height: 92px; margin: 1px 3px; }
-.shop .heading { height: 58px; }
-.shop .heading .portrait { width: 46px; }
-.shop .heading .tag { flex-basis: auto; }
+.shop .card { padding: 4px; height: 92px; margin: 1px 3px; }
+.shop .card.fusion { padding: 1px; }
+.shop .heading { height: 56px; }
+.shop .heading .portrait { width: 46px; background-color: #141322; }
+.shop .heading .tag { flex-basis: 0; }
+.shop .heading .name { margin-right: 36px; }
+.shop .heading:focus { border-width: 0; background-color: #3b3a52; }
+.shop .boostText { font-size: 13px; margin: 0; }
+.shop .dots { top: 8px; right: 6px; }
 .shop .heading .count { height: 18px; font-size: 14px; }
-.shop .heading .gold { font-size: 14px; margin-top: 16px; }
+.shop .heading .gold { font-size: 13px; margin: 0 0 0 2px; padding: 0; }
 .shop .rarity { height: 20px; }
-.shop .familyBadge { padding: 0; }
-.shop .buy { width: 110px; }
+.shop .familyBadge { padding: 0; margin: 0; }
+.shop .buy { width: 102px; }
 .tile .socle { border-radius: 10px; border-color: #3ddcdc; height: 16px; bottom: 50%; margin-bottom: -8px; }
 .tile.secondLane .socle { border-color: #ff8c42; }
 .tile.foe .socle { border-color: #ff4d6d; }
 .ghost.onboard { width: 0; height: 0; }
 .ghost.onboard .roleLine { top: 10px; }
 .laneKey { position: absolute; bottom: 0; left: 16px; }
-.duo .stock .bench .portrait { width: 36px; height: 54px; }
+.duo .stock .bench .portrait { width: 32px; height: 54px; }
 .duo .stock .bench .cell, .duo .stock .chest .socket { min-width: 36px; margin: 1px; }
 .duo .familyPips, .duo .steps { display: none; }
 .duo .guide .primary, .duo .guide .action { font-size: 14px; }
 .duo .stock .lootButton { width: 44px; font-size: 13px; }
-.duo .stock .gold { font-size: 13px; }
+.duo .stock .gold { font-size: 12px; margin-left: 0; }
+.duo .stock .action { font-size: 13px; }
+.duo .team .teamLabel { font-size: 13px; }
+
+/* Kit du Manoir. La toile 1280 x 720 est elle-même agrandie de 1,5 en 1080p. */
+.sidebar, .tip {
+    background-image: url("../Art/UI/Kit/kit-panneau.png");
+    -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 10; -unity-slice-bottom: 10;
+    -unity-slice-scale: 2;
+}
+.header {
+    background-image: url("../Art/UI/Kit/kit-panneau-fin.png");
+    -unity-slice-left: 8; -unity-slice-right: 8; -unity-slice-top: 6; -unity-slice-bottom: 6;
+    -unity-slice-scale: 2;
+}
+.cell, .socket, .turn, .fighter, .families, .duo .sidebar {
+    background-image: url("../Art/UI/Kit/kit-case.png");
+    -unity-slice-left: 5; -unity-slice-right: 5; -unity-slice-top: 5; -unity-slice-bottom: 5;
+    -unity-slice-scale: 2;
+}
+/* 136 px en duo, dont 3 cases de 36 px et leurs marges. */
+.duo .sidebar { padding: 16px 8px; }
+.duo .families { padding: 6px 4px; }
+.duo .familyName, .duo .familiesTitle { font-size: 13px; }
+.duo .guide .choice { width: auto; }
+.menu, .summary, .awakening {
+    background-image: url("../Art/UI/Kit/kit-fenetre.png");
+    -unity-slice-left: 12; -unity-slice-right: 12; -unity-slice-top: 12; -unity-slice-bottom: 12;
+    -unity-slice-scale: 2;
+}
+.kitArch {
+    position: absolute; top: -10px; left: 50%; margin-left: -40px; width: 80px; height: 20px;
+    background-image: url("../Art/UI/Kit/kit-fenetre-arche.png");
+}
+.logo, .summary > .title, .awakeningTitle, .awakening > .title {
+    background-image: url("../Art/UI/Kit/kit-titre.png");
+    -unity-slice-left: 22; -unity-slice-right: 22; -unity-slice-top: 14; -unity-slice-bottom: 14;
+    -unity-slice-scale: 2;
+    min-height: 56px; padding: 0 44px; align-self: stretch; -unity-text-align: middle-center;
+}
+.logo, .summary > .title, .awakeningTitle .title, .awakening > .title {
+    color: #3a2340; text-shadow: 0 0 0 rgba(0,0,0,0); white-space: normal;
+}
+.action {
+    background-image: url("../Art/UI/Kit/kit-bouton-normal.png");
+    -unity-slice-left: 11; -unity-slice-right: 11; -unity-slice-top: 6; -unity-slice-bottom: 6;
+    -unity-slice-scale: 2;
+}
+.action:hover, .action.hoverDrop { background-image: url("../Art/UI/Kit/kit-bouton-survol.png"); }
+.action:active { background-image: url("../Art/UI/Kit/kit-bouton-presse.png"); padding-top: 4px; }
+.action:disabled { opacity: 1; color: #dad8e3; background-image: url("../Art/UI/Kit/kit-bouton-desactive.png"); }
+.action.primary {
+    background-image: url("../Art/UI/Kit/kit-bouton-primaire-normal.png");
+    color: #2a1a33; text-shadow: 0 0 0 rgba(0,0,0,0);
+}
+.action.primary:hover { background-image: url("../Art/UI/Kit/kit-bouton-primaire-survol.png"); }
+.action.primary:active { background-image: url("../Art/UI/Kit/kit-bouton-primaire-presse.png"); }
+.action.primary:disabled { background-image: url("../Art/UI/Kit/kit-bouton-primaire-desactive.png"); color: #fff3dc; }
+.card {
+    background-image: url("../Art/UI/Kit/kit-carte.png");
+    -unity-slice-left: 6; -unity-slice-right: 6; -unity-slice-top: 6; -unity-slice-bottom: 6;
+    -unity-slice-scale: 2;
+}
+.ribbon {
+    background-image: url("../Art/UI/Kit/kit-ruban-rarete.png");
+    -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-scale: 2;
+    height: 20px; margin: 0; padding: 0 12px; font-size: 12px; color: #1b1028;
+    -unity-font-style: bold; -unity-text-align: middle-center; text-shadow: 0 0 0 rgba(0,0,0,0);
+}
+.common .ribbon { -unity-background-image-tint-color: #b8b8b8; }
+.uncommon .ribbon { -unity-background-image-tint-color: #53e4bf; }
+.rare .ribbon { -unity-background-image-tint-color: #4ea8de; }
+
+.actorHud { width: 96px; flex-shrink: 0; }
+.actorHud .count { margin: 0; padding: 0; height: 16px; font-size: 13px; }
+.gauge {
+    background-image: url("../Art/UI/Kit/kit-barre-hud-vie.png");
+    -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 4; -unity-slice-bottom: 4;
+    -unity-slice-scale: 2;
+    height: 20px; padding: 4px 18px; flex-shrink: 0;
+}
+.gauge.manaFrame { background-image: url("../Art/UI/Kit/kit-barre-hud-mana.png"); }
+.gaugeWell { flex-grow: 1; }
+.gauges .gauge { flex-grow: 1; flex-basis: 0; }
+.actorHud .gauge { height: 16px; }

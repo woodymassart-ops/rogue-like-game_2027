@@ -15,7 +15,7 @@ namespace RogueLikeGame.UI
         private Label _speedLabel;
         private int _speed = 1;
         private float _remaining;
-        private VisualElement _timeline;
+        private VisualElement _timeline, _actorHud;
         private System.Action _animate;
         private float _age, _elapsed, _slide;
         private int _freeze;
@@ -30,7 +30,7 @@ namespace RogueLikeGame.UI
             Header();
             _banner.parent.AddToClassList("combatHeader");
             var bar = Box(_page, "row timeline");
-            Text(bar, T("ui.combat.timeline"), "muted");
+            _actorHud = Box(bar, "actorHud");
             _timeline = Box(Box(bar, "grow window"), "row");
             _nextTurn = -1;
             _slide = 0;
@@ -268,6 +268,14 @@ namespace RogueLikeGame.UI
             _speech?.RemoveFromHierarchy();
             _speech = null;
             Timeline();
+            _actorHud.Clear();
+            var actor = _replay.Pieces.FirstOrDefault(p => p.Id == _replay.Actor);
+            Text(_actorHud, actor?.Unit.Name ?? T("ui.combat.timeline"), "muted count");
+            if (actor != null)
+            {
+                Gauge(_actorHud, actor.Health, actor.Maximum, "health");
+                if (actor.Unit.MaxMana > 0) Gauge(_actorHud, actor.Mana, actor.Unit.MaxMana, "mana");
+            }
             foreach (var slot in _slots)
             {
                 var p = _replay.Pieces.Where(x => x.Side == slot.Side && x.Row == slot.Row && x.Column == slot.Column)
@@ -348,6 +356,12 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private static void Gauge(VisualElement parent, int amount, int maximum, string kind)
+        {
+            var frame = Box(parent, kind == "mana" ? "gauge manaFrame" : "gauge");
+            Fill(Box(frame, "gaugeWell"), amount, maximum, kind);
+        }
+
         private static void Fill(VisualElement track, int amount, int maximum, string kind)
         {
             var fill = Box(track, "fill " + kind);
@@ -366,7 +380,7 @@ namespace RogueLikeGame.UI
             _animate = null;
             ClearPage();
             FocusFirst();
-            var panel = Box(_page, "summary");
+            var panel = KitWindow(_page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
             Summary(panel, round, _run.Combat.Outcome);
         }

@@ -25,7 +25,7 @@ namespace RogueLikeGame.UI
             HideTip();
             _relicOverlay = Box(_page.parent, "veil awakeningVeil");
             _page.SetEnabled(false);
-            Box(_relicOverlay, "awakening " + classes);
+            KitWindow(_relicOverlay, "awakening " + classes);
         }
 
         private VisualElement RelicModal => _relicOverlay?.Q(className: "awakening");

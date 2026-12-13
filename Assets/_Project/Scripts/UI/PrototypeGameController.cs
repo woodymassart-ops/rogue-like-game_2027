@@ -99,6 +99,13 @@ namespace RogueLikeGame.UI
 
         private static VisualElement Box(VisualElement parent, string classes) =>
             Add(parent, new VisualElement(), classes);
+        private static VisualElement KitWindow(VisualElement parent, string classes)
+        {
+            var window = Box(parent, classes);
+            Box(window, "kitArch").pickingMode = PickingMode.Ignore;
+            return window;
+        }
+
         private static Label Text(VisualElement parent, string text, string classes = "copy") =>
             Add(parent, new Label(text), classes);
         private Button Click(VisualElement parent, string text, Action action, string classes = "grow")
@@ -467,8 +474,10 @@ namespace RogueLikeGame.UI
                 var element = Box(details, "row");
                 Text(element, T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element)), "tag grow count");
                 bool front = data.RecommendedRow == BoardRow.Front;
-                Text(heading, T(front ? "ui.board.front" : "ui.board.back"), "gold");
-                FamilyBadges(Box(details, "row rarity"), def);
+                Text(element, T(front ? "ui.board.front" : "ui.board.back"), "gold");
+                var rarity = Box(details, "row rarity");
+                Text(rarity, T("ui.shop.rarity." + data.Cost), "ribbon");
+                FamilyBadges(rarity, def);
                 var buttons = Box(card, "row controls");
                 Guard(Click(buttons, T("ui.shop.buy", data.Cost), () => Send(Command.Buy(0, State.Round, slot, id)), "buy"),
                     Preparation.Purchase(Player.Lueurs, data.Cost, Bench,
