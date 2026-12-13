@@ -181,12 +181,14 @@ namespace RogueLikeGame.UI
 
         private void RivalDots(VisualElement parent, RunEnemy enemy)
         {
+            if (enemy.Ghost && parent.Q<Image>(className: "sprite") is Image sprite)
+                sprite.tintColor = new Color(.65f, .86f, 1f, .68f);
             if (enemy.Items == null) return;
             foreach (string id in enemy.Items)
             {
                 var item = _run.Engine.ItemById(id);
                 var socket = Box(parent, "socket dot" + item.Slot);
-                int size = parent.ClassListContains("rivalUnit") ? 12 : parent.ClassListContains("turn") ? 14 : 18;
+                int size = parent.ClassListContains("turn") ? 14 : 18;
                 ItemSource(socket, new ItemInstance { Id = id }, size, false);
             }
         }
@@ -196,7 +198,9 @@ namespace RogueLikeGame.UI
             Text(_banner, T("ui.hud.world"), "title");
             var panel = Box(_banner, "grow rivalPanel");
             var team = State.Rival.Teams.Single(t => t.Round == State.Round);
-            var lines = RivalLines(team).ToArray();
+            var lines = team.Cells.Where(c => c.Ghost)
+                .Select(c => T("revenant.name", DataFor(c.Id).DisplayName) + new string('★', c.Stars))
+                .Concat(RivalLines(team)).ToArray();
             var label = Text(panel, lines[0], "rivalNote");
             int index = 0;
             if (lines.Length > 1)
@@ -210,15 +214,33 @@ namespace RogueLikeGame.UI
             int next = State.Round + 1;
             var panel = Box(side, "rivalPreview");
             Text(panel, T("rival.next.title", next), "rivalRound");
-            var strip = Box(panel, "row rivalStrip");
-            foreach (var enemy in _run.Engine.PreviewRival(State, next))
+            var row = Box(panel, "row doors");
+            var rival = State.Rival;
+            var line = _run.Engine.Plan[next];
+            for (int i = 0; i < rival.DoorCount; i++)
             {
-                var unit = enemy.Placement.Definition;
-                var tile = Box(strip, "rivalUnit");
-                Badge(tile, unit);
-                StarRow(tile, unit.Stars, 1, "rivalStars");
-                RivalDots(tile, enemy);
-                Inspect(tile, unit, enemy: enemy);
+                int index = i;
+                var team = i == 0 ? rival.Teams.Single(t => t.Round == next) : rival.OtherTeams[0];
+                var plate = Add(row, new Button(() =>
+                {
+                    _audio.Play(Sound.UiClick);
+                    Send(Command.ChooseDoor(0, next - 1, index));
+                }), "grow door");
+                plate.EnableInClassList("chosen", rival.SelectedDoor == index);
+                Text(plate, T($"door.room.{line.Act}.{index}"), "doorName");
+                Text(plate, T(line.Hand ? "door.boss" : "door.plan." + team.Plan), "doorPlan");
+                var strip = Box(plate, "row rivalStrip");
+                foreach (var enemy in _run.Engine.PreviewRival(State, next, door: index))
+                {
+                    var unit = enemy.Placement.Definition;
+                    var tile = Box(strip, "rivalUnit");
+                    Badge(tile, unit);
+                    if (enemy.Ghost) RivalDots(tile, enemy);
+                    Inspect(tile, unit, tap: false, enemy: enemy);
+                }
+                int reward = RivalTables.DoorReward(next, index);
+                Text(plate, reward == 0 ? T("door.fixed") :
+                    T(reward == 1 ? "door.reward.one" : "door.reward.many", reward), "doorReward");
             }
         }
 
@@ -371,8 +393,10 @@ namespace RogueLikeGame.UI
                 var content = Box(cell, "fighterContent onboard");
                 _bodies[p.Id] = content;
                 Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
-                var bearer = Bearer(_run.Combat.Units[p.Id]);
-                Inspect(content, p.Unit, piece: p, bearer: bearer);
+                var info = _run.Combat.Units[p.Id];
+                var bearer = Bearer(info);
+                var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
+                Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy);
                 // Barres au-dessus de la tête : vie (bouclier en surimpression), mana, états.
                 var overhead = Box(content, "overhead");
                 var life = Box(overhead, "track pip");
@@ -383,6 +407,7 @@ namespace RogueLikeGame.UI
                 foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 overhead.RemoveFromHierarchy();
                 Badge(content, p.Unit, p, overhead, bearer?.InstanceId ?? ~p.Id);
+                if (enemy.Ghost) RivalDots(content, enemy);
                 if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
                 {
                     var marks = Box(content, "unitMarks");
@@ -470,6 +495,9 @@ namespace RogueLikeGame.UI
                 CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
             };
             Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
+            if (!string.IsNullOrEmpty(State.Rival?.ReturnId))
+                Text(panel, T(State.Rival.BenchFull ? "revenant.full" : "revenant.back",
+                    DataFor(State.Rival.ReturnId).DisplayName), "gold");
             var gains = Box(panel, "row gains");
             Icon(gains, "Veil");
             Text(gains, _run.VeilLost < 0 ? $"Voile restauré  +{-_run.VeilLost}" : T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");

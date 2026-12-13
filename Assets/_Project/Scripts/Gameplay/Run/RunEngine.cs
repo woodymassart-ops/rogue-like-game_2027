@@ -446,6 +446,22 @@ namespace RogueLikeGame.Gameplay.Run
                     p.Chest.AddRange(unit.Items.OrderBy(x => x.Definition.Slot));
                     p.Units.Remove(unit);
                     SyncRelics(p);
+                    // N+1 est déjà annoncé. Réserver les copies de la première vente éligible pour N+2.
+                    int due = state.Round + 2;
+                    if (state.Rival != null && !unit.Returned && due <= FinalRound && !Plan[due].Hand &&
+                        !state.Rival.Revenants.Any(x => x.Round == due))
+                    {
+                        int budget = _rival.Income(Plan[due], state.Players.Length == 2);
+                        int stars = Math.Min(unit.Stars, Plan[due].RivalMaxStars);
+                        while (stars > 0 && GetCost(unit.Id) * RivalTables.Copies(stars) > budget) stars--;
+                        if (stars > 0)
+                        {
+                            copies -= RivalTables.Copies(stars);
+                            state.Rival.Revenants.Add(new Revenant { Round = due, Owner = command.PlayerId,
+                                InstanceId = unit.InstanceId, Id = unit.Id, Stars = stars,
+                                Price = GetCost(unit.Id) * RivalTables.Copies(stars) });
+                        }
+                    }
                     stock.Remaining += copies;
                     p.Lueurs += value;
                     break;
@@ -518,6 +534,11 @@ namespace RogueLikeGame.Gameplay.Run
                         return new CommandResult(CommandError.Awakening, "Éveil indisponible.");
                     unit.Awakening = command.Slot + 1;
                     unit.PendingAwakening = false;
+                    break;
+                case CommandKind.ChooseDoor:
+                    if (state.Rival == null || state.Round >= FinalRound || (uint)command.Slot >= state.Rival.DoorCount)
+                        return new CommandResult(CommandError.Offer, "Porte indisponible.");
+                    state.Rival.Votes[command.PlayerId] = command.Slot;
                     break;
                 case CommandKind.Ready:
                     if (p.Units.Any(x => x.PendingAwakening))

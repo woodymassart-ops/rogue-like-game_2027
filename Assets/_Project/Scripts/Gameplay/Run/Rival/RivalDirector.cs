@@ -9,7 +9,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         internal static RivalState Start(RivalSettings settings, int players) => new RivalState
         {
-            Level = settings.Level,
+            Level = settings.Level, Votes = new int[players],
             Sides = Enumerable.Range(0, players).Select(_ => new RivalSide
             {
                 Pool = Ids.Select(id => new Stock { Id = id, Remaining = StockSize(id) }).ToArray()
@@ -34,18 +34,79 @@ namespace RogueLikeGame.Gameplay.Run
                     Signals = new RivalSignal[rival.Sides.Length] };
                 rival.Teams.Add(team);
                 int plan = Array.FindIndex(Plans, p => p.id == team.Plan);
+                bool fork = line.Round == state.Round + 1 && through == line.Round && HasTwoDoors(line.Round);
+                rival.Alternative = fork ? new RivalSide[rival.Sides.Length] : Array.Empty<RivalSide>();
+                rival.OtherTeams = fork ? new[] { new RivalTeam { Round = line.Round, Door = 1,
+                    Plan = Plans[plan ^ 1].id, Signals = new RivalSignal[rival.Sides.Length] } } : Array.Empty<RivalTeam>();
                 for (int j = 0; j < rival.Sides.Length; j++)
                 {
                     var scout = line.Round <= 2 || settings.Scout == 0 ? new ScoutReport() : RivalScout.Read(engine,state,j);
                     string prefix = FormattableString.Invariant($"rival/s{j}/round-{line.Round}/");
-                    Compose(rival.Sides[j], line, settings, team, j, plan, scout,
+                    var ghost = rival.Revenants.Find(x => x.Round == line.Round && x.Owner == j);
+                    var original = rival.Sides[j];
+                    if (fork) rival.Sides[j] = CopySide(original);
+                    Compose(rival.Sides[j], line, settings, team, j, plan, scout, ghost,
                         root.Fork(prefix+"shop"), root.Fork(prefix+"choice"), root.Fork(prefix+"items"));
+                    if (!fork) continue;
+                    var alt = root.Fork(prefix + "alt");
+                    var other = rival.OtherTeams[0];
+                    double target = Strength(team, j, settings);
+                    double best = -1;
+                    const int attempts = 16;
+                    var first = team.Cells.Where(c => c.Column / RunEngine.ColumnsPerPlayer == j)
+                        .Select(c => (c.Id, c.Stars, c.Row, c.Column)).OrderBy(c => c.Row).ThenBy(c => c.Column).ToArray();
+                    // Garder le premier tirage proche, sinon le plus proche des seize.
+                    for (int attempt = 0; attempt < attempts; attempt++)
+                    {
+                        var stream = attempt == 0 ? alt : alt.Fork(FormattableString.Invariant($"retry-{attempt}"));
+                        var side = attempt == attempts - 1 ? original : CopySide(original);
+                        var candidate = new RivalTeam { Signals = new RivalSignal[rival.Sides.Length] };
+                        Compose(side, line, settings, candidate, j, plan ^ 1, scout, ghost,
+                            stream.Fork("shop"), stream.Fork("choice"), stream.Fork("items"));
+                        double power = Strength(candidate, j, settings);
+                        double ratio = Math.Min(power, target) / Math.Max(power, target);
+                        // À force comparable, préférer une autre formation à un doublon.
+                        bool duplicate = first.SequenceEqual(candidate.Cells.Select(c => (c.Id, c.Stars, c.Row, c.Column))
+                            .OrderBy(c => c.Row).ThenBy(c => c.Column));
+                        double score = duplicate ? ratio - .1 : ratio;
+                        if (score <= best) continue;
+                        best = score;
+                        rival.Alternative[j] = side;
+                        other.Signals[j] = candidate.Signals[j];
+                        other.Cells.RemoveAll(c => c.Column / RunEngine.ColumnsPerPlayer == j);
+                        other.Cells.AddRange(candidate.Cells);
+                        if (!duplicate && ratio >= .9) break;
+                    }
                 }
             }
         }
 
+        private static RivalSide CopySide(RivalSide side)
+        {
+            var army = side.Army.CopyBoard();
+            army.Offers = (string[])side.Army.Offers.Clone();
+            return new RivalSide
+            {
+                Army = army, NextUnitId = side.NextUnitId,
+                Pool = side.Pool.Select(s => new Stock { Id = s.Id, Remaining = s.Remaining }).ToArray()
+            };
+        }
+
+        private static double Strength(RivalTeam team, int player, RivalSettings settings)
+        {
+            double health = 0, damage = 0;
+            foreach (var cell in team.Cells)
+            {
+                if (cell.Column / RunEngine.ColumnsPerPlayer != player) continue;
+                var d = RunEngine.AtStars(settings.Lookup(cell.Id), cell.Stars);
+                health += d.MaxHealth * (1 + .12 * d.Armor);
+                damage += (double)d.Attack * d.Speed;
+            }
+            return Math.Sqrt(health * damage);
+        }
+
         private static void Compose(RivalSide side, RoundPlan line, RivalSettings settings, RivalTeam team,
-            int j, int plan, ScoutReport scout, Pcg32 shop, Pcg32 choice, Pcg32 items)
+            int j, int plan, ScoutReport scout, Revenant ghost, Pcg32 shop, Pcg32 choice, Pcg32 items)
         {
             var army = side.Army;
             foreach (var u in army.Units.Where(u => !Allowed(line.Act, u.Id)).ToArray())
@@ -57,6 +118,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             army.Lueurs += settings.Income(line, team.Signals.Length == 2);
             army.Rank = line.RivalRank;
+            army.Lueurs -= ghost?.Price ?? 0;
             var evaluator = new RivalEvaluator(line, settings, plan, scout);
             bool random = settings.Policy == RivalPolicy.Random;
             int mistakes = 0, misplaced = 0;
@@ -110,6 +172,15 @@ namespace RogueLikeGame.Gameplay.Run
             int offset = j * RunEngine.ColumnsPerPlayer;
             var chief = line.Chief;
             team.Cells.Add(new RivalCell { Id = chief.id, Row = chief.row, Column = offset + chief.column, Stars = chief.stars });
+            // Le dernier combattant cède sa case pour ce combat seulement.
+            if (ghost != null)
+            {
+                var slot = aligned.LastOrDefault();
+                int column = slot?.Column ?? (chief.column == 0 ? 1 : 0);
+                team.Cells.Add(new RivalCell { Id = ghost.Id, Stars = ghost.Stars, Ghost = true,
+                    Row = slot?.Row ?? chief.row, Column = offset + column });
+                if (slot != null) aligned.Remove(slot);
+            }
             foreach (var u in aligned)
                 team.Cells.Add(new RivalCell { Id = u.Id, Row = u.Row, Column = offset + u.Column,
                     Stars = u.Stars, Items = u.Items.Select(i => i.Id).ToArray() });

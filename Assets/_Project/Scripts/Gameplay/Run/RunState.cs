@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -66,6 +66,9 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.EquipRelic, PlayerId = playerId, Round = round, UnitId = unitId };
         public static Command ChooseAwakening(int playerId, int round, int unitId, int slot) =>
             new Command { Kind = CommandKind.ChooseAwakening, PlayerId = playerId, Round = round, UnitId = unitId, Slot = slot };
+        public static Command ChooseDoor(int player, int round, int index) =>
+            new Command { Kind = CommandKind.ChooseDoor, PlayerId = player, Round = round, Slot = index };
+
         public static Command Ready(int playerId, int round) =>
             new Command { Kind = CommandKind.Ready, PlayerId = playerId, Round = round };
         public static Command Unready(int playerId, int round) =>
@@ -208,6 +211,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int Awakening; // 0 sans choix, 1 et 2 pour les cartes de gauche et de droite (RunEngine.AwakeningOptions)
         public bool PendingAwakening; // fusion faite, Éveil à choisir (ChooseAwakening) avant Prêt
         public bool Hero;
+        public bool Returned;
         public bool OnBench;
         public BoardRow Row;
         public int Column;

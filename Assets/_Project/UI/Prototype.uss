@@ -559,7 +559,20 @@
 /* Aperçu du Rival au round suivant (colonne de droite) */
 .rivalPreview { margin: 4px 0 4px 0; padding: 3px 4px 4px 4px; background-color: rgba(16,12,34,0.85); border-width: 2px; border-color: #5a2f45; flex-shrink: 0; }
 .rivalRound { font-size: 14px; color: #f0a0a8; margin: 0 0 2px 0; white-space: nowrap; }
-.rivalStrip { flex-wrap: wrap; }
-.rivalUnit { width: 36px; height: 34px; margin: 1px; flex-shrink: 0; overflow: hidden; background-color: rgba(60,20,36,0.6); }
-.rivalUnit .portrait, .rivalUnit .badge { position: absolute; left: 0; top: 0; width: 36px; height: 34px; }
-.rivalUnit .rivalStars { position: absolute; right: 0; top: 0; }
+.doors { align-items: stretch; }
+.doors .door {
+    margin: 0 1px; padding: 2px 0; border-width: 2px; border-radius: 4px;
+    background-image: none; background-color: #dec697; border-color: #916039;
+    flex-direction: column; align-items: stretch; justify-content: space-between;
+}
+.doors .door:hover { background-color: #f3dbac; }
+.doors .door.chosen { border-color: #ffce42; background-color: #fff0c1; }
+.door .doorName, .door .doorPlan, .door .doorReward {
+    margin: 0; padding: 0; font-size: 12px; color: #482435;
+    -unity-text-align: middle-center; white-space: normal;
+}
+.door .doorName { -unity-font-style: bold; height: 30px; }
+.door .doorReward { color: #713509; -unity-font-style: bold; }
+.rivalStrip { flex-wrap: wrap; justify-content: center; margin: 2px 0; }
+.rivalUnit { width: 20%; height: 18px; flex-shrink: 0; overflow: hidden; background-color: #57354a; }
+.rivalUnit .portrait, .rivalUnit .badge { position: absolute; left: 0; top: 0; width: 100%; height: 100%; font-size: 10px; }

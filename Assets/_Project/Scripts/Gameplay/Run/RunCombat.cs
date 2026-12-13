@@ -11,9 +11,10 @@ namespace RogueLikeGame.Gameplay.Run
         public UnitPlacement Placement { get; }
         public int Weight { get; }
         public IReadOnlyList<string> Items { get; }
+        public bool Ghost { get; }
         public bool GrantsLoot { get; }
 
-        public RunEnemy(UnitPlacement placement, int weight, bool grantsLoot = true, IReadOnlyList<string> items = null)
+        public RunEnemy(UnitPlacement placement, int weight, bool grantsLoot = true, IReadOnlyList<string> items = null, bool ghost = false)
         {
             if (placement == null || placement.Side != CombatSide.Enemy)
                 throw new ArgumentException("Camp ennemi attendu.", nameof(placement));
@@ -21,6 +22,7 @@ namespace RogueLikeGame.Gameplay.Run
             Items = items ?? Array.Empty<string>();
             Placement = placement;
             Weight = weight;
+            Ghost = ghost;
             GrantsLoot = grantsLoot;
         }
     }
@@ -43,7 +45,32 @@ namespace RogueLikeGame.Gameplay.Run
             return turns;
         }
 
-        // Composition ennemie déjà placée et chiffrée, dans les coordonnées du moteur.
+        private void ResolveRevenant(RunState state, bool won)
+        {
+            var rival = state.Rival;
+            rival.ReturnId = "";
+            rival.BenchFull = false;
+            var ghost = rival.Revenants.Find(x => x.Round == state.Round);
+            if (ghost == null) return;
+            rival.Revenants.Remove(ghost);
+            var player = state.Players[ghost.Owner];
+            if (won)
+            {
+                rival.ReturnId = ghost.Id;
+                var unit = new RunUnit { Id = ghost.Id, InstanceId = ghost.InstanceId,
+                    Stars = ghost.Stars, Returned = true };
+                if (unit.Stars > 1) Awaken(unit);
+                if (player.Units.Count(x => x.OnBench) < BenchSize && FitsFusion(player, unit) &&
+                    Receive(player, unit, null))
+                {
+                    SyncRelics(player);
+                    return;
+                }
+                rival.BenchFull = true;
+            }
+            state.Reserve.First(x => x.Id == ghost.Id).Remaining += RivalTables.Copies(ghost.Stars);
+        }
+
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {
             var placements = new List<UnitPlacement>();
@@ -245,6 +272,7 @@ namespace RogueLikeGame.Gameplay.Run
                 int loss = VeilLoss(line, weight, result.Outcome == CombatOutcome.Draw);
                 state.Veil = Math.Max(0, state.Veil - loss);
             }
+            if (state.Rival != null && state.Veil > 0) ResolveRevenant(state, won);
             if (won)
             {
                 for (int i = 0; i < state.Players.Length; i++)
@@ -262,14 +290,17 @@ namespace RogueLikeGame.Gameplay.Run
             if (won && line.Loot == LootKind.Relic)
                 foreach (var player in state.Players) player.RelicPending = true;
             if (won && line.Halt) state.Veil = Math.Min(Plan.VeilMax, state.Veil + RunPlan.HaltHeal);
+            int reward = won && state.Rival != null
+                ? RivalTables.DoorReward(state.Round, state.Rival.Teams[0].Door) : 0;
             if (!won && line.Retry) state.Attempt++;
             else
             {
+                state.Rival?.EnterDoor();
                 state.Round++;
                 state.Attempt = 0;
             }
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
-            Prepare(state, loot, won ? line.Bonus : 0);
+            Prepare(state, reward > 0 ? reward : loot, won ? line.Bonus : 0);
             return Success();
         }
     }

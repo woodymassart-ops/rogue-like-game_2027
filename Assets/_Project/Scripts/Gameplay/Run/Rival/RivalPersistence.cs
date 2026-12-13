@@ -13,22 +13,27 @@ namespace RogueLikeGame.Gameplay.Run
         public IReadOnlyList<RunEnemy> EnemiesOf(RunState state, Func<string,UnitDefinition> lookup = null)
             => PreviewRival(state, state.Round, lookup);
 
-        public IReadOnlyList<RunEnemy> PreviewRival(RunState state, int round, Func<string,UnitDefinition> lookup = null)
+        public IReadOnlyList<RunEnemy> PreviewRival(RunState state, int round, Func<string,UnitDefinition> lookup = null, int? door = null)
         {
             var resolve = state.Rival == null ? lookup ?? _rival?.Lookup : _rival?.Lookup;
             if (resolve == null) throw new InvalidOperationException("Catalogue ennemi requis.");
             if (state.Rival == null || Plan[round].Hand)
                 return Plan.Enemies(resolve, round, state.Players.Length).ToArray();
-            var team = state.Rival.Teams.Single(t => t.Round == round);
+            var rival = state.Rival;
+            int index = door ?? (round == state.Round + 1 ? rival.SelectedDoor : 0);
+            var team = (index == 0 ? rival.Teams.AsEnumerable() : rival.OtherTeams)
+                .Single(t => t.Round == round);
             return team.Cells.Select(c => new RunEnemy(new UnitPlacement(AtStars(resolve(c.Id), c.Stars),
                 CombatSide.Enemy, c.Row, c.Column), c.Id == "ysold" ? 2 * c.Stars + 1 : c.Stars,
-                items: Array.AsReadOnly(c.Items))).ToArray();
+                items: Array.AsReadOnly(c.Items), ghost: c.Ghost)).ToArray();
         }
 
         private void WriteRivalTables(BinaryWriter w)
         {
             var allSignals = new ScoutReport { Wall = 3, ManaReliant = 3, FragileBack = { 0,1 } };
             foreach (string id in Ids) w.Write(allSignals.Adapt(id).bonus);
+            foreach (var round in Plan.Rounds)
+                for (int i = 0; i < 2; i++) w.Write(DoorReward(round.Round, i));
             w.Write(_rival.Level);
             w.Write(_rival.DuoBudgetPercent);
             w.Write((int)_rival.Policy);
@@ -97,9 +102,16 @@ namespace RogueLikeGame.Gameplay.Run
             w.Write(state.CatalogFingerprint);
             w.Write(r.Level);
             w.Write(r.Advanced);
+            w.Write(r.Revenants.Count);
+            foreach (var g in r.Revenants)
+            {
+                w.Write(g.Round); w.Write(g.Owner); w.Write(g.InstanceId);
+                w.Write(g.Id); w.Write(g.Stars); w.Write(g.Price);
+            }
+            foreach (int vote in r.Votes) w.Write(vote);
             foreach (var plan in r.ActPlan) w.Write(plan ?? "");
             w.Write(r.Sides.Length);
-            foreach (var side in r.Sides)
+            foreach (var side in r.Sides.Concat(r.Alternative))
             {
                 var a = side.Army;
                 w.Write(side.NextUnitId); w.Write(a.Lueurs); w.Write(a.Rank);
@@ -114,14 +126,15 @@ namespace RogueLikeGame.Gameplay.Run
                     WriteItems(u.Items);
                 }
             }
-            foreach (var team in r.Teams)
+            foreach (var team in r.Teams.Concat(r.OtherTeams))
             {
-                w.Write(team.Round); w.Write(team.Plan);
+                w.Write(team.Round); w.Write(team.Door); w.Write(team.Plan);
                 foreach (var signal in team.Signals) w.Write((int)signal);
                 w.Write(team.Cells.Count);
                 foreach (var c in team.Cells)
                 {
                     w.Write(c.Id); w.Write(c.Stars); w.Write((int)c.Row); w.Write(c.Column);
+                    w.Write(c.Ghost);
                     w.Write(c.Items.Length);
                     foreach (string item in c.Items) w.Write(item);
                 }
@@ -138,13 +151,16 @@ namespace RogueLikeGame.Gameplay.Run
             if (state.Round > FinalRound || r.Advanced != Math.Min(state.Round + 1,FinalRound) ||
                 r.Sides?.Length != state.Players.Length || r.ActPlan?.Length != 3 ||
                 r.Teams?.Count != r.Advanced - state.Round + 1) return false;
+            bool fork = state.Round < FinalRound && HasTwoDoors(r.Advanced);
+            if (r.OtherTeams?.Length != (fork ? 1 : 0) || r.Alternative?.Length != (fork ? r.Sides.Length : 0) ||
+                r.Votes?.Length != r.Sides.Length || r.Votes.Any(x => (uint)x >= r.DoorCount)) return false;
             var line = Plan[r.Advanced];
             for (int i = 0; i < line.Act; i++)
                 if (r.ActPlan[i] != Plans[2*i].id && r.ActPlan[i] != Plans[2*i+1].id) return false;
             bool Common(string id) => id != null && _items.TryGetValue(id,out var item) && item.Rarity == ItemRarity.Common;
             bool ValidSlots(IEnumerable<string> ids) => ids.All(Common) &&
                 ids.Select(id => _items[id].Slot).Distinct().Count() == ids.Count();
-            foreach (var side in r.Sides)
+            foreach (var side in r.Sides.Concat(r.Alternative))
             {
                 var a = side?.Army;
                 if (a?.Units == null || a.Chest == null || side.Pool?.Length != Ids.Length ||
@@ -169,13 +185,28 @@ namespace RogueLikeGame.Gameplay.Run
                         a.Units.Where(u => u.Id == s.Id).Sum(u => Copies(u.Stars))) return false;
                 }
             }
-            for (int i = 0; i < r.Teams.Count; i++)
+            if (r.Revenants == null || r.Revenants.Any(g => g == null || g.Id == null ||
+                !_catalog.ContainsKey(g.Id) || g.Round < state.Round || g.Round > state.Round + 2 ||
+                g.Round > FinalRound || Plan[g.Round].Hand || (uint)g.Owner >= r.Sides.Length ||
+                g.InstanceId <= 0 || g.InstanceId >= state.NextUnitId ||
+                state.Players.Any(p => p.Units.Any(u => u.InstanceId == g.InstanceId)) ||
+                g.Stars < 1 || g.Stars > Plan[g.Round].RivalMaxStars ||
+                g.Price != GetCost(g.Id) * Copies(g.Stars) ||
+                g.Price > _rival.Income(Plan[g.Round], r.Sides.Length == 2)) ||
+                r.Revenants.Select(g => g.Round).Distinct().Count() != r.Revenants.Count ||
+                r.Revenants.Select(g => g.InstanceId).Distinct().Count() != r.Revenants.Count) return false;
+            for (int i = 0; i < r.Teams.Count + r.OtherTeams.Length; i++)
             {
-                var t = r.Teams[i];
-                if (t?.Round != state.Round+i || t.Cells == null || t.Signals?.Length != r.Sides.Length) return false;
+                var t = i == r.Teams.Count ? r.OtherTeams[0] : r.Teams[i];
+                if (t?.Round != state.Round+Math.Min(i,1) || t.Cells == null || t.Signals?.Length != r.Sides.Length) return false;
                 var l = Plan[t.Round];
-                if (t.Plan != r.ActPlan[l.Act-1]) return false;
+                if ((uint)t.Door > 1 || (t.Door == 1 && !HasTwoDoors(t.Round)) ||
+                    (i > 0 && t.Door != i - 1)) return false;
+                int plan = Array.FindIndex(Plans, p => p.id == r.ActPlan[l.Act-1]);
+                if (t.Plan != Plans[plan ^ t.Door].id) return false;
                 if (l.Hand && t.Cells.Count != 0) return false;
+                var ghost = r.Revenants.Find(g => g.Round == t.Round);
+                if (t.Cells.Count(c => c?.Ghost == true) != (ghost == null ? 0 : 1)) return false;
                 var occupied = new HashSet<(BoardRow,int)>();
                 foreach (var c in t.Cells)
                 {
@@ -185,6 +216,11 @@ namespace RogueLikeGame.Gameplay.Run
                     if (c.Row == l.Chief.row && c.Column % ColumnsPerPlayer == l.Chief.column)
                     {
                         if (c.Id != l.Chief.id || c.Stars != l.Chief.stars || c.Items.Length > 0) return false;
+                    }
+                    else if (c.Ghost)
+                    {
+                        if (c.Id != ghost.Id || c.Stars != ghost.Stars || c.Items.Length != 0 ||
+                            c.Column / ColumnsPerPlayer != ghost.Owner) return false;
                     }
                     else if (!Allowed(l.Act,c.Id) || c.Stars < 1 || c.Stars > l.RivalMaxStars) return false;
                 }

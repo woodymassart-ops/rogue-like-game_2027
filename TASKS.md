@@ -6,6 +6,16 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #069 — Les Revenants — Codex — gameplay, UI, autoshot et tests sur `codex/068-portes`.
+  - Première vente éligible pour N+2 hors boss, N+1 étant déjà annoncé. Copies réservées jusqu'au résultat. Même revenant dans les deux portes, payé sur le revenu du Rival, sans objets. Retour unique au vendeur en cas de victoire, perte si banc plein.
+  - Compilation Gameplay/Data/UI hors Unity, 247 tests réussis (JsonUtility simulé). Solo Rusé, graines 1–200, raisonnable 117/200 et idiot 0/200. Les bots ne vendent pas. Tests ciblés sur vente, budget, sauvegarde, retour, banc plein et don.
+  - Scénario autoshot 14-revenant.png vérifié hors Unity (Thierry au R3 et en aperçu R4). Capture et rendu à vérifier en intégration.
+
+- [À relire] #068 — Deux portes du Rival — Codex — `codex/068-portes`.
+  - Deux plans pour N+1, flux indépendant /alt, vote avant Prêt (0 par défaut, joueur 0 prioritaire), armée et stock retenus au changement de round. Un seul passage vers R6/7/13/14/20/22. Les victoires à deux portes rapportent 1 ou 2 lueurs à la place du butin variable. Les cumuler donnait 76 % de victoires. Nouvelle empreinte du catalogue Rival, anciennes sauvegardes Rival incompatibles.
+  - Hors Unity, compilation séparée Gameplay/Data/UI, 243 tests réussis (JsonUtility simulé). Sur les graines 1–200 à Rusé, raisonnable 117/200 solo (58,5 %) et 31/200 duo (15,5 %), idiot 0/200 dans les deux modes. Ratio de force faible/forte en solo 96,44 % en moyenne, 82,69 % au minimum, calculé sur PV avec armure et attaque × vitesse. Au moins 95 % des paires à 90 % ou plus.
+  - Plaques, textes UiText et autoshot 13-portes.png avec contrôle de disposition. Estimation statique en 1280×720 et 1920×1080 (88 et 132 px utiles par plaque). Rendu et capture à vérifier en intégration, Unity non lancé sur consigne.
+
 - [En cours] #066 — Rival R3, interface, textes, autoshots, tests et docs/design/rival.md — Codex — `codex/064-rival`.
 
 - [À relire] #065 — Simulation et calibrage du Rival (R2), Gameplay, fabrique PrototypeManor, tests et docs/design/rival.md, docs/BALANCE.md — Codex — `codex/064-rival`.

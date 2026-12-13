@@ -24,6 +24,25 @@ namespace RogueLikeGame.UI
             StartCoroutine(Shots(args[index + 1]));
         }
 
+        private void CheckDoorLayout()
+        {
+            var doors = _guide.Query<Button>(className: "door").ToList();
+            var bounds = _guide.worldBound;
+            if (doors.Count != 2 || doors[0].worldBound.xMax > doors[1].worldBound.xMin ||
+                !doors[1].ClassListContains("chosen"))
+                throw new InvalidOperationException("Disposition ou sélection des portes incorrecte.");
+            foreach (var door in doors)
+            {
+                var plate = door.worldBound;
+                if (plate.xMin < bounds.xMin || plate.xMax > bounds.xMax ||
+                    plate.yMin < bounds.yMin || plate.yMax > bounds.yMax ||
+                    door.Query<Label>().ToList().Any(label => label.isElided) ||
+                    door.Query(className: "rivalUnit").ToList().Any(tile =>
+                        tile.worldBound.xMax > plate.xMax || tile.worldBound.yMax > plate.yMax))
+                    throw new InvalidOperationException($"Débordement des portes en {Screen.width} × {Screen.height}.");
+            }
+        }
+
         private const int TimeoutSeconds = 15;
 
         // Une autre coroutine peut encore avancer si la fin de trame ne vient pas.
@@ -61,6 +80,7 @@ namespace RogueLikeGame.UI
                 var texture = ScreenCapture.CaptureScreenshotAsTexture();
                 try
                 {
+                    if (name == "13-portes") CheckDoorLayout();
                     Boot($"{name} / écriture PNG");
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
                     Boot($"{name} / enregistré");
@@ -161,6 +181,25 @@ namespace RogueLikeGame.UI
                 State.Round = 16;
                 PrepareAt(CurrentScene);
                 yield return Capture("12-rival-crypte");
+                CreateRun(17);
+                _lesson = Lesson.Off;
+                PrepareAt(CurrentScene);
+                Send(Command.ChooseDoor(0, State.Round, 1));
+                yield return Capture("13-portes");
+                // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
+                for (int i = 0; i < 2; i++)
+                {
+                    const string id = "thierry";
+                    State.Reserve.Single(s => s.Id == id).Remaining--;
+                    var sold = GiveUnit(id, true, BoardRow.Front, 0);
+                    if (!_run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||
+                        !_run.Send(Command.Ready(0, State.Round)).Success || !_run.Finish().Success)
+                        throw new InvalidOperationException("Vente ou combat impossible");
+                    if (Player.Loot.Count > 0) _run.Send(Command.ChooseLoot(0, State.Round, 0));
+                }
+                if (!_run.Enemies.Any(e => e.Ghost)) throw new InvalidOperationException("Revenant absent");
+                PrepareAt(CurrentScene);
+                yield return Capture("14-revenant");
             }
             finally { _reduced = reduced; }
             Application.Quit();

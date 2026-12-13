@@ -24,6 +24,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             public CombatOutcome Outcome;
         }
 
+        private readonly List<double> _ratios = new List<double>();
         private readonly List<Sample> _samples = new List<Sample>();
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
 
@@ -63,6 +64,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             const int seeds = 200;
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), level);
             _samples.Clear();
+            _ratios.Clear();
             int wins = 0;
             long ticks = 0;
             for (ulong seed = 1; seed <= seeds; seed++)
@@ -92,6 +94,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     $"tics {t[0]}/{t[t.Length / 2]}/{t.Last()}, atténuées {draw:F1} %, " +
                     $"essais {t.Length / (double)first.Length:F2}, rang {first.Average(x => x.Rank):F1}, " +
                     $"★★ {first.Average(x => x.Two):F1}, ★★★ {first.Average(x => x.Three):F1}" + (alert ? " !" : ""));
+            }
+            if (_ratios.Count > 0)
+            {
+                Console.WriteLine($"Force min/max : moyenne {_ratios.Average():P2}, minimum {_ratios.Min():P2}");
+                Assert.GreaterOrEqual(_ratios.Average(), .95);
+                Assert.GreaterOrEqual(_ratios.Count(x => x >= .9), .95 * _ratios.Count);
             }
             return wins / (double)seeds;
         }
@@ -137,7 +145,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return state;
         }
 
-        private static void Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player)
+        private void Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player)
         {
             int r = state.Round;
             var p = state.Players[player];
@@ -191,6 +199,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
                             u.Row == BoardRow.Front ? engine.DefinitionOf(u, player).MaxHealth : 0).FirstOrDefault();
                     if (bearer != null) Send(Command.MoveItem(player, r, item.InstanceId, bearer.InstanceId));
                 }
+            }
+            if (smart && state.Rival?.DoorCount == 2)
+            {
+                double Strength(int door)
+                {
+                    var units = engine.PreviewRival(state, r + 1, door: door).Select(e => e.Placement.Definition).ToArray();
+                    return Math.Sqrt(units.Sum(d => d.MaxHealth * (1 + .12 * d.Armor)) *
+                        units.Sum(d => (double)d.Attack * d.Speed));
+                }
+                double left = Strength(0), right = Strength(1);
+                if (player == 0) _ratios.Add(Math.Min(left, right) / Math.Max(left, right));
+                Send(Command.ChooseDoor(player, r, right <= left ? 1 : 0));
             }
             Send(Command.Ready(player, r));
 

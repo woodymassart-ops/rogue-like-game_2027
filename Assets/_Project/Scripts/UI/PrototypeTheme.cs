@@ -259,7 +259,7 @@ namespace RogueLikeGame.UI
             {
                 var heading = Box(_tip, "row");
                 Icon(heading, unit.Element.ToString());
-                Text(heading, unit.Name + " / " + ElementName(unit.Element), "gold");
+                Text(heading, (enemy.Ghost ? T("revenant.name", unit.Name) + Stars(unit.Stars) : unit.Name) + " / " + ElementName(unit.Element), "gold");
                 if (unit.Stars > 1) StarRow(heading, unit.Stars, 2, "tipStars");
                 if (note != null) Text(_tip, note, "red detail");
                 if (unit.Awakening != null)

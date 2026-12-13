@@ -52,6 +52,157 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 e.Placement.Row,e.Placement.Column,e.Placement.Definition.MaxHealth,e.Weight,string.Join(",",e.Items)).ToString()));
 
         [Test]
+        public void DoorsFollowScheduleAndDefaultToFirst()
+        {
+            var engine = Engine();
+            string expected = null;
+            foreach (var state in Rounds(engine))
+            {
+                if (expected != null) Assert.AreEqual(expected, Wave(engine.EnemiesOf(state)));
+                int next = state.Round + 1;
+                if (next > 22) break;
+                bool single = new[] { 6, 7, 13, 14, 20, 22 }.Contains(next);
+                Assert.AreEqual(single ? 1 : 2, state.Rival.DoorCount);
+                if (single) Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, state.Round, 1)).Success);
+                else Assert.AreNotEqual(state.Rival.Teams[1].Plan, state.Rival.OtherTeams[0].Plan);
+                expected = Wave(engine.PreviewRival(state, next));
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void DoorVoteSurvivesReloadAndCommitsPreview(int players)
+        {
+            var engine = Engine();
+            var state = engine.Create(42, players);
+            string expected = Wave(engine.PreviewRival(state, 2, door: 1));
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, 1)).Success);
+            if (players == 2) Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 1, 0)).Success);
+            var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            Assert.AreEqual(1, copy.Rival.SelectedDoor);
+            Assert.AreEqual(expected, Wave(engine.PreviewRival(copy, 2)));
+            Step(engine, state);
+            Step(engine, copy);
+            Assert.AreEqual(expected, Wave(engine.EnemiesOf(copy)));
+            Assert.AreEqual(RivalFingerprint(state), RivalFingerprint(copy));
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            Assert.AreEqual(0, copy.Rival.SelectedDoor);
+            Assert.AreEqual(1, copy.Rival.Teams[0].Door);
+        }
+
+        [Test]
+        public void DoorRewardIsPaidAfterTheAnnouncedFight()
+        {
+            var engine = Engine();
+            int Gold(int door)
+            {
+                var state = engine.Create(42, 1);
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, door)).Success);
+                Step(engine, state);
+                int before = state.Players[0].Lueurs;
+                Step(engine, state);
+                return state.Players[0].Lueurs - before;
+            }
+            Assert.AreEqual(1, Gold(1) - Gold(0));
+        }
+
+        [Test]
+        public void ReadyLocksOnlyThatPlayersVote()
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, 1, -1)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+            Assert.AreEqual(CommandError.AlreadyReady, engine.Apply(state, Command.ChooseDoor(0, 1, 1)).Code);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 1, 1)).Success);
+            Assert.AreEqual(1, state.Rival.Votes[1]);
+            Assert.AreEqual(0, state.Rival.SelectedDoor);
+        }
+
+        [Test]
+        public void GiftIsNotASale()
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "human")).Success);
+            int id = state.Players[0].Units.Single(u => !u.Hero).InstanceId;
+            Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 1, id)).Success);
+            Assert.IsEmpty(state.Rival.Revenants);
+        }
+
+        [Test]
+        public void TwoStarRevenantConsumesEntireThirdRoundIncome()
+        {
+            var engine = Engine();
+            var state = engine.Create(42);
+            for (int i = 0; i < 3; i++)
+                Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, i, "human")).Success);
+            var sold = state.Players[0].Units.Single(u => !u.Hero);
+            Assert.AreEqual(2, sold.Stars);
+            Assert.IsTrue(engine.Apply(state, Command.Sell(0, 1, sold.InstanceId)).Success);
+            Assert.AreEqual(engine.Plan[3].RivalIncome, state.Rival.Revenants.Single().Price);
+            var side = state.Rival.Sides[0];
+            side.Army.Lueurs = 0;
+            int next = side.NextUnitId;
+            Step(engine, state);
+            Assert.AreEqual(next, state.Rival.Sides[0].NextUnitId);
+            Assert.AreEqual(next, state.Rival.Alternative[0].NextUnitId);
+            Assert.AreEqual(2, engine.PreviewRival(state, 3).Single(e => e.Ghost).Placement.Definition.Stars);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RevenantSurvivesBothDoorsAndReturnsOnce(bool full)
+        {
+            var engine = Engine();
+            var state = engine.Create(42);
+            Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "human")).Success);
+            int id = state.Players[0].Units.Single(u => !u.Hero).InstanceId;
+            Assert.IsTrue(engine.Apply(state, Command.Sell(0, 1, id)).Success);
+            RunState Reload()
+            {
+                var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(engine.ValidateLoad(copy).Success);
+                Assert.AreEqual(RivalFingerprint(state), RivalFingerprint(copy));
+                return copy;
+            }
+            state = Reload();
+            var ticket = state.Rival.Revenants.Single();
+            Assert.AreEqual(1, ticket.Price);
+            Assert.AreEqual(3, ticket.Round);
+            Step(engine, state);
+            state = Reload();
+            for (int door = 0; door < 2; door++)
+            {
+                var enemy = engine.PreviewRival(state, 3, door: door).Single(e => e.Ghost);
+                Assert.AreEqual("human", enemy.Placement.Definition.Id);
+                Assert.AreEqual(1, enemy.Placement.Definition.Stars);
+                Assert.IsEmpty(enemy.Items);
+            }
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 2, 1)).Success);
+            Step(engine, state);
+            state = Reload();
+            Assert.IsTrue(engine.EnemiesOf(state).Any(e => e.Ghost));
+            if (full)
+                for (int i = 0; i < BenchSize; i++)
+                    state.Players[0].Units.Add(new RunUnit { Id = "human", InstanceId = state.NextUnitId++,
+                        Column = i, OnBench = true });
+            Step(engine, state);
+            Assert.AreEqual("human", state.Rival.ReturnId);
+            Assert.AreEqual(full, state.Rival.BenchFull);
+            var returned = state.Players[0].Units.SingleOrDefault(u => u.InstanceId == id);
+            if (full) Assert.IsNull(returned);
+            else
+            {
+                Assert.IsTrue(returned.OnBench && returned.Returned);
+                state = Reload();
+                Assert.IsTrue(engine.Apply(state, Command.Sell(0, 4, id)).Success);
+            }
+            Assert.IsEmpty(state.Rival.Revenants);
+        }
+
+        [Test]
         public void SameSeedSameRival()
         {
             string[] Play(ulong seed) => Rounds(Engine(),1,seed).Select(RivalFingerprint).ToArray();
