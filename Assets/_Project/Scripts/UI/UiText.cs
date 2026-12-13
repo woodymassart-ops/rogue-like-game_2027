@@ -172,7 +172,7 @@ namespace RogueLikeGame.UI
             { "ui.result.flavor.draw", "Le Silence a gagné du terrain, mais personne n’est tombé." },
             { "ui.result.flavor.defeat", "Le Voile s’amincit. Il tient encore." },
             { "ui.victory.title", "Manoir conquis" },
-            { "ui.victory.body", "Le duc a renversé son roi. Le Labyrinthe s’ouvre sur la suite." },
+            { "ui.victory.body", "L’Ombre d’Orsolf s’est dissipée. Le Labyrinthe s’ouvre sur la suite." },
             { "ui.victory.veil", "Voile restant  {0}" },
             { "ui.defeat.title", "Le Voile est tombé" },
             { "ui.defeat.body", "Le Silence entre dans le Manoir. Les lueurs vous attendent, pour un autre essai." },

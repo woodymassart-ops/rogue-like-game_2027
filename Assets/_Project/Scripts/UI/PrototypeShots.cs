@@ -302,19 +302,17 @@ namespace RogueLikeGame.UI
             yield return capture("05d-relique-portee");
         }
 
-        /// <summary>Fin de partie (06-fin) : la graine 17 jouée avec Auron seul jusqu'à la chute du Voile.</summary>
+        /// <summary>Fin de partie (06-fin) : Auron seul au dernier round avec un point de Voile.</summary>
         private IEnumerator EndShots(Func<string, IEnumerator> capture)
         {
             CreateRun(17);
             _lesson = Lesson.Off;
-            for (int guard = 0; guard < 20 && State.Phase == RunPhase.Preparation; guard++)
-            {
-                if (Player.RelicPending) _run.Send(Command.ChooseRelic(0, State.Round, Relic.ControlSeal));
-                Send(Command.Ready(0, State.Round));
-                if (_replay == null) break;
-                FinishReplay();
-            }
-            if (State.Phase == RunPhase.Preparation) { Fail("fin de partie absente"); yield break; }
+            State.Round = _run.Engine.FinalRound;
+            State.Veil = 1;
+            SelectDecor(CurrentScene);
+            Send(Command.Ready(0, State.Round));
+            if (_replay != null) FinishReplay();
+            if (State.Phase != RunPhase.Lost) { Fail("fin de partie absente"); yield break; }
             yield return capture("06-fin");
         }
 

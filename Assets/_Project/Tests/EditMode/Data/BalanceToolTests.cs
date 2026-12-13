@@ -30,6 +30,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [TestCase(5, "9F4A00B6F849D9E2")]
         [TestCase(6, "E8EB590CBF07EB58")]
         [TestCase(7, "45D3AD8232E3B287")]
+        [TestCase(8, "D461FA46E56ADA31")]
+        [TestCase(9, "7776AB3F13C4C0A0")]
+        [TestCase(10, "6D5B894DBEBD54D4")]
+        [TestCase(11, "AEBDE2BA431A1A4F")]
+        [TestCase(12, "C4BD5B588AD23DA4")]
+        [TestCase(13, "B7A522D1C07CCE1C")]
+        [TestCase(14, "624AA7202D0F262A")]
+        [TestCase(15, "36A406C1B9C74E44")]
+        [TestCase(16, "CD218B64D6210E59")]
+        [TestCase(17, "7F7F16A697F0D316")]
+        [TestCase(18, "A7FEA3A346E86386")]
+        [TestCase(19, "B6796DDAF1552EB2")]
+        [TestCase(20, "642B7D7B3E248CFF")]
+        [TestCase(21, "4E679348530FBF89")]
+        [TestCase(22, "1A09A3B10D8D65B7")]
         public void PresetMatchesPrototype(int round, string fingerprint)
         {
             var placements = BalanceTeam.Manor(round).Build(_database);

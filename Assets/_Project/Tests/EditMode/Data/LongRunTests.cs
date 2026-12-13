@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RogueLikeGame.Data;
+using RogueLikeGame.EditorTools;
+using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
+using UnityEngine;
+
+namespace RogueLikeGame.Tests.EditMode.Data
+{
+    public sealed class LongRunTests
+    {
+        private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
+        private GameDatabase _db;
+        private RunEngine _engine;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _db = PrototypeGenerator.GenerateInMemory(_assets);
+            _engine = PrototypeManor.CreateEngine(_db, 22);
+        }
+
+        [TearDown]
+        public void Clear()
+        {
+            foreach (var asset in _assets) Object.DestroyImmediate(asset);
+            _assets.Clear();
+        }
+
+        [Test]
+        public void LongRunPlan_HasTwentyTwoRounds()
+        {
+            Assert.AreEqual(22, _engine.FinalRound);
+            var rows = _engine.Plan.Rounds;
+            Assert.AreEqual(Enumerable.Range(1, 22), rows.Select(x => x.Round));
+            Assert.AreEqual(new[] { 6, 13, 20 }, rows.Where(x => x.Kind == RoundKind.Elite).Select(x => x.Round));
+            Assert.AreEqual(new[] { 7, 14 }, rows.Where(x => x.Halt).Select(x => x.Round));
+            Assert.AreEqual(RoundKind.FinalBoss, rows.Last().Kind);
+            foreach (var row in rows)
+            {
+                var enemies = PrototypeManor.Enemies(_db, row.Round).ToArray();
+                Assert.That(enemies.Length, Is.InRange(1, 10));
+                Assert.AreEqual(enemies.Length, row.Wave.Select(x => (x.row, x.column)).Distinct().Count());
+                var duo = PrototypeManor.Enemies(_db, row.Round, 2).ToArray();
+                Assert.AreEqual(2 * enemies.Length - (row.Boss ? 1 : 0), duo.Length);
+                if (!row.Boss) continue;
+                var boss = duo.Single(x => x.Weight == 0).Placement.Definition;
+                Assert.AreEqual(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth * 16 / 10, boss.MaxHealth);
+                if (boss.Id == "orsolf") Assert.AreEqual(528, boss.OnDeath.Effects.Single().SummonUnit.MaxHealth);
+            }
+        }
+
+        [Test]
+        public void LongRunPlan_SevenRoundPlanUnchanged()
+        {
+            var demo = PrototypeManor.CreateEngine(_db);
+            Assert.AreEqual(20, demo.Create(1).Veil);
+            Assert.AreEqual(5, demo.MaxRank);
+            ulong Fight(RunEngine engine, int round)
+            {
+                var state = engine.Create(37);
+                state.Round = round;
+                return CombatSimulator.Run(engine.BuildCombatSetup(state, PrototypeManor.Enemies(_db, round))).Fingerprint;
+            }
+            for (int r = 1; r <= 7; r++) Assert.AreEqual(Fight(demo, r), Fight(_engine, r));
+        }
+
+        // Empreinte produite par le catalogue v3 avant l'ajout de la Plume et du Linceul.
+        [TestCase(7, "NrOUItivf1JQPRR54lLIYMEa5caxT+rXcJ7v1QLG1xs=")]
+        [TestCase(22, "jHBFOAZQaYLh32z426VRynQvdIDyJicO4XfTu8ckX/M=")]
+        public void VersionThreePreservesVeil(int rounds, string fingerprint)
+        {
+            var engine = PrototypeManor.CreateEngine(_db, rounds);
+            var state = engine.Create(1);
+            state.Version = 3;
+            state.CatalogFingerprint = fingerprint;
+            state.Veil = 13;
+            state.Attempt = 2;
+            state.Players[0].Rank = 5;
+            state.Players[0].UpgradeCost = 0;
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            Assert.AreEqual(4, state.Version);
+            Assert.AreEqual(0, state.Attempt);
+            Assert.AreEqual(13, state.Veil);
+            Assert.AreEqual(rounds == 7 ? 0 : 12, state.Players[0].UpgradeCost);
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+        }
+
+        private CombatResult Resolve(RunState state, IEnumerable<RunEnemy> wave = null)
+        {
+            var mob = new UnitDefinition("mob", "mob", Race.None, Element.None, 1, 0, 1);
+            Assert.IsTrue(_engine.Apply(state, Command.Ready(0, state.Round)).Success);
+            var result = CombatSimulator.Run(_engine.BuildCombatSetup(state, wave ?? new[]
+                { new RunEnemy(new UnitPlacement(mob, CombatSide.Enemy, BoardRow.Front, 0), 1) }));
+            Assert.IsTrue(_engine.ApplyCombatResult(state, result).Success);
+            return result;
+        }
+
+        [Test]
+        public void BossDefeat_DoesNotAdvanceRound()
+        {
+            foreach (var (round, loss) in new[] { (7, 10), (14, 12), (22, 15) })
+            {
+                var state = _engine.Create(42);
+                state.Round = round;
+                var wave = PrototypeManor.Enemies(_db, round);
+                Resolve(state, wave);
+                Assert.AreEqual(round, state.Round);
+                Assert.AreEqual(1, state.Attempt);
+                Assert.AreEqual(30 - loss, state.Veil);
+                var offers = state.Players[0].Offers.ToArray();
+                if (round == 22) state.Veil = 30;
+                var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(_engine.ValidateLoad(copy).Success);
+                Assert.AreEqual(Resolve(state, wave).Fingerprint, Resolve(copy, wave).Fingerprint);
+                Assert.AreEqual(2, state.Attempt);
+                CollectionAssert.AreNotEqual(offers, state.Players[0].Offers);
+                Assert.AreEqual(JsonUtility.ToJson(state), JsonUtility.ToJson(copy));
+            }
+        }
+
+        [Test]
+        public void OrsolfSecondPhase_OnDeathSummons()
+        {
+            var boss = PrototypeManor.Enemies(_db, 22).Single(x => x.Weight == 0);
+            foreach (int hp in new[] { 1, 1000 })
+            {
+                var hero = new UnitDefinition("test", "test", Race.None, Element.None, hp, 1000, 4);
+                var setup = new CombatSetup(new[] { new UnitPlacement(hero, CombatSide.Player, BoardRow.Front, 2),
+                    boss.Placement }, 42UL, CombatSettings.Default);
+                var result = CombatSimulator.Run(setup);
+                var shadow = result.Units.Single(x => x.Definition.Id == "orsolf-ombre");
+                Assert.IsTrue(shadow.IsSummon && shadow.CountsForVictory);
+                Assert.AreEqual(2, shadow.StartColumn);
+                Assert.AreEqual(hp == 1, shadow.IsAlive);
+                Assert.AreEqual(hp == 1 ? CombatOutcome.Defeat : CombatOutcome.Victory, result.Outcome);
+            }
+        }
+
+        [Test]
+        public void ActEnd_HealsVeilAndPaysBonus()
+        {
+            foreach (var (r, bonus) in new[] { (7, 5), (14, 8) })
+            foreach (int veil in new[] { 18, 29 })
+            {
+                var state = _engine.Create(2);
+                state.Round = r;
+                state.Veil = veil;
+                var result = Resolve(state);
+                Assert.AreEqual(veil == 18 ? 24 : 30, state.Veil);
+                Assert.AreEqual(6 + RunEngine.Income(r + 1, 6, 1, 3) + bonus, state.Players[0].Lueurs);
+                Assert.IsFalse(_engine.ApplyCombatResult(state, result).Success);
+                Assert.AreEqual(3, state.Players[0].Loot.Count);
+            }
+        }
+
+        [Test]
+        public void Income_PerRoundTable()
+        {
+            int[] values = { 6,4,4,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,9,9,9 };
+            for (int i = 0; i < values.Length; i++)
+            {
+                Assert.AreEqual(values[i], RunEngine.Income(i + 1, 0, 0, 0));
+                Assert.AreEqual(values[i] + 9, RunEngine.Income(i + 1, 40, 4, 5));
+            }
+        }
+
+        [Test]
+        public void Rank6_EnablesSevenUnitsAndOdds()
+        {
+            var state = _engine.Create(1);
+            var p = state.Players[0];
+            p.Lueurs = 100;
+            while (p.Rank < 5) Assert.IsTrue(_engine.Apply(state, Command.LevelUpOutpost(0, 1)).Success);
+            Assert.AreEqual(12, p.UpgradeCost);
+            var waiting = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            for (int i = 0; i < 8; i++)
+            {
+                if (waiting.Players[0].Loot.Count > 0)
+                    Assert.IsTrue(_engine.Apply(waiting, Command.ChooseLoot(0, waiting.Round, 0)).Success);
+                Resolve(waiting);
+            }
+            Assert.AreEqual(6, waiting.Players[0].UpgradeCost);
+            Assert.AreEqual((12, 6, 15, 40), RunPlan.Ranks[5]);
+            Assert.IsTrue(_engine.Apply(state, Command.LevelUpOutpost(0, 1)).Success);
+            for (int i = 1; i <= 8; i++)
+            {
+                p.Units.Add(new RunUnit { Id = "thierry", InstanceId = i + 1, OnBench = true });
+                Assert.AreEqual(i <= 7, _engine.Apply(state, Command.Move(0, 1, i + 1, i % 5,
+                    i < 5 ? BoardRow.Front : BoardRow.Back)).Success);
+            }
+        }
+
+        [Test]
+        public void LootCalendar_TenItemsPerRun()
+        {
+            var state = _engine.Create(1);
+            var p = state.Players[0];
+            int count = 0;
+            while (state.Phase == RunPhase.Preparation)
+            {
+                int round = state.Round;
+                var line = _engine.Plan[round];
+                Resolve(state);
+                if (p.Loot.Count == 0) continue;
+                count++;
+                if (!string.IsNullOrEmpty(line.Signature)) Assert.AreEqual(line.Signature, p.Loot[0]);
+                if (p.Chest.Count == RunEngine.ChestSize)
+                    Assert.IsTrue(_engine.Apply(state, Command.DiscardItem(0, state.Round,
+                        p.Chest.First(x => x.Definition.Rarity == ItemRarity.Common).InstanceId)).Success);
+                Assert.IsTrue(_engine.Apply(state, Command.ChooseLoot(0, state.Round, 0)).Success);
+                Assert.LessOrEqual(p.Chest.Count, RunEngine.ChestSize);
+            }
+            Assert.AreEqual(RunPhase.Won, state.Phase);
+            Assert.AreEqual(10, count);
+            Assert.AreEqual(4, state.ClaimedRelics.Distinct().Count());
+        }
+
+        [Test]
+        public void FullRun_Reproducible()
+        {
+            var sim = new RunSimulation();
+            var first = new List<ulong>();
+            var second = new List<ulong>();
+            var a = sim.Play(_db, 1, RunSimulation.Bot.Raisonnable, first);
+            var b = sim.Play(_db, 1, RunSimulation.Bot.Raisonnable, second, true);
+            Assert.AreEqual(RunPhase.Won, a.Phase);
+            Assert.AreEqual(22, a.Round);
+            Assert.AreEqual(first, second);
+            Assert.AreEqual(JsonUtility.ToJson(a), JsonUtility.ToJson(b));
+        }
+    }
+}

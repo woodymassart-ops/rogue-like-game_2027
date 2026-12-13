@@ -26,11 +26,14 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public SkillData Defensive { get; private set; }
         [field: SerializeField] public SkillData Ultimate { get; private set; }
 
+        [field: SerializeField] public SkillData Periodic { get; private set; }
+        [field: SerializeField] public SkillData OnDeath { get; private set; }
+
         // Le coût est aussi le niveau de rareté. Zéro désigne une unité hors boutique.
         public void Configure(string id, string displayName, Race race, Element element, int cost,
             BoardRow row, int health, int attack, int armor, int speed, int maxMana, SkillData offensive,
             SkillData defensive = null, SkillData ultimate = null, int startingMana = 0, int critChancePercent = 0,
-            int manaPerAttack = -1, int manaPerHitTaken = -1)
+            int manaPerAttack = -1, int manaPerHitTaken = -1, SkillData periodic = null, SkillData onDeath = null)
         {
             Identify(id, displayName);
             Race = race;
@@ -49,6 +52,8 @@ namespace RogueLikeGame.Data
             Offensive = offensive;
             Defensive = defensive;
             Ultimate = ultimate;
+            Periodic = periodic;
+            OnDeath = onDeath;
         }
 
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
@@ -71,7 +76,7 @@ namespace RogueLikeGame.Data
                 errors.Add($"{Id} : défensif incompatible ou trop coûteux.");
             if (Ultimate != null && (Ultimate.Trigger != SkillTrigger.ManaFull || MaxMana <= 0))
                 errors.Add($"{Id} : ultime incompatible ou sans jauge.");
-            foreach (var skill in new[] { Offensive, Defensive, Ultimate })
+            foreach (var skill in new[] { Offensive, Defensive, Ultimate, Periodic, OnDeath })
                 if (skill != null) skill.Check(errors, path);
         }
 
@@ -81,7 +86,9 @@ namespace RogueLikeGame.Data
             return new UnitDefinition(Id, DisplayName, Race, Element, MaxHealth, Attack, Speed,
                 Armor, MaxMana, StartingMana, CritChancePercent, Offensive.ToDefinition(),
                 Defensive == null ? null : Defensive.ToDefinition(), Ultimate == null ? null : Ultimate.ToDefinition(),
-                ManaPerAttack == -1 ? null : ManaPerAttack, ManaPerHitTaken == -1 ? null : ManaPerHitTaken);
+                ManaPerAttack == -1 ? null : ManaPerAttack, ManaPerHitTaken == -1 ? null : ManaPerHitTaken,
+                periodic: Periodic == null ? null : Periodic.ToDefinition(),
+                onDeath: OnDeath == null ? null : OnDeath.ToDefinition());
         }
     }
 }

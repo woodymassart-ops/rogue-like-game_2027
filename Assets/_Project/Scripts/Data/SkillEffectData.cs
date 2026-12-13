@@ -14,14 +14,23 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public int Flat { get; private set; }
         [field: SerializeField] public UnitData SummonUnit { get; private set; }
 
+        [SerializeField] private int _count, _stars;
+        [SerializeField] private SummonPlacement _placement;
+        [SerializeField] private bool _countsForVictory;
+
         public SkillEffectData(EffectKind kind, int flat = 0, int percent = 0,
-            EffectScope scope = EffectScope.Targets, UnitData summonUnit = null)
+            EffectScope scope = EffectScope.Targets, UnitData summonUnit = null,
+            int count = 1, int stars = 1, SummonPlacement placement = SummonPlacement.NearCaster, bool victory = false)
         {
             Kind = kind;
             Flat = flat;
             Percent = percent;
             Scope = kind == EffectKind.Summon ? EffectScope.Self : scope;
             SummonUnit = summonUnit;
+            _count = count;
+            _stars = stars;
+            _placement = placement;
+            _countsForVictory = victory;
         }
 
         internal void Check(string id, List<string> errors, HashSet<GameEntry> path)
@@ -54,7 +63,10 @@ namespace RogueLikeGame.Data
             EffectKind.ManaSteal => SkillEffect.ManaSteal(Flat),
             EffectKind.ManaDrain => SkillEffect.ManaDrain(Flat, Scope),
             EffectKind.SwapRows => SkillEffect.SwapRows(Scope),
-            EffectKind.Summon => SkillEffect.Summon(SummonUnit.ToDefinition()),
+            EffectKind.Summon => SkillEffect.Summon(Gameplay.Run.RunEngine.AtStars(
+                SummonUnit.ToDefinition(), Math.Max(1, _stars)), Math.Max(1, _count), _placement, _countsForVictory),
+            EffectKind.ArmorBuff => SkillEffect.ArmorBuff(Flat, scope: Scope),
+            EffectKind.AttackBuff => SkillEffect.AttackBuff(Flat, scope: Scope),
             _ => throw new InvalidOperationException("Effet inconnu.")
         };
     }

@@ -64,8 +64,10 @@ namespace RogueLikeGame.Gameplay.Run
                 weights.Add(new EnemyWeight { Row = cell.Row, Column = cell.Column,
                     Weight = enemy.Weight, GrantsLoot = enemy.GrantsLoot });
             }
+            var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
-                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer, minimumDelay: 8), modifiers);
+                new CombatSettings(columns: state.Players.Length * ColumnsPerPlayer, minimumDelay: 8,
+                    silenceStartTime: line.SilenceStart, timeLimit: line.TimeLimit), modifiers);
             state.EnemyWeights = weights.ToArray();
             return setup;
         }
@@ -183,9 +185,11 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         public static int VeilLoss(int round, int survivingWeight, bool attenuated)
+            => VeilLoss(RunPlan.Long22[round], survivingWeight, attenuated);
+
+        private static int VeilLoss(RoundPlan line, int survivingWeight, bool attenuated)
         {
-            int basis = round < 6 ? 2 : round == 6 ? 4 : 6;
-            int loss = (int)Math.Min(round < 6 ? 8 : 10, (long)basis + survivingWeight);
+            int loss = (int)Math.Min(line.VeilCap, (long)line.VeilBase + survivingWeight);
             return attenuated ? Math.Max(1, loss / 2) : loss;
         }
 
@@ -210,11 +214,12 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (pending.Count != 0) return new CommandResult(CommandError.InvalidState, "Résultat incomplet.");
 
+            var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
             state.Streak = won ? Math.Max(0, state.Streak) + 1 : Math.Min(0, state.Streak) - 1;
             if (!won)
             {
-                int loss = VeilLoss(state.Round, weight, result.Outcome == CombatOutcome.Draw);
+                int loss = VeilLoss(line, weight, result.Outcome == CombatOutcome.Draw);
                 state.Veil = Math.Max(0, state.Veil - loss);
             }
             if (won)
@@ -231,11 +236,17 @@ namespace RogueLikeGame.Gameplay.Run
                 return Success();
             }
 
-            bool eliteReward = won && state.Round == 6;
-            if (eliteReward)
+            if (won && line.Loot == LootKind.Relic)
                 foreach (var player in state.Players) player.RelicPending = true;
-            state.Round++;
-            Prepare(state, eliteReward ? 3 : Math.Min(3, killed / 2));
+            if (won && line.Halt) state.Veil = Math.Min(Plan.VeilMax, state.Veil + RunPlan.HaltHeal);
+            if (!won && line.Retry) state.Attempt++;
+            else
+            {
+                state.Round++;
+                state.Attempt = 0;
+            }
+            int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
+            Prepare(state, loot, won ? line.Bonus : 0);
             return Success();
         }
     }

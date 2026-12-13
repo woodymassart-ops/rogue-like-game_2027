@@ -19,12 +19,15 @@ namespace RogueLikeGame.Data
         public IReadOnlyList<SkillEffectData> Effects => _effects;
         [field: SerializeField] public bool IsDescriptionOnly { get; private set; }
 
+        [SerializeField] private int _interval;
+
         public void Configure(string id, string displayName, SkillTrigger trigger, TargetRule targeting,
             IEnumerable<SkillEffectData> effects, int manaCost = 0, int thresholdNumerator = 0, int thresholdDenominator = 0,
-            string limitations = "", bool descriptionOnly = false)
+            string limitations = "", bool descriptionOnly = false, int interval = 0)
         {
             Identify(id, displayName);
             Trigger = trigger;
+            _interval = interval;
             Targeting = targeting;
             _effects = new List<SkillEffectData>(effects);
             ManaCost = manaCost;
@@ -57,7 +60,7 @@ namespace RogueLikeGame.Data
             RequireValid();
             if (IsDescriptionOnly) return null;
             return new SkillDefinition(DisplayName, Trigger, Targeting,
-                _effects.ConvertAll(effect => effect.ToDefinition()), ManaCost, ThresholdNumerator, ThresholdDenominator);
+                _effects.ConvertAll(effect => effect.ToDefinition()), ManaCost, ThresholdNumerator, ThresholdDenominator, _interval);
         }
     }
 }

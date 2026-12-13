@@ -148,7 +148,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     Assert.That(unit.Defensive.ManaCost, Is.LessThanOrEqualTo(unit.MaxMana), unit.Id);
                 units.Add(unit.Id, unit.ToDefinition());
             }
-            Assert.That(units.Count, Is.EqualTo(24));
+            Assert.That(units.Count, Is.EqualTo(29));
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));

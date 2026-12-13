@@ -11,6 +11,7 @@ namespace RogueLikeGame.EditorTools
     {
         private static readonly string[] Stars = { "★", "★★", "★★★" };
         private GameDatabase _database;
+        private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
         private BalanceTeam _team = new BalanceTeam();
         private int _round = 1;
         private int _count = 100;
@@ -26,7 +27,14 @@ namespace RogueLikeGame.EditorTools
         private void OnEnable()
         {
             minSize = new Vector2(560, 420);
-            _database = AssetDatabase.LoadAssetAtPath<GameDatabase>(BalanceReport.Prototype);
+            var prototype = AssetDatabase.LoadAssetAtPath<GameDatabase>(BalanceReport.Prototype);
+            _database = prototype == null ? null : PrototypeManor.WithLongEntries(prototype, _temporaryData);
+        }
+
+        private void OnDisable()
+        {
+            foreach (var asset in _temporaryData) DestroyImmediate(asset);
+            _temporaryData.Clear();
         }
 
         private void ClearResults()
@@ -56,7 +64,7 @@ namespace RogueLikeGame.EditorTools
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             using (new EditorGUILayout.HorizontalScope())
             {
-                _round = EditorGUILayout.IntSlider("Manoir · round", _round, 1, 7);
+                _round = EditorGUILayout.IntSlider("Manoir · round", _round, 1, 22);
                 using (new EditorGUI.DisabledScope(_database.Settings.Columns < 4))
                     if (GUILayout.Button("Charger les deux camps"))
                     {

@@ -132,6 +132,7 @@ namespace RogueLikeGame.Gameplay.Run
         public string CatalogFingerprint;
         public EnemyWeight[] EnemyWeights = Array.Empty<EnemyWeight>();
         public int Round = 1;
+        public int Attempt;
         public int Veil = 20;
         public int Streak; // positif après victoire, négatif après défaite
         public RunPhase Phase;

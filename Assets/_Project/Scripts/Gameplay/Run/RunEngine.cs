@@ -17,7 +17,9 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
+        public RunPlan Plan { get; }
+        public int MaxRank => Plan.MaxRank;
 
         /// <summary>Round dont la victoire termine la run (7 au prototype, 22 pour une run complète).</summary>
         public int FinalRound { get; }
@@ -28,6 +30,7 @@ namespace RogueLikeGame.Gameplay.Run
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
             FinalRound = finalRound;
+            Plan = finalRound > RunPlan.Prototype7.Rounds.Count ? RunPlan.Long22 : RunPlan.Prototype7;
             _heroes = new[] { hero, secondHero ?? hero };
             _items = ManorItems.All.ToDictionary(x => x.Id, StringComparer.Ordinal);
             if (items != null)
@@ -48,7 +51,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         // Encodage déterministe, y compris les compétences et les invocations imbriquées.
-        private string Fingerprint(bool includeItems)
+        private string Fingerprint(bool includeItems, bool v3 = false)
         {
             using var bytes = new MemoryStream();
             using var writer = new BinaryWriter(bytes);
@@ -143,6 +146,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 foreach (var item in ManorItems.All)
                 {
+                    if (v3 && item.Id == "plume") break;
                     var e = ItemById(item.Id).Effects;
                     writer.Write(item.Id);
                     writer.Write((int)item.Slot);
@@ -179,13 +183,13 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            bool migrate = state?.Version == 2;
+            bool migrate = state?.Version == 2 || state?.Version == 3;
             var check = migrate ? Success() : CheckCompatibility(state);
-            if (migrate && state.CatalogFingerprint != _legacyFingerprint && state.CatalogFingerprint != _fingerprint)
-                return new CommandResult(CommandError.Catalog, "Catalogue v2 incompatible.");
+            if (migrate && state.CatalogFingerprint != (state.Version == 2 ? _legacyFingerprint : Fingerprint(true, true)) && state.CatalogFingerprint != _fingerprint)
+                return new CommandResult(CommandError.Catalog, "Ancien catalogue incompatible.");
             if (!check.Success) return check;
             var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
-            if (state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
+            if (state.Round < 1 || state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
                 state.Reserve == null || state.Reserve.Length != _catalog.Count || state.EnemyWeights == null ||
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
@@ -193,7 +197,7 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var p = state.Players[i];
-                if (p?.Units == null || p.Relics == null || p.Offers?.Length != 5 || p.Locked?.Length != 5 ||
+                if (p?.Units == null || p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != 5 || p.Locked?.Length != 5 ||
                     (p.ShopRandom.Increment & 1) == 0 ||
                     p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
@@ -202,7 +206,11 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (migrate)
             {
-                if (!MigrateItems(state)) return invalid;
+                if (state.Version == 2 && !MigrateItems(state)) return invalid;
+                foreach (var p in state.Players)
+                    if (p.Rank == 5 && MaxRank > 5) p.UpgradeCost = RunPlan.Ranks[p.Rank].cost;
+                state.Attempt = 0;
+                state.Version = CurrentVersion;
                 state.CatalogFingerprint = _fingerprint;
             }
             if (!ValidItems(state)) return invalid;
@@ -225,6 +233,7 @@ namespace RogueLikeGame.Gameplay.Run
             var state = new RunState
             {
                 Version = CurrentVersion,
+                Veil = Plan.VeilMax,
                 CatalogFingerprint = _fingerprint,
                 Seed = seed,
                 Players = new PlayerState[playerCount],
@@ -233,7 +242,7 @@ namespace RogueLikeGame.Gameplay.Run
             };
             for (int i = 0; i < playerCount; i++)
             {
-                var player = new PlayerState();
+                var player = new PlayerState { UpgradeCost = RunPlan.Ranks[1].cost };
                 state.Players[i] = player;
                 if (_heroes[i] != null)
                     player.Units.Add(new RunUnit
@@ -247,17 +256,21 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         public static int Income(int round, int savings, int streak, int loot)
+            => Income(RunPlan.Long22[round], savings, streak, loot);
+
+        private static int Income(RoundPlan line, int savings, int streak, int loot)
         {
-            int basis = round == 1 || round >= 7 ? 6 : round <= 3 ? 4 : 5;
+            int basis = line.BaseIncome;
             int length = Math.Abs(streak);
-            return basis + Math.Min(3, savings / 10) + Math.Min(3, loot)
+            return basis + Math.Min(RunPlan.InterestCap, savings / 10) + Math.Min(3, loot)
                 + (streak > 0 ? 1 : 0) + (length >= 4 ? 2 : length >= 2 ? 1 : 0);
         }
 
         private static Pcg32 Stream(RunState state, string key) =>
-            new Pcg32(state.Seed, 0).Fork(FormattableString.Invariant($"{key}/round-{state.Round}"));
+            new Pcg32(state.Seed, 0).Fork(FormattableString.Invariant($"{key}/round-{state.Round}") +
+                (state.Attempt > 0 ? FormattableString.Invariant($"/try-{state.Attempt}") : ""));
 
-        private void Prepare(RunState state, int loot)
+        private void Prepare(RunState state, int loot, int bonus = 0)
         {
             state.Phase = RunPhase.Preparation;
             state.EnemyWeights = Array.Empty<EnemyWeight>();
@@ -266,9 +279,9 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Release(state, player);
                 player.Ready = false;
-                player.Lueurs += Income(state.Round, player.Lueurs, state.Streak, loot);
-                if (state.Round > 1 && !player.Upgraded && player.Rank < 5)
-                    player.UpgradeCost = Math.Max(1, player.UpgradeCost - 1);
+                player.Lueurs += Income(Plan[state.Round], player.Lueurs, state.Streak, loot) + bonus;
+                if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
+                    player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
                 player.Upgraded = false;
             }
             for (int i = 0; i < state.Players.Length; i++)
@@ -301,10 +314,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         private string Draw(RunState state, int rank, Pcg32 rng)
         {
-            (int common, int uncommon) = rank switch
-            {
-                1 => (75, 25), 2 => (60, 35), 3 => (45, 40), 4 => (30, 45), _ => (20, 45)
-            };
+            var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
             int cost = roll < common ? 1 : roll < common + uncommon ? 2 : 3;
             for (; cost >= 1; cost--)
@@ -407,12 +417,12 @@ namespace RogueLikeGame.Gameplay.Run
                     Fill(state, p);
                     break;
                 case CommandKind.LevelUpOutpost:
-                    if (p.Rank >= 5) return new CommandResult(CommandError.MaxRank, "Rang maximal atteint.");
+                    if (p.Rank >= MaxRank) return new CommandResult(CommandError.MaxRank, "Rang maximal atteint.");
                     if (p.Lueurs < p.UpgradeCost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     p.Lueurs -= p.UpgradeCost;
                     p.Upgraded = true;
                     p.Rank++;
-                    p.UpgradeCost = p.Rank switch { 2 => 7, 3 => 8, 4 => 10, _ => 0 };
+                    p.UpgradeCost = p.Rank < MaxRank ? RunPlan.Ranks[p.Rank].cost : 0;
                     break;
                 case CommandKind.PlaceUnit:
                 case CommandKind.MoveUnit:

@@ -152,7 +152,7 @@ namespace RogueLikeGame.EditorTools
                 Ult("auron", "Essence partagée", EnemyMelee, Damage(14), "Manque le soin de 10 à l’allié le plus blessé."),
                 race: Race.Human, element: Element.Celestial);
 
-            Unit("guerrier", "Squelette guerrier", Front, 30, 5, 1, 4);
+            var warrior = Unit("guerrier", "Squelette guerrier", Front, 30, 5, 1, 4);
             Unit("archer", "Squelette archer", Back, 24, 5, 0, 5);
             Unit("slime", "Slime", Front, 30, 4, 0, 4);
             Unit("petit-slime", "Petit slime", Front, 8, 3, 0, 4);
@@ -192,6 +192,7 @@ namespace RogueLikeGame.EditorTools
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);
             Entry<RelicData>("broche").Configure("broche", "Broche du Faucon doré", starterOnly: true);
 
+            PrototypeManor.AddLongEntries(warrior, Entry<UnitData>, Entry<SkillData>, Entry<ItemData>);
             var database = Asset<GameDatabase>("GameDatabase");
             database.Configure(settings, entries);
             var errors = database.Validate();

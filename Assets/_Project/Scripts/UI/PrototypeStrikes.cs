@@ -330,10 +330,11 @@ namespace RogueLikeGame.UI
             {
                 var image = Add(art, new Image { image = sprite.texture, scaleMode = ScaleMode.StretchToFill,
                     pickingMode = PickingMode.Ignore }, "cutSprite");
+                image.tintColor = EnemyArt(unit.Id).tint;
                 const int k = 2;
                 image.style.width = sprite.texture.width * k / _pixels;
                 image.style.height = sprite.texture.height * k / _pixels;
-                if (enemy != FacingLeft.Contains(unit.Id.Replace("-elite", "")))
+                if (enemy != FacingLeft.Contains(EnemyArt(unit.Id).sprite.Replace("-elite", "")))
                     image.style.scale = new Scale(new Vector3(-1, 1, 1));
             }
             var words = Box(band, "cutWords");
@@ -371,6 +372,7 @@ namespace RogueLikeGame.UI
         /// <summary>Pose d'attaque (ou d'Ultime, à défaut d'attaque) si le fichier existe, sinon null.</summary>
         private Sprite StrikePose(string id, bool ultimate)
         {
+            id = EnemyArt(id).sprite;
             Sprite Load(string suffix)
             {
                 string key = id + "_" + suffix;

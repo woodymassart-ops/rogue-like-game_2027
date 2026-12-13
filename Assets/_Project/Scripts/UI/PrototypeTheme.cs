@@ -153,6 +153,7 @@ namespace RogueLikeGame.UI
         private void OnDestroy()
         {
             if (_panel != null) _panel.scale = _originalScale;
+            foreach (var asset in _temporaryData) Destroy(asset);
             foreach (var mask in _masks.Values) Destroy(mask);
         }
 

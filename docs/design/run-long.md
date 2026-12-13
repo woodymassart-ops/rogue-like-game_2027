@@ -452,3 +452,94 @@ Ordre conseillé : RL-1 puis RL-2 (le plan donne tout ce qu'il faut), RL-3 et RL
 - Butin : 10 objets, 6 reliques dont 2 signatures nouvelles, fenêtres de butin à 5 endroits.
 - 3 nouveaux ennemis, 1 boss final à deux formes (phase 2 par invocation à la mort), 1 solution de repli.
 - Durée visée : 40 minutes.
+
+## Réglages appliqués
+
+Codex, 13 décembre 2026, #060. Les valeurs ci-dessous remplacent les compositions de départ du §1.2 pour les rounds 8 à 22. Les sept premiers rounds conservent leurs empreintes. Les chiffres de force du tableau initial restent ceux de la proposition.
+
+Sur les graines solo 1 à 200, le bot raisonnable gagnait les 200 runs avec les vagues initiales, en 3 144 tics de combat en moyenne. Il atteint plus de six unités ★★★ en moyenne au round 21, nettement plus que les deux prévues au §3.3. Les essais successifs ont donc renforcé les étoiles et les escortes (premier levier du §6.3). Au round 22, les défaites atténuées ont dépassé 15 % lors des essais. Le Silence y commence au tic 360 et la limite passe à 560 (§2.3). Les autres combats conservent 300 et 500. Revenus, soins, primes, PV des boss et plafonds de perte restent ceux des tableaux.
+
+| Round | Avant, c1 à c5 | Arrière, c1 à c5 |
+|---|---|---|
+| 8 | P2 G2 T2 G2 P2 | . Gr F2 Gr . |
+| 9 | G2 Sp2 P2 Sp2 G2 | A2 Gr2 Al2 Gr2 A2 |
+| 10 | G2 P2 T3 P2 G2 | . Gr2 Al2 Gr2 A2 |
+| 11 | Sp2 G3 T2 G3 Sp2 | Gr2 Al2 F3 Al2 A2 |
+| 12 | G3 P3 T3 P3 G3 | Gr2 Al2 F3 Gr2 A3 |
+| 13 | Sp3 G3 T2 G3 Sp3 | Gr3 Y2 . Gr3 . |
+| 14 | P3 T3 P3 T3 P3 | Gr3 Or F3 Gr3 F3 |
+| 15 | G3 P3 Vt3 P3 G3 | Gr2 A3 Al2 A3 Gr2 |
+| 16 | G3 P3 Vt3 P3 G3 | Gr3 Al3 F3 Gr3 A3 |
+| 17 | Sp3 G3 Vt3 G3 Sp3 | Gr3 Al3 F3 Gr3 A3 |
+| 18 | G3 Sp3 Vt3 Sp3 G3 | Gr3 Al3 F3 Gr3 A3 |
+| 19 | P3 Vt3 Vt3 Vt3 P3 | Gr3 Al3 F3 Gr3 A3 |
+| 20 | Sp3 Vt3 Vt3 Sp3 Sp3 | Al3 Al3 F3 Gr3 F3 |
+| 21 | G3 Sp3 Vt3 Sp3 G3 | Gr3 Al3 F3 Al3 A3 |
+| 22 | Sp3 Vt3 Gis Vt3 Sp3 | Gr3 Al3 F3 Y2 F3 |
+
+### Résultats de la simulation
+
+Lancer le test explicite `RunSimulation.Simulate` pour reproduire les trois séries de 200 graines. Les achats, équipements, placements, Éveils, montées de rang et relances passent par les commandes du jeu. Le bot raisonnable complète sa formation puis recherche les copies des recrues déjà achetées. Il privilégie les fusions, le coût élevé, puis Terre et Néant. Le bot paresseux achète au moindre coût sans relance ni montée de rang. Le bot idiot conserve Auron seul.
+
+- Raisonnable — **135/200 (67,5 %)**. Les victoires durent en moyenne **4 956 tics** de combat, tentatives comprises. La durée réelle avec préparation reste à chronométrer pour valider la cible de 40 minutes.
+- Idiot — **0/200**. Les 200 runs se terminent au round 5.
+- Paresseux — **0/200**, sous la cible indicative de 5 à 20 %. L’acte 1 est facile pour le bot raisonnable et plusieurs combats dépassent 450 tics. Le round 22 donne 11,5 % de défaites atténuées et 81,8 % de victoires au premier essai. Ces écarts restent à examiner en playtest.
+
+<details>
+<summary>Rapport par acte et par round</summary>
+
+Les taux par round et les effectifs décrivent la première tentative. Les tics (minimum, médiane, maximum) et la part de défaites atténuées incluent les reprises. Les moyennes par acte portent sur les runs entrés dans cet acte. Les lueurs sont comptabilisées à la préparation où elles deviennent disponibles. Le signe ! indique un seuil d’alerte du §6.6.
+
+```text
+Première victoire : 1
+Raisonnable : 135/200 (67,5 %), tics par victoire 4956
+Acte 1 : Voile perdu 0,0, lueurs +66,7 −56,2
+Acte 2 : Voile perdu 7,1, lueurs +106,8 −96,9
+Acte 3 : Voile perdu 5,5, lueurs +125,5 −144,8
+R1 : 100,0 %, morts 0, tics 132/168/276, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0
+R2 : 100,0 %, morts 0, tics 96/192/320, atténuées 0,0 %, essais 1,00, rang 2,0, ★★ 0,1, ★★★ 0,0
+R3 : 100,0 %, morts 0, tics 110/168/252, atténuées 0,0 %, essais 1,00, rang 2,0, ★★ 0,2, ★★★ 0,0
+R4 : 100,0 %, morts 0, tics 100/168/276, atténuées 0,0 %, essais 1,00, rang 3,0, ★★ 0,8, ★★★ 0,0
+R5 : 100,0 %, morts 0, tics 96/165/324, atténuées 0,0 %, essais 1,00, rang 3,0, ★★ 2,6, ★★★ 0,0
+R6 : 100,0 %, morts 0, tics 120/195/300, atténuées 0,0 %, essais 1,00, rang 4,0, ★★ 3,3, ★★★ 0,1
+R7 : 100,0 %, morts 0, tics 152/240/400, atténuées 0,0 %, essais 1,00, rang 4,0, ★★ 4,1, ★★★ 0,4
+R8 : 100,0 %, morts 0, tics 120/192/360, atténuées 0,0 %, essais 1,00, rang 5,0, ★★ 4,3, ★★★ 0,4
+R9 : 98,5 %, morts 0, tics 108/180/408, atténuées 0,0 %, essais 1,00, rang 5,0, ★★ 4,6, ★★★ 0,7
+R10 : 99,0 %, morts 0, tics 130/228/460, atténuées 0,5 %, essais 1,00, rang 5,0, ★★ 3,9, ★★★ 1,5 !
+R11 : 89,0 %, morts 0, tics 120/207/460, atténuées 0,0 %, essais 1,00, rang 5,0, ★★ 2,7, ★★★ 2,5 !
+R12 : 85,0 %, morts 2, tics 168/250/480, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 2,6, ★★★ 2,8 !
+R13 : 81,8 %, morts 14, tics 150/276/420, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 2,7, ★★★ 3,2
+R14 : 81,0 %, morts 17, tics 192/312/500, atténuées 1,8 %, essais 1,20, rang 6,0, ★★ 2,6, ★★★ 3,8 !
+R15 : 100,0 %, morts 0, tics 130/180/276, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 1,1, ★★★ 5,6
+R16 : 100,0 %, morts 0, tics 152/204/312, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,7, ★★★ 6,0
+R17 : 98,2 %, morts 0, tics 148/216/408, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,4, ★★★ 6,3
+R18 : 98,8 %, morts 1, tics 160/207/390, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,4, ★★★ 6,4
+R19 : 100,0 %, morts 0, tics 210/264/408, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,3, ★★★ 6,4
+R20 : 92,2 %, morts 0, tics 180/267/460, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,3, ★★★ 6,4 !
+R21 : 98,8 %, morts 1, tics 150/212/408, atténuées 0,0 %, essais 1,00, rang 6,0, ★★ 0,3, ★★★ 6,4
+R22 : 81,8 %, morts 30, tics 264/408/560, atténuées 11,5 %, essais 1,26, rang 6,0, ★★ 0,3, ★★★ 6,4 !
+Paresseux : 0/200 (0,0 %), tics par victoire 0
+Acte 1 : Voile perdu 11,6, lueurs +85,2 −16,8
+Acte 2 : Voile perdu 24,4, lueurs +53,1 −0,9
+R1 : 100,0 %, morts 0, tics 96/190/276, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,3, ★★★ 0,0
+R2 : 98,0 %, morts 0, tics 96/170/360, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 1,2, ★★★ 0,0
+R3 : 100,0 %, morts 0, tics 120/170/300, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 1,7, ★★★ 0,0
+R4 : 99,0 %, morts 0, tics 120/225/348, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 1,9, ★★★ 0,0
+R5 : 81,5 %, morts 0, tics 130/320/384, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 1,8, ★★★ 0,2
+R6 : 56,0 %, morts 0, tics 168/324/420, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 1,5, ★★★ 0,5
+R7 : 40,5 %, morts 21, tics 216/432/500, atténuées 30,5 %, essais 2,38, rang 1,0, ★★ 1,2, ★★★ 0,8 !
+R8 : 79,9 %, morts 0, tics 168/320/390, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,4, ★★★ 1,6
+R9 : 0,0 %, morts 8, tics 120/156/240, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,2, ★★★ 1,8 !
+R10 : 0,0 %, morts 50, tics 120/324/420, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,2, ★★★ 1,8 !
+R11 : 0,0 %, morts 91, tics 90/120/144, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,1, ★★★ 1,9 !
+R12 : 0,0 %, morts 30, tics 96/96/120, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 2,0 !
+Idiot : 0/200 (0,0 %), tics par victoire 0
+Acte 1 : Voile perdu 30,0, lueurs +32,0 −0,0
+R1 : 0,0 %, morts 0, tics 210/210/210, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0 !
+R2 : 0,0 %, morts 0, tics 144/144/144, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0 !
+R3 : 0,0 %, morts 0, tics 150/150/150, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0 !
+R4 : 0,0 %, morts 0, tics 96/96/96, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0 !
+R5 : 0,0 %, morts 200, tics 90/90/90, atténuées 0,0 %, essais 1,00, rang 1,0, ★★ 0,0, ★★★ 0,0 !
+```
+
+</details>

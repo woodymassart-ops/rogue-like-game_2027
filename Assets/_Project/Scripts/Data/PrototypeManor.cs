@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
@@ -22,62 +23,78 @@ namespace RogueLikeGame.Data
                 items: database.Entries.OfType<ItemData>().Select(x => x.ToDefinition()));
         }
 
-        public static IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
+        public static void AddLongEntries(UnitData warrior, Func<string, UnitData> unit,
+            Func<string, SkillData> skill, Func<string, ItemData> item)
         {
-            var cells = new List<(BoardRow, int, string, int)>();
-            void Row(BoardRow row, params string[] ids)
+            SkillData Ability(string id, string name, SkillTrigger trigger, TargetRule target, params SkillEffectData[] effects)
             {
-                for (int i = 0; i < ids.Length; i++)
-                    if (ids[i] != null)
-                        cells.Add((row, i, ids[i], 1));
+                var data = skill(id);
+                bool defense = trigger == SkillTrigger.SelfHealthAtOrBelow;
+                data.Configure(id, name, trigger, target, effects, defense ? (id == "orsolf-def" ? 30 : 20) : 0,
+                    defense ? 1 : 0, defense ? 2 : 0, interval: trigger == SkillTrigger.EveryNthAction ? 4 : 0);
+                return data;
             }
 
-            const BoardRow front = BoardRow.Front, back = BoardRow.Back;
-            switch (round)
-            {
-                case 1:
-                case 2:
-                    Row(front, "guerrier", "guerrier", "guerrier");
-                    if (round == 2) Row(back, null, "archer", "archer");
-                    break;
-                case 3:
-                    Row(front, "slime", "slime", "slime", "slime");
-                    Row(back, null, "archer");
-                    break;
-                case 4:
-                    Row(front, "spectre", "guerrier", "spectre", "guerrier");
-                    Row(back, null, "archer", "archer");
-                    break;
-                case 5:
-                case 6:
-                    cells.Add((front, 0, "spectre", 1));
-                    cells.Add((front, 1, "guerrier", 2));
-                    cells.Add((front, 2, "guerrier", 2));
-                    cells.Add((front, 3, round == 5 ? "slime" : "spectre", 1));
-                    if (round == 5) Row(back, "archer", "alchimiste", null, "archer");
-                    else Row(back, null, "ysold");
-                    break;
-                case >= 7: // Nouvelle tentative si le Voile tient.
-                    Row(front, "pion", "tour", "pion", "pion");
-                    Row(back, null, "varimas", "fou");
-                    break;
-                default: throw new ArgumentOutOfRangeException(nameof(round));
-            }
-            if (players < 1 || players > 2) throw new ArgumentOutOfRangeException(nameof(players));
-            // Étaler les quatre files historiques sans séparer les deux rangs d'une file.
-            return Enumerable.Range(0, players).SelectMany(p => cells.Select(c =>
-                (c.Item1, p * RunEngine.ColumnsPerPlayer + (c.Item2 == 3 ? 4 : c.Item2), c.Item3, c.Item4)));
+            SkillData Basic(string id, string name, TargetRule target) =>
+                Ability(id + "-off", name, SkillTrigger.EveryTurn, target, new SkillEffectData(EffectKind.Damage, percent: 100));
+            SkillData Drain(string id, string name, int damage, int drain, TargetRule target = TargetRule.EnemyHighestMana) =>
+                Ability(id + "-ult", name, SkillTrigger.ManaFull, target,
+                    new SkillEffectData(EffectKind.Damage, damage), new SkillEffectData(EffectKind.ManaDrain, drain));
+
+            var book = unit("grimoire");
+            book.Configure("grimoire", "Grimoire hanté", Race.None, Element.None, 0, BoardRow.Back, 28, 5, 0, 5, 60,
+                Basic("grimoire", "Page tranchante", TargetRule.EnemyRanged), ultimate: Drain("grimoire", "Page noire", 6, 30));
+            unit("veilleur").Configure("veilleur", "Veilleur des tombes", Race.None, Element.None, 0, BoardRow.Front,
+                100, 8, 3, 3, 60, Basic("veilleur", "Hallebarde de veille", TargetRule.EnemyMelee),
+                Ability("veilleur-def", "Pierre tombale", SkillTrigger.SelfHealthAtOrBelow, TargetRule.Self,
+                    new SkillEffectData(EffectKind.ArmorBuff, 2)));
+            unit("orelie").Configure("orelie", "Dame Orélie, archiviste", Race.None, Element.None, 0, BoardRow.Back,
+                260, 9, 1, 5, 80, Basic("orelie", "Plume acérée", TargetRule.EnemyRanged),
+                Ability("orelie-def", "Les rayonnages s’ouvrent", SkillTrigger.SelfHealthAtOrBelow, TargetRule.Self,
+                    new SkillEffectData(EffectKind.Shield, 25), new SkillEffectData(EffectKind.Summon,
+                        summonUnit: book, count: 2, placement: SummonPlacement.LeftmostFrontRow)),
+                Drain("orelie", "Index interdit", 14, int.MaxValue), 20, manaPerHitTaken: 2);
+            var shadow = unit("orsolf-ombre");
+            shadow.Configure("orsolf-ombre", "Orsolf, l’Ombre libérée", Race.None, Element.None, 0, BoardRow.Front,
+                330, 12, 0, 6, 60, Basic("orsolf-ombre", "Griffe d’ombre", TargetRule.EnemyBackRowFirst),
+                ultimate: Drain("orsolf-ombre", "Dernier Silence", 10, 40, TargetRule.EnemyAll),
+                startingMana: 30, manaPerHitTaken: 2);
+            unit("orsolf").Configure("orsolf", "Orsolf Haukke, le Gisant", Race.None, Element.None, 0, BoardRow.Front,
+                520, 11, 3, 3, 90, Basic("orsolf", "Lame du premier duc", TargetRule.EnemyMelee),
+                Ability("orsolf-def", "Le Gisant s’éveille", SkillTrigger.SelfHealthAtOrBelow, TargetRule.Self,
+                    new SkillEffectData(EffectKind.Shield, 60), new SkillEffectData(EffectKind.AttackBuff, 4, scope: EffectScope.Self)),
+                Ability("orsolf-ult", "Procession des Restants", SkillTrigger.ManaFull, TargetRule.Self,
+                    new SkillEffectData(EffectKind.Summon, summonUnit: warrior, count: 2, stars: 2)),
+                manaPerAttack: 20, manaPerHitTaken: 2,
+                periodic: Ability("orsolf-dalle", "Dalle du silence", SkillTrigger.EveryNthAction, TargetRule.EnemyFrontRow,
+                    new SkillEffectData(EffectKind.Damage, 8), new SkillEffectData(EffectKind.Stun, 20)),
+                onDeath: Ability("orsolf-mort", "L’Ombre libérée", SkillTrigger.OnDeath, TargetRule.Self,
+                    new SkillEffectData(EffectKind.Summon, summonUnit: shadow, victory: true)));
+            foreach (string id in new[] { "plume", "linceul" }) item(id).Configure(ManorItems.Find(id));
         }
+
+        public static GameDatabase WithLongEntries(GameDatabase database, ICollection<ScriptableObject> created)
+        {
+            if (database.FindById("orsolf") != null) return database;
+            var entries = database.Entries.ToList();
+            T Entry<T>(string id) where T : GameEntry
+            {
+                var asset = ScriptableObject.CreateInstance<T>();
+                created.Add(asset);
+                entries.Add(asset);
+                return asset;
+            }
+            AddLongEntries((UnitData)database.FindById("guerrier"), Entry<UnitData>, Entry<SkillData>, Entry<ItemData>);
+            var copy = ScriptableObject.CreateInstance<GameDatabase>();
+            created.Add(copy);
+            copy.Configure(database.Settings, entries);
+            return copy;
+        }
+
+        public static IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
+            => RunPlan.Long22.Wave(round, players);
 
         public static IEnumerable<RunEnemy> Enemies(GameDatabase database, int round, int players = 1)
-        {
-            foreach (var (row, column, id, stars) in Wave(round, players))
-            {
-                var definition = RunEngine.AtStars(((UnitData)database.FindById(id)).ToDefinition(), stars);
-                // BALANCE §5. Le gardien est déjà compris dans la perte de base.
-                int weight = id == "varimas" ? 0 : id == "ysold" ? 3 : stars;
-                yield return new RunEnemy(new UnitPlacement(definition, CombatSide.Enemy, row, column), weight);
-            }
-        }
+            => RunPlan.Long22.Enemies(id => ((UnitData)database.FindById(id)).ToDefinition(), round, players);
     }
 }

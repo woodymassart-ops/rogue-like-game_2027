@@ -14,6 +14,9 @@ namespace RogueLikeGame.Tests.EditMode
         [Test]
         public void FinalRoundUsesBossMusic()
         {
+            foreach (int round in new[] { 7, 14, 22 })
+                Assert.AreEqual(Sound.Boss, PrototypeAudio.CombatTheme(round, 22));
+            Assert.AreEqual(Sound.Combat, PrototypeAudio.CombatTheme(21, 22));
             Assert.AreEqual(Sound.Combat, PrototypeAudio.CombatTheme(6, 7));
             Assert.AreEqual(Sound.Boss, PrototypeAudio.CombatTheme(7, 7));
             Assert.AreEqual("Assets/_Project/Audio/Music/mus_boss.ogg", PrototypeAudioGenerator.ClipPath(Sound.Boss, 1));

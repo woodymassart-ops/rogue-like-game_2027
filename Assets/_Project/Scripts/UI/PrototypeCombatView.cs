@@ -185,8 +185,9 @@ namespace RogueLikeGame.UI
             bool ghost = move != null && turns.Count > 0;
             if (move != null && !ghost) turns = _run.Forecast(6);
             _forecast.Clear();
-            if (ghost || _forecastHelp)
-                Text(_forecast, ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help"), "hint");
+            string hint = ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help");
+            if (ghost || _forecastHelp && State.Attempt == 0)
+                Text(_forecast, hint, "hint");
             var row = Box(_forecast, ghost ? "row projected" : "row");
             if (ghost && _held != null)
             {
@@ -420,7 +421,7 @@ namespace RogueLikeGame.UI
             Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
             var gains = Box(panel, "row gains");
             Icon(gains, "Veil");
-            Text(gains, T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");
+            Text(gains, _run.VeilLost < 0 ? $"Voile restauré  +{-_run.VeilLost}" : T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");
             Icon(gains, "Light");
             Text(gains, T("ui.result.lueurs_gained", _run.Income), "gold gainText");
             _lesson = Preparation.ResultLesson(_lesson);
@@ -428,7 +429,10 @@ namespace RogueLikeGame.UI
             if (State.Phase == RunPhase.Preparation)
             {
                 Text(panel, T("ui.result.flavor." + outcome), "detail");
-                if (Player.RelicPending) Text(panel, T("ui.relic.reward"), "hint");
+                var line = _run.Engine.Plan[round];
+                if (line.Halt && result == CombatOutcome.Victory)
+                    Text(panel, $"Grande halte · Prime de {line.Bonus} lueurs incluse · Relique au choix", "hint");
+                else if (Player.RelicPending) Text(panel, T("ui.relic.reward"), "hint");
                 Click(panel, T("ui.result.next", State.Round), () =>
                 {
                     if (_lesson == Lesson.Result) CompleteTutorial();

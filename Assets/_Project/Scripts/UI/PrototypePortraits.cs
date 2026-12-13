@@ -43,8 +43,19 @@ namespace RogueLikeGame.UI
             return mask;
         }
 
+        public static (string sprite, Color tint) EnemyArt(string id) => id switch
+        {
+            "grimoire" => ("fou", new Color(.65f, .85f, 1f)),
+            "veilleur" => ("tour", new Color(.62f, 1f, .75f)),
+            "orelie" => ("ysold", new Color(.74f, .8f, 1f)),
+            "orsolf" => ("varimas", new Color(1f, .78f, .52f)),
+            "orsolf-ombre" => ("spectre", new Color(.85f, .52f, 1f)),
+            _ => (id, Color.white)
+        };
+
         private Sprite[] Frames(string id)
         {
+            id = EnemyArt(id).sprite;
             if (!_portraits.TryGetValue(id, out var frames))
             {
                 frames = new Sprite[5];
@@ -106,6 +117,7 @@ namespace RogueLikeGame.UI
                 box.style.height = 128 * s;
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
+            image.tintColor = EnemyArt(id).tint;
             if (onboard && overhead != null)
             {
                 box.Add(overhead);
@@ -116,12 +128,12 @@ namespace RogueLikeGame.UI
 
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
-            float facing = enemy != FacingLeft.Contains(id.Replace("-elite", "")) ? -1 : 1;
+            float facing = enemy != FacingLeft.Contains(EnemyArt(id).sprite.Replace("-elite", "")) ? -1 : 1;
             image.style.scale = new Scale(new Vector3(facing, 1, 1));
             uint seed = unchecked((uint)instanceId * 2654435761u);
             float phase = (seed >> 16) * (2 * Mathf.PI / 65536);
             float frequency = 2 * Mathf.PI / (1.6f + .8f * (seed & 65535) / 65535);
-            bool floating = id is "auron" or "spectre" or "spectre-elite" or "objet-anime";
+            bool floating = id is "auron" or "spectre" or "spectre-elite" or "orsolf-ombre" or "grimoire" or "objet-anime";
             bool hover = false;
             if (onboard && piece == null)
             {

@@ -14,7 +14,7 @@ namespace RogueLikeGame.Tests.EditMode
         {
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/_Project/Data/Prototype/GameDatabase.asset");
             Assert.IsNotNull(database);
-            var units = database.Entries.OfType<UnitData>().Select(u => u.Id).ToArray();
+            var units = database.Entries.OfType<UnitData>().Select(u => UI.PrototypeGameController.EnemyArt(u.Id).sprite).ToArray();
             Assert.IsNotEmpty(units);
             var elites = new[] { "guerrier", "archer", "slime", "petit-slime", "spectre",
                 "alchimiste", "pion", "tour", "fou" };

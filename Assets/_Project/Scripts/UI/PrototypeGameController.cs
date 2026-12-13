@@ -146,6 +146,13 @@ namespace RogueLikeGame.UI
             Prepare();
         }
 
+        // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
+        private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
+
+        private string RoundLabel => $"Round {State.Round}/{_run.Engine.FinalRound} · Acte {_run.Engine.Plan[State.Round].Act}";
+        private string ProgressLabel => RoundLabel +
+            (State.Attempt == 0 ? "" : $" · Essai {State.Attempt + 1}");
+
         private void CreateRun(ulong seed)
         {
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
@@ -157,7 +164,8 @@ namespace RogueLikeGame.UI
             _synergyPrimed = false;
             ClearItem(false);
             _relicPromptRound = 0;
-            _run = new SoloRun(PrototypeManor.CreateEngine(_database), seed,
+            _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
+            _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count), seed,
                 round => PrototypeManor.Enemies(_database, round));
         }
 
@@ -264,7 +272,7 @@ namespace RogueLikeGame.UI
 
         private void UpdateHud()
         {
-            _rankLabel.text = T("ui.hud.round", State.Round) + "    " + T("ui.hud.outpost", Player.Rank) + "    ";
+            _rankLabel.text = ProgressLabel + $" · Rang {Player.Rank}";
             _wallet.text = " " + T("ui.hud.lueurs", Player.Lueurs);
         }
 
@@ -382,8 +390,14 @@ namespace RogueLikeGame.UI
                     _enemyTiles[(rank, i)] = cell;
                     if (enemy.id == null) continue;
                     var unit = RunEngine.AtStars(DataFor(enemy.id).ToDefinition(), enemy.stars);
-                    Box(cell, "socle").pickingMode = PickingMode.Ignore;
+                    Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
                     Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
+                    if (unit.Stars > 1)
+                    {
+                        var marks = Box(cell, "unitMarks");
+                        marks.pickingMode = PickingMode.Ignore;
+                        StarRow(marks, unit.Stars, 2);
+                    }
                     Inspect(cell, unit);
                     cell.RegisterCallback<ClickEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                     cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
@@ -562,7 +576,7 @@ namespace RogueLikeGame.UI
             Text(bar, T("ui.shop.title"), "gold");
             var loot = _run.Engine.PreviewLoot(State, 0);
             if (loot.Count > 0)
-                Text(bar, "   Butin · " + (State.Round == 6 ? "Relique au choix" : loot[0].Name), "small");
+                Text(bar, "   Butin · " + (_run.Engine.Plan[State.Round].Loot == LootKind.Relic ? "Relique au choix" : "Objet au choix"), "small");
             var reason = Text(bar, "", "error grow");
             void Guard(Button button, CommandError error)
             {
@@ -578,9 +592,9 @@ namespace RogueLikeGame.UI
             }
             Guard(Click(bar, T("ui.shop.reroll", 1), () => Send(Command.Reroll(0, State.Round)), "refresh"),
                 Preparation.Refresh(Player.Lueurs, Player.Locked.All(x => x)));
-            Guard(Click(bar, Player.Rank >= 5 ? T("ui.shop.upgrade_max") : T("ui.shop.upgrade", Player.UpgradeCost),
+            Guard(Click(bar, Player.Rank >= _run.Engine.MaxRank ? T("ui.shop.upgrade_max") : T("ui.shop.upgrade", Player.UpgradeCost),
                 () => Send(Command.LevelUpOutpost(0, State.Round)), "upgrade"),
-                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank));
+                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _run.Engine.MaxRank));
             var row = Box(_shop, "row offers");
             _offerCards = new VisualElement[Player.Offers.Length];
             for (int i = 0; i < Player.Offers.Length; i++)

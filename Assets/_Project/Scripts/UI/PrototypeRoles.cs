@@ -149,7 +149,7 @@ namespace RogueLikeGame.UI
             Tooltip(cell, true, false, () => Text(_tip, LockText(), "detail"));
         }
 
-        private string LockText() => Player.Rank >= 5
+        private string LockText() => Player.Rank >= _run.Engine.MaxRank
             ? T("ui.lock.max", Player.Rank)
             : T("ui.lock.next", Player.Rank, Player.UpgradeCost);
 
@@ -167,7 +167,7 @@ namespace RogueLikeGame.UI
             var line = Box(parent, "row team");
             Text(line, T("ui.team.count", Deployed, Capacity), Deployed >= Capacity ? "gold teamLabel" : "muted teamLabel");
             var pips = Box(line, "row teamDots");
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < _run.Engine.MaxRank + 1; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
             Tooltip(line, true, false, () =>
             {

@@ -80,25 +80,25 @@ namespace RogueLikeGame.Gameplay.Run
         public IReadOnlyList<ItemDefinition> PreviewLoot(RunState state, int playerId)
         {
             int round = state.Round;
-            bool guardian = round >= FinalRound;
-            bool elite = round == 6 && !guardian;
-            var schedule = new Pcg32(state.Seed, 0).Fork("manor/loot");
-            if (!guardian && !elite)
+            var line = Plan[round];
+            if (line.Loot == LootKind.Window)
             {
-                int block = round < 8 ? 2 : round - (round - 8) % 3;
-                int marked = block + schedule.Fork(FormattableString.Invariant($"block-{block}")).NextInt(3);
+                var schedule = new Pcg32(state.Seed, 0).Fork("manor/loot");
+                int size = Plan.Rounds.Count(x => x.Window == line.Window);
+                int marked = line.Window + schedule.Fork(FormattableString.Invariant($"block-{line.Window}")).NextInt(size);
                 if (round != marked) return Array.Empty<ItemDefinition>();
             }
+            else if (line.Loot == LootKind.None) return Array.Empty<ItemDefinition>();
 
             var random = Stream(state, "manor/items");
             var common = ManorItems.All.Where(x => x.Rarity == ItemRarity.Common).ToList();
             random.Shuffle(common);
             var rare = ManorItems.All.Where(x => x.Rarity == ItemRarity.Relic &&
-                !state.ClaimedRelics.Contains(x.Id) && (guardian || x.Id != "pion_duc")).ToList();
+                !state.ClaimedRelics.Contains(x.Id) && !RunPlan.Long22.Rounds.Any(r => r.Signature == x.Id && r.Round > line.Round)).ToList();
             if (state.Players.Length == 2) random.Shuffle(rare);
-            if (guardian) rare = rare.OrderByDescending(x => x.Id == "pion_duc").ToList();
+            if (line.Signature != null) rare = rare.OrderByDescending(x => x.Id == line.Signature).ToList();
             var offers = new List<ItemDefinition>();
-            if (elite || guardian)
+            if (line.Loot == LootKind.Relic)
                 offers.AddRange(rare.Where((x, i) => i % state.Players.Length == playerId).Take(3));
             offers.AddRange(common.Skip(playerId * 3).Take(3 - offers.Count));
             return offers.Select(x => ItemById(x.Id)).ToArray();

@@ -84,7 +84,11 @@ namespace RogueLikeGame.Gameplay.Run
             new ItemDefinition("cadran", "Cadran de minuit", "L’Ultime conserve le délai normal.",
                 ItemSlot.Adornment, new ItemEffects { NormalUltimate = true }),
             new ItemDefinition("broche", "Broche du Faucon doré", "Aucun bonus propre.",
-                ItemSlot.Adornment, default, ItemRarity.Starter)
+                ItemSlot.Adornment, default, ItemRarity.Starter),
+            new ItemDefinition("plume", "Plume de l’Archiviste", "+3 Atq, +5 mana et délai réduit de 2 tics après chaque Offensif.",
+                ItemSlot.Weapon, new ItemEffects { Attack = 3, OffensiveMana = 5, Recovery = 2 }, ItemRarity.Relic),
+            new ItemDefinition("linceul", "Linceul des Haukke", "+35 PV, +2 armure. Étourdissements réduits de moitié.",
+                ItemSlot.Adornment, new ItemEffects { Health = 35, Armor = 2, HalfStun = true }, ItemRarity.Relic)
         });
 
         public static ItemDefinition Find(string id) => All.FirstOrDefault(x => x.Id == id);

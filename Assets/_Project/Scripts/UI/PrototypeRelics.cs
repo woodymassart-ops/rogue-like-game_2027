@@ -37,7 +37,8 @@ namespace RogueLikeGame.UI
             _relicPromptRound = State.Round;
             OpenModal("relicModal");
             var modal = RelicModal;
-            Text(Box(modal, "row awakeningTitle"), Player.RelicPending ? T("ui.relic.title") : "Butin", "title");
+            bool halt = State.Round > 1 && _run.Engine.Plan[State.Round - 1].Halt;
+            Text(Box(modal, "row awakeningTitle"), halt ? "Grande halte · Relique au choix" : Player.RelicPending ? T("ui.relic.title") : "Butin", "title");
             Text(modal, "Choisissez un objet, puis un porteur ou la Malle.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
             var cards = new Dictionary<int, Button>();
@@ -140,7 +141,7 @@ namespace RogueLikeGame.UI
             var sprite = Resources.Load<Sprite>("Items/" + def.Id);
             if (sprite != null) image.sprite = sprite;
             else image.image = Resources.Load<Texture2D>("Items/" + def.Id) ??
-                PrototypeGlyphs.Get(def.Id);
+                PrototypeGlyphs.Get(def.Id switch { "plume" => "lame", "linceul" => "mantille", _ => def.Id });
             frame.pickingMode = PickingMode.Ignore;
         }
 

@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.Gameplay.Combat;
+using static RogueLikeGame.Gameplay.Run.RoundKind;
+
+namespace RogueLikeGame.Gameplay.Run
+{
+    public enum RoundKind { Normal, Elite, MiniBoss, FinalBoss }
+
+    public enum LootKind { None, Window, Commons, Relic }
+
+    public sealed class RoundPlan
+    {
+        public readonly int Round, Act, BaseIncome, VeilBase, VeilCap, Window, Bonus;
+        public readonly RoundKind Kind;
+        public readonly LootKind Loot;
+        public readonly int SilenceStart, TimeLimit;
+        public readonly string Signature;
+        public readonly bool Retry;
+        public readonly IReadOnlyList<(BoardRow row, int column, string id, int stars)> Wave;
+        public bool Halt => Kind == MiniBoss;
+        public bool Boss => Halt || Kind == FinalBoss;
+
+        internal RoundPlan(int round, int act, int income, int basis, int cap, string formation,
+            RoundKind kind = Normal, int window = 0, string relic = null, int bonus = 0, bool retryBoss = true,
+            LootKind loot = LootKind.None, int silenceStart = 300, int timeLimit = 500)
+        {
+            Round = round;
+            Act = act;
+            BaseIncome = income;
+            VeilBase = basis;
+            VeilCap = cap;
+            Kind = kind;
+            Window = window;
+            Signature = relic;
+            Loot = window != 0 ? LootKind.Window : relic != null ? LootKind.Relic : loot;
+            SilenceStart = silenceStart;
+            TimeLimit = timeLimit;
+            Bonus = bonus;
+            Retry = retryBoss && Boss;
+            var cells = new List<(BoardRow, int, string, int)>();
+            var rows = formation.Split('/');
+            for (int j = 0; j < rows.Length; j++)
+            {
+                var codes = rows[j].Trim().Split(' ');
+                for (int i = 0; i < codes.Length; i++)
+                {
+                    var code = codes[i];
+                    if (code == ".") continue;
+                    int stars = char.IsDigit(code.Last()) ? code.Last() - '0' : 1;
+                    string id = code.TrimEnd('2', '3') switch
+                    {
+                        "G" => "guerrier", "A" => "archer", "S" => "slime", "Sp" => "spectre",
+                        "Al" => "alchimiste", "T" => "tour", "P" => "pion", "F" => "fou",
+                        "Y" => "ysold", "V" => "varimas", "Gr" => "grimoire", "Vt" => "veilleur",
+                        "Or" => "orelie", "Gis" => "orsolf", _ => throw new ArgumentException(code)
+                    };
+                    cells.Add((j == 0 ? BoardRow.Front : BoardRow.Back, i, id, stars));
+                }
+            }
+            Wave = cells.AsReadOnly();
+        }
+    }
+
+    public sealed class RunPlan
+    {
+        public const int TargetMinutes = 40, HaltHeal = 6, DuoBossPercent = 160, InterestCap = 3;
+        public static readonly IReadOnlyList<(int cost, int floor, int common, int uncommon)> Ranks =
+            Array.AsReadOnly(new[] { (0,0,75,25), (5,1,60,35), (7,1,45,40),
+                (8,1,30,45), (10,1,20,45), (12,6,15,40) });
+
+        public readonly int VeilMax, MaxRank;
+        public readonly IReadOnlyList<RoundPlan> Rounds;
+        public RoundPlan this[int round] => Rounds[Math.Min(round, Rounds.Count) - 1];
+
+        private RunPlan(int veil, int rank, params RoundPlan[] rounds)
+        {
+            VeilMax = veil;
+            MaxRank = rank;
+            Rounds = Array.AsReadOnly(rounds);
+        }
+
+        private static bool IsBoss(string id) => id == "varimas" || id == "orelie" || id == "orsolf";
+
+        public IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
+        {
+            if (round < 1) throw new ArgumentOutOfRangeException(nameof(round));
+            if (players < 1 || players > 2) throw new ArgumentOutOfRangeException(nameof(players));
+            var cells = this[round].Wave;
+            return Enumerable.Range(0, players).SelectMany(p => cells.Where(c => p == 0 || !IsBoss(c.id))
+                .Select(c => (c.row, p * RunEngine.ColumnsPerPlayer + c.column, c.id, c.stars)));
+        }
+
+        private static UnitDefinition DuoBoss(UnitDefinition u)
+        {
+            var death = u.OnDeath;
+            if (death != null)
+                death = new SkillDefinition(death.Name, death.Trigger, death.Targeting,
+                    new[] { SkillEffect.Summon(DuoBoss(death.Effects[0].SummonUnit), 1, countsForVictory: true) });
+            return new UnitDefinition(u.Id, u.Name, u.Race, u.Element, u.MaxHealth * RunPlan.DuoBossPercent / 100,
+                u.Attack, u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive,
+                u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow, u.Periodic, death);
+        }
+
+        public IEnumerable<RunEnemy> Enemies(Func<string, UnitDefinition> lookup, int round, int players = 1)
+        {
+            foreach (var (row, column, id, stars) in Wave(round, players))
+            {
+                var definition = RunEngine.AtStars(lookup(id), stars);
+                if (players == 2 && IsBoss(id)) definition = DuoBoss(definition);
+                int weight = IsBoss(id) ? 0 : id == "ysold" ? 2 * stars + 1 : stars;
+                yield return new RunEnemy(new UnitPlacement(definition, CombatSide.Enemy, row, column), weight);
+            }
+        }
+
+        public static RunPlan Long22 { get; } = new RunPlan(30, 6,
+                new RoundPlan(1, 1, 6, 2, 8, "G G G . . / . . . . ."),
+                new RoundPlan(2, 1, 4, 2, 8, "G G G . . / . A A . .", window: 2),
+                new RoundPlan(3, 1, 4, 2, 8, "S S S . S / . A . . .", window: 2),
+                new RoundPlan(4, 1, 5, 2, 8, "Sp G Sp . G / . A A . .", window: 2),
+                new RoundPlan(5, 1, 5, 2, 8, "Sp G2 G2 . S / A Al . . A"),
+                new RoundPlan(6, 1, 5, 4, 10, "Sp G2 G2 . Sp / . Y . . .", Elite, loot: LootKind.Relic),
+                new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . V F . .", MiniBoss, relic: "pion_duc", bonus: 5),
+                new RoundPlan(8, 2, 6, 3, 10, "P2 G2 T2 G2 P2 / . Gr F2 Gr ."),
+                new RoundPlan(9, 2, 6, 3, 10, "G2 Sp2 P2 Sp2 G2 / A2 Gr2 Al2 Gr2 A2", window: 9),
+                new RoundPlan(10, 2, 6, 3, 10, "G2 P2 T3 P2 G2 / . Gr2 Al2 Gr2 A2", window: 9),
+                new RoundPlan(11, 2, 7, 3, 10, "Sp2 G3 T2 G3 Sp2 / Gr2 Al2 F3 Al2 A2", window: 11),
+                new RoundPlan(12, 2, 7, 3, 10, "G3 P3 T3 P3 G3 / Gr2 Al2 F3 Gr2 A3", window: 11),
+                new RoundPlan(13, 2, 7, 5, 12, "Sp3 G3 T2 G3 Sp3 / Gr3 Y2 . Gr3 .", Elite, bonus: 3, loot: LootKind.Commons),
+                new RoundPlan(14, 2, 7, 7, 12, "P3 T3 P3 T3 P3 / Gr3 Or F3 Gr3 F3", MiniBoss, relic: "plume", bonus: 8),
+                new RoundPlan(15, 3, 7, 4, 12, "G3 P3 Vt3 P3 G3 / Gr2 A3 Al2 A3 Gr2"),
+                new RoundPlan(16, 3, 8, 4, 12, "G3 P3 Vt3 P3 G3 / Gr3 Al3 F3 Gr3 A3", window: 16),
+                new RoundPlan(17, 3, 8, 4, 12, "Sp3 G3 Vt3 G3 Sp3 / Gr3 Al3 F3 Gr3 A3", window: 16),
+                new RoundPlan(18, 3, 8, 4, 12, "G3 Sp3 Vt3 Sp3 G3 / Gr3 Al3 F3 Gr3 A3", window: 18),
+                new RoundPlan(19, 3, 8, 4, 12, "P3 Vt3 Vt3 Vt3 P3 / Gr3 Al3 F3 Gr3 A3", window: 18),
+                new RoundPlan(20, 3, 9, 6, 14, "Sp3 Vt3 Vt3 Sp3 Sp3 / Al3 Al3 F3 Gr3 F3", Elite, relic: "linceul"),
+                new RoundPlan(21, 3, 9, 4, 12, "G3 Sp3 Vt3 Sp3 G3 / Gr3 Al3 F3 Al3 A3"),
+                new RoundPlan(22, 3, 9, 10, 15, "Sp3 Vt3 Gis Vt3 Sp3 / Gr3 Al3 F3 Y2 F3", FinalBoss, silenceStart: 360, timeLimit: 560));
+
+        public static RunPlan Prototype7 { get; } = new RunPlan(20, 5,
+            Long22.Rounds.Take(6).Append(new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . V F . .",
+                FinalBoss, relic: "pion_duc", retryBoss: false)).ToArray());
+    }
+}

@@ -57,6 +57,8 @@ namespace RogueLikeGame.Data
                     CheckReference(unit, unit.Offensive);
                     CheckReference(unit, unit.Defensive);
                     CheckReference(unit, unit.Ultimate);
+                    CheckReference(unit, unit.Periodic);
+                    CheckReference(unit, unit.OnDeath);
                 }
                 if (entry is SkillData skill)
                     foreach (var effect in skill.Effects)

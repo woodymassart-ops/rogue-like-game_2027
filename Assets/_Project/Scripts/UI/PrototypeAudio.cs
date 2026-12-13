@@ -125,7 +125,8 @@ namespace RogueLikeGame.UI
         }
 
         public static Sound CombatTheme(int round, int finalRound) =>
-            round >= finalRound ? Sound.Boss : Sound.Combat;
+            round >= finalRound || (round > 0 && finalRound == RunPlan.Long22.Rounds.Count && RunPlan.Long22[round].Boss)
+                ? Sound.Boss : Sound.Combat;
 
         public void Theme(Sound theme)
         {

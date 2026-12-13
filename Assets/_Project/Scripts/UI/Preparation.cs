@@ -21,8 +21,8 @@ namespace RogueLikeGame.UI
         public static CommandError Refresh(int funds, bool locked) =>
             funds < 1 ? CommandError.Funds : locked ? CommandError.AllLocked : CommandError.None;
 
-        public static CommandError Upgrade(int funds, int cost, int rank) =>
-            rank >= 5 ? CommandError.MaxRank : funds < cost ? CommandError.Funds : CommandError.None;
+        public static CommandError Upgrade(int funds, int cost, int rank, int maxRank = 5) =>
+            rank >= maxRank ? CommandError.MaxRank : funds < cost ? CommandError.Funds : CommandError.None;
 
         public static Lesson Advance(Lesson current, Step step, bool inspectAlly = false, bool inspectEnemy = false)
         {
