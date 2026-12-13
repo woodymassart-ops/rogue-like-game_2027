@@ -52,3 +52,10 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 ## 2026-12-13 — Kit d'interface : option A, bois prune et or (validé par Woody)
 - Cadres en 9-slice sur 3 niveaux (case, panneau, fenêtre), 4 états de bouton, carte d'unité avec bandeau de rareté, plaque parchemin, barres ornées. Détails dans docs/briefs/art/kit-interface.md.
 - Intégration par lots : lot 1 (cadres et boutons), puis lot 2 (carte, titre, barres), lot 3 (icônes de synergie, curseurs de volume), lot 4 (curseurs de souris).
+
+## 2026-12-13 — Run longue : 22 rounds en 3 actes (validé par Woody pour la structure ; le reste en proposition)
+- **Validé par Woody** : la run passe à environ **22 rounds** en 3 actes calés sur les décors : Salon (rounds 1 à 7), Bibliothèque (8 à 14), Crypte (15 à 21), puis le **boss final au round 22, dans la crypte**. Élites aux rounds 6, 13 et 20 ; mini-boss de fin d'acte aux rounds 7 (Varimas) et 14. Remplace « le boss final au round 22 en bibliothèque ou salle du trône » de `scene-plateau.md` §10.
+- **Proposé par le game-designer, à valider** (détail, chiffres et pourquoi dans `docs/design/run-long.md`) : boss final **Orsolf Haukke, le Gisant** en 2 phases (phase 2 invoquée à sa mort) ; 3 nouveaux ennemis (Grimoire hanté, Veilleur des tombes, Dame Orélie) ; Voile de départ et maximum 30 avec soin de +6 aux rounds 7 et 14 ; avant-poste jusqu'au rang 6 (7 unités) ; revenu de base 6 à 9 par round ; défaite de mini-boss ou de boss final **sans avancer le round** (nouvelle tentative) ; 10 objets et 6 reliques sur la run.
+- **Durée visée : 40 minutes** (35 à 45) en solo, au lieu de 45 à 60 minutes (décision du 2026-12-12), à confirmer.
+- **Contraintes pour les programmeurs** : le plan à 7 rounds (démo, tests, empreintes) reste identique ; `ThreeStarsAreReachableAtEveryCost` doit tenir (réserve 14 / 12 / 11, `finalRound: 22`) ; le bot de test raisonnable gagne 40 à 70 % des runs, un bot idiot 0 %.
+— **Claude (game-designer)** ; en attente de Woody pour les 6 questions de `run-long.md` §8.
