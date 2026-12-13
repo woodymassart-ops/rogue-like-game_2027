@@ -42,3 +42,9 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - **Reliques fusionnées avec les objets** : une relique devient un objet de rareté maximale, unique par run. Les 3 reliques actuelles sont converties.
 - Les objets ne se perdent jamais : ils suivent l'unité ou retournent à la **Malle** (6 places). En coop, on peut donner un objet à son allié.
 - Référence : docs/design/equipements.md. Elle remplace les « 3 objets » du GDD §6.4 et de BALANCE §2.3.
+
+## 2026-12-13 — Plateau en vue de côté (validé par Woody : « Ça pourrait être sympa comme ça »)
+- Alliés à gauche, ennemis à droite, face à face, en préparation comme en combat. Les règles ne changent pas : 2 rangs × 5 cases par camp ; le rang avant est la colonne proche du centre.
+- Mise en page et duo en zigzag : docs/briefs/art/plateau-vue-cote.md et les maquettes dans docs/sources/art/plateau-cote/.
+- Échelle des sprites : ×2 entier partout, pour des pixels nets (choix de Claude, à revoir si Woody préfère ×2,5 en combat).
+- Woody demande aussi de revoir le design des éléments qui font « basique » : audit et kit d'interface en cours.
