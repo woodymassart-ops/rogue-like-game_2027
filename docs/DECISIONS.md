@@ -88,3 +88,8 @@ Woody valide une police distincte pour les chiffres, le regroupement de la grain
 ## 2026-12-13 — Jalon « manoir à deux »
 
 Woody valide le jalon complet de docs/design/campement-carte-duo.md : les tâches 1 à 7 du §4, Codex #078 à #084. Le Campement viendra ensuite (tâche 8). Recommandations adoptées : quatre bifurcations par acte, deux spécialistes libres en duo, cour commune à capacité fixe.
+
+
+## 2026-12-14 — Entretien des ★★★ en duo
+
+Woody garde la règle de #086 : en duo contre le Rival, chaque joueur paie 5 lueurs de son revenu par unité ★★★ déployée. Le revenu ne descend pas sous 4 lueurs, et le banc et l'épargne ne sont pas touchés. Le Rival reçoit aussi +2 lueurs par dotation. Résultat : solo 60,6 %, duo 58,2 %, duo coordonné 75,3 %. L'entretien doit être affiché clairement dans le détail du revenu.
