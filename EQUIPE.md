@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-13, 18 h 10**.
+> Dernière mise à jour : **2026-12-13, 19 h 35**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,6 +57,11 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 19 h 30 | Codex | En cours : refonte de l'interface (#071 à #073) |
+| 19 h 25 | Claude + Codex | **0.14.1 livrée** : animations d'Auron en jeu (#070) |
+| 19 h 05 | narrative-designer | Catalogue d'événements aléatoires (docs/design/evenements.md) |
+| 19 h 00 | Claude + Codex | **0.14.0 livrée** : deux portes (#068), Revenants (#069) |
+| 18 h 50 | art-director | Pilote d'animations d'Auron ; maquette de la carte du manoir |
 | 18 h 10 | Codex | En cours : #068 les deux portes, puis #069 les Revenants |
 | 18 h 05 | art-director | En cours : pilote d'animations d'Auron ; maquette de la carte du manoir |
 | 18 h 00 | ui-developer | Refonte de l'interface proposée (docs/design/ui-refonte.md) |
