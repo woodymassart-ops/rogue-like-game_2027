@@ -1,6 +1,6 @@
 # Plan du premier playtest de Woody (#033)
 
-Auteur : qa-tester. Date : 2026-12-12. Cible : prototype solo (Manoir des Haukke, 7 rounds, Auron, 10 unités, 3 synergies : GDD §9). Build à tester : celle de la scène `Prototype.unity` (noter le commit dans la fiche).
+Auteur : qa-tester. Date : 2026-12-12. Cible : prototype solo (Manoir des Haukke, 7 rounds, Aurun, 10 unités, 3 synergies : GDD §9). Build à tester : celle de la scène `Prototype.unity` (noter le commit dans la fiche).
 
 **Rappel** : Woody est le directeur créatif, il connaît le jeu par cœur. Il joue donc à la fois « en joueur » et « en créateur ». Le plan sépare les deux : pendant la session il joue sans aide, les remarques de design se notent à part.
 

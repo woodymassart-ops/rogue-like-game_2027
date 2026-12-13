@@ -3,7 +3,7 @@
 Auteur : `art-director`. Créé le 2026-12-12. Statut : **proposition, prête à produire** après relecture de Woody (section 6).
 Sources : `docs/design/equipements.md` (§3 liste des objets, §4 interface), `docs/DECISIONS.md` (entrée « Équipements » du 2026-12-12 : 2 emplacements typés Arme et Parure, reliques fusionnées avec les objets, phase 1 = objets complets), `docs/briefs/art/plateau-manoir.md` (grille et palette du décor), `.forge/review-075.png` et `docs/sources/art/forge-essai/planche-roster-pixel.png` (style de référence des unités), skills `generate2dsprite` et `create-game-assets`.
 
-Lot : **14 icônes d'objets** (10 objets complets §3.1 + 4 reliques §3.2), **2 icônes d'emplacement** (Arme, Parure), **3 cadres de rareté**. Hors lot : les 4 Fragments et le Cachet de suie (phases 2 et 3), la Broche du Faucon doré (objet de départ d'Auron, à briefer séparément).
+Lot : **14 icônes d'objets** (10 objets complets §3.1 + 4 reliques §3.2), **2 icônes d'emplacement** (Arme, Parure), **3 cadres de rareté**. Hors lot : les 4 Fragments et le Cachet de suie (phases 2 et 3), la Broche du Faucon doré (objet de départ d'Aurun, à briefer séparément).
 
 Note : `docs/ART.md` n'a pas encore son « Guide de style retenu » rempli ; ce brief reprend les règles de `plateau-manoir.md` (contour `#1b1028`, lumière haut gauche, pixel unique pour tout le jeu). Les sections 1.1 à 1.4 sont à recopier dans ce guide à la validation.
 

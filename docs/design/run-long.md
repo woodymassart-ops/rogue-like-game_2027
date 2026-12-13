@@ -194,7 +194,7 @@ Total de base : acte 1 = 35, acte 2 = 46, acte 3 = 57. *Pourquoi* : le revenu mo
 | 5 | 6 | 10 | 1 | 20 % | 45 % | 35 % |
 | **6 (nouveau)** | **7** | **12** | **6** | **15 %** | **40 %** | **45 %** |
 
-- **Rang max 6** (7 unités + Auron + Objet animé = 9 cases sur 10 ; une case libre pour une invocation). Les rangs 1 à 5 restent **identiques** (tests et démo).
+- **Rang max 6** (7 unités + Aurun + Objet animé = 9 cases sur 10 ; une case libre pour une invocation). Les rangs 1 à 5 restent **identiques** (tests et démo).
 - Le coût de la prochaine montée **baisse de 1 par préparation sans montée** (règle existante), jusqu'au **plancher** de la colonne. Plancher 6 pour le rang 6 : sinon, attendre 6 rounds diviserait le prix par deux.
 - **Rang attendu d'un joueur raisonnable** : 2 au round 2, 3 au round 4, 4 au round 6, 5 au round 8, **6 entre les rounds 12 et 14**. *Pourquoi* : le rang 6 est le grand investissement de l'acte 2, il ouvre l'acte 3 avec 7 unités et 45 % de coût 3.
 - **Coûts d'unités** : on garde les coûts 1 à 3 et la réserve **14 / 12 / 11** (test `ThreeStarsAreReachableAtEveryCost`). Il n'y a que 3 unités de coût 3 (33 exemplaires) : à 45 %, la rareté épuisée retombe sur le coût inférieur (règle existante de `Draw`). Piste hors périmètre : coût 4 et 5 (GDD §5.3), qui demandent de nouvelles unités.
@@ -204,9 +204,9 @@ Total de base : acte 1 = 35, acte 2 = 46, acte 3 = 57. *Pourquoi* : le revenu mo
 
 | Moment | Rang | Unités | Étoiles | Objets |
 |---|---|---|---|---|
-| Round 7 | 5 | 5 + Auron + Objet animé | 1 à 2 ★★ | 2 |
-| Round 14 | 5 ou 6 | 6 + Auron + Objet animé | 3 ★★ dont 1 ★★★ de coût 1 | 6 |
-| Round 21 | 6 | 7 + Auron + Objet animé | 2 ★★★, 3 à 4 ★★ | 9 |
+| Round 7 | 5 | 5 + Aurun + Objet animé | 1 à 2 ★★ | 2 |
+| Round 14 | 5 ou 6 | 6 + Aurun + Objet animé | 3 ★★ dont 1 ★★★ de coût 1 | 6 |
+| Round 21 | 6 | 7 + Aurun + Objet animé | 2 ★★★, 3 à 4 ★★ | 9 |
 
 ### 3.4 Voile (vie commune)
 
@@ -479,7 +479,7 @@ Sur les graines solo 1 à 200, le bot raisonnable gagnait les 200 runs avec les 
 
 ### Résultats de la simulation
 
-Lancer le test explicite `RunSimulation.Simulate` pour reproduire les trois séries de 200 graines. Les achats, équipements, placements, Éveils, montées de rang et relances passent par les commandes du jeu. Le bot raisonnable complète sa formation puis recherche les copies des recrues déjà achetées. Il privilégie les fusions, le coût élevé, puis Terre et Néant. Le bot paresseux achète au moindre coût sans relance ni montée de rang. Le bot idiot conserve Auron seul.
+Lancer le test explicite `RunSimulation.Simulate` pour reproduire les trois séries de 200 graines. Les achats, équipements, placements, Éveils, montées de rang et relances passent par les commandes du jeu. Le bot raisonnable complète sa formation puis recherche les copies des recrues déjà achetées. Il privilégie les fusions, le coût élevé, puis Terre et Néant. Le bot paresseux achète au moindre coût sans relance ni montée de rang. Le bot idiot conserve Aurun seul.
 
 - Raisonnable — **135/200 (67,5 %)**. Les victoires durent en moyenne **4 956 tics** de combat, tentatives comprises. La durée réelle avec préparation reste à chronométrer pour valider la cible de 40 minutes.
 - Idiot — **0/200**. Les 200 runs se terminent au round 5.

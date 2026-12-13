@@ -147,7 +147,7 @@ namespace RogueLikeGame.EditorTools
                 Ult("miguel", "Appel des profondeurs", AllyAll, new Effect(EffectKind.Summon, summonUnit: spawn),
                     "Placement moteur, pas de double soin si plateau plein.", Heal(8)),
                 3, Race.Human, Element.Abyssal, start: 10, note: "Malus de 2 en attaque absent.");
-            Unit("auron", "Auron Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
+            Unit("auron", "Aurun Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
                 Defense("auron", "Garde du Faucon", 20, Shield(20)),
                 Ult("auron", "Essence partagée", EnemyMelee, Damage(14), "Manque le soin de 10 à l’allié le plus blessé."),
                 race: Race.Human, element: Element.Celestial);

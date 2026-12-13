@@ -158,7 +158,7 @@ Phrases courtes, à l’indicatif, qui disent quoi faire. Les messages technique
 | `error.board_full` | Plateau complet. Agrandissez l’avant-poste. | `Capacity` : limite du plateau |
 | `error.cell_invalid` | Cette case n’existe pas. | `Board` : case hors plateau |
 | `error.bench_invalid` | Cette place du banc n’existe pas. | `Bench` |
-| `error.hero_stays` | Auron reste sur le plateau. | `Bench` : le héros ne va pas au banc |
+| `error.hero_stays` | Aurun reste sur le plateau. | `Bench` : le héros ne va pas au banc |
 | `error.cell_occupied` | Case occupée. Les deux unités échangent leur place. | Information : le déplacement devient un échange (pas une erreur bloquante) |
 | `error.offer_gone` | Cette offre n’est plus disponible. | `Offer` |
 | `error.offer_changed` | L’étal a changé. Regardez à nouveau. | `OfferChanged` |
@@ -209,9 +209,9 @@ Réplique d’entrée : 10 mots au plus, prononcée à l’apparition. Descripti
 ### 2.2 Héros et invocations (non achetables)
 | Clé | Réplique d’entrée | Description |
 |---|---|---|
-| `unit.auron` — Auron Steinhart · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
+| `unit.auron` — Aurun Steinhart · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
 | `unit.rejeton` — Rejeton des profondeurs (invoqué par Miguel) | « Bloub. » | Petite créature abyssale invoquée par Miguel. Elle ne coûte rien, ne sait rien, et se bat quand même. |
-| `unit.objet-anime` — Objet animé (à confirmer par le game-designer) | « (Il grince, puis salue.) » | Un objet que l’essence d’Auron a réveillé. Il ne comprend pas tout, mais il tape fidèlement. |
+| `unit.objet-anime` — Objet animé (à confirmer par le game-designer) | « (Il grince, puis salue.) » | Un objet que l’essence d’Aurun a réveillé. Il ne comprend pas tout, mais il tape fidèlement. |
 
 ### 2.3 Ennemis du Manoir
 | Clé | Réplique d’entrée | Description (info-bulle de l’aperçu ennemi) |
@@ -261,7 +261,7 @@ Valeurs en paramètres : les paliers sont ceux de `PrototypeGenerator.cs` (Terre
 | `relic.razolnilas` | Razolnilas | Lance naine. +{0} attaque ; +{1} de plus si le porteur est Thierry. | « Elle est plus vieille que Thierry. Elle le supporte. » |
 | `relic.sceau` | Sceau de contrôle | +{0} mana au départ du combat. | « Les nains l’ont gravé pour commander les machines. Ça marche sur les gens aussi. » |
 | `relic.orbe` | Orbe abyssale | +{0} PV. | « Elle murmure. Ne répondez pas. » |
-| `relic.broche` | Broche du Faucon doré | Relique de départ d’Auron (effet à confirmer par le game-designer). | « Un faucon doré, un peu rayé. Comme la famille. » |
+| `relic.broche` | Broche du Faucon doré | Relique de départ d’Aurun (effet à confirmer par le game-designer). | « Un faucon doré, un peu rayé. Comme la famille. » |
 
 ---
 
@@ -271,11 +271,11 @@ Valeurs en paramètres : les paliers sont ceux de `PrototypeGenerator.cs` (Terre
 *Pourquoi lui* :
 1. Il est **bricoleur** : il parle de l’avant-poste comme d’une machine qui a des boutons, ce qui colle à un menu.
 2. Il est **drôle et bavard** sans être lourd : il rend le tutoriel court et chaleureux (ton demandé).
-3. Il est **le second héros** du duo de référence (GDD) : il accompagne Auron dès l’écran, et prépare sa future présence jouable.
+3. Il est **le second héros** du duo de référence (GDD) : il accompagne Aurun dès l’écran, et prépare sa future présence jouable.
 4. Il est déjà dans le monde de Woody : pas de guide ajouté.
 Alternative drôle si Woody préfère : **Thierry**, plus paresseux et plus décalé, mais il est aussi recrutable en boutique, donc moins neutre.
 
-Règle : une bulle à la fois, elle disparaît quand le joueur fait l’action demandée (jamais de bouton « Suivant »). Round 1 : Auron seul, face à 3 squelettes guerriers au rang avant. Chaque bulle fait 2 phrases courtes au plus. Un bouton « Passer le tutoriel » reste toujours visible.
+Règle : une bulle à la fois, elle disparaît quand le joueur fait l’action demandée (jamais de bouton « Suivant »). Round 1 : Aurun seul, face à 3 squelettes guerriers au rang avant. Chaque bulle fait 2 phrases courtes au plus. Un bouton « Passer le tutoriel » reste toujours visible.
 
 | # | Clé | Déclencheur (action du joueur) | Texte FR |
 |---|---|---|---|

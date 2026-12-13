@@ -24,10 +24,61 @@ namespace RogueLikeGame.UI
             StartCoroutine(Shots(args[index + 1]));
         }
 
+        private void CheckZones(params VisualElement[] zones)
+        {
+            var safe = _page.parent.worldBound;
+            foreach (var zone in zones)
+            {
+                var rect = zone.worldBound;
+                if (rect.width <= 0 || rect.height <= 0) continue;
+                if (rect.xMin < safe.xMin - 1 || rect.xMax > safe.xMax + 1 ||
+                    rect.yMin < safe.yMin - 1 || rect.yMax > safe.yMax + 1)
+                    throw new InvalidOperationException($"Zone hors écran : {zone} {rect}");
+                foreach (var other in zones)
+                    if (other != zone && other.worldBound.width > 0 && other.worldBound.height > 0 &&
+                        rect.Overlaps(other.worldBound))
+                        throw new InvalidOperationException($"Chevauchement : {zone} et {other}");
+            }
+        }
+
+        private void CheckCombatLayout()
+        {
+            CheckZones(_banner, _actorHud, _forecast, _menuButton.parent, _log, _speeds);
+            foreach (var tile in _timeline.Children())
+            {
+                var tag = tile.Q<Label>(className: "turnMark");
+                if (tag != null && tag.worldBound.Overlaps(tile.Q(className: "delay").worldBound))
+                    throw new InvalidOperationException("Marque d’action sur le délai.");
+            }
+        }
+
+        private void CheckPreparationLayout()
+        {
+            CheckZones(_banner, _forecast, _menuButton.parent, _rival, _synergyList, _reserve, _shop, _guide);
+            if (_mobile && _drawerOpen && _rivalBody != null)
+                CheckZones(_rivalBody, _forecast, _reserve, _shop, _guide);
+            if (_purchase != null) CheckZones(_purchase, _shop);
+            if (_mobile)
+            {
+                foreach (var cell in _allyTiles.Select(tile => (VisualElement)tile.Cell).Concat(_enemyTiles.Values))
+                    if (cell.worldBound.Overlaps(_shop.worldBound) || cell.worldBound.Overlaps(_reserve.worldBound) ||
+                        cell.worldBound.Overlaps(_guide.worldBound))
+                        throw new InvalidOperationException("Case masquée par la réserve, Prêt ou l’étal.");
+            }
+            foreach (var card in _offerCards)
+                if (card.worldBound.xMax > _shop.worldBound.xMax + 1 || card.Query<Label>().ToList().Any(l => l.isElided))
+                    throw new InvalidOperationException("Débordement sur une offre.");
+            if (_owner?.ClassListContains("railBadge") == true && _tip.worldBound.Overlaps(_shop.worldBound))
+                throw new InvalidOperationException("La fiche de synergie masque l’étal.");
+            if (_detail?.panel != null && (_detail.worldBound.Overlaps(_reserve.worldBound) ||
+                _detail.worldBound.Overlaps(_shop.worldBound)))
+                throw new InvalidOperationException("La fiche masque la réserve ou l’étal.");
+        }
+
         private void CheckDoorLayout()
         {
-            var doors = _guide.Query<Button>(className: "door").ToList();
-            var bounds = _guide.worldBound;
+            var doors = _rivalBody.Query<Button>(className: "door").ToList();
+            var bounds = _rivalBody.contentContainer.worldBound;
             if (doors.Count != 2 || doors[0].worldBound.xMax > doors[1].worldBound.xMin ||
                 !doors[1].ClassListContains("chosen"))
                 throw new InvalidOperationException("Disposition ou sélection des portes incorrecte.");
@@ -80,6 +131,17 @@ namespace RogueLikeGame.UI
                 var texture = ScreenCapture.CaptureScreenshotAsTexture();
                 try
                 {
+                    if (_shop?.panel != null) CheckPreparationLayout();
+                    if (_replay != null) CheckCombatLayout();
+                    if (_mobile)
+                        foreach (var button in _page.parent.Query<Button>().ToList())
+                        {
+                            if (!button.ClassListContains("action") && !button.ClassListContains("hudButton") &&
+                                !button.ClassListContains("door")) continue;
+                            var rect = button.worldBound;
+                            if (rect.width > 0 && rect.height > 0 && (rect.width < 35.9f || rect.height < 35.9f))
+                                throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
+                        }
                     if (name == "13-portes") CheckDoorLayout();
                     Boot($"{name} / écriture PNG");
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
@@ -126,6 +188,9 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");
+            PreparationMenu();
+            yield return Capture("02-menu");
+            CloseRelic();
             if (_showOffer == null) { Application.Quit(1); yield break; }
             _showOffer();
             yield return Capture("02b-info-unite");
@@ -147,6 +212,9 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return Capture("04-combat");
+            LastCombat();
+            yield return Capture("04-journal");
+            CloseRelic();
             FinishReplay();
             yield return Capture("05-resultat");
             bool reduced = _reduced;
@@ -177,14 +245,22 @@ namespace RogueLikeGame.UI
                 yield return Capture("10-orelie");
                 State.Round = 9;
                 PrepareAt(CurrentScene);
+                ShowRival(true);
                 yield return Capture("11-rival-annonce");
                 State.Round = 16;
                 PrepareAt(CurrentScene);
+                ShowRival(true);
                 yield return Capture("12-rival-crypte");
                 CreateRun(17);
                 _lesson = Lesson.Off;
                 PrepareAt(CurrentScene);
                 Send(Command.ChooseDoor(0, State.Round, 1));
+                ShowRival(true);
+                if (_rivalBody is ScrollView drawer)
+                {
+                    yield return null;
+                    drawer.ScrollTo(drawer.Q(className: "doors"));
+                }
                 yield return Capture("13-portes");
                 // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
                 for (int i = 0; i < 2; i++)
@@ -199,6 +275,7 @@ namespace RogueLikeGame.UI
                 }
                 if (!_run.Enemies.Any(e => e.Ghost)) throw new InvalidOperationException("Revenant absent");
                 PrepareAt(CurrentScene);
+                ShowRival(true);
                 yield return Capture("14-revenant");
             }
             finally { _reduced = reduced; }
@@ -313,12 +390,12 @@ namespace RogueLikeGame.UI
             }
             if (AnimationsFor("auron") == null || !Seek(() => Auron(SkillSlot.Offensive)))
             {
-                Fail("Animation ou attaque d’Auron absente");
+                Fail("Animation ou attaque d’Aurun absente");
                 yield break;
             }
             Pose(.265f, .265f);
             yield return capture("15-auron-attaque");
-            if (!Seek(() => Auron(SkillSlot.Ultimate))) { Fail("Ultime d’Auron absente"); yield break; }
+            if (!Seek(() => Auron(SkillSlot.Ultimate))) { Fail("Ultime d’Aurun absente"); yield break; }
             Pose(.56f, .56f);
             yield return capture("16-auron-ultime");
             if (!Seek(Thrown)) { Fail("aucun projectile"); yield break; }
@@ -371,7 +448,7 @@ namespace RogueLikeGame.UI
             yield return capture("05d-relique-portee");
         }
 
-        /// <summary>Fin de partie (06-fin) : Auron seul au dernier round avec un point de Voile.</summary>
+        /// <summary>Fin de partie (06-fin) : Aurun seul au dernier round avec un point de Voile.</summary>
         private IEnumerator EndShots(Func<string, IEnumerator> capture)
         {
             CreateRun(17);

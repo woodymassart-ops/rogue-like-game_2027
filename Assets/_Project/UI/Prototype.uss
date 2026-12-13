@@ -1,11 +1,22 @@
-.night, .night .unity-text-element, .night .unity-text-input {
-    -unity-font-definition: url("Fonts/PixelifySans.asset");
-}
+/* Chiffres : ManorDigits (police maison), lettres : Pixelify Sans en fallback. */
 .night {
+    -unity-font-definition: url("Fonts/ManorDigits.asset");
+    --body: 16px;
+    --value: 24px;
+    --title: 32px;
+    --tight: 4px;
+    --gap: 8px;
+    --edge: 16px;
+    --cream: #fff3dc;
+    --gold: #ffda83;
+    --ink: #1b2045;
+    --muted: #c9b8d6;
+    --ally: #87e8ef;
+    --enemy: #f0a0a8;
     flex-grow: 1;
     background-color: #1b1028;
     color: #fff3dc;
-    font-size: 16px;
+    font-size: var(--body);
     text-shadow: 1px 1px 0 #1b1028;
 }
 .viewport { position: absolute; }
@@ -18,8 +29,8 @@
 
 .header { height: 66px; padding: 0 18px; }
 .title, .gold, .divider, .message, .logo { color: #ffda83; -unity-font-style: bold; }
-.title { text-shadow: 2px 2px 0 #1b1028; font-size: 24px; }
-.gold { font-size: 16px; }
+.title { text-shadow: 2px 2px 0 #1b1028; font-size: var(--value); }
+.gold { font-size: var(--body); }
 .muted, .crest { color: #9deff2; -unity-font-style: bold; }
 .red { color: #ffac99; -unity-font-style: bold; }
 .main { height: 514px; }
@@ -29,7 +40,7 @@
 .bench { height: 104px; flex-shrink: 0; flex-wrap: wrap; }
 .bench .cell { height: 46px; flex-basis: 29%; padding: 0; overflow: hidden; }
 .sidebar { height: 508px; padding: 16px; }
-.seed { width: 162px; font-size: 16px; height: 44px; }
+.seed { width: 162px; font-size: var(--body); height: 44px; }
 .sidebar { overflow: hidden; }
 .seed .unity-base-field__input, .seed .unity-text-input, .seed #unity-text-input {
     background-image: url("../Art/UI/Kit/kit-case.png");
@@ -53,7 +64,7 @@
     height: 44px;
     padding: 0 3px;
     margin: 3px;
-    font-size: 16px;
+    font-size: var(--body);
     -unity-font-style: bold;
     justify-content: center;
     align-items: center;
@@ -70,40 +81,38 @@
 .sprite { position: absolute; }
 .badge { width: 40px; -unity-text-align: middle-center; -unity-font-style: bold; }
 .small, .error, .message, .status, .detail, .name { white-space: normal; -unity-text-align: middle-center; }
-.small { font-size: 16px; }
+.small { font-size: var(--body); }
 .wrap { white-space: normal; }
-.error { min-height: 22px; color: #ffac99; font-size: 16px; }
-.primary { font-size: 24px; height: 48px; }
+.error { min-height: 22px; color: #ffac99; font-size: var(--body); }
+.primary { font-size: var(--value); height: 48px; }
 .refresh { width: 140px; }
 .upgrade { width: 268px; }
 .offers { height: 174px; }
 .card { height: 170px; margin: 2px 3px; padding: 2px; overflow: hidden; }
-.card .count, .card .skill { height: 20px; margin: 0; padding: 0; font-size: 16px; flex-shrink: 0; }
+.card .count, .card .skill { height: 20px; margin: 0; padding: 0; font-size: var(--body); flex-shrink: 0; }
 .card .controls { height: 44px; }
 .card .action { margin: 0 2px; }
 .stats, .familyCount, .gainText { -unity-font-style: bold; }
 .rarity { justify-content: center; height: 22px; }
-.card .action, .sidebar .action { font-size: 16px; }
+.card .action, .sidebar .action { font-size: var(--body); }
 .heading { height: 52px; flex-shrink: 0; }
 .heading .portrait { width: 56px; height: 52px; }
 .heading .icon { width: 16px; height: 16px; }
-.name { font-size: 16px; -unity-font-style: bold; }
+.name { font-size: var(--body); -unity-font-style: bold; }
 .action:focus, .heading:focus, .fighter:focus { border-width: 2px; border-color: #99ffed; }
 .action.selected, .acting { color: #ffe38f; }
 
 .window { overflow: hidden; margin-left: 14px; }
-.timeline { padding-left: 12px; height: 50px; background-color: rgba(14,12,38,0.6); }
-.turn { flex-shrink: 0; width: 168px; height: 44px; -unity-text-align: middle-center; font-size: 16px; }
+.turn { flex-shrink: 0; width: 168px; height: 44px; -unity-text-align: middle-center; font-size: var(--body); }
 .combatHeader { height: 54px; }
-.timeline, .controls, .header, .main, .offers { flex-shrink: 0; }
+.controls, .header, .main, .offers { flex-shrink: 0; }
 .track { height: 6px; margin-top: 2px; background-color: #141322; }
 .health { background-color: #85ec8a; }
 .mana { background-color: #62bdfa; }
 .shield { background-color: #ffda83; }
-.status { color: #ffda83; font-size: 16px; }
-.message { height: 32px; font-size: 16px; background-color: rgba(23,21,47,0.72); }
-.fallen { color: #cabbcb; -unity-text-align: middle-center; }
-.impact { position: absolute; left: 0; right: 0; -unity-text-align: middle-center; font-size: 32px; -unity-font-style: bold; -unity-text-outline: 2px #1b1028; text-shadow: 2px 3px 0 #1b1028; }
+.status { color: #ffda83; font-size: var(--body); }
+.message { height: 32px; font-size: var(--body); background-color: rgba(23,21,47,0.72); }
+.impact { position: absolute; left: 0; right: 0; -unity-text-align: middle-center; font-size: var(--title); -unity-font-style: bold; -unity-text-outline: 2px #1b1028; text-shadow: 2px 3px 0 #1b1028; }
 .damage { color: white; }
 .heal { color: #73ff91; }
 .ward { color: #70cbff; }
@@ -111,9 +120,9 @@
 .summary, .menu { width: 610px; min-height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
 .menu { width: 508px; height: 620px; padding: 24px 42px; }
 .crest, .logo { -unity-text-align: middle-center; }
-.logo { font-size: 32px; margin-bottom: 12px; }
+.logo { font-size: var(--title); margin-bottom: 12px; }
 .tip { position: absolute; width: 380px; min-height: 260px; padding: 18px; justify-content: space-around; }
-.detail { font-size: 16px; -unity-text-align: middle-left; }
+.detail { font-size: var(--body); -unity-text-align: middle-left; }
 
 .guide { flex-grow: 1; flex-basis: 0; justify-content: space-between; }
 .bubble { flex-grow: 1; flex-basis: 0; min-width: 0; }
@@ -130,20 +139,18 @@
 .enemy { border-left-width: 0; border-right-width: 5px; border-right-color: #ffac99; }
 .turn { flex-direction: row; align-items: center; overflow: hidden; }
 .turn .portrait { width: 72px; height: 38px; }
-.turnMark { position: absolute; top: 4px; right: 3px; font-size: 16px; color: #ffda83; }
 .turn .count { width: 86px; margin: 0; padding: 0; height: 20px; }
 .count, .skill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -unity-text-align: middle-center; }
 .skill { color: #ffda83; }
 .fighter { overflow: hidden; }
-.speech { position: absolute; top: 215px; left: 210px; right: 210px; flex-direction: row; padding: 14px; background-color: rgba(23,21,47,0.9); }
 .buy { width: 104px; }
 .action.selected, .target, .hoverDrop, .action.hoverDrop, .ultimate { border-width: 3px; border-color: #ffda83; }
 .action.hoverDrop { opacity: 1; }
 
 .sidebar .controls { height: 46px; }
 .sidebar .controls .action { margin-top: 1px; margin-bottom: 1px; }
-.sidebar .error { margin: 0; padding: 0; font-size: 16px; }
-.header .detail { font-size: 16px; margin: 0; padding: 0; }
+.sidebar .error { margin: 0; padding: 0; font-size: var(--body); }
+.header .detail { font-size: var(--body); margin: 0; padding: 0; }
 .sidebar .choice { width: 168px; white-space: normal; }
 
 /* Décor du Manoir (#042) : le salon se voit entre des panneaux semi-transparents. */
@@ -164,7 +171,6 @@
 .tile .dotAdornment { left: 29px; }
 .goldThread { position: absolute; left: 640px; top: 234px; width: 2px; bottom: 0; background-color: #ffe08a; }
 .salon .sidebar, .salon .shop .card { -unity-background-image-tint-color: rgba(255,255,255,0.78); }
-.salon .timeline { background-color: rgba(14,12,38,0.32); }
 .salon .camp .tile, .salon .camp .tile:hover, .salon .camp .tile:focus {
     border-width: 0;
     background-color: rgba(0,0,0,0);
@@ -193,20 +199,19 @@
 }
 .tile.acting { background-image: none; border-width: 2px; border-color: #ffda83; background-color: rgba(255,218,131,0.12); }
 
-.tile .fallen { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 16px; }
 .tile .badge { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; }
 .standee { position: absolute; overflow: visible; }
 .fighterContent { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .overhead { position: absolute; left: 0; right: 0; align-items: center; }
-.overhead .status { font-size: 16px; height: 20px; margin: 0; padding: 0; }
+.overhead .status { font-size: var(--body); height: 20px; margin: 0; padding: 0; }
 .pip { width: 56px; height: 7px; margin: 1px 0 0 0; background-color: rgba(20,19,34,0.92); border-width: 1px; border-color: #1b1028; }
 .pip.thin { height: 5px; }
 .fill { position: absolute; left: 0; top: 0; bottom: 0; }
 
 /* Fusion visible et indicateurs de place (#042, atelier 2026-12-12 §1.4, §2.4, §2.5). */
 .glyph { flex-shrink: 0; }
-.hint { color: #ffda83; font-size: 16px; -unity-font-style: bold; white-space: normal; -unity-text-align: middle-center; }
-.team .teamLabel { font-size: 16px; margin: 0 4px 0 0; padding: 0; white-space: nowrap; }
+.hint { color: #ffda83; font-size: var(--body); -unity-font-style: bold; white-space: normal; -unity-text-align: middle-center; }
+.team .teamLabel { font-size: var(--body); margin: 0 4px 0 0; padding: 0; white-space: nowrap; }
 .teamDots { flex-grow: 1; margin-right: 4px; }
 .dot { width: 9px; height: 9px; margin: 0 2px 0 0; border-width: 2px; border-color: #9deff2; background-color: rgba(16,21,46,0.9); }
 .dot.on { background-color: #ffda83; border-color: #ffda83; }
@@ -216,7 +221,7 @@
 .card.fusion { border-width: 3px; border-color: #c99a3c; }
 .card.fusion.glow { border-color: #fff1a8; }
 .fusionLabel { position: absolute; top: 3px; left: 3px; padding: 1px 4px; background-color: rgba(17,12,38,0.92); border-width: 2px; border-color: #ffda83; }
-.bang { font-size: 16px; margin: 0 0 0 2px; padding: 0; }
+.bang { font-size: var(--body); margin: 0 0 0 2px; padding: 0; }
 .unitMarks { position: absolute; right: 6px; bottom: 4px; flex-direction: row; align-items: center; }
 .unitMarks .awake { margin-left: 4px; }
 .bench .unitMarks { right: 2px; bottom: 1px; }
@@ -246,9 +251,9 @@
     justify-content: flex-start; align-items: stretch; white-space: normal;
 }
 .awakeningArt { height: 66px; align-items: center; justify-content: center; flex-shrink: 0; }
-.awakeningCard .name { font-size: 24px; margin: 4px 0 0 0; }
-.awakeningCard .slot { font-size: 16px; -unity-text-align: middle-center; margin: 0 0 6px 0; }
-.awakeningCard .detail { font-size: 16px; -unity-text-align: upper-center; -unity-font-style: normal; }
+.awakeningCard .name { font-size: var(--value); margin: 4px 0 0 0; }
+.awakeningCard .slot { font-size: var(--body); -unity-text-align: middle-center; margin: 0 0 6px 0; }
+.awakeningCard .detail { font-size: var(--body); -unity-text-align: upper-center; -unity-font-style: normal; }
 .awakening .small { color: #9deff2; margin: 2px 0 6px 0; }
 .awakening .later { width: 220px; flex-grow: 0; }
 .tile.locked { background-color: rgba(10,8,24,0.5); }
@@ -257,7 +262,7 @@
 .tile.bad { border-width: 3px; border-color: #ff5c6c; background-color: rgba(255,92,108,0.2); }
 .alertMark { position: absolute; left: 6px; top: 4px; }
 .roleLine {
-    position: absolute; top: 66px; left: 0; padding: 2px 6px; font-size: 16px; white-space: nowrap;
+    position: absolute; top: 66px; left: 0; padding: 2px 6px; font-size: var(--body); white-space: nowrap;
     background-color: rgba(17,12,38,0.92); color: #ffda83; -unity-font-style: bold;
 }
 .aim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
@@ -272,9 +277,9 @@
     flex-grow: 1; flex-basis: 0; min-height: 0; padding: 6px;
     -unity-background-image-tint-color: rgba(255,255,255,0.8);
 }
-.familiesTitle { font-size: 16px; margin: 0 0 4px 0; padding: 0; -unity-text-align: middle-center; }
+.familiesTitle { font-size: var(--body); margin: 0 0 4px 0; padding: 0; -unity-text-align: middle-center; }
 .familyList { flex-grow: 1; flex-basis: 0; min-height: 0; }
-.familyEmpty { font-size: 16px; white-space: normal; -unity-text-align: upper-center; margin: 6px 0 0 0; }
+.familyEmpty { font-size: var(--body); white-space: normal; -unity-text-align: upper-center; margin: 6px 0 0 0; }
 .family { margin: 0 0 5px 0; padding: 3px 3px 2px 3px; background-color: rgba(16,12,34,0.85); border-width: 2px; border-color: #3b3360; }
 .family:hover, .family:focus { border-color: #9deff2; }
 .family.active { border-color: #ffda83; background-color: rgba(70,46,18,0.88); }
@@ -283,55 +288,55 @@
 .familyCrest { width: 24px; height: 24px; margin-right: 3px; align-items: center; justify-content: center; background-color: rgba(8,6,20,0.8); border-width: 2px; border-color: #4b4466; flex-shrink: 0; }
 .family.active .familyCrest { border-color: #ffda83; background-color: #6b4a1c; }
 .familyCrest .icon { width: 16px; height: 16px; margin: 0; }
-.familyCount { font-size: 16px; margin: 0; padding: 0; white-space: nowrap; }
+.familyCount { font-size: var(--body); margin: 0; padding: 0; white-space: nowrap; }
 .familyPips { flex-grow: 1; justify-content: flex-end; }
 .familyPip {
-    width: 16px; height: 20px; margin: 0 0 0 2px; padding: 0; font-size: 16px; -unity-text-align: middle-center;
+    width: 16px; height: 20px; margin: 0 0 0 2px; padding: 0; font-size: var(--body); -unity-text-align: middle-center;
     color: #8c84a8; background-color: rgba(10,8,24,0.95); border-width: 1px; border-color: #4b4466;
 }
 .familyPip.lit { color: #2a1430; background-color: #ffda83; border-color: #fff1a8; -unity-text-outline-width: 0; text-shadow: 0 0 0 rgba(0,0,0,0); -unity-font-style: bold; }
-.familyName { font-size: 16px; margin: 3px 0 0 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.familyName { font-size: var(--body); margin: 3px 0 0 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
 .familySeed { flex-shrink: 0; }
 .familySeed .controls { flex-direction: column; height: auto; align-items: stretch; }
 .familySeed .seedLabel { display: none; }
-.familySeed .seed { width: auto; height: 36px; margin: 2px 0; font-size: 16px; }
-.familySeed .action { padding: 0; -unity-font-style: normal; white-space: normal; margin: 2px 0; font-size: 16px; }
+.familySeed .seed { width: auto; height: 36px; margin: 2px 0; font-size: var(--body); }
+.familySeed .action { padding: 0; -unity-font-style: normal; white-space: normal; margin: 2px 0; font-size: var(--body); }
 .tile.family, .cell.family { border-width: 3px; border-color: #ffb54a; background-color: rgba(255,181,74,0.26); }
 .detail.tierOn { color: #ffda83; -unity-font-style: bold; }
 .detail.tierOff { color: #b9b2cf; }
 .familyBadge { padding: 1px; margin: 0 2px 0 0; border-width: 2px; border-color: rgba(0,0,0,0); flex-shrink: 0; }
 .familyBadge .icon { width: 16px; height: 16px; margin: 0; }
 .familyBadge.boost { border-color: #ffda83; background-color: rgba(255,218,131,0.32); }
-.boostText { font-size: 16px; color: #ffda83; margin: 0 1px 0 2px; padding: 0; -unity-font-style: bold; }
+.boostText { font-size: var(--body); color: #ffda83; margin: 0 1px 0 2px; padding: 0; -unity-font-style: bold; }
 
-.steps { font-size: 16px; white-space: normal; margin: 0 0 2px 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
+.steps { font-size: var(--body); white-space: normal; margin: 0 0 2px 0; padding: 0; flex-shrink: 0; -unity-text-align: middle-center; }
 .teamDots .dot { margin-right: 1px; }
 .team .teamDots { flex-grow: 1; margin: 0; }
-.sidebar .action { font-size: 16px; white-space: normal; }
-.sidebar .sale { white-space: normal; font-size: 14px; padding: 0 10px; min-width: 0; max-width: 100%; }
+.sidebar .action { font-size: var(--body); white-space: normal; }
+.sidebar .sale { white-space: normal; font-size: var(--body); padding: 0 10px; min-width: 0; max-width: 100%; }
 .sidebar .cancel { width: 44px; flex-grow: 0; flex-shrink: 0; }
-.sidebar .error { font-size: 16px; }
+.sidebar .error { font-size: var(--body); }
 
 /* Récompense de l'élite : cartes de relique, confirmation, puis porteur. */
 .awakening .action.awakeningCard.relicCard { width: 230px; min-height: 250px; height: auto; margin: 0 8px; }
 .awakening .action.awakeningCard.selected { border-width: 4px; border-color: #ffda83; }
-.awakeningCard.relicCard .name { font-size: 16px; white-space: normal; }
-.relicCard .detail { font-size: 16px; }
+.awakeningCard.relicCard .name { font-size: var(--body); white-space: normal; }
+.relicCard .detail { font-size: var(--body); }
 .relicFooter { justify-content: center; margin-top: 6px; }
 .relicFooter .later { width: 200px; flex-grow: 0; }
-.relicFooter .relicConfirm { width: 400px; font-size: 18px; white-space: normal; flex-grow: 0; }
+.relicFooter .relicConfirm { width: 400px; font-size: var(--body); white-space: normal; flex-grow: 0; }
 .bearers { justify-content: center; flex-wrap: wrap; margin: 10px 0 4px 0; }
 .awakening .action.bearer {
     width: 132px; height: 136px; margin: 4px; padding: 4px; flex-direction: column; justify-content: flex-end;
 }
 .awakening .action.bearer.selected { border-width: 3px; border-color: #ffda83; }
 .bearer .portrait { width: 100px; height: 88px; }
-.bearer .name { width: 100%; max-width: 120px; height: 36px; flex-shrink: 0; margin: 0; padding: 0; font-size: 14px; white-space: normal; text-overflow: clip; }
+.bearer .name { width: 100%; max-width: 120px; height: 36px; flex-shrink: 0; margin: 0; padding: 0; font-size: var(--body); white-space: normal; text-overflow: clip; }
 
 /* Bilan : gains en icônes, titre de fin de partie. */
 .gains { justify-content: center; }
 .gainText { margin: 0 20px 0 4px; padding: 0; }
-.ending .endTitle { font-size: 32px; -unity-text-align: middle-center; }
+.ending .endTitle { font-size: var(--title); -unity-text-align: middle-center; }
 
 /* Combat : couche d'effets et cut-in d'Ultime. */
 .cutIn { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
@@ -345,9 +350,9 @@
 .cutSprite { flex-shrink: 0; }
 .cutWords { flex-grow: 1; padding: 0 28px; justify-content: center; }
 .cutBand.foe .cutWords { align-items: flex-end; }
-.cutTag { font-size: 16px; letter-spacing: 6px; margin: 0; padding: 0; }
-.cutName { white-space: normal; font-size: 40px; margin: 0; padding: 0; -unity-text-outline: 2px #1b1028; text-shadow: 2px 4px 0 #1b1028; }
-.cutUnit { font-size: 24px; margin: 0; padding: 0; }
+.cutTag { font-size: var(--body); letter-spacing: 6px; margin: 0; padding: 0; }
+.cutName { white-space: normal; font-size: var(--title); margin: 0; padding: 0; -unity-text-outline: 2px #1b1028; text-shadow: 2px 4px 0 #1b1028; }
+.cutUnit { font-size: var(--value); margin: 0; padding: 0; }
 
 /* Les grandes silhouettes du rang du fond ne débordent plus sur le bandeau ni sur la frise. */
 .main, .field { overflow: visible; }
@@ -360,25 +365,24 @@
 .restart.armed { border-width: 2px; border-color: #ffac99; color: #ffac99; }
 .turn .count { margin-top: 16px; }
 /* Préparation : six portraits dans les 66 px du bandeau existant. */
-.prepHeader .title { font-size: 16px; }
-.prepHeader .detail { font-size: 16px; }
-.prepHeader .skip { width: 110px; font-size: 16px; }
+.prepHeader .title { font-size: var(--body); }
+.prepHeader .detail { font-size: var(--body); }
+.prepHeader .skip { width: 110px; font-size: var(--body); }
 .prepHud { width: 248px; margin-left: 8px; flex-shrink: 0; }
-.prepHud .gold, .prepHud .copy { font-size: 14px; margin: 0; padding: 0; white-space: normal; }
+.prepHud .gold, .prepHud .copy { font-size: var(--body); margin: 0; padding: 0; white-space: normal; }
 .forecast { width: 552px; flex-shrink: 0; }
-.forecast .hint { height: 16px; margin: 0; padding: 0; font-size: 13px; white-space: nowrap; }
+.forecast .hint { height: 16px; margin: 0; padding: 0; font-size: var(--body); white-space: nowrap; }
 .forecast .turn { width: 92px; height: 44px; margin: 0; }
 /* Portrait et objets à gauche, rang et délai à droite. */
 .forecast .portrait, .forecast .badge { position: absolute; left: 2px; top: 0; width: 34px; height: 25px; }
 .forecast .turn .turnMarks { left: auto; right: 6px; top: 7px; }
 .forecast .turnMarks .glyph { margin-right: 1px; }
-.forecast .turn .count { position: absolute; right: 2px; bottom: 3px; width: 46px; margin: 0; font-size: 13px; white-space: nowrap; }
+.forecast .turn .count { position: absolute; right: 2px; bottom: 3px; width: 54px; margin: 0; font-size: var(--body); white-space: nowrap; }
 .forecast .turn .socket { width: 16px; height: 16px; bottom: 1px; }
 .forecast .turn .dotAdornment { left: 19px; }
 .forecast .projected { opacity: 0.72; }
 .forecast .turn:hover, .camp .tile.forecastLit { border-color: #ffda83; background-color: rgba(255,218,131,0.42); }
 .camp .tile.forecastLit { border-width: 3px; }
-.turnMark { top: 3px; font-size: 16px; }
 
 .chest { height: 40px; flex-shrink: 0; }
 .socket {
@@ -394,7 +398,7 @@
 .bench .unitMarks { top: 0; bottom: auto; }
 .turn .dotWeapon, .turn .dotAdornment { bottom: 0; }
 .turn .turnMarks { top: 0; bottom: auto; }
-.emptySocket { color: #bcaece; font-size: 13px; margin: 0; padding: 0; }
+.emptySocket { color: #bcaece; font-size: var(--body); margin: 0; padding: 0; }
 .itemFrame { flex-shrink: 0; border-width: 2px; background-color: #18132a; }
 .itemImage { width: 100%; height: 100%; }
 .qualityStarter { border-color: #ccc4d4; border-radius: 0; }
@@ -426,12 +430,12 @@
 .stock .chest .socket { flex-basis: 29%; height: 48px; margin: 2px; }
 .stock .familySeed .action { flex-basis: auto; }
 .guide .team { min-height: 40px; }
-.guide .primary { height: 62px; font-size: 16px; padding: 0 10px; flex-shrink: 0; }
+.guide .primary { height: 62px; font-size: var(--body); padding: 0 10px; flex-shrink: 0; }
 .guide .controls { flex-shrink: 0; }
 .shop { height: 124px; flex-shrink: 0; }
 .shop > .controls { height: 30px; }
 .shop .card .controls { height: 28px; flex-shrink: 0; }
-.shop .action { padding: 0 6px; font-size: 13px; min-height: 28px; height: 28px; margin: 0 2px; }
+.shop .action { padding: 0 6px; font-size: var(--body); min-height: 28px; height: 28px; margin: 0 2px; }
 .shop .offers { height: 94px; }
 .shop .card { padding: 4px; height: 92px; margin: 1px 3px; }
 .shop .card.fusion { padding: 1px; }
@@ -440,10 +444,10 @@
 .shop .heading .tag { flex-basis: 0; }
 .shop .heading .name { margin-right: 36px; }
 .shop .heading:focus { border-width: 0; background-color: #3b3a52; }
-.shop .boostText { font-size: 12px; margin: 0; padding: 0; }
+.shop .boostText { font-size: var(--body); margin: 0; padding: 0; }
 .shop .dots { top: 8px; right: 6px; }
-.shop .heading .count { height: 17px; font-size: 13px; }
-.shop .heading .gold { font-size: 13px; margin: 0 0 0 2px; padding: 0; }
+.shop .heading .count { height: 17px; font-size: var(--body); }
+.shop .heading .gold { font-size: var(--body); margin: 0 0 0 2px; padding: 0; }
 .shop .rarity { height: 22px; min-width: 0; }
 .shop .familyBadge { padding: 0; margin: 0; }
 .shop .buy { width: 102px; }
@@ -461,11 +465,11 @@
 .duo .stock .bench .portrait { width: 32px; height: 54px; }
 .duo .stock .bench .cell, .duo .stock .chest .socket { min-width: 36px; margin: 1px; }
 .duo .familyPips, .duo .steps { display: none; }
-.duo .guide .primary, .duo .guide .action { font-size: 14px; }
-.duo .stock .lootButton { width: 44px; font-size: 13px; }
-.duo .stock .gold { font-size: 12px; margin-left: 0; }
-.duo .stock .action { font-size: 13px; }
-.duo .team .teamLabel { font-size: 13px; }
+.duo .guide .primary, .duo .guide .action { font-size: var(--body); }
+.duo .stock .lootButton { width: 44px; font-size: var(--body); }
+.duo .stock .gold { font-size: var(--body); margin-left: 0; }
+.duo .stock .action { font-size: var(--body); }
+.duo .team .teamLabel { font-size: var(--body); }
 
 /* Kit du Manoir. La toile 1280 x 720 est elle-même agrandie de 1,5 en 1080p. */
 .sidebar, .tip {
@@ -486,7 +490,7 @@
 /* 136 px en duo, dont 3 cases de 36 px et leurs marges. */
 .duo .sidebar { padding: 16px 8px; }
 .duo .families { padding: 6px 4px; }
-.duo .familyName, .duo .familiesTitle { font-size: 13px; }
+.duo .familyName, .duo .familiesTitle { font-size: var(--body); }
 .duo .guide .choice { width: auto; }
 .menu, .summary, .awakening {
     background-image: url("../Art/UI/Kit/kit-fenetre.png");
@@ -507,7 +511,7 @@
     -unity-slice-scale: 2;
     min-height: 56px; padding: 0 44px; align-self: stretch; -unity-text-align: middle-center;
 }
-.roomTitle { align-self: center; font-size: 30px; height: 72px; }
+.roomTitle { align-self: center; font-size: var(--title); height: 72px; }
 .logo, .summary > .title, .awakeningTitle .title, .awakening > .title, .roomTitle {
     color: #3a2340; text-shadow: 0 0 0 rgba(0,0,0,0); white-space: normal;
 }
@@ -535,7 +539,7 @@
     background-image: url("../Art/UI/Kit/kit-ruban-rarete.png");
     -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-scale: 2;
     height: 22px; min-width: 84px; max-width: 72%; margin: 0 3px 0 0; padding: 1px 16px;
-    white-space: nowrap; font-size: 12px; color: #1b1028;
+    white-space: nowrap; font-size: var(--body); color: #1b1028;
     -unity-font-style: bold; -unity-text-align: middle-center; text-shadow: 0 0 0 rgba(0,0,0,0);
 }
 .common .ribbon { -unity-background-image-tint-color: #b8b8b8; }
@@ -544,7 +548,7 @@
 
 /* 1256 = 12 + 186 + 14 + 6 × (168 + 6). */
 .actorHud { width: 186px; flex-shrink: 0; }
-.actorHud .count { margin: 0; padding: 0; height: 16px; font-size: 13px; }
+.actorHud .count { margin: 0; padding: 0; height: 16px; font-size: var(--body); }
 .gauge {
     background-image: url("../Art/UI/Kit/kit-barre-hud-vie.png");
     -unity-slice-left: 10; -unity-slice-right: 10; -unity-slice-top: 4; -unity-slice-bottom: 4;
@@ -558,7 +562,7 @@
 
 /* Aperçu du Rival au round suivant (colonne de droite) */
 .rivalPreview { margin: 4px 0 4px 0; padding: 3px 4px 4px 4px; background-color: rgba(16,12,34,0.85); border-width: 2px; border-color: #5a2f45; flex-shrink: 0; }
-.rivalRound { font-size: 14px; color: #f0a0a8; margin: 0 0 2px 0; white-space: nowrap; }
+.rivalRound { font-size: var(--body); color: #f0a0a8; margin: 0 0 2px 0; white-space: nowrap; }
 .doors { align-items: stretch; }
 .doors .door {
     margin: 0 1px; padding: 2px 0; border-width: 2px; border-radius: 4px;
@@ -568,11 +572,286 @@
 .doors .door:hover { background-color: #f3dbac; }
 .doors .door.chosen { border-color: #ffce42; background-color: #fff0c1; }
 .door .doorName, .door .doorPlan, .door .doorReward {
-    margin: 0; padding: 0; font-size: 12px; color: #482435;
+    margin: 0; padding: 0; font-size: var(--body); color: #482435;
     -unity-text-align: middle-center; white-space: normal;
 }
-.door .doorName { -unity-font-style: bold; height: 30px; }
+.door .doorName { -unity-font-style: bold; min-height: 40px; }
 .door .doorReward { color: #713509; -unity-font-style: bold; }
 .rivalStrip { flex-wrap: wrap; justify-content: center; margin: 2px 0; }
 .rivalUnit { width: 20%; height: 18px; flex-shrink: 0; overflow: hidden; background-color: #57354a; }
-.rivalUnit .portrait, .rivalUnit .badge { position: absolute; left: 0; top: 0; width: 100%; height: 100%; font-size: 10px; }
+.rivalUnit .portrait, .rivalUnit .badge { position: absolute; left: 0; top: 0; width: 100%; height: 100%; font-size: var(--body); }
+
+.hudSamples { position: absolute; left: var(--edge); top: var(--gap); }
+.hudRival { position: absolute; right: var(--edge); top: var(--gap); width: 300px; }
+.compactHud .hudRival { width: 224px; right: var(--gap); }
+.compactHud .hudSamples { left: var(--gap); }
+.hudButton, .hudChip, .hudDoors, .hudCard {
+    background-image: none; background-color: var(--ink); color: var(--cream);
+    border-width: 2px; border-color: #936544; margin: 0; padding: 0 var(--tight);
+    justify-content: center; align-items: center; font-size: var(--body);
+}
+.hudButton { height: 44px; min-width: 40px; }
+.hudButton:hover, .hudButton:focus, .hudButton.selected { border-color: var(--gold); }
+.hudButton:active { background-color: #55314b; }
+.hudButton.hudPrimary { width: 216px; height: 82px; font-size: var(--title); background-color: var(--gold); color: var(--ink); text-shadow: none; }
+.compactHud .hudPrimary { width: 116px; height: 70px; }
+.hudButton.hudBadge { width: 64px; height: 64px; flex-direction: column; }
+.hudBadge.tier0 { color: var(--muted); }
+.hudBadge.tier2 { border-color: #d3d9ee; }
+.hudBadge.tier3 { border-color: var(--gold); }
+.hudButton.hudSlot { width: 56px; height: 56px; opacity: 0.55; }
+.hudSlot.occupied { opacity: 1; border-color: var(--ally); }
+.compactHud .hudSlot { width: 40px; height: 40px; }
+.hudChip { flex-direction: row; height: 48px; }
+.hudSamples .unity-label, .hudDoors .unity-label { margin: 0; padding: 0; }
+.hudSamples .row > * { margin-right: var(--gap); }
+.hudBody { font-size: var(--body); }
+.hudValue { font-size: var(--value); color: var(--gold); }
+.hudTitle { font-size: var(--title); }
+.hudDoors { align-items: stretch; padding: var(--tight); border-color: var(--enemy); }
+.hudDoors .unity-label, .hudCard .unity-label { white-space: normal; }
+.hudCard { position: absolute; align-items: stretch; padding: var(--gap); }
+
+/* Préparation. Origine de la page à (12, 8), plateau indépendant. */
+.roundPlate, .rivalBody, .equipBubble, .readyGroup .team, .stockColumns {
+    background-color: rgba(24,22,52,0.94);
+    border-width: 2px;
+    border-color: #936544;
+}
+.roundPlate { position: absolute; left: 4px; top: 0; width: 260px; height: 60px; padding: 0 8px; justify-content: center; }
+.roundPlate .unity-label, .market .unity-label, .delay .unity-label, .railBadge .unity-label,
+.stockHeading .unity-label, .readyGroup .unity-label, .resources .unity-label { margin: 0; padding: 0; }
+.roundPlate .title { margin-right: 8px; }
+.roomLabel { color: var(--muted); }
+.roundPlate.lessonPlate { width: 404px; }
+.lessonPlate .bubble { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.lessonPlate .skip { width: 96px; white-space: normal; }
+.lessonPlate .detail { white-space: normal; margin: 0; padding: 0; }
+.resources { position: absolute; top: 4px; right: 4px; height: 48px; }
+.resources .hudChip { min-width: 92px; margin-right: 8px; }
+.resources .purse { border-color: var(--gold); }
+.action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
+.awakening.prepMenu { width: 600px; align-items: stretch; }
+.prepMenu .seed { width: 244px; }
+.prepMenu .choice { align-self: center; width: 440px; }
+.historyLines { width: 724px; height: 440px; }
+.historyLine { width: 690px; white-space: normal; margin-bottom: 8px; }
+.tip.shortTip { min-height: 0; }
+
+.forecast { position: absolute; top: 0; left: 416px; width: 424px; height: 72px; }
+.forecast > .row { justify-content: space-between; }
+.forecast .hint { position: absolute; top: 74px; left: 0; right: 0; height: 22px; -unity-text-align: middle-center; }
+.forecast .turn { width: 64px; height: 72px; border-width: 0; border-left-width: 4px; border-color: var(--ally); }
+.forecast .turn.enemy { border-left-width: 0; border-right-width: 4px; border-color: var(--enemy); }
+.forecast .turn.firstTurn { border-top-width: 2px; border-top-color: var(--gold); background-color: #976732; }
+.forecast .portrait, .forecast .badge { left: 6px; top: 0; width: 48px; height: 48px; }
+.forecast .turn .turnMarks { top: 0; left: 0; right: auto; height: 10px; }
+.forecast .turn .socket { bottom: 22px; }
+.delay { position: absolute; bottom: 0; left: 0; right: 0; height: 20px; justify-content: center; }
+.delay .hudBody { margin-left: 4px; }
+
+.rivalDrawer { position: absolute; top: 64px; right: 4px; align-items: flex-end; }
+.action.rivalToggle { width: 200px; height: 36px; min-height: 36px; margin: 0; color: var(--enemy); }
+.rivalBody { width: 400px; padding: 8px; border-color: #bf7781; }
+.rivalBody .detail { margin: 0; padding: 0; }
+.rivalBody .rivalUnit { height: 36px; }
+.rivalUnit.revenant { border-width: 2px; border-color: var(--ally); }
+.doorStars { position: absolute; top: 0; left: 0; }
+.rail { position: absolute; top: 72px; left: 4px; width: 64px; height: 504px; }
+.rail .railBadge { margin-bottom: 8px; padding: 0; flex-shrink: 0; }
+.railBadge.tier0 { opacity: 0.74; }
+.railBadge.tier1 { border-color: #dc9759; }
+.railBadge.pulse { border-color: #fff1a8; }
+.stockPanel { position: absolute; top: 68px; left: 80px; width: 140px; }
+.stockColumns { height: 420px; justify-content: space-around; align-items: flex-start; }
+.stockColumn { width: 56px; }
+.stockHeading { height: 34px; justify-content: center; }
+.stockColumn .bench, .stockColumn .chest { height: 380px; flex-wrap: nowrap; }
+.stockColumn .bench .cell, .stockColumn .chest .socket {
+    width: 56px; height: 56px; flex-basis: 56px; flex-shrink: 0; flex-grow: 0; margin: 0 0 8px 0;
+}
+.stockColumn .vacant { opacity: 0.38; }
+.stockColumn .occupied { border-width: 2px; border-color: var(--ally); }
+.stockColumn .bench .portrait { width: 52px; height: 52px; }
+.stockPanel.duoStock { width: 104px; }
+.duoStock .stockColumn, .duoStock .bench .cell, .duoStock .chest .socket { width: 46px; }
+.duoStock .stockHeading .icon { width: 14px; height: 14px; }
+.duoStock .bench .cell .portrait { width: 42px; }
+.stockPanel .action { margin: 2px 0; }
+.stockPanel .pendingAwakening { min-height: 52px; height: auto; }
+
+.readyGroup { position: absolute; right: 4px; bottom: 0; width: 216px; }
+.readyGroup .team { height: 32px; padding: 0 4px; flex-wrap: nowrap; margin-bottom: 12px; }
+.readyGroup .team .teamDots { justify-content: flex-end; }
+.readyGroup .team .hudBody { margin-left: 4px; }
+.readyGroup .readyButton { margin: 0; height: 82px; flex-direction: column; }
+.readyCaption { font-size: var(--title); }
+.freePlaces { font-size: var(--body); }
+.readyGroup .prepNotice { position: absolute; bottom: 132px; left: 0; right: 0; }
+.readyGroup .steps { position: absolute; bottom: 228px; left: 0; right: 0; }
+
+.market, .saleOverlay { position: absolute; bottom: 0; left: 4px; width: 1020px; height: 96px; }
+.marketActions { width: 160px; height: 96px; justify-content: space-between; margin-right: 8px; }
+.market .marketAction { flex-direction: row; margin: 0; padding: 0 6px; }
+.marketAction .glyph { margin-right: 4px; }
+.marketCards { width: 852px; justify-content: space-between; }
+.market .offer { width: 164px; height: 96px; flex-shrink: 0; margin: 0; padding: 0; justify-content: center; }
+.offer .action.buySurface {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0; height: auto;
+    margin: 0; padding: 0; background-image: none; flex-direction: column; align-items: stretch;
+}
+.offer:hover, .offer.pinned, .market.target .offer { border-width: 2px; border-color: var(--gold); }
+.offer.pinned { border-color: var(--ally); }
+.offer .buySurface.expensive { opacity: 0.6; }
+.expensive .price .hudValue { color: #ff8877; }
+.market .offer .ribbon {
+    max-width: 100%; height: 24px; margin: 0; padding: 0 14px;
+    -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; -unity-text-overflow-position: end;
+}
+.offerBody { height: 64px; padding: 0 4px; justify-content: space-between; }
+.offerBody .portrait { width: 60px; height: 60px; }
+.offerInfo { width: 86px; }
+.traits, .price { justify-content: flex-end; height: 30px; }
+.traits .familyBadge { padding: 0; margin: 0; }
+.traits .boostText { margin: 0; padding: 0; }
+.price { padding-right: 4px; }
+.offer .action.padlock {
+    position: absolute; left: 68px; bottom: 6px; margin: 0; padding: 0;
+    width: 30px; height: 28px; min-width: 28px; min-height: 28px;
+}
+.offer .padlock .glyph { opacity: 0.55; }
+.offer.pinned .padlock .glyph { opacity: 1; }
+.diamonds { position: absolute; right: 6px; top: 12px; }
+.diamond { width: 6px; height: 6px; margin-left: 4px; rotate: 45deg; background-color: #221733; }
+.offer .dots { top: auto; bottom: 4px; left: 8px; right: auto; }
+.offer .fusionLabel { top: 28px; padding: 0; }
+.saleOverlay { display: none; background-color: rgba(119,24,44,0.94); margin: 0; font-size: var(--value); -unity-text-align: middle-center; }
+.equipBubble { position: absolute; width: 280px; min-height: 160px; padding: 8px; }
+.equipBubble .unity-label { margin: 0; padding: 0; }
+.equipBubble .controls { height: 54px; }
+.equipBubble .controls .action { height: 48px; }
+
+/* Combat : même frise qu’en préparation, étiquette hors du portrait. */
+.actorPlate, .battleLog, .purchase {
+    background-color: var(--ink); border-width: 2px; border-color: #936544;
+}
+.actorHud.actorPlate { position: absolute; top: 66px; left: 4px; width: 260px; height: 62px; padding: 2px 6px; }
+.actorPlate .count { height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forecast .combatTurns .turn { overflow: visible; }
+.combatTurns .turn.firstTurn { translate: 0 -6px; }
+.combatTurns .turnMark {
+    position: absolute; color: var(--gold); font-size: var(--body);
+    top: 100%; left: -2px; right: auto; margin: 0; padding: 0; width: 64px; height: 20px;
+    background-color: var(--ink); -unity-text-align: middle-center; white-space: nowrap;
+}
+.action.battleLog {
+    position: absolute; bottom: 8px; left: 4px; margin: 0; padding: 0 8px; width: 424px;
+    background-image: none; background-color: var(--ink); border-width: 2px; border-color: #936544;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
+}
+.battleSpeeds { position: absolute; bottom: 8px; right: 4px; }
+.battleSpeeds .action { width: 64px; height: 48px; margin: 0; font-size: var(--value); }
+.battleSpeeds .segment.current { background-image: none; background-color: var(--gold); color: var(--ink); text-shadow: none; }
+.battleSpeeds .battleSkip { width: 136px; margin-left: 16px; font-size: var(--body); }
+
+/* Paysage ×2. Les largeurs flexibles absorbent les marges de l’encoche. */
+.compactHud .main { height: 0; }
+.compactHud .ghost.onboard { scale: 0.5 0.5; }
+.compactHud .ghost.onboard .roleLine { scale: 2 2; transform-origin: left top; }
+.compactHud .roundPlate { left: 0; width: 168px; height: 40px; padding: 0 4px; }
+.compactHud .roundPlate .title { font-size: var(--body); }
+.compactHud .roundPlate.lessonPlate { width: 70%; height: 44px; }
+.compactHud .lessonPlate .skip { min-height: 40px; height: 40px; margin: 0; }
+.compactHud .lessonPlate .detail { -unity-text-align: middle-left; }
+.compactHud .wideMobile .roundPlate.lessonPlate { width: 72%; }
+.compactHud .page .roundPlate.combatLesson { top: 108px; width: 62%; height: 66px; }
+.compactHud .resources { top: 0; right: 0; height: 40px; }
+.compactHud .resources .hudChip { min-width: 60px; height: 40px; padding: 0 2px; margin-right: 4px; }
+.compactHud .resources .icon { width: 16px; height: 16px; }
+.compactHud .action.menuToggle { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+.compactHud .forecast { left: 50%; margin-left: -130px; top: 0; width: 260px; height: 52px; }
+.compactHud .forecast .turn { width: 40px; height: 52px; }
+.compactHud .forecast .turn.firstTurn { translate: 0 0; }
+.compactHud .forecast .portrait, .compactHud .forecast .badge { left: 4px; width: 28px; height: 26px; }
+.compactHud .forecast .delay { height: 24px; }
+.compactHud .combatTurns .turnMark { width: 44px; }
+.compactHud .actorHud.actorPlate { left: 0; top: 44px; width: 182px; }
+.compactHud .battleSpeeds { right: 0; bottom: 0; }
+.compactHud .battleSpeeds .action { width: 48px; height: 44px; }
+.compactHud .battleSpeeds .battleSkip { width: 96px; margin-left: 8px; }
+.compactHud .action.battleLog { bottom: 0; left: 0; width: 54%; }
+.compactHud .rivalDrawer { top: 44px; right: 0; }
+.compactHud .action.rivalToggle { width: 84px; height: 40px; }
+.compactHud .rivalBody { position: absolute; right: 88px; top: 10px; width: 364px; height: 196px; padding: 4px; }
+.compactHud .wideMobile .rivalBody { right: 120px; }
+.compactHud .wideMobile .market, .compactHud .wideMobile .saleOverlay { right: 120px; }
+.compactHud .wideMobile .readyGroup { width: 116px; }
+.compactHud .wideMobile .readyGroup .teamLabel { display: flex; }
+.compactHud .rail { top: 46px; left: 0; width: 48px; height: 204px; }
+.compactHud .rail .railBadge { width: 48px; height: 62px; margin-bottom: 4px; }
+.compactHud .stockPanel { top: 46px; left: 52px; width: 128px; }
+.compactHud .stockColumns { flex-direction: column; height: 208px; align-items: center; }
+.compactHud .stockColumn { width: 120px; height: 102px; }
+.compactHud .stockHeading { height: 22px; }
+.compactHud .stockColumn .bench, .compactHud .stockColumn .chest {
+    height: 80px; flex-direction: row; flex-wrap: wrap; align-content: flex-start;
+}
+.compactHud .stockColumn .bench .cell, .compactHud .stockColumn .chest .socket {
+    width: 40px; height: 40px; min-height: 40px; min-width: 0; flex-basis: 40px; margin: 0;
+}
+.compactHud .stockColumn .bench .portrait { width: 36px; height: 36px; }
+.compactHud .readyGroup { right: 0; width: 84px; }
+.compactHud .readyGroup .teamLabel { display: none; }
+.compactHud .readyGroup .team .hudBody { font-size: var(--value); }
+.compactHud .readyGroup .freePlaces { white-space: normal; -unity-text-align: middle-center; }
+.compactHud .readyGroup .team { height: 36px; margin: 0; justify-content: center; }
+.compactHud .teamDots { display: none; }
+.compactHud .readyGroup .readyButton { height: 80px; }
+.compactHud .readyGroup .prepNotice { bottom: 214px; left: -156px; min-height: 0; }
+.compactHud .market, .compactHud .saleOverlay { left: 0; right: 88px; width: auto; height: 80px; }
+.compactHud .marketActions { height: 80px; width: 68px; margin-right: 4px; }
+.compactHud .market .marketAction { height: 40px; min-height: 40px; padding: 0; }
+.compactHud .marketCards { width: auto; flex-grow: 1; flex-basis: 0; min-width: 0; }
+.compactHud .market .offer { width: 19%; height: 80px; }
+.compactHud .market .offer.raisedOffer { translate: 0 -8px; border-width: 2px; border-color: var(--gold); }
+.compactHud .offerBody { padding: 0; height: 72px; justify-content: center; }
+.compactHud .offerBody .portrait { width: 52%; height: 54px; }
+.compactHud .offerInfo { width: 44%; }
+.compactHud .traits { justify-content: center; }
+.compactHud .traits .boostText { display: none; }
+.compactHud .price { justify-content: center; padding: 0; }
+.compactHud .diamonds { left: 0; right: auto; top: 3px; }
+.compactHud .diamond { background-color: var(--gold); }
+.compactHud .purchase { position: absolute; width: 288px; padding: 6px; }
+.compactHud .purchase .action { font-size: var(--body); }
+.compactHud .tip { min-height: 0; height: 212px; padding: 8px; }
+.compactHud .equipBubble { width: 244px; height: 176px; padding: 4px; }
+.compactHud .equipBubble .action { font-size: var(--body); }
+.compactHud .windowScroll { width: 100%; height: 100%; }
+.compactHud .menu, .compactHud .summary, .compactHud .awakening {
+    width: 94%; max-width: 580px; margin: 12px auto; height: auto; min-height: 0;
+    padding: 20px; flex-shrink: 0;
+}
+.compactHud .awakening .bearers, .compactHud .historyLines, .compactHud .historyLine { width: 100%; }
+.compactHud .historyLines { height: 172px; }
+.compactHud .awakeningCards { flex-wrap: wrap; }
+.compactHud .awakening .action.awakeningCard { width: 244px; height: auto; }
+.compactHud .awakening .action.awakeningCard.relicCard { width: 30%; margin: 2px; }
+.compactHud .relicFooter .later { width: 168px; }
+.compactHud .relicFooter .relicConfirm { width: 300px; }
+.compactHud .prepMenu .seed { width: 192px; }
+.compactHud .volume SliderInt { height: 40px; }
+.segment .hudValue { color: var(--cream); margin: 0; padding: 0; }
+.segment.current .hudValue { color: var(--ink); text-shadow: none; }
+.compactHud .cutBand { height: 108px; padding: 0 12px; }
+.compactHud .cutArt { width: 140px; height: 100px; }
+.compactHud .cutWords { padding: 0 8px; }
+.compactHud .cutName { font-size: var(--value); }
+.compactHud .awakeningTitle { height: auto; min-height: 56px; padding: 0 22px; }
+.compactHud .awakeningTitle .title { flex-shrink: 1; }
+.compactHud .awakeningCard .name { font-size: var(--body); white-space: normal; }
+.compactHud .windowScroll .summary { justify-content: flex-start; }
+.compactHud .windowScroll .menu { justify-content: flex-start; }
+.compactHud .awakening .small { white-space: normal; }
+.compactHud .offer .fusionLabel { top: 8px; }

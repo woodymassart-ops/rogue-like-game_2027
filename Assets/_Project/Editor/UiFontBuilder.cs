@@ -11,11 +11,25 @@ namespace RogueLikeGame.EditorTools
     {
         private const string Folder = "Assets/_Project/UI/Fonts/";
 
+        // Premier import du projet, une fois les TTF disponibles.
+        [InitializeOnLoadMethod]
+        private static void ScheduleGeneration()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (AssetDatabase.LoadAssetAtPath<FontAsset>(Folder + "ManorDigits.asset") == null)
+                    Generate();
+            };
+        }
+
         [MenuItem("Rogue Like Game/UI/Polices")]
         public static void Generate()
         {
             var symbols = LoadOrCreate("ManorSymbols", 512);
             var main = LoadOrCreate("PixelifySans", 1024);
+            var digits = LoadOrCreate("ManorDigits", 512);
+            digits.fallbackFontAssetTable = new List<FontAsset> { main };
+            Populate(digits, "0123456789+\u2212-/\u00D7%.");
             main.fallbackFontAssetTable = new List<FontAsset> { symbols };
             Populate(symbols, "→▲▼○●★");
             Populate(main, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" +

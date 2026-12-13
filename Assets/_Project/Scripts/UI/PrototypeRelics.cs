@@ -114,20 +114,28 @@ namespace RogueLikeGame.UI
         private ItemDefinition Definition(ItemInstance item) => _run.Engine.ItemById(item.Id);
         private static string SlotName(ItemSlot slot) => slot == ItemSlot.Weapon ? "Arme" : "Parure";
         private VisualElement _chest, _detail, _dragIcon, _preview;
-        private Button _saleTarget;
+        private Label _saleTarget;
+        private Button _equipButton;
+
+        private static void StockHeading(VisualElement parent, string icon, int count, int max, string hint)
+        {
+            var heading = Box(parent, "row stockHeading");
+            heading.tooltip = hint;
+            Icon(heading, icon);
+            heading.Add(HudControls.Number($"{count}/{max}", "hudBody"));
+        }
         private ItemInstance _held;
         private RunUnit _hoverUnit;
 
         private void Chest(VisualElement side)
         {
-            var heading = Box(side, "row");
-            Text(heading, $"Malle {Player.Chest.Count}/{RunEngine.ChestSize}", "gold grow");
-            if (Player.Loot.Count > 0) Click(heading, "Butin", ShowRelicChoice, "lootButton");
-            _chest = Box(side, "row chest");
+            StockHeading(side, "Shield", Player.Chest.Count, RunEngine.ChestSize, "Malle");
+            if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, "Butin", ShowRelicChoice, "stockLoot");
+            _chest = Box(side, "chest");
             for (int i = 0; i < RunEngine.ChestSize; i++)
             {
                 var item = Player.Chest.ElementAtOrDefault(i);
-                var slot = Box(_chest, "grow socket");
+                var slot = Box(_chest, item == null ? "socket vacant" : "socket occupied");
                 if (item != null) ItemSource(slot, item, 32, true);
             }
             _chest.RegisterCallback<ClickEvent>(_ => { if (_held != null && !Player.Chest.Contains(_held)) ReturnItem(); });
@@ -153,7 +161,7 @@ namespace RogueLikeGame.UI
 
         private void Dots(VisualElement cell, RunUnit unit, bool interactive = false, bool projected = false)
         {
-            if (unit == null) return;
+            if (unit == null || _mobile && cell.ClassListContains("turn")) return;
             ItemInstance At(ItemSlot slot)
             {
                 var current = unit.Equipped(slot);
@@ -168,7 +176,15 @@ namespace RogueLikeGame.UI
                 socket.userData = type;
                 var item = At(type);
                 bool compact = cell.ClassListContains("turn") && cell.parent != _timeline;
-                if (item != null) ItemSource(socket, item, compact ? 14 : 18, interactive);
+                if (item != null)
+                {
+                    if (_mobile)
+                    {
+                        ItemArt(socket, Definition(item), 16);
+                        socket.pickingMode = PickingMode.Ignore;
+                    }
+                    else ItemSource(socket, item, compact ? 14 : 18, interactive);
+                }
                 else
                 {
                     Text(socket, type == ItemSlot.Weapon ? "A" : "P", "emptySocket").pickingMode = PickingMode.Ignore;
@@ -252,33 +268,57 @@ namespace RogueLikeGame.UI
             HideTip();
             StopAim();
             _held = item;
+            if (_mobile) _rival.style.display = DisplayStyle.None;
             _shop.SetEnabled(false);
             _notice.text = "";
             _audio.Play(Sound.BoardPickup);
             foreach (var (unit, cell) in _unitCells)
                 cell.AddToClassList(Refusal(item, unit) == null ? "itemValid" : "itemInvalid");
             _chest.EnableInClassList("itemValid", !Player.Chest.Contains(item) && Player.Chest.Count < RunEngine.ChestSize);
-            _saleTarget.text = "Jeter";
-            _saleTarget.SetEnabled(true);
-            _detail = Box(_page, "itemDetail summary");
+            _saleTarget.text = "Jeter · sans remboursement";
+            _detail = _mobile ? Add(_page, new ScrollView(), "equipBubble") : Box(_page, "equipBubble");
             var def = Definition(item);
             var head = Box(_detail, "row");
-            ItemArt(head, def, 44);
-            Text(head, def.Name + " · " + SlotName(def.Slot), "title");
-            Text(head, def.Description, "detail grow");
-            _preview = Box(_detail, "itemPreview");
-            Text(_preview, "Choisissez une unité du plateau ou du banc.", "muted");
+            ItemArt(head, def, 28);
+            Text(head, def.Name + " · " + SlotName(def.Slot), "gold grow wrap");
+            Text(_detail, def.Description, "detail");
+            _preview = Box(_detail, "comparison");
+            Text(_preview, "Choisissez une unité du plateau ou du banc.", "detail");
+            if (!Player.Chest.Contains(item)) Click(_detail, "Ranger dans la Malle", ReturnItem, "itemOption");
+            if (State.Players.Length > 1) Click(_detail, "Donner à l’allié", () => FromChest(item, true), "itemOption");
             var actions = Box(_detail, "row controls");
-            if (!Player.Chest.Contains(item)) Click(actions, "Ranger dans la Malle", ReturnItem);
-            if (State.Players.Length > 1) Click(actions, "Donner à l’allié", () => FromChest(item, true));
+            _equipButton = Click(actions, "Confirmer", () =>
+            {
+                if (_hoverUnit != null) Equip(_held, _hoverUnit);
+            }, "primary grow");
+            _equipButton.SetEnabled(false);
             Click(actions, "Annuler", () => ClearItem());
+            OnSizeChanged(_detail, _ => PlaceEquipment());
             _detail.RegisterCallback<NavigationCancelEvent>(_ => ClearItem());
+        }
+
+        private void PlaceEquipment()
+        {
+            if (_held == null || !(_detail.layout.width > 0) || !(_detail.layout.height > 0)) return;
+            if (_mobile)
+            {
+                SetPosition(_detail, _page.layout.width - _detail.layout.width, 46);
+                return;
+            }
+            // Suivre la hauteur du porteur, en restant au-delà des runes ennemies.
+            var anchor = _unitCells.Find(x => x.unit == _hoverUnit).cell ?? _chest;
+            var bounds = Rect.MinMaxRect(232, 108, _page.layout.width - 4, _guide.layout.yMin - 8);
+            var target = _page.WorldToLocal(anchor.worldBound);
+            target.xMax = bounds.xMax - _detail.layout.width - 8;
+            var rect = HudControls.Place(bounds, target, _detail.layout.size);
+            SetPosition(_detail, rect.x, rect.y);
         }
 
         private void ClearItem(bool resetForecast = true)
         {
             if (_held == null) return;
             _held = null;
+            if (_mobile) _rival.style.display = DisplayStyle.Flex;
             _shop.SetEnabled(true);
             _notice.text = Player.RelicPending ? T("error.relic_pending") :
                 RunEngine.PendingAwakenings(Player).Count > 0 ? T("error.awakening_pending") : "";
@@ -293,8 +333,7 @@ namespace RogueLikeGame.UI
                 cell.RemoveFromClassList("itemInvalid");
                 cell.RemoveFromClassList("itemOver");
             }
-            _saleTarget.text = _selected == null ? T("ui.drop") : T("ui.sell.button", _run.Sale(_selected));
-            _saleTarget.SetEnabled(_selected != null && !_selected.Hero);
+            _saleTarget.style.display = DisplayStyle.None;
             if (resetForecast && _forecast.panel != null) Forecast();
         }
 
@@ -302,6 +341,7 @@ namespace RogueLikeGame.UI
         {
             if (_dragIcon == null)
             {
+                _saleTarget.style.display = DisplayStyle.Flex;
                 _dragIcon = Box(_page, "dragItem");
                 _dragIcon.pickingMode = PickingMode.Ignore;
                 ItemArt(_dragIcon, Definition(_held), 36);
@@ -315,9 +355,11 @@ namespace RogueLikeGame.UI
         {
             if (_held == null || _hoverUnit == unit) return;
             _hoverUnit = unit;
+            PlaceEquipment();
             foreach (var entry in _unitCells) entry.cell.EnableInClassList("itemOver", entry.unit == unit);
             _preview.Clear();
             string reason = unit == null ? "Choisissez une unité." : Refusal(_held, unit);
+            _equipButton.SetEnabled(reason == null);
             if (reason != null)
             {
                 Text(_preview, reason, "red");
@@ -331,6 +373,7 @@ namespace RogueLikeGame.UI
         private void DropItem(Vector2 pos)
         {
             if (_held == null) return;
+            if (_shop.worldBound.Contains(pos)) { Discard(); return; }
             var target = _unitCells.FindLast(x => x.cell.worldBound.Contains(pos));
             if (target.unit != null)
             {
@@ -343,7 +386,6 @@ namespace RogueLikeGame.UI
                 Equip(_held, target.unit);
             }
             else if (_chest.worldBound.Contains(pos)) ReturnItem();
-            else if (_saleTarget.worldBound.Contains(pos)) Discard();
             else ClearItem();
         }
 
@@ -413,7 +455,7 @@ namespace RogueLikeGame.UI
         {
             int owner = Array.FindIndex(State.Players, p => p.Units.Contains(unit));
             var def = _run.Engine.DefinitionOf(unit, owner);
-            Text(parent, incoming == null ? "Équipement" : "Équipement · " + def.Name, "gold center");
+            Text(parent, incoming == null ? "Équipement" : def.Name, "gold center");
             var items = new List<ItemInstance>(unit.Items);
             foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Adornment })
             {
@@ -426,6 +468,7 @@ namespace RogueLikeGame.UI
                 }
                 string label = item == null ? "Libre" : Definition(item).Name + " · " + Definition(item).Description;
                 if (replacing) label = (item == null ? "Libre" : Definition(item).Name) + " → " + Definition(incoming).Name;
+                if (incoming != null) continue;
                 Text(parent, SlotName(slot) + " · " + label, replacing ? "gold center wrap" : "detail");
             }
 
@@ -465,7 +508,7 @@ namespace RogueLikeGame.UI
             var stats = new List<string>();
             for (int i = 0; i < labels.Length; i++)
             {
-                if (before[i] == after[i] && (incoming == null || i >= 4)) continue;
+                if (before[i] == after[i]) continue;
                 bool gain = i == 4 || i == 5 ? before[i] > after[i] : before[i] < after[i];
                 string color = before[i] == after[i] ? "#fff3dc" : gain ? "#90ffad" : "#ffac99";
                 stats.Add($"{labels[i]} {before[i]} → <color={color}>{after[i]}</color>");

@@ -221,6 +221,8 @@ namespace RogueLikeGame.UI
                     mote.style.left = Length.Percent(50);
                     mote.style.bottom = 0;
                 }
+            bool closeUp = parent.ClassListContains("offerBody") ||
+                parent.ClassListContains("turn");
             int cap = piece != null ? 2 : 1;
 
             void Draw()
@@ -252,6 +254,17 @@ namespace RogueLikeGame.UI
                 int feet = clips == null ? Feet(texture) : texture.height - data.anchor[1];
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
+                if (closeUp && w > 0 && h > 0)
+                {
+                    // Cadrage au sommet visible, même pour les PNG à marge transparente.
+                    int head = Head(texture);
+                    int zoom = Mathf.Max(1, Mathf.RoundToInt((_mobile ? 1 : 2) * _pixels));
+                    image.scaleMode = ScaleMode.StretchToFill;
+                    image.image = texture;
+                    SetSize(image, texture.width * zoom / _pixels, texture.height * zoom / _pixels);
+                    SetBase(image, (w - texture.width * zoom) / 2 / _pixels, (h - head * zoom) / _pixels);
+                    return;
+                }
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
                 if (!onboard && (texture.width > w || texture.height - feet > h))
                 {

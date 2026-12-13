@@ -8,7 +8,7 @@ using static RogueLikeGame.UI.UiText;
 
 namespace RogueLikeGame.UI
 {
-    // Colonne des synergies à droite du plateau : familles entamées triées par activité, compteur,
+    // Rail des synergies à gauche du plateau : familles entamées triées par activité, compteur,
     // paliers en pastilles, info-bulle et unités illuminées au survol, animation et son quand un palier s'allume.
     // Les paliers et leurs effets viennent des SynergyData ; le comptage suit RunCombat.SynergyTiers.
     public sealed partial class PrototypeGameController
@@ -27,9 +27,8 @@ namespace RogueLikeGame.UI
 
         private void Families(VisualElement main)
         {
-            var column = Box(main, "families");
-            Text(column, T("ui.synergy.title"), "muted familiesTitle");
-            _synergyList = Add(column, new ScrollView(ScrollViewMode.Vertical), "familyList");
+            _synergyList = Add(main, new ScrollView(ScrollViewMode.Vertical)
+                { verticalScrollerVisibility = ScrollerVisibility.Hidden }, "rail");
         }
 
         private void RefreshSynergies()
@@ -39,7 +38,6 @@ namespace RogueLikeGame.UI
             _familyRows.Clear();
             _familyTips.Clear();
             var lines = SynergyView.Lines(Synergies, DeployedDefinitions());
-            if (lines.Count == 0) Text(_synergyList, T("ui.synergy.empty"), "muted familyEmpty");
             foreach (var line in lines) Family(line);
             // Palier qui s'allume : petite animation et son (pas au premier affichage d'une partie).
             foreach (var synergy in Synergies)
@@ -58,16 +56,11 @@ namespace RogueLikeGame.UI
 
         private void Family(SynergyLine line)
         {
-            var row = Box(_synergyList, line.Active ? "family active" : "family");
+            var row = Add(_synergyList, HudControls.Synergy("", line.Count, line.Goal, line.Reached, null), "railBadge");
             _familyRows[line.Data] = row;
-            var top = Box(row, "row familyTop");
-            var crest = Box(top, "familyCrest");
-            Icon(crest, FamilyIcon(line.Data));
-            Text(top, $"{line.Count}/{line.Goal}", line.Active ? "gold familyCount" : "copy familyCount");
-            var pips = Box(top, "row familyPips");
-            for (int i = 0; i < line.Data.Tiers.Count; i++)
-                Text(pips, line.Data.Tiers[i].Count.ToString(), i < line.Reached ? "familyPip lit" : "familyPip");
-            Text(row, UiText.Name("synergy." + line.Data.Id + ".name", line.Data.DisplayName), "familyName");
+            row.ElementAt(0).RemoveFromHierarchy();
+            Icon(row, FamilyIcon(line.Data));
+            row.Q<Image>()?.SendToBack();
             foreach (var item in row.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
             row.pickingMode = PickingMode.Position;
             _familyTips[line.Data] = Tooltip(row, true, false, () => FamilyTip(line));
@@ -130,17 +123,15 @@ namespace RogueLikeGame.UI
         private void FamilyBadges(VisualElement parent, UnitDefinition unit)
         {
             var deployed = DeployedDefinitions();
-            bool any = false;
-            foreach (var synergy in Synergies.Where(s => SynergyView.Belongs(s, unit)))
-            {
-                any = true;
-                bool boost = SynergyView.Progresses(synergy, deployed, unit);
-                var badge = Box(parent, boost ? "row familyBadge boost" : "row familyBadge");
-                badge.pickingMode = PickingMode.Ignore;
-                Icon(badge, FamilyIcon(synergy));
-                if (boost) Text(badge, "+1", "boostText");
-            }
-            if (!any) Icon(parent, unit.Element.ToString());
+            // Une seule icône sur la carte, priorité au palier qui s'active.
+            var families = Synergies.Where(s => SynergyView.Belongs(s, unit)).ToList();
+            var boost = families.FirstOrDefault(s => SynergyView.Progresses(s, deployed, unit) &&
+                s.Tiers.Any(t => t.Count == 1 + deployed.Where(u => SynergyView.Belongs(s, u))
+                    .Select(u => u.Id).Distinct().Count()));
+            var family = boost ?? families.FirstOrDefault();
+            var badge = Box(parent, boost != null ? "row familyBadge boost" : "row familyBadge");
+            Icon(badge, family == null ? unit.Element.ToString() : FamilyIcon(family));
+            if (boost != null) Text(badge, "+1", "boostText");
         }
     }
 }

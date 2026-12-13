@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: auron
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
   <Id>k__BackingField: auron
-  <DisplayName>k__BackingField: Auron Steinhart
+  <DisplayName>k__BackingField: Aurun Steinhart
   <Race>k__BackingField: 1
   <Element>k__BackingField: 4
   <Cost>k__BackingField: 0

@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="samples" class="hudSamples">
+        <ui:VisualElement name="inventory" class="row" />
+        <ui:VisualElement name="digits" />
+        <ui:VisualElement name="actions" class="row" />
+    </ui:VisualElement>
+    <ui:VisualElement name="rival" class="hudRival">
+        <ui:VisualElement name="doors" class="hudDoors">
+            <ui:Label text="Revenant de Haraald Féfroi" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -4,7 +4,7 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Tenu par l'agent `balance-designer`. Version **v1** du 2026-12-12 (tâche #032, partie chiffrage).
 Statut : **proposition**, à valider par Woody, puis à vérifier par l'outil de simulation et le playtest (#033).
-Périmètre : **prototype solo** — Auron, 10 unités, 3 synergies, le Manoir des Haukke en 7 rounds (`docs/GDD.md` §9).
+Périmètre : **prototype solo** — Aurun, 10 unités, 3 synergies, le Manoir des Haukke en 7 rounds (`docs/GDD.md` §9).
 
 Légende : **[Règle ajoutée]** = le GDD ne disait rien ou laissait « à équilibrer » ; j'ai choisi le plus simple. À confirmer par le `game-designer`.
 
@@ -43,7 +43,7 @@ dégâts subis = max(1, valeur de dégâts − armure de la cible)
 | Coup **esquivé ou annulé** | ne compte pas comme coup reçu (pas de mana) |
 | Mana au-delà du maximum | perdu |
 | **Vol de mana X** | la cible perd X (au plus ce qu'elle a), le voleur gagne autant |
-| Mana de départ | 0, sauf mention (synergie gobelin, Miguel, Sceau, passif d'Auron) |
+| Mana de départ | 0, sauf mention (synergie gobelin, Miguel, Sceau, passif d'Aurun) |
 
 **Défensif** [Règle ajoutée, la plus simple] : il se teste **au moment où sa condition se produit** ; s'il reste assez de mana, il se déclenche et coûte son prix ; sinon il est **raté**. Dans les deux cas, il ne se teste **qu'une fois par combat**.
 **Ultime** : dès que la jauge est pleine, elle part au **prochain tour** de l'unité, à la place de l'Offensif (GDD §4.4).
@@ -92,7 +92,7 @@ Rang : A = avant, R = arrière. Portée : CàC = corps à corps (vise le rang av
 | 8 | Brikk la Clé | Hobgobelin / Terre | R | 2 | 40 | 5 | 0 | 5 (24) | Dist | 60 | 20 | 25 | 10 |
 | 9 | Dagslys | Humain / Céleste | R | 2 | 35 | 4 | 0 | 5 (24) | Dist | 60 | 20 | 20 | 7 |
 | 10 | Miguel Karolos | Humain / Abyssal | R | 3 | 45 | 5 | 0 | 5 (24) | Dist | 70 | 10 | 25 | 11 |
-| H | **Auron Steinhart** (héros) | Humain / Céleste | A | — | 70 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 21 |
+| H | **Aurun Steinhart** (héros) | Humain / Céleste | A | — | 70 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 21 |
 
 Mana : **+10 par Offensif, +5 par coup reçu** pour toutes ces unités (aucune exception au prototype). Mana de départ 0, sauf **Miguel : 10** (pour que son Défensif marche dès le premier coup).
 
@@ -150,19 +150,19 @@ Mana : **+10 par Offensif, +5 par coup reçu** pour toutes ces unités (aucune e
 - Défensif — *Esquive de comptoir* : condition **le premier coup qui le vise** ; ce coup est annulé (coût 10, mana de départ 10).
 - Ultime — *Appel des profondeurs* : invoque un **Rejeton des profondeurs** (PV **30 / 60 / 120**, Atq **5 / 10 / 20**, Arm 1, V 5, CàC, sans mana) sur la case libre la plus à gauche du rang avant (sinon du rang arrière ; s'il n'y a aucune case libre, le soin est doublé), puis soin **8 / 16 / 32** sur tous les alliés.
 
-**H. Auron Steinhart (héros)** — il ne fusionne pas ; il progressera aux grandes haltes (hors prototype). Les compétences de combat du héros ne sont pas dans le GDD : proposition simple. [Règle ajoutée]
+**H. Aurun Steinhart (héros)** — il ne fusionne pas ; il progressera aux grandes haltes (hors prototype). Les compétences de combat du héros ne sont pas dans le GDD : proposition simple. [Règle ajoutée]
 - Offensif — *Épée d'argent* : Atq à la cible CàC.
 - Défensif — *Garde du Faucon* : condition **sa moitié de PV** ; bouclier **20**.
 - Ultime — *Essence partagée* : **14** à sa cible et soin **10** sur l'allié qui a perdu le plus de PV.
 - Passif : les unités qui portent un objet commencent le combat avec **+20 mana**.
 - Pouvoir actif (préparation, **gratuit, une fois par round**) — *Lien d'essence* : anime un objet équipé ; il devient un **Objet animé** pour le prochain combat (PV **20**, Atq **4**, Arm **1**, V 4, CàC, sans mana), placé par le joueur sur une case libre. Si l'objet est une vraie relique : **+10 PV, +2 Atq**. Le porteur garde son objet. L'Objet animé est une invocation : il ne compte ni dans la limite d'unités ni pour la victoire.
-- **Objet de départ** : Auron commence la run avec la **Broche du Faucon doré** (aucun bonus, invendable), pour que *Lien d'essence* serve dès le round 1 — sinon il n'aurait aucun objet avant le round 7. [Règle ajoutée]
+- **Objet de départ** : Aurun commence la run avec la **Broche du Faucon doré** (aucun bonus, invendable), pour que *Lien d'essence* serve dès le round 1 — sinon il n'aurait aucun objet avant le round 7. [Règle ajoutée]
 
 ### 2.3 Reliques du prototype (butin de l'élite, choix de 1 parmi 3)
 | Relique | Effet |
 |---|---|
 | *Razolnilas* | +3 Atq (Thierry : +5, c'est sa lance) |
-| Sceau de contrôle | +20 mana au départ (cumulable avec le passif d'Auron) |
+| Sceau de contrôle | +20 mana au départ (cumulable avec le passif d'Aurun) |
 | Orbe abyssale | +20 PV |
 Une unité porte au plus 3 objets. Retirer ou déplacer un objet en préparation est gratuit au prototype.
 
@@ -170,7 +170,7 @@ Une unité porte au plus 3 objets. Retirer ou déplacer un objet en préparation
 
 ## 3. Synergies du prototype
 
-Une synergie compte les unités **différentes** (deux Thierry = 1). Auron compte pour Humain / Céleste (inactives au prototype).
+Une synergie compte les unités **différentes** (deux Thierry = 1). Aurun compte pour Humain / Céleste (inactives au prototype).
 Paliers adaptés au prototype : Néant et Peuple gobelin n'ont que **3** unités, donc paliers **2 / 3** au lieu de 2 / 4 / 6. [Règle ajoutée, le GDD laisse les paliers « à équilibrer »]
 
 | Synergie | Unités | Palier | Effet |
@@ -243,7 +243,7 @@ Avec 70 % des lueurs consacrées au reste de l'équipe, la ★★★ de coût 3 
 « Il monte aussi un peu tout seul » (GDD §6.3) : **le coût de la prochaine montée baisse de 1 à chaque préparation** où l'on ne monte pas (minimum 1). [Règle ajoutée : plus simple qu'une barre d'expérience, et calculable de tête.]
 Exemple : montée au rang 2 au round 2 = 5 − 1 = **4** ; au rang 3 au round 3 = 7 ; au rang 4 au round 5 = 8 − 1 = 7 ; au rang 5 au round 7 = 10 − 1 = 9. Total ≈ 27 lueurs, soit ~40 % du revenu de la run.
 
-Plateau au rang 5 : 6 unités + Auron + Objet animé = **8 cases**, le plateau 2 × 4 est plein.
+Plateau au rang 5 : 6 unités + Aurun + Objet animé = **8 cases**, le plateau 2 × 4 est plein.
 
 ---
 
@@ -329,7 +329,7 @@ Positions : A1…A4 = rang avant, colonnes 1 à 4 ; R1…R4 = rang arrière.
 ## 8. Courbe de difficulté
 
 ### 8.1 Plateau attendu du joueur (achats raisonnables, pas optimaux)
-| Round | Rang | Plateau type (+ Auron + Objet animé) | PV | DPT | IF joueur | IF ennemi | Rapport ennemi / joueur |
+| Round | Rang | Plateau type (+ Aurun + Objet animé) | PV | DPT | IF joueur | IF ennemi | Rapport ennemi / joueur |
 |---|---|---|---|---|---|---|---|
 | 1 | 1 | Thierry, Haraald | 190 | 88 | **167** | 54 | **0,32** → facile (tutoriel) |
 | 2 | 2 | + Dorchadas | 225 | 118 | **265** | 151 | **0,57** |
@@ -350,26 +350,26 @@ Positions : A1…A4 = rang avant, colonnes 1 à 4 ; R1…R4 = rang arrière.
 
 ### 8.2 Simulations à la main
 
-**Simulation 1 — Round 1 : Auron + Thierry ★ + Haraald ★ + Objet animé contre 3 squelettes guerriers** (calcul complet)
-Placement : joueur A1 Thierry, A2 Auron, A3 Haraald, A4 Objet animé ; ennemis A1, A2, A3 (S1, S2, S3), chacun en face.
-Dégâts par coup : Thierry → S 4, Auron → S 5, Haraald → S 2, Objet → S 3 ; S → Thierry 5, S → Auron 4, S → Haraald 3.
+**Simulation 1 — Round 1 : Aurun + Thierry ★ + Haraald ★ + Objet animé contre 3 squelettes guerriers** (calcul complet)
+Placement : joueur A1 Thierry, A2 Aurun, A3 Haraald, A4 Objet animé ; ennemis A1, A2, A3 (S1, S2, S3), chacun en face.
+Dégâts par coup : Thierry → S 4, Aurun → S 5, Haraald → S 2, Objet → S 3 ; S → Thierry 5, S → Aurun 4, S → Haraald 3.
 | Tic | Événements (ordre : joueur d'abord en cas d'égalité) | Après |
 |---|---|---|
 | 20, 40 | Thierry frappe S1 | S1 22 |
-| 24, 48 | Auron frappe S2 | S2 20 |
-| 30, 60, 90 | Haraald et Objet frappent S3 ; les squelettes frappent en face | S3 15 ; Thierry 30, Auron 58, Haraald 46 au tic 90 |
+| 24, 48 | Aurun frappe S2 | S2 20 |
+| 30, 60, 90 | Haraald et Objet frappent S3 ; les squelettes frappent en face | S3 15 ; Thierry 30, Aurun 58, Haraald 46 au tic 90 |
 | 60, 80 | Thierry frappe S1 ; **sa jauge est pleine au tic 80** (10 × 4 actions + 5 × 2 coups) | S1 14 |
-| 72, 96 | Auron frappe S2 | S2 10 |
+| 72, 96 | Aurun frappe S2 | S2 10 |
 | 100 | **Ultime de Thierry** (12 − 1 = 11) | S1 3 |
-| 120 | Auron frappe S2 (jauge pleine) ; Haraald et Objet frappent S3 (jauge de Haraald pleine) ; squelettes frappent | S2 5, S3 10 ; Thierry 25, Auron 54, Haraald 43 |
+| 120 | Aurun frappe S2 (jauge pleine) ; Haraald et Objet frappent S3 (jauge de Haraald pleine) ; squelettes frappent | S2 5, S3 10 ; Thierry 25, Aurun 54, Haraald 43 |
 | 130 | Thierry frappe S1 | **S1 tombe** |
-| 144 | **Ultime d'Auron** : 14 − 1 = 13 sur S2 ; soin 10 sur Thierry (20 PV perdus) | **S2 tombe** ; Thierry 35 |
+| 144 | **Ultime d'Aurun** : 14 − 1 = 13 sur S2 ; soin 10 sur Thierry (20 PV perdus) | **S2 tombe** ; Thierry 35 |
 | 150 | Thierry frappe S3 (6) ; S3 frappe Haraald (40) ; **Ultime de Haraald** : bouclier 10 au rang avant ; Objet frappe S3 | S3 3 |
 | 170 | Thierry frappe S3 | **S3 tombe — victoire au tic 170** |
 Résultat : **victoire en 170 tics, aucune perte**, 3 Ultimes vues (le joueur découvre la jauge). Revenu au début du round 2 : 4 (base) + 1 (victoire) + 1 (3 tombés / 2) = **6 lueurs**.
 
-**Simulation 2 — Round 2 : Auron + Thierry + Haraald + Dorchadas + Objet contre 3 guerriers + 2 archers** (estimation)
-- DPT du joueur contre armure 1 ≈ 4×6 + 5×5 + 2×4 + 5×5 + 3×4 = **94 par 120 tics** (~0,8 par tic), plus les Ultimes de Thierry (~tic 80), Auron (~tic 120), Dorchadas (~tic 120).
+**Simulation 2 — Round 2 : Aurun + Thierry + Haraald + Dorchadas + Objet contre 3 guerriers + 2 archers** (estimation)
+- DPT du joueur contre armure 1 ≈ 4×6 + 5×5 + 2×4 + 5×5 + 3×4 = **94 par 120 tics** (~0,8 par tic), plus les Ultimes de Thierry (~tic 80), Aurun (~tic 120), Dorchadas (~tic 120).
 - Rang avant ennemi (90 PV) détruit vers le **tic 110** ; les archers (48 PV, arrière) ensuite, vers le **tic 170-180**.
 - Dégâts reçus : ~110 DPT au départ, ~50 après la chute des guerriers → environ **90 dégâts** au total, répartis sur le rang avant. L'Objet animé (20 PV) tombe probablement ; Thierry finit vers 15-20 PV.
 - **Victoire attendue vers le tic 175, 0 à 1 perte.** Sans la montée au rang 2 (pas de Dorchadas) : DPT ~69, combat vers le tic 230, Thierry tombe : victoire de justesse. → Le round 2 apprend que monter l'avant-poste paie.
@@ -387,7 +387,7 @@ Plateau : Dorchadas (R2) et Crocs-de-Suie (R1), Néant 2 actif : leurs Offensifs
 - → Une synergie bien choisie **annule** la menace annoncée. C'est la leçon du round 6 ; elle dépend de la règle d'égalité du §1.3 (à surveiller).
 
 **Simulation 5 — Round 7 : Varimas** (estimation)
-Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4 Auron ; R1 Crocs-de-Suie, R2 Dorchadas, R3 Dagslys, R4 Objet animé. Terre 3 (palier 2 : boucliers 8), Néant 2, lien Dagslys-Dorchadas.
+Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4 Aurun ; R1 Crocs-de-Suie, R2 Dorchadas, R3 Dagslys, R4 Objet animé. Terre 3 (palier 2 : boucliers 8), Néant 2, lien Dagslys-Dorchadas.
 - DPT du joueur ≈ 245 par 120 tics, ~210 après armure → **~1,75 par tic**, +30 % avec les Ultimes. Ennemis : 515 PV → fin attendue vers le **tic 230-250**, avant le Silence (300).
 - **Coup du roi** aux tics **72, 144, 216** : au tic 72, la colonne au plus faible arrière est R1 (Crocs, 30) → Crocs passe en A1 face à un Pion (et frappe à 3), Thierry ★★ passe derrière (frappe à 13 − 2 = 11). Le joueur qui a mis son unité la plus fragile derrière son meilleur tank en souffre ; celui qui a équilibré ses colonnes non.
 - **Échec et mat** : sans Néant, mana de Varimas +10 par action et +2 × ~2 coups = +14 → plein vers sa **6e action (tic 144)** — conflit avec le Coup du roi : l'Ultime passe d'abord (30 sur l'unité isolée ou la plus faible : souvent Crocs, qui tombe → Peuple gobelin non actif ici). Avec Néant (Dorchadas et Crocs sur lui, −6 par tranche) : +8 par action → plein au **tic 240**, soit **une Ultime de moins** dans le combat.
@@ -421,7 +421,7 @@ Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4
 - Défensif testé une fois par combat, raté si le mana manque.
 - Boucliers jusqu'à la fin du combat, cumulables ; armure avant bouclier.
 - Pénalité hors rang : −2 Atq sur l'Offensif.
-- Compétences de combat d'Auron, Broche du Faucon doré de départ, Objet animé.
+- Compétences de combat d'Aurun, Broche du Faucon doré de départ, Objet animé.
 - Paliers 2 / 3 pour Néant et Peuple gobelin au prototype.
 - Montée de l'avant-poste par coût dégressif (−1 par round) au lieu d'une expérience.
 - Piège de Brikk : « qui attaque au corps à corps » au lieu de « qui avance ».

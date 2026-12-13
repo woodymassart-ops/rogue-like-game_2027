@@ -77,14 +77,14 @@ Des morts qui refusent de partir, retenus par un regret (comme le drakéide rév
 
 | Héros candidat | Origine (JDR de Woody) | Pourquoi il entre dans le Labyrinthe |
 |---|---|---|
-| **Auron Steinhart** | Noble de Drakeron, cheveux argentés, don familial : **lier son essence vitale aux objets pour les animer** | Le culte a frappé le palais de son ami le prince Primas ; il veut comprendre qui manipule le royaume |
+| **Aurun Steinhart** | Noble de Drakeron, cheveux argentés, don familial : **lier son essence vitale aux objets pour les animer** | Le culte a frappé le palais de son ami le prince Primas ; il veut comprendre qui manipule le royaume |
 | **Peikko** (« Peko Peko ») | Hobgobelin bricoleur, ancien esclave d'atelier, apprenti de Gromvir ; ses **tourelles explosent** | Son maître Gromvir est un Ancien du Labyrinthe ; il veut terminer ce que Gromvir a commencé |
 | **Nox** (Rizmo Noteek) | Gobelin assassin des bas-fonds, élément Néant, **voix intérieure**, portails | Celle qui l'a torturé servait l'Église ; sa voix intérieure le pousse à la retrouver |
 | **Raider Brok** | Nain guerrier de la Terre, bon vivant et naïf | On lui a dit qu'il y avait une taverne au milieu. Il n'a pas posé d'autre question |
 | **Thierry** | **Wombrat** lancier, jovial, paresseux mais téméraire | Son village est frappé d'un mal inconnu : le Silence |
 | **Dagslys et Dorchadas** | Deux frères : l'un blanc, bavard, « élu » de la lumière ; l'autre noir, silencieux, ombre | Le frère silencieux résiste au Silence mieux que quiconque ; l'Église veut s'en servir |
 
-Duo de référence (prototype puis coop) : **Auron + Peikko** — le noble qui anime les objets et le bricoleur qui les fabrique.
+Duo de référence (prototype puis coop) : **Aurun + Peikko** — le noble qui anime les objets et le bricoleur qui les fabrique.
 
 > ⚠️ **Exclus** : les fiches écrites par les joueurs de Woody — **Ekmeth, Belomir Dragnof, Kjariel, Mithrandir** — ne sont pas utilisées (et Mithrandir est un nom de Tolkien). **Kelemis** est écarté tant qu'il est de race « Maiar » (Tolkien) ; il pourrait revenir avec une autre race. Le monde « où il ne fait plus jamais nuit » et tout ce qui rappelle FFXIV est laissé de côté.
 
@@ -216,7 +216,7 @@ La perte augmente avec l'avancée de la run (une défaite au monde 3 coûte plus
 
 | Héros | Race / élément | Pouvoir actif (préparation) | Trait passif (combat) |
 |---|---|---|---|
-| **Auron Steinhart** | Humain / Céleste | **Lien d'essence** : anime un objet équipé, qui devient une petite unité alliée pour le prochain combat | Les unités qui portent un objet gagnent un peu de mana au départ |
+| **Aurun Steinhart** | Humain / Céleste | **Lien d'essence** : anime un objet équipé, qui devient une petite unité alliée pour le prochain combat | Les unités qui portent un objet gagnent un peu de mana au départ |
 | **Peikko** | Hobgobelin / Flamme | **Tourelle de fortune** : pose une tourelle sur une case libre ; elle tire, puis **explose** à sa destruction | Les invocations alliées explosent en tombant |
 | **Nox** | Gobelin / Néant | **Portail** : choisit une unité alliée qui commencera le combat au rang arrière ennemi | Nox agit plus tôt dans la frise au premier tour |
 | **Raider Brok** | Nain / Terre | **Mur de terre** : le rang avant allié commence le combat avec un bouclier | Gagne en puissance quand un allié du rang avant tombe |
@@ -235,7 +235,7 @@ Chaque unité a **une race** et **un élément**. Une synergie s'active quand on
 | **Flamme** | Élément | Brûlure qui se cumule | Les attaques posent des brûlures ; les brûlures font plus mal à chaque palier. Dégâts sur la durée |
 | **Céleste** | Élément | Lumière, soins, protection | Les soins alliés sont renforcés et une partie déborde en bouclier |
 | **Abyssal** | Élément | Invocations des profondeurs | Les Ultimes Abyssal invoquent des créatures ; plus de paliers = invocations plus fortes |
-| **Nains** | Race | Ingénieurs, forgerons, têtus | Les objets portés par des nains sont plus efficaces (lien avec Auron) |
+| **Nains** | Race | Ingénieurs, forgerons, têtus | Les objets portés par des nains sont plus efficaces (lien avec Aurun) |
 | **Peuple gobelin** (gobelins et hobgobelins) | Race | Débrouille, pièges, bricolage | À la mort d'un gobelin allié, les autres gagnent du mana ; certaines unités posent des pièges |
 | **Wombrats** | Race | Agiles, grimpeurs, nageurs | Esquive ; au premier coup qu'ils devraient recevoir, ils **changent de rang** |
 
@@ -347,7 +347,7 @@ Objectif (`PLANNING.md`, jalon 1) : prouver que **boutique → placement → com
 ### 9.1 Périmètre
 | Élément | Contenu du prototype |
 |---|---|
-| Héros | **Auron Steinhart** (Lien d'essence). Peikko en second si le temps le permet |
+| Héros | **Aurun Steinhart** (Lien d'essence). Peikko en second si le temps le permet |
 | Unités | **10** (tableau ci-dessous) |
 | Synergies actives | **3** : **Terre**, **Néant**, **Peuple gobelin** (les autres éléments sont affichés mais inactifs) |
 | Objets | 0 à 3 (exemple : *Razolnilas*, Sceau de contrôle, Orbe abyssale) |
@@ -398,7 +398,7 @@ Victoire contre Varimas = fin de la run du prototype (écran de victoire). Voile
 **Réponses de Woody (2026-12-12)** :
 - Q1 : héros **sur le plateau**.
 - Q2 et Q3 : **Voile commun**, **bourses séparées** avec dons.
-- Q9 : duo de référence **Auron + Peikko**.
+- Q9 : duo de référence **Aurun + Peikko**.
 - Q10 : l'alliance passe par **l'Ordre du Dernier Rempart**, qui envoie les héros en mission ensemble. Cette réponse **remplace** la porte « à deux voix » de la section 2.
 
 Q4 à Q8 : la recommandation du game-designer s'applique **par défaut** au prototype, jusqu'à ce que Woody en décide autrement.
@@ -413,7 +413,7 @@ Q4 à Q8 : la recommandation du game-designer s'applique **par défaut** au prot
 | Q6 | Ajouter une **posture** par unité (Offensive / Défensive, d'après la « position de base » du D100) ? | Oui / non / plus tard | **Oui, en test au prototype** : un vrai choix dans un combat automatique, peu coûteux à faire. |
 | Q7 | La **méta-progression** donne-t-elle de la puissance permanente ? | Déblocages seulement / petits bonus permanents | **Déblocages seulement** + niveaux de difficulté (Échos du Silence). |
 | Q8 | Défaite contre un **gardien** : que se passe-t-il ? | Fin de run / grosse perte de Voile et nouvelle tentative | **Grosse perte et nouvelle tentative** : une run de 45 min ne doit pas finir sur un seul combat. |
-| Q9 | Quels **héros** et quel **duo de référence** ? | Auron + Peikko / Nox + Raider / autre | **Auron + Peikko** (Auron seul au prototype) ; Dagslys et Dorchadas en **unités** liées plutôt qu'en héros double, plus simple. |
+| Q9 | Quels **héros** et quel **duo de référence** ? | Aurun + Peikko / Nox + Raider / autre | **Aurun + Peikko** (Aurun seul au prototype) ; Dagslys et Dorchadas en **unités** liées plutôt qu'en héros double, plus simple. |
 | Q10 | **Pourquoi deux héros** : la porte « qui ne s'ouvre qu'à deux voix » te convient-elle ? | Oui / autre idée (ex. un pacte, une malédiction partagée) | **Oui** : elle relie la coop au thème du Silence (une voix seule s'éteint). À développer avec le `narrative-designer`. |
 
 ---
@@ -422,4 +422,4 @@ Q4 à Q8 : la recommandation du game-designer s'applique **par défaut** au prot
 - `balance-designer` : chiffrer statistiques, coûts, paliers de synergie, revenus, intérêts, Voile, limite de durée du combat (`docs/BALANCE.md`).
 - `narrative-designer` : valider les noms provisoires, écrire les textes des 10 unités, le Manoir des Haukke et le glossaire.
 - `gameplay-programmer` / Codex : modèle de données (#020) à partir des tableaux §5 et §9 ; liste des commandes joueur (§0, §7, §8).
-- `art-director` : briefs des 10 unités, d'Auron, des ennemis du Manoir et de Varimas (64×64).
+- `art-director` : briefs des 10 unités, d'Aurun, des ennemis du Manoir et de Varimas (64×64).

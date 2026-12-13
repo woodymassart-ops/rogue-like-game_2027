@@ -10,7 +10,21 @@ namespace RogueLikeGame.UI
         private Image _wall, _far;
         private float _look, _angle, _stageStart;
         private int _zoom = 2;
-        private int BoardScale => _zoom;
+        private int BoardScale => _mobile ? _zoom * 2 : _zoom;
+        public Rect BoardSafeRect { get; private set; }
+
+        private void FrameBoard()
+        {
+            if (!_mobile || _stage == null) return;
+            // Le plateau a sa propre origine. Les runes, les cibles et les effets suivent la même transformation.
+            var area = _preparingBoard ? BoardSafeRect :
+                Rect.MinMaxRect(0, 76, _page.style.width.value.value, _page.style.height.value.value - 48);
+            var origin = SafeAreaPanel.StageOrigin(area, _pixels, _zoom);
+            float scale = _zoom / (Logical * _pixels);
+            _stage.style.transformOrigin = new TransformOrigin(0, 0);
+            _stage.style.scale = new Scale(new Vector3(scale, scale, 1));
+            SetPosition(_stage, origin.x, origin.y);
+        }
         private const float Logical = 2;
         private bool _duo, _preparingBoard;
 
@@ -49,7 +63,7 @@ namespace RogueLikeGame.UI
 
         private void PlaceDecor(Vector2 screen)
         {
-            _zoom = Mathf.Max(2, Mathf.FloorToInt(_pixels * Logical + .001f));
+            _zoom = Mathf.Max(2, Mathf.FloorToInt(_pixels * (_mobile ? 1 : Logical) + .001f));
             float scale = _zoom / (Logical * _pixels);
             SetBounds(_decor, (screen.x / _pixels - 1280) / 2, (screen.y / _pixels - 720) / 2, 1280, 720);
             var target = new Scale(new Vector3(scale, scale, 1));
@@ -239,13 +253,14 @@ namespace RogueLikeGame.UI
             _page.AddToClassList("salon");
             // Le bandeau, la frise et les panneaux passent devant la scène.
             parent.pickingMode = PickingMode.Ignore;
-            if (preparation)
+            if (preparation && !_mobile)
             {
                 var space = Box(parent, "stageSpace");
                 space.pickingMode = PickingMode.Ignore;
                 space.style.width = _duo ? 984 : 792;
             }
             var board = _stage = Box(_page, "plateau");
+            FrameBoard();
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
             _stageStart = Time.unscaledTime;

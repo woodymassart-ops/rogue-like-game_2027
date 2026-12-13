@@ -41,6 +41,8 @@ namespace RogueLikeGame.UI
             var copy = Box(line, "grow");
             string message = T(_retry && _lesson == Lesson.Buy ? "tuto.retry" : Lessons[(int)_lesson]);
             if (_lesson == Lesson.Buy && NoBudget) message = T("ui.no_budget");
+            else if (_mobile && _lesson == Lesson.Buy) message = "Touche une carte, puis Acheter.";
+            if (_mobile && _lesson == Lesson.Ready) message = "Prêt ? Tes lueurs restantes sont conservées.";
             if (_lesson == Lesson.Ranks) message += " " + T("ui.inspect");
             if (_lesson == Lesson.Preview) message += " " + T("ui.preview");
             Text(copy, "Peikko · " + message, "detail");
@@ -129,7 +131,7 @@ namespace RogueLikeGame.UI
                 cell.ReleasePointer(pointer);
                 Reset();
                 e.StopPropagation();
-                if (!dragging && cell.worldBound.Contains(e.position)) select();
+                if (!dragging && _longPress == null && cell.worldBound.Contains(e.position)) select();
                 else if (dragging && destination != null && destination != cell)
                     ((Action<RunUnit>)destination.userData)(unit);
             });

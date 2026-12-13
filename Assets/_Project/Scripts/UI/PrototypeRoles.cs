@@ -99,6 +99,11 @@ namespace RogueLikeGame.UI
         private void BeginRoleHints(RunUnit unit)
         {
             EndRoleHints();
+            if (!unit.Hero)
+            {
+                _saleTarget.text = $"Vendre +{_run.Sale(unit)}";
+                _saleTarget.style.display = DisplayStyle.Flex;
+            }
             var preferred = Preferred(unit);
             foreach (var tile in _allyTiles)
             {
@@ -116,6 +121,7 @@ namespace RogueLikeGame.UI
 
         private void EndRoleHints()
         {
+            _saleTarget.style.display = DisplayStyle.None;
             foreach (var mark in _roleMarks) mark.RemoveFromHierarchy();
             _roleMarks.Clear();
             foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("dropValid"); tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
@@ -165,7 +171,8 @@ namespace RogueLikeGame.UI
         private void TeamLine(VisualElement parent)
         {
             var line = Box(parent, "row team");
-            Text(line, T("ui.team.count", Deployed, Capacity), Deployed >= Capacity ? "gold teamLabel" : "muted teamLabel");
+            Text(line, "Équipe", "muted teamLabel");
+            line.Add(HudControls.Number($"{Deployed}/{Capacity}", "hudBody"));
             var pips = Box(line, "row teamDots");
             for (int i = 0; i < _run.Engine.MaxRank + 1; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
@@ -175,11 +182,6 @@ namespace RogueLikeGame.UI
                 Text(_tip, LockText(), "detail");
             });
         }
-
-        /// <summary>Texte de Prêt : rappel des places libres quand des unités attendent au banc.</summary>
-        private string ReadyText() => FreePlaces > 0 && Bench > 0
-            ? T(FreePlaces == 1 ? "ui.ready.reminder.one" : "ui.ready.reminder.many", T("ui.ready.button"), FreePlaces)
-            : T("ui.ready.button");
 
         /// <summary>Le premier appui du round avec des places libres et un banc occupé rappelle les places ; le second part.</summary>
         private void PressReady()

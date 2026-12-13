@@ -54,6 +54,15 @@ namespace RogueLikeGame.Gameplay.Run
                 throw new ArgumentOutOfRangeException(nameof(catalog));
         }
 
+        // Les renommages d'affichage ne doivent pas invalider les sauvegardes : l'empreinte garde l'ancien nom.
+        private static readonly Dictionary<string, string> FingerprintAliases = new Dictionary<string, string>
+        {
+            { "Aurun Steinhart", "Auron Steinhart" },
+        };
+
+        private static string FingerprintName(string name) =>
+            name != null && FingerprintAliases.TryGetValue(name, out var legacy) ? legacy : name;
+
         // Encodage déterministe, y compris les compétences et les invocations imbriquées.
         private string Fingerprint(bool includeItems, bool v3 = false, bool rival = false)
         {
@@ -99,7 +108,7 @@ namespace RogueLikeGame.Gameplay.Run
                 writer.Write(a != null);
                 if (a == null) return;
                 writer.Write(a.Id);
-                writer.Write(a.Name);
+                writer.Write(FingerprintName(a.Name));
                 writer.Write((int)a.Slot);
                 writer.Write((int?)a.Targeting ?? -1);
                 writer.Write(a.ExtraTargets);
@@ -115,7 +124,7 @@ namespace RogueLikeGame.Gameplay.Run
                 writer.Write(u != null);
                 if (u == null) return;
                 writer.Write(u.Id);
-                writer.Write(u.Name);
+                writer.Write(FingerprintName(u.Name));
                 writer.Write((int)u.Race);
                 writer.Write((int)u.Element);
                 writer.Write(u.MaxHealth);

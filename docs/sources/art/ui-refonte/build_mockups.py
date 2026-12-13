@@ -494,7 +494,7 @@ def combat(base):
     c = Canvas(base)
     pill_round(c, 16, 8)
     c.case((16, 72, 256, 128))
-    c.text(28, 88, 'Auron Steinhart', 16, CREAM)
+    c.text(28, 88, 'Aurun Steinhart', 16, CREAM)
     for i, (col, ratio) in enumerate(((GREEN, 0.6), (BLUE, 0.35))):
         y = 102 + i * 12
         c.rect((28, y, 244, y + 8), fill=INK)
@@ -505,7 +505,7 @@ def combat(base):
     menu_button(c)
     # journal : une ligne, en bas a gauche
     c.case((16, 664, 440, 704), alpha=190)
-    c.text(28, 684, 'Tic 78 · Auron : Essence partagée', 16, CREAM)
+    c.text(28, 684, 'Tic 78 · Aurun : Essence partagée', 16, CREAM)
     # vitesse + passer
     c.case((920, 656, 1112, 704))
     for i, v in enumerate(('×1', '×2', '×4')):

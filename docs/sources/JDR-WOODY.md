@@ -7,7 +7,7 @@ Résumé des anciens fichiers de jeu de rôle de Woody retrouvés sur son PC (re
 |---|---|
 | `D:\Woody\JDR D100\` (+ copie `OneDrive\Pièces jointes\JDR D100.zip`) | **Le monde D100 (2017)** : Église du Silence, monstres, `JDR WOODY\` (scénarios 1 et 2, lore, fiches de races, personnages, boss, cartes) |
 | `D:\Doc\Résumé_Session_JDR.docx` (2023, ~50 000 caractères) | **« Les héros de Drakeron »** : journal complet d'une campagne (Labyrinthe, culte de Gabou, Chaos) |
-| `D:\Doc\Jdr_Renaud_Perso.docx`, `Perso_OS_RENAUD.docx` | Background d'**Auron Steinhart** ; un elfe Eladrin (fiche D&D 5e) |
+| `D:\Doc\Jdr_Renaud_Perso.docx`, `Perso_OS_RENAUD.docx` | Background d'**Aurun Steinhart** ; un elfe Eladrin (fiche D&D 5e) |
 | `OneDrive\Documents\DrakeronHistory.docx` (2021) | Début de l'histoire de Drakeron |
 | `OneDrive\Documents\Jdr_Regne_Silence.docx` (2019) | Notes du Règne du Silence |
 | `OneDrive\Documents\PNJ.docx`, `PNJ 2.docx` (2015) | Anciens PNJ |
@@ -73,10 +73,10 @@ Nozrashal, **StoneGuard**, Valtonas, forêt de Warzilate, **Ambergriskeep**, Iro
 ---
 
 ## 2. La campagne « Les héros de Drakeron » (2023)
-Woody y jouait **Auron Steinhart**.
+Woody y jouait **Aurun Steinhart**.
 
 ### 2.1 Les héros — « les Aventuriers dorés », puis l'**Ordre du Dernier Rempart**
-- **Auron Steinhart** : noble de la capitale **Drakeron**, cheveux argentés, yeux luminescents ; sa famille garde la royauté (**Ordre du Faucon doré**) et possède un don : **lier son essence vitale aux objets pour les animer**. Ami du prince **Primas** ; rêve de voir le monde ; grand joueur d'échecs.
+- **Aurun Steinhart** : noble de la capitale **Drakeron**, cheveux argentés, yeux luminescents ; sa famille garde la royauté (**Ordre du Faucon doré**) et possède un don : **lier son essence vitale aux objets pour les animer**. Ami du prince **Primas** ; rêve de voir le monde ; grand joueur d'échecs.
 - **Peikko / Peko Peko** : hobgobelin bricoleur, ancien esclave d'atelier, apprenti du génie **Gromvir** ; ses **tourelles explosent**.
 - **Dagslys** et **Dorchadas** : deux frères, l'un blanc et bavard (lumière, « élu »), l'autre noir et silencieux (ombre). Leur ancien maître : **Simple Paul**.
 - **Toltaak / Tholthaak** : un drakéide en armure dorée réveillé d'un tombeau de stase, habité par la voix de son ennemi mortel.
@@ -120,4 +120,4 @@ On retrouve partout la même idée : **des cultes et des forces occultes qui pro
 - **Synergies** : les **éléments** (Terre, Néant, Abyssal, Céleste, Cristallisation, Poison, Nature, Flamme…) et les **races** (nains, gnomes, gobelins, wombrats, géants…).
 - **Capacités d'unités** : Offensif / Défensif / Ultime + mana.
 - **Boss** : Ygnothzer, Elise, les « légendes » invoquées par le culte (seigneur gobelin, idole au miroir, grand serpent, harpie angélique).
-- **Héros** : Auron, Peikko, Dagslys et Dorchadas, Nox, Raider, Thierry… un par joueur en coop ?
+- **Héros** : Aurun, Peikko, Dagslys et Dorchadas, Nox, Raider, Thierry… un par joueur en coop ?

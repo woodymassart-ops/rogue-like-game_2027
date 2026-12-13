@@ -172,21 +172,21 @@ Légende : **★ = originale** (je n'ai trouvé aucun équivalent dans les réf�
 
 #### Idée 5. Le Livre du duo (une méta qu'on ne fait qu'à deux)
 
-**Pitch.** Quand deux héros jouent **ensemble**, ils remplissent un **livre de liens** : à force de runs communes, leur relation monte (rangs : Inconnus, Compagnons, Frères d'armes…). Chaque rang débloque des **options propres au duo** : une réplique d'ambiance, un **Ultime de duo** (si Auron et Peikko ont tous deux leur Ultime prêt, la première Ultime déclenche un effet commun), une salle d'entrée en plus.
+**Pitch.** Quand deux héros jouent **ensemble**, ils remplissent un **livre de liens** : à force de runs communes, leur relation monte (rangs : Inconnus, Compagnons, Frères d'armes…). Chaque rang débloque des **options propres au duo** : une réplique d'ambiance, un **Ultime de duo** (si Aurun et Peikko ont tous deux leur Ultime prêt, la première Ultime déclenche un effet commun), une salle d'entrée en plus.
 
 **En quoi c'est neuf.** Les « niveaux de lien » existent dans Fire Emblem (m) mais **jamais** dans un auto-battler, et jamais comme **progression de méta** : ici, **on ne progresse qu'en jouant avec le même partenaire**. Chaque paire de héros a son livre. Pas de puissance : les récompenses sont des **options et du texte**.
 
 **Impact.** D ●, S ●●, T –, R ●●, Duo ●●●. **Coût : M** (profil de paire, un petit nombre d'Ultimes de duo, textes). Les textes demandent le `narrative-designer`.
 
-**Lien.** L'Ordre du Dernier Rempart envoie les héros ensemble (décision de Woody) ; ils sont, au début, des **inconnus** qui se détestent peut-être (Auron le noble, Peikko l'ancien esclave d'atelier). Le livre raconte comment ils se rapprochent : ton doux-amer.
+**Lien.** L'Ordre du Dernier Rempart envoie les héros ensemble (décision de Woody) ; ils sont, au début, des **inconnus** qui se détestent peut-être (Aurun le noble, Peikko l'ancien esclave d'atelier). Le livre raconte comment ils se rapprochent : ton doux-amer.
 
 ### 3.3 La coop : des décisions qu'on ne peut prendre qu'à deux
 
 #### Idée 6 ★. Deux regards (information asymétrique sur la carte)
 
-**Pitch.** Chaque héros **voit un aspect différent** de la porte : Auron voit **les objets et les récompenses** (« regard de l'essence » : il sent ce qui est animable), Peikko voit **les pièges et les mécanismes** (« flair du bricoleur »). Devant une porte, le joueur A lit « Récompense : une relique », le joueur B lit « Danger : le sol est piégé ». **Chacun ne sait que la moitié** ; il faut se parler pour choisir.
+**Pitch.** Chaque héros **voit un aspect différent** de la porte : Aurun voit **les objets et les récompenses** (« regard de l'essence » : il sent ce qui est animable), Peikko voit **les pièges et les mécanismes** (« flair du bricoleur »). Devant une porte, le joueur A lit « Récompense : une relique », le joueur B lit « Danger : le sol est piégé ». **Chacun ne sait que la moitié** ; il faut se parler pour choisir.
 
-**En quoi c'est neuf.** C'est la mécanique de *Keep Talking and Nobody Explodes* (m, jeu de communication asymétrique) greffée sur la **carte d'un auto-battler**. Aucun auto-battler n'a d'information asymétrique entre alliés. Les **héros** gagnent un rôle **hors combat** : on choisit Auron ou Peikko aussi pour ce qu'on **voit**.
+**En quoi c'est neuf.** C'est la mécanique de *Keep Talking and Nobody Explodes* (m, jeu de communication asymétrique) greffée sur la **carte d'un auto-battler**. Aucun auto-battler n'a d'information asymétrique entre alliés. Les **héros** gagnent un rôle **hors combat** : on choisit Aurun ou Peikko aussi pour ce qu'on **voit**.
 
 **Garde-fous techniques.** L'état est identique sur les deux machines ; **seul l'affichage** est filtré (donc aucun risque de désynchronisation). Un bouton « **Dire** » (ping, GDD §7.4) permet de **désigner** une porte sans écrire. Un joueur qui ne veut pas parler peut **tout révéler** en payant un petit coût (1 lueur, annoncé).
 
@@ -194,13 +194,13 @@ Légende : **★ = originale** (je n'ai trouvé aucun équivalent dans les réf�
 
 **Impact.** D ●●, S ●●●, T ●●, R ●●, Duo ●●●. **Coût : M** (filtres d'affichage par héros, UI de carte, ping). **Risque** : le joueur qui a « tout vu » pourrait commander l'autre ; les deux moitiés doivent être **chacune insuffisante seule**.
 
-**Lien.** Auron lie son essence aux objets pour les animer (GDD §2) : voir les objets est **naturel**. Peikko fabrique et pose des tourelles : voir les **mécanismes** l'est aussi. Nox pourrait voir **les embuscades**, Thierry les **cachettes**.
+**Lien.** Aurun lie son essence aux objets pour les animer (GDD §2) : voir les objets est **naturel**. Peikko fabrique et pose des tourelles : voir les **mécanismes** l'est aussi. Nox pourrait voir **les embuscades**, Thierry les **cachettes**.
 
 #### Idée 7 ★. Le Grand Livre des Dettes (sacrifices et dettes entre joueurs)
 
 **Pitch.** À un **autel**, un joueur peut **offrir** une chose (une unité, un objet, des lueurs, **un point de Voile**) à son **partenaire**, qui reçoit **plus** que ce qui a été donné (par exemple 1,5 fois la valeur). L'offre est **inscrite** dans le **Grand Livre** : la **dette** est visible par les deux. Le débiteur peut la **rembourser** (en rendant) ou le créancier peut l'**effacer** d'un geste gratuit. Une dette non remboursée **pèse** à la fin de l'acte (petit malus lisible pour **le débiteur**).
 
-**En quoi c'est neuf.** La coop des auto-battlers = dons **sans conséquence** (Double Up : canon d'équipe, échanges équilibrés). Ici, **le geste coûte** à celui qui donne, **engage** celui qui reçoit, et **se raconte** (le livre garde la trace : « Auron a donné sa Targe à Peikko à la salle 9, jamais rendue »). Un **vrai dilemme moral entre amis**, pas un menu de trade.
+**En quoi c'est neuf.** La coop des auto-battlers = dons **sans conséquence** (Double Up : canon d'équipe, échanges équilibrés). Ici, **le geste coûte** à celui qui donne, **engage** celui qui reçoit, et **se raconte** (le livre garde la trace : « Aurun a donné sa Targe à Peikko à la salle 9, jamais rendue »). Un **vrai dilemme moral entre amis**, pas un menu de trade.
 
 **Exemples de gestes**
 
@@ -225,7 +225,7 @@ Légende : **★ = originale** (je n'ai trouvé aucun équivalent dans les réf�
 
 **Impact.** D ●●, S –, T ●●, R –, Duo ●●●. **Coût : S** (deux commandes `PickDoor`, un état de vote, un tirage de graine). Version solo : sans objet (on choisit seul).
 
-**Lien.** Les deux héros n'ont **pas le même but** (Auron veut comprendre qui manipule le royaume ; Peikko veut terminer l'œuvre de Gromvir) : chacun tire vers sa porte, c'est de la caractérisation **jouée**.
+**Lien.** Les deux héros n'ont **pas le même but** (Aurun veut comprendre qui manipule le royaume ; Peikko veut terminer l'œuvre de Gromvir) : chacun tire vers sa porte, c'est de la caractérisation **jouée**.
 
 ### 3.4 Le Rival : un personnage
 

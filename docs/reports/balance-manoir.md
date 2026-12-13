@@ -14,7 +14,7 @@ Victoires 100.00 % · Tic de fin moyen 100.00 (min 100, max 100) · Survivants m
 | Ennemi A2 · Squelette guerrier | 800 | 0 | 100 |
 | Ennemi A3 · Squelette guerrier | 900 | 0 | 100 |
 | Joueur A1 · Thierry | 2000 | 0 | 0 |
-| Joueur A2 · Auron Steinhart | 2000 | 0 | 0 |
+| Joueur A2 · Aurun Steinhart | 2000 | 0 | 0 |
 | Joueur A3 · Haraald Féfroi | 600 | 0 | 0 |
 | Joueur A4 · Objet animé | 900 | 0 | 0 |
 | Joueur R2 · Dorchadas | 2000 | 0 | 0 |
@@ -32,7 +32,7 @@ Victoires 100.00 % · Tic de fin moyen 144.00 (min 144, max 144) · Survivants m
 | Ennemi R2 · Squelette archer | 2000 | 0 | 100 |
 | Ennemi R3 · Squelette archer | 1500 | 0 | 100 |
 | Joueur A1 · Thierry | 3000 | 0 | 0 |
-| Joueur A2 · Auron Steinhart | 3400 | 0 | 0 |
+| Joueur A2 · Aurun Steinhart | 3400 | 0 | 0 |
 | Joueur A3 · Haraald Féfroi | 600 | 0 | 0 |
 | Joueur A4 · Objet animé | 1300 | 0 | 0 |
 | Joueur R2 · Dorchadas | 3100 | 0 | 0 |
@@ -50,7 +50,7 @@ Victoires 100.00 % · Tic de fin moyen 150.00 (min 150, max 150) · Survivants m
 | Ennemi A4 · Slime | 1200 | 0 | 100 |
 | Ennemi R2 · Squelette archer | 2000 | 0 | 100 |
 | Joueur A1 · Thierry | 3000 | 0 | 0 |
-| Joueur A2 · Auron Steinhart | 2500 | 0 | 0 |
+| Joueur A2 · Aurun Steinhart | 2500 | 0 | 0 |
 | Joueur A3 · Haraald Féfroi | 1200 | 0 | 0 |
 | Joueur A4 · Objet animé | 1600 | 0 | 0 |
 | Joueur R2 · Dorchadas | 3100 | 0 | 0 |
@@ -69,7 +69,7 @@ Victoires 100.00 % · Tic de fin moyen 190.00 (min 190, max 190) · Survivants m
 | Ennemi R2 · Squelette archer | 2000 | 0 | 100 |
 | Ennemi R3 · Squelette archer | 1800 | 0 | 100 |
 | Joueur A1 · Thierry | 4800 | 0 | 0 |
-| Joueur A2 · Auron Steinhart | 4400 | 0 | 0 |
+| Joueur A2 · Aurun Steinhart | 4400 | 0 | 0 |
 | Joueur A3 · Haraald Féfroi | 1100 | 0 | 0 |
 | Joueur A4 · Objet animé | 900 | 0 | 100 |
 | Joueur R2 · Dorchadas | 4300 | 0 | 0 |
@@ -89,7 +89,7 @@ Victoires 0.00 % · Tic de fin moyen 240.00 (min 240, max 240) · Survivants moy
 | Ennemi R2 · Alchimiste de l’Église | 1900 | 5000 | 0 |
 | Ennemi R4 · Squelette archer | 3400 | 0 | 0 |
 | Joueur A1 · Thierry | 4400 | 0 | 100 |
-| Joueur A2 · Auron Steinhart | 4200 | 0 | 100 |
+| Joueur A2 · Aurun Steinhart | 4200 | 0 | 100 |
 | Joueur A3 · Haraald Féfroi | 800 | 0 | 100 |
 | Joueur A4 · Objet animé | 1200 | 0 | 100 |
 | Joueur R2 · Dorchadas | 5200 | 0 | 100 |
@@ -107,7 +107,7 @@ Victoires 0.00 % · Tic de fin moyen 380.00 (min 380, max 380) · Survivants moy
 | Ennemi A4 · Spectre (Restant) | 3900 | 0 | 100 |
 | Ennemi R2 · Ysold la succube | 7400 | 0 | 0 |
 | Joueur A1 · Thierry | 7600 | 0 | 100 |
-| Joueur A2 · Auron Steinhart | 5400 | 0 | 100 |
+| Joueur A2 · Aurun Steinhart | 5400 | 0 | 100 |
 | Joueur A3 · Haraald Féfroi | 1000 | 0 | 100 |
 | Joueur A4 · Objet animé | 1200 | 0 | 100 |
 | Joueur R2 · Dorchadas | 6400 | 0 | 100 |
@@ -126,7 +126,7 @@ Victoires 0.00 % · Tic de fin moyen 380.00 (min 380, max 380) · Survivants moy
 | Ennemi R2 · Varimas, duc des Haukke | 7800 | 0 | 0 |
 | Ennemi R3 · Fou d’ébène | 6700 | 0 | 100 |
 | Joueur A1 · Thierry | 8100 | 0 | 100 |
-| Joueur A2 · Auron Steinhart | 4000 | 0 | 100 |
+| Joueur A2 · Aurun Steinhart | 4000 | 0 | 100 |
 | Joueur A3 · Haraald Féfroi | 1900 | 0 | 100 |
 | Joueur A4 · Objet animé | 2100 | 0 | 100 |
 | Joueur R2 · Dorchadas | 3500 | 0 | 100 |

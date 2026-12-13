@@ -10,8 +10,8 @@ Examen des 31 PNG de `Builds/Captures/0111-720/` et des 29 PNG de `Builds/Captur
 | 02g | La fiche Terre sort à droite de l’écran et plusieurs phrases sont coupées. | La position tient compte de la largeur réelle de la fiche et des deux bords de la zone sûre. |
 | 02, 02b2, 02b3 | Les rubans de rareté, les indications de famille et les boutons d’achat sont serrés. | Ruban plus haut avec largeur bornée et marges internes. Deux lignes de 17 unités et le ruban de 22 tiennent dans les 56 unités de l’en-tête. |
 | 02 à 10, préparation | Le champ de graine blanc rend les chiffres pâles difficiles à lire. | Fond du kit, bord doré, texte clair et contour de focus contrasté. |
-| 04 à 04d | Le nom actif est tronqué, notamment Crocs-de-Suie et Auron Steinhart. | Le nom dispose de 186 unités. Les six tours partagent la largeur restante et le défilement suit leur pas. |
-| 05c | Les noms d’Auron et de Haraald se terminent par des points de suspension. | Deux lignes réservées au nom du porteur et portrait moins haut. |
+| 04 à 04d | Le nom actif est tronqué, notamment Crocs-de-Suie et Aurun Steinhart. | Le nom dispose de 186 unités. Les six tours partagent la largeur restante et le défilement suit leur pas. |
+| 05c | Les noms d’Aurun et de Haraald se terminent par des points de suspension. | Deux lignes réservées au nom du porteur et portrait moins haut. |
 | 07 à 10 | Les étoiles du dernier rang passent sur Relancer et les cartes. | Rang ancré au-dessus du centre de la case ennemie, sans déplacer les cases. |
 
 ## Vérification à la relecture

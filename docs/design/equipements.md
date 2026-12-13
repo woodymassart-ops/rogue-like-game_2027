@@ -65,7 +65,7 @@ Rappel des règles du projet : aucun nom ni contenu de Warcraft, Final Fantasy o
 | **Arme** | Outils, armes, focus : le plus souvent un effet **actif** (attaque, cadence, mana) | Un emplacement « je veux que mon unité fasse mieux ce qu'elle fait » |
 | **Parure** | Vêtements, talismans : plus souvent **défensif, réactif ou de temps** | Un emplacement « je veux que mon unité tienne ou joue mieux la durée » |
 | **Doublon interdit** | Une unité ne porte **pas deux fois le même objet** | Évite l'empilement dégénéré (deux Sabliers) sans règle de plafond compliquée |
-| **Héros** | Ils portent aussi 2 objets. La **Broche du Faucon doré** d'Auron (aucun bonus) occupe sa Parure au départ ; il peut l'ôter. *Lien d'essence* marche avec **n'importe quel** objet équipé | Garde BALANCE §2.2 intact |
+| **Héros** | Ils portent aussi 2 objets. La **Broche du Faucon doré** d'Aurun (aucun bonus) occupe sa Parure au départ ; il peut l'ôter. *Lien d'essence* marche avec **n'importe quel** objet équipé | Garde BALANCE §2.2 intact |
 | **Invocations** | Pas d'emplacement, sauf l'**Objet animé** qui hérite de l'objet (§2.6) | Les invocations restent des petites unités simples |
 | **Équiper / ôter** | Seulement en **préparation**, **gratuit**, déplaçable à volonté (BALANCE §2.3) ; **verrouillé pendant le combat** | Souplesse ; le combat reste une simulation pure |
 | **Ordre de calcul** | Base → **étoiles** (×2 / ×4) → **Éveil** → **objets** → **synergies de départ** | Même grammaire que les Éveils (montants ajoutés après les multiplicateurs). Les objets **ne sont pas multipliés par les étoiles** : un objet aide donc plus une unité ★ qu'une ★★★, ce qui rattrape un joueur en retard |
@@ -122,9 +122,9 @@ Rappel des règles du projet : aucun nom ni contenu de Warcraft, Final Fantasy o
 | **Nains** | Pour un porteur nain : les bonus **chiffrés** de ses objets (Atq, PV, mana) sont augmentés de 50 % (arrondi bas). **Jamais** les effets de tempo | Concrétise GDD §5.2 (« objets plus efficaces ») sans casser la frise |
 | **Terre / Néant / Peuple gobelin** | Aucune règle spéciale : les bonus de départ s'ajoutent (après les objets) | Pas de cas particulier à apprendre |
 | **Cachets** (objets-emblèmes, phase 3) | Un *Cachet de suie* fait compter le porteur **comme Néant en plus** de son élément, pour les synergies de ce type seulement | C'est le « emblème » de TFT : relie objets et synergies. Une unité compte toujours **une fois** par synergie : inutile sur une unité déjà Néant (l'interface l'indique) |
-| **Auron** (passif) | « Les unités qui portent un objet gagnent +20 mana au départ » : **une seule fois** par unité, quel que soit le nombre d'objets | Évite que 2 objets donnent +40 |
-| **Auron** (*Lien d'essence*) | L'Objet animé hérite des **bonus chiffrés fixes** de l'objet animé (pas de ses effets de tempo ou de réaction) | Le plafond d'Auron reste maîtrisé |
-| **Peikko** | Idée à tester plus tard : à la grande halte, Peikko peut **recombiner** un objet commun en un autre (même emplacement) | Donne un rôle de « bricoleur » au héros sans toucher aux règles d'Auron |
+| **Aurun** (passif) | « Les unités qui portent un objet gagnent +20 mana au départ » : **une seule fois** par unité, quel que soit le nombre d'objets | Évite que 2 objets donnent +40 |
+| **Aurun** (*Lien d'essence*) | L'Objet animé hérite des **bonus chiffrés fixes** de l'objet animé (pas de ses effets de tempo ou de réaction) | Le plafond d'Aurun reste maîtrisé |
+| **Peikko** | Idée à tester plus tard : à la grande halte, Peikko peut **recombiner** un objet commun en un autre (même emplacement) | Donne un rôle de « bricoleur » au héros sans toucher aux règles d'Aurun |
 
 ### 2.5 Règles de plafonnement du tempo
 
@@ -211,7 +211,7 @@ Format des effets : valeurs en **ordre de grandeur** (échelle des unités : PV 
 |---|---|---|---|---|
 | 15 | **Cachet de suie** | Parure | Le porteur compte **aussi comme Néant** pour les synergies. Une famille de Cachets (Terre, Flamme, etc.) suivra | Atteindre un palier de synergie qu'on n'a pas les unités pour monter |
 
-**Objet de départ** (hors liste) : la **Broche du Faucon doré** d'Auron, sans effet, invendable (BALANCE §2.2).
+**Objet de départ** (hors liste) : la **Broche du Faucon doré** d'Aurun, sans effet, invendable (BALANCE §2.2).
 
 ### 3.4 Lecture de la liste
 

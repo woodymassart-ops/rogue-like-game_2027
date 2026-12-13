@@ -170,7 +170,7 @@ Les sons spécifiques aux 10 unités (Ultimes en P3) ne sont **pas nécessaires*
 | `sfx_board_rank_up_01` | Montée du rang de l'avant-poste | Fanfare courte + bois qui s'agrandit | P2 | 1 |
 | `sfx_board_synergy_01` | Palier de synergie activé | Accord scintillant, une couleur par élément si possible (P3) | P2 | 1 |
 | `sfx_board_item_equip_01` | Équipement d'un objet | « Clic » métallique + lueur | P2 | 2 |
-| `sfx_run_hero_power_01` | Pouvoir de héros utilisé | Note chaude + souffle, propre au héros (Auron : éther) | P2 | 1 |
+| `sfx_run_hero_power_01` | Pouvoir de héros utilisé | Note chaude + souffle, propre au héros (Aurun : éther) | P2 | 1 |
 | `sfx_run_ready_01` | Bouton « Prêt » validé | Cloche ou gong très bref ; **c'est la clé qui lance le combat** | **P1** | 1 |
 | `sfx_run_round_start_01` | Début de round (bannière) | Cor bref + roulement ; une version « élite » et « boss » plus longues | P2 | 3 (normal, élite, boss) |
 | `sfx_run_loot_01` | Choix de butin (3 objets) et sélection | Apparition de 3 lueurs, puis confirmation | P2 | 2 |

@@ -15,8 +15,25 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
-- [À relire] #070 — Codex technical-artist — animations Auron, lecteur dans Scripts/UI et autoshots 15–16 sur codex/070-anim-auron.
-  - Cinq planches et manifeste vérifiés. Compilation C# hors Unity réussie. Replay simulé (graine 17) avec attaque et ultime d’Auron. Autoshots 15-auron-attaque.png et 16-auron-ultime.png à générer en intégration, vérifier les pieds et le fondu. Unity non lancé, aucun .meta créé.
+- [À relire] #075 — Codex ui-developer — ManorDigits, génération, intégration UI et test PlayMode. Générateur Node sans dépendance dans docs/sources/art. FontAsset dynamique créé au premier chargement par UiFontBuilder, puis réimport USS. Roslyn, CheckHud et couverture des 24 noms OK. Vérifier dans Unity le rendu et le journal PlayMode après import, inclure les .meta générés.
+
+- [À relire] #074 — Codex ui-developer — Rubans, typographie globale, test PlayMode, nom affiché dans les données, générateur et documentation.
+  - Aurun Steinhart (id auron inchangé). Rubans avec retrait de 14 px et ellipse à droite. Chiffres LegacyRuntime prioritaires, lettres Pixelify. Roslyn et CheckHud OK, métriques des trois noms vérifiées en 720p et 1080p. CS0618 sur le mode statique qui limite la police aux dix chiffres. Vérifier le rendu et exécuter le test PlayMode dans Unity lors de l’intégration. Aucune note de renommage trouvée en tête.
+
+- [À relire] #073 — Codex ui-developer — T3 sur `codex/071-refonte-ui`. Combat avec plaque d’acteur, frise, journal ouvrable limité au tour en cours, vitesses et Passer. Profil mobile ×2, achat en deux appuis, appui long, tiroir Rival défilant avec portes et Revenant. PrototypeBoard décale les cases et les effets ensemble en pixels entiers. Prêt mesure 84 unités sous 676 de largeur sûre, 116 au-delà.
+  - Compilation isolée de Scripts et 23 cas NUnit de présentation et fusion réussis. `Tests/CheckHud.ps1` valide les rectangles théoriques sur 7 configurations PC/mobile en 720p et 1080p, dont 2340 et 2400 avec marges. Chevauchement Équipe / dernière case corrigé en 16:9 mobile.
+  - Autoshots adaptés, dont 04-journal et contrôles des cibles. Ajouter `-mobileHud` à `-autoshot <dossier>` pour forcer le profil tactile sur PC. Unity non lancé sur consigne. Restent à valider en jeu les captures, les textes et le tactile (glisser, appui long, équipement, fenêtres défilantes). Aucun commit ni .meta.
+
+- [À relire] #072 — Codex ui-developer — T2 préparation PC sur `codex/071-refonte-ui`. Plaque de round, frise, ressources, menu (graine et confirmation, options, journal), rail, réserve, étal, vente par glisser, équipe et Prêt. Le tiroir Rival réunit les annonces, le Revenant et les deux portes. La bulle d’équipement suit la hauteur du porteur sur le bord droit pour dégager les cases.
+  - Compilation isolée et 23 cas NUnit hors Unity réussis (présentation et textes de fusion). `Tests/CheckHud.ps1` OK, couverture théorique PC de 29,14 % avec 7 pastilles, tiroir fermé. Six formats/profils vérifiés pour la zone sûre, le plateau et les fiches. Le profil de jeu mobile ×2 et le combat restent en T3.
+  - Autoshots adaptés (menu, vente, tiroirs 11 à 14, contrôles de débordement). Unity non lancé sur consigne, aucun .meta créé. À vérifier en jeu en 720p et 1080p, notamment le cadrage des portraits, les textes, les interactions et les tests EditMode nécessitant Unity.
+
+- [À relire] #071 — Codex ui-developer — T1 fondations UI sur `codex/071-refonte-ui`. Variables et tailles USS, profils PC/mobile, zone sûre, BoardSafeRect, composants, chiffres SDF dynamiques. Scène additive en mode Play via `Rogue Like Game/UI/Essai/PC` ou `Mobile`. Cliquer sur la pastille pour la fiche et sur Rival pour les deux portes et le Revenant (données d’essai). Prêt ferme l’essai.
+  - Compilation isolée C# et `Tests/CheckHud.ps1` OK (tailles USS, géométrie plateau et fiches, 6 formats/profils). Unity non lancé sur consigne. Revoir visuellement les chiffres 2/5/8 et les libellés agrandis de Prototype.uss (frise, boutique, duo, portes). Autoshots existants conservés, dont 13 et 14. Aucun .meta créé.
+  - T2 raccordera les commandes du Rival et les données du Revenant à la nouvelle présentation. T3 raccordera la caméra et le profil mobile. Les pictos du lot 2 restent à intégrer.
+
+- [À relire] #070 — Codex technical-artist — animations Aurun, lecteur dans Scripts/UI et autoshots 15–16 sur codex/070-anim-auron.
+  - Cinq planches et manifeste vérifiés. Compilation C# hors Unity réussie. Replay simulé (graine 17) avec attaque et ultime d’Aurun. Autoshots 15-auron-attaque.png et 16-auron-ultime.png à générer en intégration, vérifier les pieds et le fondu. Unity non lancé, aucun .meta créé.
 
 - [À relire] #069 — Les Revenants — Codex — gameplay, UI, autoshot et tests sur `codex/068-portes`.
   - Première vente éligible pour N+2 hors boss, N+1 étant déjà annoncé. Copies réservées jusqu'au résultat. Même revenant dans les deux portes, payé sur le revenu du Rival, sans objets. Retour unique au vendeur en cas de victoire, perte si banc plein.
@@ -73,7 +90,7 @@
   - Unity non lancé, aucun .meta généré. À contrôler à l’import avec -autoshot aux deux résolutions puis en jeu pour les dépôts, pastilles, frise, ruées, projectiles et effets réduits.
 
 - [À relire] #056 — Vie des personnages — Codex (UI et art technique) — `codex/056-vie-persos` — `Assets/_Project/Scripts/UI/Prototype*.cs`
-  - Tick commun des portraits, respiration aux pieds et balancement par InstanceId (position pour la vague, identifiant de combat sans porteur). Flottement Auron, spectres et objet animé. Survol, dépôt et secousse du portrait de vente en fin de délai.
+  - Tick commun des portraits, respiration aux pieds et balancement par InstanceId (position pour la vague, identifiant de combat sans porteur). Flottement Aurun, spectres et objet animé. Survol, dépôt et secousse du portrait de vente en fin de délai.
   - Anticipation, recul, flash d’une trame avec limite existante de fréquence, poussière, ultime et pause de 50 ms à ×1 sur critique ou premier impact d’ultime. Vitesses et effets réduits pris en compte. Aucun changement Gameplay.
   - Roslyn .NET 10 hors Unity réussi (deux CS0649 existants dans PrototypeSoundBank), git diff --check propre. Unity non lancé. Comparer les captures `02h-frise-prevue` et `02l-idle` à 550 ms d’écart, vérifier netteté, vente, ×1/×2/×4, effets réduits et GC Alloc au Profiler.
 
@@ -157,7 +174,7 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Terminé] #010 — Brainstorming du concept avec Woody — **Claude + Woody**
   - 2026-12-12 : univers des JDR de Woody + touche FF10, combat hybride 2 rangs, coop duo, run de 45–60 min, art « Épopée 16 bits » 32×32 (voir `docs/DECISIONS.md`, `docs/sources/`).
 - [Terminé] #011 — Rédiger `docs/GDD.md` (boucle de jeu, coop, progression roguelike) — **game-designer**
-  - 2026-12-12 : GDD v1 écrit, relu par Claude Code (aucun nom emprunté) et complété avec les réponses de Woody (héros sur le plateau, Auron + Peikko, Voile commun, Ordre du Dernier Rempart). Prochaines étapes : #020, #021, #029–#033.
+  - 2026-12-12 : GDD v1 écrit, relu par Claude Code (aucun nom emprunté) et complété avec les réponses de Woody (héros sur le plateau, Aurun + Peikko, Voile commun, Ordre du Dernier Rempart). Prochaines étapes : #020, #021, #029–#033.
 - [À faire] #012 — Concepts visuels pixel art (palette, style, 3 unités d'exemple), sur brief de l'`art-director` (#015) — **ChatGPT (via Woody)**
 - [Terminé] #014 — Premier `docs/PLANNING.md` : jalons (prototype solo → tranche verticale → alpha coop → démo → sortie PC → mobile), critères de « terminé », risques et parades — **producer**
 - [Terminé] #015 — Proposer 3 directions artistiques (taille des sprites, palette, ambiance) pour le brainstorming ; brief #012 une fois le choix fait — **art-director**
@@ -174,7 +191,7 @@ Remarques de relecture : en sous-liste sous la tâche.
   - Compilation Roslyn avec DLL Unity 7 et NUnit réussie. 8/8 tests sous .NET avec substituts Unity, 24 unités converties, victoire au round 1 du Manoir et 85 objets conservés après régénération. Import et Test Runner à vérifier dans Unity.
 - [Terminé] #021 — Moteur de combat au tour par tour en C# pur, déterministe (après #026) — **Claude (gameplay)**
   - 2026-12-12 : `CombatSimulator.Run(CombatSetup)` → résultat + journal d'événements + empreinte FNV-1a. Il gère 2 rangs, une frise en tics (120/V, Ultime 180/V), les compétences Offensif/Défensif/Ultime pilotées par les données, l'étourdissement en tics, le Silence par vagues à partir du tic 300 et la limite au tic 500. Relu par code-reviewer, corrections B1-B3 et I1-I6 faites. EditMode 46/46 sous Unity. Empreinte de référence `0x2bcc9e1e581e6830` (test `ReferenceScenario`).
-- [Terminé] #035 — Combler les écarts moteur ↔ BALANCE : pénalité hors rang, bonus de départ (synergies, reliques, passif d'Auron), modificateurs de stats en combat, déclencheurs spéciaux (allié adjacent, coup mortel, première Ultime ennemie, toutes les N actions, provocation, charme), effets à la mort, ciblages spéciaux — **gameplay-programmer**
+- [Terminé] #035 — Combler les écarts moteur ↔ BALANCE : pénalité hors rang, bonus de départ (synergies, reliques, passif d'Aurun), modificateurs de stats en combat, déclencheurs spéciaux (allié adjacent, coup mortel, première Ultime ennemie, toutes les N actions, provocation, charme), effets à la mort, ciblages spéciaux — **gameplay-programmer**
   - 2026-12-12 : API additive (CombatStartModifier, buffs, Taunt/Stealth/Charm, NegateNextHit, déclencheurs LethalHit/EveryNthAction/FirstEnemyUltimate…, OnDeath, nouveaux ciblages, Roque) + dégât minimum 1 (bug trouvé par #022). Empreinte de référence et empreintes du Manoir inchangées. EditMode 120/120 sous Unity. Restent : Piège à ressort, bonus Dagslys+Dorchadas, soin doublé de Miguel, Silence sans Défensif.
 - [Terminé] #022 — Tests EditMode du moteur de combat — **Codex**
   - Codex : 26 cas ajoutés. Hors Unity, compilation avec les DLL Unity réussie, 14 cas moteur réussis (200 graines), 11 cas prototype réussis avec le générateur en mémoire. Simulation 1 gagnée au tic 170 sans perte. Empreintes des 7 rounds figées avant #035. À vérifier par Claude Code en EditMode avec AssetDatabase. Un test ignoré reproduit un bug dans DealDamage : une attaque brute de 0 ne fait aucun dégât malgré le minimum de 1 (§1.2).

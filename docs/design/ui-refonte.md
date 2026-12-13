@@ -125,7 +125,7 @@ Maquette : `refonte-combat.png`. Principe : **le plateau seul**, trois petits gr
 | Haut gauche | 16, 8 → 256, 128 | Même plaque Round que la préparation, puis **plaque de l'acteur** (nom 16 px, barres de vie et de mana de 8 px). |
 | Haut centre | identique à la préparation | Frise. L'unité qui agit est **remontée de 6 px** avec un liseré or ; « Ultime » est une **étiquette sous la vignette** (fin du chevauchement avec « dans 2 »). |
 | Haut droite | 1216, 12 → 1264, 60 | Menu ≡ seul. Voile et Lueurs ne sont pas utiles en combat. |
-| Bas gauche | 16, 664 → 440, 704 | **Journal sur une ligne** (« Tic 78 · Auron : Essence partagée »). Le texte flottant sur les unités est supprimé ; ce qui compte est dans les chiffres de dégâts et le journal. Le journal complet s'ouvre au clic. |
+| Bas gauche | 16, 664 → 440, 704 | **Journal sur une ligne** (« Tic 78 · Aurun : Essence partagée »). Le texte flottant sur les unités est supprimé ; ce qui compte est dans les chiffres de dégâts et le journal. Le journal complet s'ouvre au clic. |
 | Bas droite | 920, 656 → 1264, 704 | **Contrôle segmenté ×1 / ×2 / ×4** (le choix actif en or, chiffres en 24 px) puis **Passer** séparé (bouton bois, pictogramme « saut »). Plus de libellé « Vitesse ». |
 
 ### 3.5 Écrans de résultat, fin, bibliothèque
