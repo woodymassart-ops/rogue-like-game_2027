@@ -1,3 +1,5 @@
+> **À faire après la refonte (#071 à #073)** : renommer le héros « Auron Steinhart » en **« Aurun Steinhart »** (choix de Woody, le 13/12 : éviter le nom de FFX). Seul le nom affiché change (UiText, données, docs/GDD.md) ; l'identifiant interne `auron` et les fichiers de sprites restent tels quels.
+
 > **Note de reprise (2026-12-13, 03 h 40)**
 > - **Dernière version livrée : 0.9.1**, fusionnée dans main. Elle contient la scène peinte du salon, les personnages vivants, le kit bois et or, les équipements, la frise prévisionnelle et la vue de côté.
 > - **En cours** : l'art-director produit les scènes bibliothèque et crypte (`docs/sources/art/scene-bibliotheque/` et `scene-crypte/`, section « Variantes » de `docs/briefs/art/scene-plateau.md`).
