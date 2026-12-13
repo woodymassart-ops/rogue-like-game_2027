@@ -1,3 +1,9 @@
+> **Note de reprise (2026-12-13, 03 h 40)**
+> - **Dernière version livrée : 0.9.1**, fusionnée dans main. Elle contient la scène peinte du salon, les personnages vivants, le kit bois et or, les équipements, la frise prévisionnelle et la vue de côté.
+> - **En cours** : l'art-director produit les scènes bibliothèque et crypte (`docs/sources/art/scene-bibliotheque/` et `scene-crypte/`, section « Variantes » de `docs/briefs/art/scene-plateau.md`).
+> - **Suite** : faire intégrer par Codex le changement de décor selon l'étape du run (même géométrie que le salon, `positions.json`), puis build, captures et livraison.
+> - **Ouvert** : le gel en mode autoshot (1 lancement sur 8) ; voir `docs/QA/gel-intermittent.md` et `Gel.log`.
+
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
 - [À relire] #058 — Gel intermittent — Codex — `codex/058-gel` — Scripts/UI et docs/QA/gel-intermittent.md.
