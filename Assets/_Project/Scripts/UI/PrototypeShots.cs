@@ -303,12 +303,24 @@ namespace RogueLikeGame.UI
                 _animate?.Invoke();
                 UpdateStrike();
             }
+            bool Auron(SkillSlot slot) => _replay.Casting && _replay.CastSlot == slot &&
+                _run.Combat.Units[_replay.Caster].Definition.Id == "auron";
             bool Thrown()
             {
                 if (!_replay.Casting || _replay.CastTargets.Count == 0) return false;
                 var kind = StrikeStyle.Of(_run.Combat.Units[_replay.Caster].Definition, _replay.CastSlot);
                 return kind != StrikeKind.Melee && kind != StrikeKind.Support;
             }
+            if (AnimationsFor("auron") == null || !Seek(() => Auron(SkillSlot.Offensive)))
+            {
+                Fail("Animation ou attaque d’Auron absente");
+                yield break;
+            }
+            Pose(.265f, .265f);
+            yield return capture("15-auron-attaque");
+            if (!Seek(() => Auron(SkillSlot.Ultimate))) { Fail("Ultime d’Auron absente"); yield break; }
+            Pose(.56f, .56f);
+            yield return capture("16-auron-ultime");
             if (!Seek(Thrown)) { Fail("aucun projectile"); yield break; }
             Pose(.4f, .4f);
             yield return capture("04c-projectile");

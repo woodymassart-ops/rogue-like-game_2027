@@ -34,11 +34,12 @@ namespace RogueLikeGame.UI
             return name.StartsWith("Ally") || name.StartsWith("Self");
         }
 
-        public static StrikeKind Of(UnitDefinition unit, SkillSlot slot)
+        public static StrikeKind Of(UnitDefinition unit, SkillSlot slot, bool animatedThrow = false)
         {
             var rule = Skill(unit, slot)?.Targeting ?? TargetRule.EnemyMelee;
             if (Friendly(rule)) return StrikeKind.Support;
             bool front = unit.PreferredRow != BoardRow.Back;
+            if (animatedThrow && Thrown.TryGetValue(unit.Id.Replace("-elite", ""), out var projectile)) return projectile;
             if (front && (rule == TargetRule.EnemyMelee || rule == TargetRule.EnemyFrontRow)) return StrikeKind.Melee;
             if (Thrown.TryGetValue(unit.Id.Replace("-elite", ""), out var kind)) return kind;
             return front ? StrikeKind.Melee : StrikeKind.Spell;

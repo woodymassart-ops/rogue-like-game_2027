@@ -6,6 +6,9 @@
 
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #070 — Codex technical-artist — animations Auron, lecteur dans Scripts/UI et autoshots 15–16 sur codex/070-anim-auron.
+  - Cinq planches et manifeste vérifiés. Compilation C# hors Unity réussie. Replay simulé (graine 17) avec attaque et ultime d’Auron. Autoshots 15-auron-attaque.png et 16-auron-ultime.png à générer en intégration, vérifier les pieds et le fondu. Unity non lancé, aucun .meta créé.
+
 - [À relire] #069 — Les Revenants — Codex — gameplay, UI, autoshot et tests sur `codex/068-portes`.
   - Première vente éligible pour N+2 hors boss, N+1 étant déjà annoncé. Copies réservées jusqu'au résultat. Même revenant dans les deux portes, payé sur le revenu du Rival, sans objets. Retour unique au vendeur en cas de victoire, perte si banc plein.
   - Compilation Gameplay/Data/UI hors Unity, 247 tests réussis (JsonUtility simulé). Solo Rusé, graines 1–200, raisonnable 117/200 et idiot 0/200. Les bots ne vendent pas. Tests ciblés sur vente, budget, sauvegarde, retour, banc plein et don.

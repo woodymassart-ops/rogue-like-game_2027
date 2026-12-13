@@ -278,6 +278,7 @@ namespace RogueLikeGame.UI
             public VisualElement PortraitBox;
 #if UNITY_ASSERTIONS
             public Image UnitImage;
+            public Vector2? FrameAnchor;
             public bool Moving;
 #endif
             private bool _hover;
@@ -362,7 +363,7 @@ namespace RogueLikeGame.UI
                 if (sprite?.panel == null || sprite.layout.width <= 0 || tile.Moving ||
                     (sprite.parent.parent == _lunging && _lunging.style.translate.value != new Translate(0, 0, 0)) || !(sprite.image is Texture2D texture)) return;
                 var rect = sprite.contentRect;
-                var feet = new Vector2(rect.center.x, rect.yMax - rect.height * Feet(texture) / texture.height);
+                var feet = tile.FrameAnchor ?? new Vector2(rect.center.x, rect.yMax - rect.height * Feet(texture) / texture.height);
                 Vector2 rendered = camp.parent.WorldToLocal(sprite.LocalToWorld(feet));
                 Debug.Assert(Vector2.Distance(rendered, center) <= 1,
                     $"Pieds {enemy}/{row}/{column} en {rendered}, rune en {center}");

@@ -15,6 +15,7 @@ namespace RogueLikeGame.UI
         private sealed class Strike
         {
             public int Caster;
+            public Motion Clip;
             public SkillSlot Slot;
             public StrikeKind Kind;
             public CombatSide Side;
@@ -26,19 +27,30 @@ namespace RogueLikeGame.UI
         private readonly Dictionary<int, VisualElement> _bodies = new Dictionary<int, VisualElement>();
         private Strike _strike;
         private float _strikeAge;
-        private const float UltRelease = .45f, UltImpactTime = .75f, UltEnd = .95f;
+        private float UltRelease => _strike?.Clip?.events?.burst is > 0 and < 750
+            ? _strike.Clip.events.burst / 1000f : .45f;
+        private const float UltImpactTime = .75f, UltEnd = .95f;
         private float UltReturn => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(UltImpactTime, UltEnd, _strikeAge));
         private float UltCharge => Mathf.SmoothStep(0, 1, _strikeAge / .25f);
         private float UltJump => Mathf.SmoothStep(0, 1, (_strikeAge - .25f) / .2f);
         private float UltHit => Mathf.SmoothStep(0, 1, (_strikeAge - UltRelease) / .18f);
         // Le projectile existant parcourt la plage 0,25 → Wind. Le souffle garde sa durée.
-        private float EffectAge => _strike?.Slot != SkillSlot.Ultimate ? _strikeAge :
+        private float EffectAge => _strike?.Slot != SkillSlot.Ultimate ? AttackEffectAge() :
             _strikeAge < UltRelease ? .25f * _strikeAge / UltRelease :
-            _strikeAge < UltImpactTime ? Mathf.Lerp(.25f, PresentationMath.Wind, (_strikeAge - UltRelease) / .3f) :
+            _strikeAge < UltImpactTime ? Mathf.Lerp(.25f, PresentationMath.Wind, (_strikeAge - UltRelease) / (UltImpactTime - UltRelease)) :
             PresentationMath.Wind + (_strikeAge - UltImpactTime);
+
+        private float AttackEffectAge()
+        {
+            float release = (_strike?.Clip?.events?.release ?? 0) / 1000f;
+            if (release <= 0 || _strikeAge >= PresentationMath.Wind) return _strikeAge;
+            return _strikeAge < release ? .25f * _strikeAge / release :
+                Mathf.Lerp(.25f, PresentationMath.Wind, Mathf.InverseLerp(release, PresentationMath.Wind, _strikeAge));
+        }
 
         private Vector2 UltimateOffset()
         {
+            if (_strike.Clip != null) return Vector2.zero;
             float k = BoardScale / _pixels * (_reduced ? .3f : 1);
             float direction = _strike.Side == CombatSide.Enemy ? -1 : 1;
             if (_strike.Kind == StrikeKind.Support) return Vector2.zero;
@@ -109,10 +121,14 @@ namespace RogueLikeGame.UI
             if (_replay.Casting)
             {
                 var caster = _run.Combat.Units[_replay.Caster];
+                var clips = AnimationsFor(caster.Definition.Id)?.animations;
+                var clip = _replay.CastSlot == SkillSlot.Ultimate ? clips?.ultimate :
+                    _replay.CastSlot == SkillSlot.Offensive ? clips?.attack : null;
                 _strike = new Strike
                 {
                     Caster = _replay.Caster, Slot = _replay.CastSlot, Side = caster.Side,
-                    Element = caster.Definition.Element, Kind = StrikeStyle.Of(caster.Definition, _replay.CastSlot),
+                    Element = caster.Definition.Element, Clip = clip,
+                    Kind = StrikeStyle.Of(caster.Definition, _replay.CastSlot, clip != null),
                     Targets = _replay.CastTargets.ToArray()
                 };
                 _strikeAge = 0;
@@ -149,7 +165,7 @@ namespace RogueLikeGame.UI
             {
                 if (_bodies.TryGetValue(_strike.Caster, out body)) offset = UltimateOffset();
             }
-            else if (_strike != null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
+            else if (_strike != null && _strike.Clip == null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
                 _strike.Kind != StrikeKind.Support)
             {
                 Vector2 from = Chest(_strike.Caster), to = Chest(_strike.Targets[0]);
@@ -209,7 +225,7 @@ namespace RogueLikeGame.UI
                         Disc(paint, from + new Vector2(x, 26 - 34 * u) * unit, unit * .85f,
                             Fade(ElementColor(_strike.Element), 4 * u * (1 - u)));
                     }
-                from += UltimateOffset() + Vector2.down * (6 * unit * UltJump * (1 - UltReturn) * (_reduced ? .3f : 1));
+                if (_strike.Clip == null) from += UltimateOffset() + Vector2.down * (6 * unit * UltJump * (1 - UltReturn) * (_reduced ? .3f : 1));
                 if (friendly && _strikeAge >= UltRelease && _strikeAge < UltEnd)
                 {
                     float wave = (_strikeAge - UltRelease) / .5f;

@@ -120,7 +120,7 @@ namespace RogueLikeGame.UI
             _slide = Mathf.Max(0, _slide - dt * 5);
             if (dt <= 0) return;
             float step = dt * _speed;
-            if (_reduced && _strike?.Slot == SkillSlot.Ultimate && _strikeAge < UltEnd)
+            if (_reduced && _strike?.Clip == null && _strike?.Slot == SkillSlot.Ultimate && _strikeAge < UltEnd)
                 step += Mathf.Min(step * .8f, UltEnd - _strikeAge);
             _remaining -= step;
             _age += step;
@@ -146,6 +146,9 @@ namespace RogueLikeGame.UI
             bool ultimate = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
             _remaining = PresentationMath.StepSeconds(_replay.Casting, impact, ultimate);
             if (ultimate && _replay.Casting) _remaining = UltImpactTime;
+            foreach (var piece in _replay.Pieces)
+                if (piece.Dying && AnimationsFor(piece.Unit.Id)?.animations.death is Motion death)
+                    _remaining = Mathf.Max(_remaining, death.Duration + .2f);
             _age = _elapsed = 0;
             if (_replay.Casting) _ultimateStopped = false;
             bool ultimateImpact = ultimate && !_replay.Casting && !_ultimateStopped && impact;

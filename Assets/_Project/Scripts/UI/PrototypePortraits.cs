@@ -147,7 +147,10 @@ namespace RogueLikeGame.UI
 
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
-            float facing = enemy != FacingLeft.Contains(id.Replace("-elite", "")) ? -1 : 1;
+            var data = onboard ? AnimationsFor(id) : null;
+            var clips = data?.animations;
+            bool leftFacing = data != null ? data.facing == "left" : FacingLeft.Contains(id.Replace("-elite", ""));
+            float facing = enemy != leftFacing ? -1 : 1;
             image.style.scale = new Scale(new Vector3(facing, 1, 1));
             uint seed = unchecked((uint)instanceId * 2654435761u);
             float phase = (seed >> 16) * (2 * Mathf.PI / 65536);
@@ -167,7 +170,7 @@ namespace RogueLikeGame.UI
             bool flash = _flash && PresentationMath.Flash(_reduced, hit);
             bool single = frames[0] == frames[1] && frames[0] == frames[2];
             // Pose dessinée optionnelle ({id}_attack, {id}_ultimate) : remplace le sprite pendant l'élan.
-            var special = attack ? StrikePose(id, _replay != null && _replay.Caster == piece.Id &&
+            var special = attack && clips == null ? StrikePose(id, _replay != null && _replay.Caster == piece.Id &&
                 _replay.CastSlot == Gameplay.Combat.SkillSlot.Ultimate) : null;
             // Une seule échelle pour toutes les poses, marges transparentes exclues en bas.
             int maxWidth = 0, maxHeight = 0;
@@ -196,7 +199,7 @@ namespace RogueLikeGame.UI
             if ((attack || ultimate) && onboard) CreateGlow();
             else if (onboard && piece == null) box.userData = (System.Action)CreateGlow;
             Image[] ghosts = null;
-            if (ultimate && !_reduced && _replay.Casting &&
+            if (clips == null && ultimate && !_reduced && _replay.Casting &&
                 StrikeStyle.Of(piece.Unit, _replay.CastSlot) == StrikeKind.Melee)
             {
                 ghosts = new Image[3];
@@ -207,7 +210,7 @@ namespace RogueLikeGame.UI
                     box.Insert(0, ghosts[i]);
                 }
             }
-            var dust = dying && !_reduced ? new VisualElement[5] : null;
+            var dust = clips == null && dying && !_reduced ? new VisualElement[5] : null;
             if (dust != null)
                 for (int i = 0; i < dust.Length; i++)
                 {
@@ -234,9 +237,19 @@ namespace RogueLikeGame.UI
                 // Élan : anticipation (pose de repos ou pose dessinée), puis frappe (pose 3) à partir de 0,3 s.
                 int pose = dying || (hit && age < .12f) ? 4 : (castingUlt ? _strikeAge >= UltRelease : attack && age >= .3f) ? 3 : IdleCycle[tick % IdleCycle.Length];
                 var texture = attack && special != null && pose != 4 ? special.texture : frames[pose].texture;
-                if (castingUlt && _strike.Kind == StrikeKind.Support)
+                if (clips != null)
+                {
+                    float idleTime = now + (seed >> 16) / 65536f * clips.idle.Duration;
+                    texture = dying ? clips.death.Sample(age) :
+                        hit && age < clips.hit.Duration ? clips.hit.Sample(age) :
+                        castingUlt ? clips.ultimate.Sample(_strikeAge) :
+                        piece != null && _strike?.Caster == piece.Id &&
+                        _strike.Slot == Gameplay.Combat.SkillSlot.Offensive && _strikeAge < clips.attack.Duration
+                            ? clips.attack.Sample(_strikeAge) : clips.idle.Sample(idleTime);
+                }
+                else if (castingUlt && _strike.Kind == StrikeKind.Support)
                     texture = RaiseArms(texture, Mathf.RoundToInt((_reduced ? 1 : 3) * UltHit * (1 - UltReturn)));
-                int feet = Feet(texture);
+                int feet = clips == null ? Feet(texture) : texture.height - data.anchor[1];
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
@@ -258,7 +271,12 @@ namespace RogueLikeGame.UI
                 int height = texture.height * scale;
                 int lift = 0;
                 float fall = dying ? Mathf.Clamp01(age / .34f) : 0;
-                if (onboard)
+                if (clips != null)
+                {
+                    recoil = 0;
+                    fall = dying ? Mathf.Clamp01((age - clips.death.Duration) / .2f) : 0;
+                }
+                else if (onboard)
                 {
                     float wave = now * frequency + phase;
                     float breath = Mathf.Sin(wave);
@@ -303,11 +321,15 @@ namespace RogueLikeGame.UI
                 image.image = flare || flash && (Time.frameCount == flashFrame || _shooting && age < .09f) ? Mask(texture) : texture;
                 SetSize(image, width / _pixels, height / _pixels);
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
+                if (clips != null)
+                    left = w / 2 - (facing > 0 ? data.anchor[0] : texture.width - data.anchor[0]) * scale;
                 int bottom = lift - feet * scale;
 #if UNITY_ASSERTIONS
                 if (onboard && (parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot cell)
                 {
                     cell.UnitImage = image;
+                    cell.FrameAnchor = clips == null ? (Vector2?)null :
+                        new Vector2(data.anchor[0], data.anchor[1]) * (scale / _pixels);
                     cell.Moving = lift != 0 || recoil != 0;
                 }
 #endif
