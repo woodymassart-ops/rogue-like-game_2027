@@ -1,0 +1,416 @@
+{
+ "schema": "rlg.scene_plateau.v1",
+ "scene": "salon",
+ "logical": [
+  640,
+  360
+ ],
+ "scale": 2,
+ "layers": [
+  {
+   "id": "fond-nuit",
+   "file": "layers/fond-nuit.png",
+   "size": [
+    656,
+    376
+   ],
+   "origin": [
+    -8,
+    -8
+   ],
+   "order": 0,
+   "shift": 0
+  },
+  {
+   "id": "loin",
+   "file": "layers/loin.png",
+   "size": [
+    200,
+    140
+   ],
+   "origin": [
+    220,
+    0
+   ],
+   "order": 1,
+   "shift": 1.0
+  },
+  {
+   "id": "mur",
+   "file": "layers/mur.png",
+   "size": [
+    648,
+    360
+   ],
+   "origin": [
+    -4,
+    0
+   ],
+   "order": 2,
+   "shift": 2.0
+  },
+  {
+   "id": "sol",
+   "file": "layers/sol.png",
+   "size": [
+    640,
+    243
+   ],
+   "origin": [
+    0,
+    117
+   ],
+   "order": 3,
+   "shift": 0
+  },
+  {
+   "id": "runes",
+   "file": "layers/runes/*.png",
+   "size": [
+    60,
+    20
+   ],
+   "origin": "pied-30,-11",
+   "order": 4,
+   "shift": 0
+  },
+  {
+   "id": "unites",
+   "order": 5,
+   "shift": 0
+  },
+  {
+   "id": "premier-plan",
+   "file": "layers/premier-plan.png",
+   "size": [
+    664,
+    360
+   ],
+   "origin": [
+    -12,
+    0
+   ],
+   "order": 6,
+   "shift": -6.0
+  },
+  {
+   "id": "ambiance",
+   "order": 7,
+   "shift": 0
+  }
+ ],
+ "parallax": {
+  "input": "a in [-1,1] (pointeur, gyroscope ou balancement lent)",
+  "shift_px": "shift * a, arrondi au pixel d'art",
+  "note": "valeur = décalage maximal en pixels d'art ; le sol et les unités ne bougent pas"
+ },
+ "slots": {
+  "ally": [
+   {
+    "id": "AF0",
+    "col": 1,
+    "row": 0,
+    "rank": "avant",
+    "x": 264,
+    "y": 136
+   },
+   {
+    "id": "AF1",
+    "col": 1,
+    "row": 1,
+    "rank": "avant",
+    "x": 269,
+    "y": 176
+   },
+   {
+    "id": "AF2",
+    "col": 1,
+    "row": 2,
+    "rank": "avant",
+    "x": 260,
+    "y": 216
+   },
+   {
+    "id": "AF3",
+    "col": 1,
+    "row": 3,
+    "rank": "avant",
+    "x": 265,
+    "y": 256
+   },
+   {
+    "id": "AF4",
+    "col": 1,
+    "row": 4,
+    "rank": "avant",
+    "x": 256,
+    "y": 296
+   },
+   {
+    "id": "AB0",
+    "col": 0,
+    "row": 0,
+    "rank": "arriere",
+    "x": 188,
+    "y": 136
+   },
+   {
+    "id": "AB1",
+    "col": 0,
+    "row": 1,
+    "rank": "arriere",
+    "x": 190,
+    "y": 176
+   },
+   {
+    "id": "AB2",
+    "col": 0,
+    "row": 2,
+    "rank": "arriere",
+    "x": 179,
+    "y": 216
+   },
+   {
+    "id": "AB3",
+    "col": 0,
+    "row": 3,
+    "rank": "arriere",
+    "x": 182,
+    "y": 256
+   },
+   {
+    "id": "AB4",
+    "col": 0,
+    "row": 4,
+    "rank": "arriere",
+    "x": 170,
+    "y": 296
+   }
+  ],
+  "enemy": [
+   {
+    "id": "EF0",
+    "col": 1,
+    "row": 0,
+    "rank": "avant",
+    "x": 376,
+    "y": 136
+   },
+   {
+    "id": "EF1",
+    "col": 1,
+    "row": 1,
+    "rank": "avant",
+    "x": 371,
+    "y": 176
+   },
+   {
+    "id": "EF2",
+    "col": 1,
+    "row": 2,
+    "rank": "avant",
+    "x": 380,
+    "y": 216
+   },
+   {
+    "id": "EF3",
+    "col": 1,
+    "row": 3,
+    "rank": "avant",
+    "x": 375,
+    "y": 256
+   },
+   {
+    "id": "EF4",
+    "col": 1,
+    "row": 4,
+    "rank": "avant",
+    "x": 384,
+    "y": 296
+   },
+   {
+    "id": "EB0",
+    "col": 0,
+    "row": 0,
+    "rank": "arriere",
+    "x": 452,
+    "y": 136
+   },
+   {
+    "id": "EB1",
+    "col": 0,
+    "row": 1,
+    "rank": "arriere",
+    "x": 450,
+    "y": 176
+   },
+   {
+    "id": "EB2",
+    "col": 0,
+    "row": 2,
+    "rank": "arriere",
+    "x": 461,
+    "y": 216
+   },
+   {
+    "id": "EB3",
+    "col": 0,
+    "row": 3,
+    "rank": "arriere",
+    "x": 458,
+    "y": 256
+   },
+   {
+    "id": "EB4",
+    "col": 0,
+    "row": 4,
+    "rank": "arriere",
+    "x": 470,
+    "y": 296
+   }
+  ]
+ },
+ "flames": [
+  [
+   224,
+   33
+  ],
+  [
+   241,
+   33
+  ],
+  [
+   396,
+   33
+  ],
+  [
+   413,
+   33
+  ],
+  [
+   47,
+   176
+  ],
+  [
+   30,
+   189
+  ],
+  [
+   64,
+   189
+  ],
+  [
+   15,
+   198
+  ],
+  [
+   78,
+   198
+  ],
+  [
+   586,
+   275
+  ],
+  [
+   568,
+   288
+  ],
+  [
+   605,
+   290
+  ]
+ ],
+ "flame_layer": {
+  "wall": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "foreground": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "moon_beams": [
+  [
+   [
+    0,
+    125
+   ],
+   [
+    90,
+    150
+   ],
+   [
+    215,
+    215
+   ],
+   [
+    190,
+    300
+   ],
+   [
+    60,
+    260
+   ],
+   [
+    0,
+    200
+   ]
+  ],
+  [
+   [
+    640,
+    125
+   ],
+   [
+    560,
+    150
+   ],
+   [
+    470,
+    205
+   ],
+   [
+    500,
+    270
+   ],
+   [
+    620,
+    240
+   ],
+   [
+    640,
+    200
+   ]
+  ]
+ ],
+ "dust_zones": [
+  [
+   10,
+   125,
+   225,
+   300
+  ],
+  [
+   420,
+   125,
+   640,
+   280
+  ]
+ ],
+ "carpet": {
+  "x": 320,
+  "top": 117,
+  "half_width_top": 14,
+  "half_width_bottom": 28,
+  "light_line_x": 320
+ }
+}

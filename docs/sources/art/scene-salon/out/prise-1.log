@@ -1,0 +1,5 @@
+{"status":"ok","route":"local:codex-cli","artifact":"docs\\sources\\art\\scene-salon\\out\\prise-1\\plate\\generated.png","sha256":"e44ee8ca1003f4bd68aad6fa1f1f15f1114986ac87af2b5056f23a0a95d6d04f","estimateUsd":0.0,"kind":"image","label":"Codex (local CLI)","model":"codex-image_gen","job":"docs\\sources\\art\\scene-salon\\out\\prise-1\\plate\\job.json","verifiedBefore":true}
+
+real	0m47.470s
+user	0m0.015s
+sys	0m0.000s

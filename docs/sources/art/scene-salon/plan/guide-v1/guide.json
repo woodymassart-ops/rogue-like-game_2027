@@ -1,0 +1,344 @@
+{
+  "schema": "generate2dmap.scene_guide.v1",
+  "tool": {
+    "name": "scene_layout_guide",
+    "version": "0.7.0"
+  },
+  "stage": {
+    "path": "../stage.json",
+    "sha256": "c754932d1872725410578e9317bc5c85ab1fa959c2b3c833e249e4085f29a252",
+    "bytes": 1504
+  },
+  "canvas": [
+    1536,
+    1024
+  ],
+  "guide": {
+    "path": "guide.png",
+    "sha256": "86f45a80676b019e865a80899b2b8d72f8159b573b1febbea79259bf5c858659",
+    "bytes": 75133
+  },
+  "promptBlock": {
+    "path": "prompt-block.txt",
+    "sha256": "9c23201ac306051e47728169bfc53e0bb0c1f3534580743fe783a84866f131b4",
+    "bytes": 1835
+  },
+  "percent": {
+    "ground": {
+      "box": [
+        0,
+        32,
+        100,
+        92
+      ],
+      "polygons": [
+        [
+          [
+            0,
+            32
+          ],
+          [
+            100,
+            32
+          ],
+          [
+            100,
+            92
+          ],
+          [
+            0,
+            92
+          ]
+        ]
+      ]
+    },
+    "band": {
+      "y": [
+        34,
+        78
+      ],
+      "x": [
+        0,
+        100
+      ]
+    },
+    "alwaysVisible": [
+      0,
+      8,
+      100,
+      92
+    ],
+    "slots": [
+      {
+        "id": "H1",
+        "role": "hero",
+        "x": 40,
+        "y": 38
+      },
+      {
+        "id": "H2",
+        "role": "hero",
+        "x": 41,
+        "y": 47
+      },
+      {
+        "id": "H3",
+        "role": "hero",
+        "x": 39,
+        "y": 57
+      },
+      {
+        "id": "H4",
+        "role": "hero",
+        "x": 40,
+        "y": 66
+      },
+      {
+        "id": "H5",
+        "role": "hero",
+        "x": 38,
+        "y": 75
+      },
+      {
+        "id": "H6",
+        "role": "hero",
+        "x": 28,
+        "y": 38
+      },
+      {
+        "id": "H7",
+        "role": "hero",
+        "x": 28,
+        "y": 47
+      },
+      {
+        "id": "H8",
+        "role": "hero",
+        "x": 27,
+        "y": 57
+      },
+      {
+        "id": "H9",
+        "role": "hero",
+        "x": 27,
+        "y": 66
+      },
+      {
+        "id": "H10",
+        "role": "hero",
+        "x": 25,
+        "y": 75
+      },
+      {
+        "id": "E1",
+        "role": "enemy",
+        "x": 60,
+        "y": 38
+      },
+      {
+        "id": "E2",
+        "role": "enemy",
+        "x": 59,
+        "y": 47
+      },
+      {
+        "id": "E3",
+        "role": "enemy",
+        "x": 61,
+        "y": 57
+      },
+      {
+        "id": "E4",
+        "role": "enemy",
+        "x": 60,
+        "y": 66
+      },
+      {
+        "id": "E5",
+        "role": "enemy",
+        "x": 62,
+        "y": 75
+      },
+      {
+        "id": "E6",
+        "role": "enemy",
+        "x": 72,
+        "y": 38
+      },
+      {
+        "id": "E7",
+        "role": "enemy",
+        "x": 72,
+        "y": 47
+      },
+      {
+        "id": "E8",
+        "role": "enemy",
+        "x": 73,
+        "y": 57
+      },
+      {
+        "id": "E9",
+        "role": "enemy",
+        "x": 73,
+        "y": 66
+      },
+      {
+        "id": "E10",
+        "role": "enemy",
+        "x": 75,
+        "y": 75
+      }
+    ],
+    "approach": [],
+    "landmarks": [],
+    "surfaces": []
+  },
+  "forbiddenInWalk": [
+    "people, characters, creatures or silhouettes",
+    "trees, tall shrubs, grass clumps or hedges",
+    "lamps, lanterns, pillars, posts or statues",
+    "furniture, tables, crates, barrels or piles",
+    "stairs, steps, ledges or raised platforms",
+    "walls, fences, railings, gates or balustrades",
+    "ponds, puddles, wells or streams",
+    "boats, carts or vehicles",
+    "loose items: tools, bottles, rope, debris or pickups",
+    "large cast shadows",
+    "text, signs, symbols, labels or UI",
+    "furniture",
+    "rugs other than the central runner"
+  ],
+  "bakedContent": {
+    "actors": false,
+    "collectibles": false
+  },
+  "qa": {
+    "status": "pass",
+    "method": "scene_layout_guide: the stage's UV geometry drawn at sourceSize and restated in whole percent; the plan checked with validate_stage's static checks (footprint point-in-polygon tests of every slot against ground, landmarks and water; polygon simplicity; effect overlaps).",
+    "notProven": [
+      "The guide and prompt describe the plan; they do not make an image model follow it. Measure the returned plate, fix sourceSize and the polygons after looking at it, then run validate_stage.py on the real plate.",
+      "Percentages are rounded to whole percent; the stage file keeps the exact values.",
+      "The always-visible area assumes the stage's fit and objectPosition at the two ends of reviewedAspectRange."
+    ],
+    "checks": [
+      {
+        "id": "ground polygons are simple",
+        "status": "pass",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "slots stand on ground",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots avoid walk-protected regions",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots stay off water",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots inside playableBand",
+        "status": "pass",
+        "value": null,
+        "threshold": [
+          0.3406,
+          0.7812
+        ]
+      },
+      {
+        "id": "approach points are standable",
+        "status": "skipped",
+        "value": "no approachPoints",
+        "threshold": null
+      },
+      {
+        "id": "slot footprints do not overlap",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footprintPx": [
+            30.72,
+            17.8176
+          ]
+        }
+      },
+      {
+        "id": "effects avoid motion-protected regions",
+        "status": "pass",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "water stays off ground polygons",
+        "status": "pass",
+        "value": null,
+        "threshold": "split the ground polygon around the water: a runtime that tests only groundPolygons would let actors stand in it (validate_stage also tests ripple polygons)"
+      },
+      {
+        "id": "bakedContent declared",
+        "status": "pass",
+        "value": {
+          "painted": []
+        },
+        "threshold": null
+      },
+      {
+        "id": "slots always on screen",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "alwaysVisibleUv": [
+            0.0,
+            0.0781,
+            1.0,
+            0.9219
+          ],
+          "note": "cropped slots rely on the runtime layout moving actors (see validate_stage.py)"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../stage.json",
+        "sha256": "c754932d1872725410578e9317bc5c85ab1fa959c2b3c833e249e4085f29a252",
+        "bytes": 1504
+      }
+    ],
+    "outputs": [
+      {
+        "path": "guide.png",
+        "sha256": "86f45a80676b019e865a80899b2b8d72f8159b573b1febbea79259bf5c858659",
+        "bytes": 75133
+      },
+      {
+        "path": "prompt-block.txt",
+        "sha256": "9c23201ac306051e47728169bfc53e0bb0c1f3534580743fe783a84866f131b4",
+        "bytes": 1835
+      }
+    ],
+    "tool": {
+      "name": "scene_layout_guide",
+      "version": "0.7.0"
+    }
+  },
+  "warnings": []
+}

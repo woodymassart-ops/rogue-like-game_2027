@@ -1,0 +1,787 @@
+{
+  "schema": "generate2dmap.parallax_validation.v2",
+  "passed": true,
+  "issues": [],
+  "warnings": [
+    "loin: scroll_factor x zoom is fractional, so the layer moves by sub-pixels; snap its drawn position to whole pixels each frame.",
+    "mur: scroll_factor x zoom is fractional, so the layer moves by sub-pixels; snap its drawn position to whole pixels each frame.",
+    "premier-plan: scroll_factor x zoom is fractional, so the layer moves by sub-pixels; snap its drawn position to whole pixels each frame."
+  ],
+  "viewport": [
+    640.0,
+    360.0
+  ],
+  "camera": {
+    "x": [
+      -6.0,
+      6.0
+    ],
+    "y": [
+      0.0,
+      0.0
+    ],
+    "zoom": [
+      1.0,
+      1.0
+    ]
+  },
+  "pivot": {
+    "mode": "top-left",
+    "point": [
+      0.0,
+      0.0
+    ]
+  },
+  "coverage_policy": "auto",
+  "camera_extrema_checked": 2,
+  "layers": [
+    {
+      "id": "fond-nuit",
+      "role": "sky",
+      "image": "../layers/fond-nuit.png",
+      "source_mode": "RGBA",
+      "source_sha256": "9a7f9f4064ae812df3963d31af7331e8f8f07c9728269faedf6f9c0c5fecadf3",
+      "source_size": [
+        656,
+        376
+      ],
+      "scale": 1.0,
+      "display_size": [
+        656.0,
+        376.0
+      ],
+      "offset": [
+        -8.0,
+        -8.0
+      ],
+      "anchor_px": [
+        0.0,
+        0.0
+      ],
+      "scroll_factor": [
+        0.0,
+        0.0
+      ],
+      "repeat": [
+        false,
+        false
+      ],
+      "repeat_period_world_px": [
+        null,
+        null
+      ],
+      "alpha": {
+        "expected": "opaque",
+        "min": 255,
+        "max": 255,
+        "fully_clear_pixels": 0,
+        "partly_transparent_pixels": 0,
+        "fully_opaque_pixels": 246656,
+        "total_pixels": 246656,
+        "nonzero_bbox_px": [
+          0,
+          0,
+          656,
+          376
+        ],
+        "allow_empty": false
+      },
+      "require_canvas_coverage": true,
+      "coverage_rule": "sky",
+      "canvas_coverage_passed": true,
+      "opaque_viewport_coverage_verified": true,
+      "extrema": [
+        {
+          "camera": [
+            -6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -8.0,
+            -8.0,
+            648.0,
+            368.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -8.0,
+            -8.0,
+            648.0,
+            368.0
+          ]
+        },
+        {
+          "camera": [
+            6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -8.0,
+            -8.0,
+            648.0,
+            368.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -8.0,
+            -8.0,
+            648.0,
+            368.0
+          ]
+        }
+      ],
+      "repeat_seams": [],
+      "pixel_grid": {
+        "screen_px_per_source_px": [
+          1.0
+        ],
+        "integer_pixels": true,
+        "rest_position_at_camera_0": [
+          [
+            -8.0,
+            -8.0
+          ]
+        ],
+        "rest_position_integral": true,
+        "scroll_px_per_camera_px": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "subpixel_scroll": false
+      },
+      "passed": true,
+      "issues": []
+    },
+    {
+      "id": "loin",
+      "role": "far",
+      "image": "../layers/loin.png",
+      "source_mode": "RGBA",
+      "source_sha256": "bb3850e6dbfa9ed21ca2546ab623d87ab110b66d428dd9e63aa4ea32cf928832",
+      "source_size": [
+        200,
+        140
+      ],
+      "scale": 1.0,
+      "display_size": [
+        200.0,
+        140.0
+      ],
+      "offset": [
+        220.0,
+        0.0
+      ],
+      "anchor_px": [
+        0.0,
+        0.0
+      ],
+      "scroll_factor": [
+        -0.75,
+        0.0
+      ],
+      "repeat": [
+        false,
+        false
+      ],
+      "repeat_period_world_px": [
+        null,
+        null
+      ],
+      "alpha": {
+        "expected": "opaque",
+        "min": 255,
+        "max": 255,
+        "fully_clear_pixels": 0,
+        "partly_transparent_pixels": 0,
+        "fully_opaque_pixels": 28000,
+        "total_pixels": 28000,
+        "nonzero_bbox_px": [
+          0,
+          0,
+          200,
+          140
+        ],
+        "allow_empty": false
+      },
+      "require_canvas_coverage": false,
+      "coverage_rule": "explicit",
+      "canvas_coverage_passed": false,
+      "opaque_viewport_coverage_verified": false,
+      "extrema": [
+        {
+          "camera": [
+            -6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            215.5,
+            0.0,
+            415.5,
+            140.0
+          ],
+          "canvas_coverage_axes": [
+            false,
+            false
+          ],
+          "canvas_covers_viewport": false,
+          "canvas_visible": true,
+          "gaps_px": [
+            215.5,
+            0.0,
+            224.5,
+            220.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            215.5,
+            0.0,
+            415.5,
+            140.0
+          ]
+        },
+        {
+          "camera": [
+            6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            224.5,
+            0.0,
+            424.5,
+            140.0
+          ],
+          "canvas_coverage_axes": [
+            false,
+            false
+          ],
+          "canvas_covers_viewport": false,
+          "canvas_visible": true,
+          "gaps_px": [
+            224.5,
+            0.0,
+            215.5,
+            220.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            224.5,
+            0.0,
+            424.5,
+            140.0
+          ]
+        }
+      ],
+      "repeat_seams": [],
+      "pixel_grid": {
+        "screen_px_per_source_px": [
+          1.0
+        ],
+        "integer_pixels": true,
+        "rest_position_at_camera_0": [
+          [
+            220.0,
+            0.0
+          ]
+        ],
+        "rest_position_integral": true,
+        "scroll_px_per_camera_px": [
+          [
+            -0.75,
+            0.0
+          ]
+        ],
+        "subpixel_scroll": true
+      },
+      "passed": true,
+      "issues": []
+    },
+    {
+      "id": "mur",
+      "role": "mid",
+      "image": "../layers/mur.png",
+      "source_mode": "RGBA",
+      "source_sha256": "5804df0bbbca5d3760f5f7bd44fc51c83d0d96b95e830d4a5ffcf40fff481013",
+      "source_size": [
+        648,
+        360
+      ],
+      "scale": 1.0,
+      "display_size": [
+        648.0,
+        360.0
+      ],
+      "offset": [
+        -4.0,
+        0.0
+      ],
+      "anchor_px": [
+        0.0,
+        0.0
+      ],
+      "scroll_factor": [
+        -0.5,
+        0.0
+      ],
+      "repeat": [
+        false,
+        false
+      ],
+      "repeat_period_world_px": [
+        null,
+        null
+      ],
+      "alpha": {
+        "expected": "transparent",
+        "min": 0,
+        "max": 255,
+        "fully_clear_pixels": 8424,
+        "partly_transparent_pixels": 0,
+        "fully_opaque_pixels": 224856,
+        "total_pixels": 233280,
+        "nonzero_bbox_px": [
+          0,
+          0,
+          648,
+          360
+        ],
+        "allow_empty": false
+      },
+      "require_canvas_coverage": false,
+      "coverage_rule": "explicit",
+      "canvas_coverage_passed": true,
+      "opaque_viewport_coverage_verified": false,
+      "extrema": [
+        {
+          "camera": [
+            -6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -7.0,
+            0.0,
+            641.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -7.0,
+            0.0,
+            641.0,
+            360.0
+          ]
+        },
+        {
+          "camera": [
+            6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -1.0,
+            0.0,
+            647.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -1.0,
+            0.0,
+            647.0,
+            360.0
+          ]
+        }
+      ],
+      "repeat_seams": [],
+      "pixel_grid": {
+        "screen_px_per_source_px": [
+          1.0
+        ],
+        "integer_pixels": true,
+        "rest_position_at_camera_0": [
+          [
+            -4.0,
+            0.0
+          ]
+        ],
+        "rest_position_integral": true,
+        "scroll_px_per_camera_px": [
+          [
+            -0.5,
+            0.0
+          ]
+        ],
+        "subpixel_scroll": true
+      },
+      "passed": true,
+      "issues": []
+    },
+    {
+      "id": "sol",
+      "role": "mid",
+      "image": "../layers/sol.png",
+      "source_mode": "RGBA",
+      "source_sha256": "92e8a2f43324bade689936610dbce11f6b54642c85a5bcf0988a2f0989027e66",
+      "source_size": [
+        640,
+        243
+      ],
+      "scale": 1.0,
+      "display_size": [
+        640.0,
+        243.0
+      ],
+      "offset": [
+        0.0,
+        117.0
+      ],
+      "anchor_px": [
+        0.0,
+        0.0
+      ],
+      "scroll_factor": [
+        0.0,
+        0.0
+      ],
+      "repeat": [
+        false,
+        false
+      ],
+      "repeat_period_world_px": [
+        null,
+        null
+      ],
+      "alpha": {
+        "expected": "transparent",
+        "min": 0,
+        "max": 255,
+        "fully_clear_pixels": 83,
+        "partly_transparent_pixels": 0,
+        "fully_opaque_pixels": 155437,
+        "total_pixels": 155520,
+        "nonzero_bbox_px": [
+          0,
+          0,
+          640,
+          243
+        ],
+        "allow_empty": false
+      },
+      "require_canvas_coverage": false,
+      "coverage_rule": "explicit",
+      "canvas_coverage_passed": false,
+      "opaque_viewport_coverage_verified": false,
+      "extrema": [
+        {
+          "camera": [
+            -6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            0.0,
+            117.0,
+            640.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            false
+          ],
+          "canvas_covers_viewport": false,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            117.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            0.0,
+            117.0,
+            640.0,
+            360.0
+          ]
+        },
+        {
+          "camera": [
+            6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            0.0,
+            117.0,
+            640.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            false
+          ],
+          "canvas_covers_viewport": false,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            117.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            0.0,
+            117.0,
+            640.0,
+            360.0
+          ]
+        }
+      ],
+      "repeat_seams": [],
+      "pixel_grid": {
+        "screen_px_per_source_px": [
+          1.0
+        ],
+        "integer_pixels": true,
+        "rest_position_at_camera_0": [
+          [
+            0.0,
+            117.0
+          ]
+        ],
+        "rest_position_integral": true,
+        "scroll_px_per_camera_px": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "subpixel_scroll": false
+      },
+      "passed": true,
+      "issues": []
+    },
+    {
+      "id": "premier-plan",
+      "role": "near",
+      "image": "../layers/premier-plan.png",
+      "source_mode": "RGBA",
+      "source_sha256": "810e7f05aa13f952018b80252aff397ad7259fbcc6c3e7d3f76444e9318d26d2",
+      "source_size": [
+        664,
+        360
+      ],
+      "scale": 1.0,
+      "display_size": [
+        664.0,
+        360.0
+      ],
+      "offset": [
+        -12.0,
+        0.0
+      ],
+      "anchor_px": [
+        0.0,
+        0.0
+      ],
+      "scroll_factor": [
+        0.5,
+        0.0
+      ],
+      "repeat": [
+        false,
+        false
+      ],
+      "repeat_period_world_px": [
+        null,
+        null
+      ],
+      "alpha": {
+        "expected": "transparent",
+        "min": 0,
+        "max": 255,
+        "fully_clear_pixels": 162430,
+        "partly_transparent_pixels": 0,
+        "fully_opaque_pixels": 76610,
+        "total_pixels": 239040,
+        "nonzero_bbox_px": [
+          0,
+          0,
+          664,
+          360
+        ],
+        "allow_empty": false
+      },
+      "require_canvas_coverage": false,
+      "coverage_rule": "explicit",
+      "canvas_coverage_passed": true,
+      "opaque_viewport_coverage_verified": false,
+      "extrema": [
+        {
+          "camera": [
+            -6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -9.0,
+            0.0,
+            655.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -9.0,
+            0.0,
+            655.0,
+            360.0
+          ]
+        },
+        {
+          "camera": [
+            6.0,
+            0.0
+          ],
+          "zoom": 1.0,
+          "screen_canvas_rect": [
+            -15.0,
+            0.0,
+            649.0,
+            360.0
+          ],
+          "canvas_coverage_axes": [
+            true,
+            true
+          ],
+          "canvas_covers_viewport": true,
+          "canvas_visible": true,
+          "gaps_px": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nonzero_alpha_bbox_screen": [
+            -15.0,
+            0.0,
+            649.0,
+            360.0
+          ]
+        }
+      ],
+      "repeat_seams": [],
+      "pixel_grid": {
+        "screen_px_per_source_px": [
+          1.0
+        ],
+        "integer_pixels": true,
+        "rest_position_at_camera_0": [
+          [
+            -12.0,
+            0.0
+          ]
+        ],
+        "rest_position_integral": true,
+        "scroll_px_per_camera_px": [
+          [
+            0.5,
+            0.0
+          ]
+        ],
+        "subpixel_scroll": true
+      },
+      "passed": true,
+      "issues": []
+    }
+  ],
+  "aspect_sweep": {
+    "policy": "expand",
+    "aspects": [
+      {
+        "aspect": "16:9",
+        "ratio": 1.7777777777777777,
+        "viewport": [
+          640.0,
+          360.0
+        ],
+        "camera_shift": [
+          -0.0,
+          -0.0
+        ],
+        "required": true,
+        "passed": true,
+        "failing_layers": []
+      }
+    ]
+  },
+  "pixel_grid": {
+    "enforced": true,
+    "source": "plan pixel_art"
+  },
+  "transform": "screenTopLeft=pivot+(offset-anchor_px*scale-camera*scroll_factor-pivot)*zoom; screenSize=sourceSize*scale*zoom. camera is the world position at the viewport's top-left at zoom 1. Repeats use an unbounded integer tile lattice.",
+  "limits": [
+    "Coverage checks the rectangular image canvas, not pixels hidden by transparency. Only a fully opaque sky can certify opaque viewport coverage.",
+    "Alpha bounding boxes include empty holes; repeating layers report the seed tile bbox only.",
+    "Endpoint checks cover independent bounded camera x/y and positive uniform zoom under this transform and pivot. Rotations, perspective, animation, shake, renderer rounding and culling are not simulated.",
+    "The aspect sweep keeps the pivot's share of the viewport fixed (a centred camera grows both sides); other runtime stretch rules are not modelled.",
+    "Repeat seams are forge_core.edge_seam_report ratios (the wrap step against the art's own steps near it, D9); they are diagnostics, not a seamlessness proof (seamless_verified stays false).",
+    "The pixel grid checks scale x zoom and the rest position at the zoom extremes only; zoom values between them and the runtime's snapping are not checked."
+  ]
+}

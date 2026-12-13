@@ -1,0 +1,15 @@
+{
+  "schema": "generate2dmap.parallax_plan.v1",
+  "viewport": [640, 360],
+  "pixel_art": true,
+  "sampling": "nearest",
+  "camera": {"x": [-6, 6], "y": [0, 0], "zoom": [1, 1], "pivot": "top-left"},
+  "aspects": ["16:9"],
+  "layers": [
+    {"id": "fond-nuit", "role": "sky", "image": "../layers/fond-nuit.png", "alpha": "opaque", "scale": 1, "offset": [-8, -8], "scroll_factor": [0, 0]},
+    {"id": "loin", "role": "far", "image": "../layers/loin.png", "alpha": "opaque", "scale": 1, "offset": [220, 0], "scroll_factor": [-0.75, 0], "require_canvas_coverage": false},
+    {"id": "mur", "role": "mid", "image": "../layers/mur.png", "alpha": "transparent", "scale": 1, "offset": [-4, 0], "scroll_factor": [-0.5, 0], "require_canvas_coverage": false},
+    {"id": "sol", "role": "mid", "image": "../layers/sol.png", "alpha": "transparent", "scale": 1, "offset": [0, 117], "scroll_factor": [0, 0], "require_canvas_coverage": false},
+    {"id": "premier-plan", "role": "near", "image": "../layers/premier-plan.png", "alpha": "transparent", "scale": 1, "offset": [-12, 0], "scroll_factor": [0.5, 0], "require_canvas_coverage": false}
+  ]
+}

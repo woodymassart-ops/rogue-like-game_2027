@@ -1,0 +1,80 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#2d102b"
+    },
+    {
+      "hex": "#3e112c"
+    },
+    {
+      "hex": "#381a32"
+    },
+    {
+      "hex": "#4f1633"
+    },
+    {
+      "hex": "#452033"
+    },
+    {
+      "hex": "#2f2363"
+    },
+    {
+      "hex": "#48273b"
+    },
+    {
+      "hex": "#631e2b"
+    },
+    {
+      "hex": "#442c51"
+    },
+    {
+      "hex": "#512b3c"
+    },
+    {
+      "hex": "#4c2d48"
+    },
+    {
+      "hex": "#323584"
+    },
+    {
+      "hex": "#613030"
+    },
+    {
+      "hex": "#4a3a69"
+    },
+    {
+      "hex": "#79382b"
+    },
+    {
+      "hex": "#4b4885"
+    },
+    {
+      "hex": "#874c25"
+    },
+    {
+      "hex": "#ee01e9"
+    },
+    {
+      "hex": "#975d25"
+    },
+    {
+      "hex": "#8f6871"
+    },
+    {
+      "hex": "#a76a29"
+    },
+    {
+      "hex": "#8098cd"
+    },
+    {
+      "hex": "#ee9f38"
+    },
+    {
+      "hex": "#96b1dc"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of generated.png, 24 colours, seed 0"
+}

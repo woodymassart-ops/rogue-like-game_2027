@@ -1,0 +1,166 @@
+{
+ "ally": [
+  {
+   "id": "AF0",
+   "col": 1,
+   "row": 0,
+   "rank": "avant",
+   "x": 264,
+   "y": 136
+  },
+  {
+   "id": "AF1",
+   "col": 1,
+   "row": 1,
+   "rank": "avant",
+   "x": 269,
+   "y": 176
+  },
+  {
+   "id": "AF2",
+   "col": 1,
+   "row": 2,
+   "rank": "avant",
+   "x": 260,
+   "y": 216
+  },
+  {
+   "id": "AF3",
+   "col": 1,
+   "row": 3,
+   "rank": "avant",
+   "x": 265,
+   "y": 256
+  },
+  {
+   "id": "AF4",
+   "col": 1,
+   "row": 4,
+   "rank": "avant",
+   "x": 256,
+   "y": 296
+  },
+  {
+   "id": "AB0",
+   "col": 0,
+   "row": 0,
+   "rank": "arriere",
+   "x": 188,
+   "y": 136
+  },
+  {
+   "id": "AB1",
+   "col": 0,
+   "row": 1,
+   "rank": "arriere",
+   "x": 190,
+   "y": 176
+  },
+  {
+   "id": "AB2",
+   "col": 0,
+   "row": 2,
+   "rank": "arriere",
+   "x": 179,
+   "y": 216
+  },
+  {
+   "id": "AB3",
+   "col": 0,
+   "row": 3,
+   "rank": "arriere",
+   "x": 182,
+   "y": 256
+  },
+  {
+   "id": "AB4",
+   "col": 0,
+   "row": 4,
+   "rank": "arriere",
+   "x": 170,
+   "y": 296
+  }
+ ],
+ "enemy": [
+  {
+   "id": "EF0",
+   "col": 1,
+   "row": 0,
+   "rank": "avant",
+   "x": 376,
+   "y": 136
+  },
+  {
+   "id": "EF1",
+   "col": 1,
+   "row": 1,
+   "rank": "avant",
+   "x": 371,
+   "y": 176
+  },
+  {
+   "id": "EF2",
+   "col": 1,
+   "row": 2,
+   "rank": "avant",
+   "x": 380,
+   "y": 216
+  },
+  {
+   "id": "EF3",
+   "col": 1,
+   "row": 3,
+   "rank": "avant",
+   "x": 375,
+   "y": 256
+  },
+  {
+   "id": "EF4",
+   "col": 1,
+   "row": 4,
+   "rank": "avant",
+   "x": 384,
+   "y": 296
+  },
+  {
+   "id": "EB0",
+   "col": 0,
+   "row": 0,
+   "rank": "arriere",
+   "x": 452,
+   "y": 136
+  },
+  {
+   "id": "EB1",
+   "col": 0,
+   "row": 1,
+   "rank": "arriere",
+   "x": 450,
+   "y": 176
+  },
+  {
+   "id": "EB2",
+   "col": 0,
+   "row": 2,
+   "rank": "arriere",
+   "x": 461,
+   "y": 216
+  },
+  {
+   "id": "EB3",
+   "col": 0,
+   "row": 3,
+   "rank": "arriere",
+   "x": 458,
+   "y": 256
+  },
+  {
+   "id": "EB4",
+   "col": 0,
+   "row": 4,
+   "rank": "arriere",
+   "x": 470,
+   "y": 296
+  }
+ ]
+}
