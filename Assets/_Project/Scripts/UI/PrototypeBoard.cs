@@ -273,7 +273,7 @@ namespace RogueLikeGame.UI
             mark.userData = tile;
 #if UNITY_ASSERTIONS
             var expected = new Vector2(x, y) * Logical;
-            tile.schedule.Execute(() =>
+            ScheduleGuarded(tile, () =>
             {
                 if (tile.panel == null || tile.layout.width <= 0) return;
                 Vector2 center = BoardPoint(mark);

@@ -1,5 +1,9 @@
 # TASKS.md — Tableau des tâches partagé (Claude + Codex)
 
+- [À relire] #058 — Gel intermittent — Codex — `codex/058-gel` — Scripts/UI et docs/QA/gel-intermittent.md.
+  - Deux abonnements géométriques et 14 tâches planifiées audités. Seuil de 0,5 px physique, garde de trois passes, surveillance tous modes dès BeforeSceneLoad, autoshot au dixième Update. Cause intermittente à confirmer sur Windows.
+  - Roslyn avec assertions OK (deux CS0649 connus). Version initiale uniquement — test isolé du chien de garde OK à 5, 10 et 15 s. Unity non lancé.
+
 - [À relire] #057 — Salon peint — Codex (UI et art technique) — `codex/057-scene-salon` — Art/Decor/Manoir/Salon, Scripts/UI et UI/Prototype.uss.
   - Suite 090 — 3/3 démarrages 1080p confirmés par Woody. Anti-boucle conservé. Sprites ×2/×3, CaseFeet commun à la préparation et au combat, assertions de ciblage et pieds au repos. Roslyn UNITY_ASSERTIONS OK (2 CS0649 existants), 20/20 cases conformes à positions.json aux deux tailles. Rendu combat à confirmer sous Unity, pas attendu EF0–EF2 de 120 px entre rangées en 1080p.
   - Gel au démarrage 1080p — suppression du double découpage plein écran, ajustement hors planificateur UI sur changement écran/zone sûre, trois passes maximum par ajustement et par trame. Roslyn avec assertions OK. Marges de page calculées en pixels (x, y) à 720p (12, 8), 900p (172, 98), 1080p (18, 12), 1440p (24, 16). Cause non confirmée, refaire les quatre démarrages 1080p et les captures.

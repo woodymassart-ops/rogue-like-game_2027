@@ -19,6 +19,7 @@ namespace RogueLikeGame.UI
             string[] args = Environment.GetCommandLineArgs();
             int index = Array.IndexOf(args, "-autoshot");
             if (index < 0 || index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1])) return;
+            _traceBoot = true;
             _shooting = true;
             StartCoroutine(Shots(args[index + 1]));
         }
@@ -50,13 +51,7 @@ namespace RogueLikeGame.UI
             {
                 Boot($"{name} / mise en page");
                 var timeout = StartCoroutine(FrameTimeout(name));
-                // Ce diagnostic reste actif même si le thread principal ne reprend plus la coroutine.
-                using (var watchdog = new System.Threading.Timer(_ =>
-                    Debug.LogError($"[Boot] {name} / mise en page sans reprise après {TimeoutSeconds} s"),
-                    null, TimeoutSeconds * 1000, System.Threading.Timeout.Infinite))
-                {
-                    yield return null;
-                }
+                yield return null;
                 Boot($"{name} / reprise de trame");
                 if (_replay != null) { UpdateStrike(); _animate?.Invoke(); }
                 Boot($"{name} / attente de fin de trame");
@@ -366,8 +361,7 @@ namespace RogueLikeGame.UI
                 if (tile != null)
                 {
                     var local = _page.WorldToLocal(tile.Cell.worldBound.center);
-                    ghost.style.left = local.x;
-                    ghost.style.top = local.y;
+                    SetPosition(ghost, local.x, local.y);
                     UpdateRoleHints(misplaced, tile.Cell, line);
                 }
                 yield return capture("02d-eveil-plateau");

@@ -156,7 +156,7 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < 8; i++)
                 {
                     var ring = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
-                    ring.style.scale = image.style.scale;
+                    if (ring.style.scale != image.style.scale) ring.style.scale = image.style.scale;
                     ring.AddToClassList("sprite");
                     box.Insert(0, ring);
                     glow.Add(ring);
@@ -196,11 +196,10 @@ namespace RogueLikeGame.UI
                 if (!onboard && (texture.width > w || texture.height - feet > h))
                 {
                     image.scaleMode = ScaleMode.ScaleToFit;
-                    image.style.left = image.style.bottom = 0;
+                    SetBase(image, 0, 0);
                     image.image = texture;
-                    image.style.width = box.contentRect.width;
-                    image.style.height = box.contentRect.height;
-                    if (overhead != null) overhead.style.bottom = box.contentRect.height;
+                    SetSize(image, box.contentRect.width, box.contentRect.height);
+                    if (overhead != null) SetBottom(overhead, box.contentRect.height);
                     return;
                 }
                 image.scaleMode = ScaleMode.StretchToFill;
@@ -225,7 +224,7 @@ namespace RogueLikeGame.UI
                         1 + zoom + .016f * strength * breath - squash, 1));
                     var pivot = new TransformOrigin(Length.Percent(50), (height - feet * scale) / _pixels);
                     image.style.transformOrigin = pivot;
-                    image.style.scale = stretch;
+                    if (!image.style.scale.value.Equals(stretch)) image.style.scale = stretch;
                     image.style.rotate = new Rotate(Angle.Radians(sway));
                     float rise = floating ? 1.5f + .5f * breath : 0;
                     if (ultimate) rise += 2 * Mathf.Clamp01((_cutInLength - _cutInLeft + age) * 7);
@@ -243,10 +242,8 @@ namespace RogueLikeGame.UI
                 else if (single && pose < 3 && height - feet * scale < h && !_reduced)
                     lift = (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale;
                 image.image = flash && (Time.frameCount == flashFrame || _shooting && age < .09f) ? Mask(texture) : texture;
-                image.style.width = width / _pixels;
-                image.style.height = height / _pixels;
+                SetSize(image, width / _pixels, height / _pixels);
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
-                image.style.left = left / _pixels;
                 int bottom = lift - feet * scale;
 #if UNITY_ASSERTIONS
                 if (onboard && (parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot cell)
@@ -256,7 +253,7 @@ namespace RogueLikeGame.UI
                 }
 #endif
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
-                image.style.bottom = bottom / _pixels;
+                SetBase(image, left / _pixels, bottom / _pixels);
                 image.style.opacity = 1 - fall;
                 bool lit = onboard && (attack && age < PresentationMath.Wind + .1f ||
                     piece == null && parent.ClassListContains("forecastLit"));
@@ -268,16 +265,14 @@ namespace RogueLikeGame.UI
                     int dx = GlowX[i], dy = GlowY[i];
                     ring.image = Mask(texture);
                     ring.style.transformOrigin = image.style.transformOrigin;
-                    ring.style.scale = image.style.scale;
+                    if (ring.style.scale != image.style.scale) ring.style.scale = image.style.scale;
                     ring.style.rotate = image.style.rotate;
                     float pulse = _reduced ? .55f : piece == null ? 1 :
                         ultimate ? .68f + .32f * Mathf.Sin((age + _cutInLength - _cutInLeft) * 16) :
                         .75f + .25f * Mathf.Sin(age * 30);
                     ring.tintColor = new Color(1f, .86f, .45f, pulse);
-                    ring.style.width = width / _pixels;
-                    ring.style.height = height / _pixels;
-                    ring.style.left = (left + dx * scale) / _pixels;
-                    ring.style.bottom = (bottom + dy * scale) / _pixels;
+                    SetSize(ring, width / _pixels, height / _pixels);
+                    SetBase(ring, (left + dx * scale) / _pixels, (bottom + dy * scale) / _pixels);
                 }
                 if (overhead != null)
                 {
@@ -291,7 +286,7 @@ namespace RogueLikeGame.UI
                         float available = box.contentRect.height - ceiling - overhead.layout.height - 2;
                         if (available > 0) aboveFeet = Mathf.Min(aboveFeet, available);
                     }
-                    overhead.style.bottom = aboveFeet;
+                    SetBottom(overhead, aboveFeet);
                     overhead.style.opacity = 1 - fall;
                 }
             }

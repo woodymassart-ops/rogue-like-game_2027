@@ -35,13 +35,56 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private static void SetBounds(VisualElement element, float x, float y, float width, float height)
+        // Arrondir en pixels physiques, même lorsque le panneau est à 150 %.
+        private bool PixelChanged(StyleLength current, float target, out float value)
+        {
+            float pixels = target * _pixels;
+            value = Mathf.Round(pixels) / _pixels;
+            if (float.IsNaN(pixels) || float.IsInfinity(pixels)) return false;
+            return current.keyword != StyleKeyword.Undefined || current.value.unit != LengthUnit.Pixel ||
+                Mathf.Abs(current.value.value * _pixels - pixels) > .5f && current.value.value != value;
+        }
+
+        private void SetPosition(VisualElement element, float x, float y)
         {
             var style = element.style;
-            if (style.left != new StyleLength(x)) style.left = x;
-            if (style.top != new StyleLength(y)) style.top = y;
-            if (style.width != new StyleLength(width)) style.width = width;
-            if (style.height != new StyleLength(height)) style.height = height;
+            if (PixelChanged(style.left, x, out float left)) style.left = left;
+            if (PixelChanged(style.top, y, out float top)) style.top = top;
+        }
+
+        private void SetSize(VisualElement element, float x, float y)
+        {
+            var style = element.style;
+            if (PixelChanged(style.width, x, out float width)) style.width = width;
+            if (PixelChanged(style.height, y, out float height)) style.height = height;
+        }
+
+        private void SetBase(VisualElement element, float x, float y)
+        {
+            var style = element.style;
+            if (PixelChanged(style.left, x, out float left)) style.left = left;
+            if (PixelChanged(style.bottom, y, out float bottom)) style.bottom = bottom;
+        }
+
+        private void SetBottom(VisualElement element, float x)
+        {
+            var style = element.style;
+            if (PixelChanged(style.bottom, x, out float bottom)) style.bottom = bottom;
+        }
+
+        private void SetBounds(VisualElement element, float x, float y, float width, float height)
+        {
+            SetPosition(element, x, y);
+            SetSize(element, width, height);
+        }
+
+        private static IVisualElementScheduledItem ScheduleGuarded(VisualElement element, System.Action action)
+        {
+            var guard = new LayoutGuard();
+            return element.schedule.Execute(() =>
+            {
+                if (guard.Allow(element)) action();
+            });
         }
 
         private void SetupPage(VisualElement root)
@@ -89,14 +132,19 @@ namespace RogueLikeGame.UI
             _resizeScreen = Resize;
         }
 
-        private static void OnSizeChanged(VisualElement element, System.Action<Vector2> resize)
+        private void OnSizeChanged(VisualElement element, System.Action<Vector2> resize)
         {
             var guard = new LayoutGuard();
             Vector2? last = null;
             element.RegisterCallback<GeometryChangedEvent>(e =>
             {
                 if (e.oldRect.size == e.newRect.size) return;
-                if (last == e.newRect.size || !guard.Allow(element)) return;
+                if (last.HasValue)
+                {
+                    Vector2 delta = (last.Value - e.newRect.size) * _pixels;
+                    if (Mathf.Abs(delta.x) <= .5f && Mathf.Abs(delta.y) <= .5f) return;
+                }
+                if (!guard.Allow(element)) return;
                 last = e.newRect.size;
                 resize(e.newRect.size);
             });
@@ -182,12 +230,12 @@ namespace RogueLikeGame.UI
             // Synergies : la bulle descend sur l'étal, à droite de la colonne, pour laisser voir le plateau illuminé.
             if (_owner.ClassListContains("family"))
             {
-                _tip.style.left = Mathf.Max(safe.xMin / _pixels, rect.xMin);
-                _tip.style.top = Mathf.Max(top, bottom - size.y - 4);
+                SetPosition(_tip, Mathf.Max(safe.xMin / _pixels, rect.xMin),
+                    Mathf.Max(top, bottom - size.y - 4));
                 return;
             }
-            _tip.style.left = Mathf.Clamp(rect.center.x - size.x / 2, safe.xMin / _pixels, safe.xMax / _pixels - size.x);
-            _tip.style.top = Mathf.Clamp(y, top, bottom - size.y);
+            SetPosition(_tip, Mathf.Clamp(rect.center.x - size.x / 2, safe.xMin / _pixels, safe.xMax / _pixels - size.x),
+                    Mathf.Clamp(y, top, bottom - size.y));
         }
 
         private void HideTip()

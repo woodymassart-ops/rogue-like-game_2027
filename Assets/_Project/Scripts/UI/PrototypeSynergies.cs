@@ -115,12 +115,13 @@ namespace RogueLikeGame.UI
                 return;
             }
             float start = Time.unscaledTime;
-            row.schedule.Execute(timer =>
+            ScheduleGuarded(row, () =>
             {
                 float t = Mathf.Clamp01((Time.unscaledTime - start) / .5f);
                 // Pop avec dépassement, puis retour exact à l'échelle 1.
                 float s = t >= 1 ? 1 : 1 + .1f * Mathf.Sin(t * Mathf.PI);
-                row.style.scale = new Scale(new Vector3(s, s, 1));
+                var scale = new Scale(new Vector3(s, s, 1));
+                if (!row.style.scale.value.Equals(scale)) row.style.scale = scale;
                 if (t >= 1) row.RemoveFromClassList("pulse");
             }).Every(16).Until(() => Time.unscaledTime - start > .52f);
         }

@@ -1,6 +1,7 @@
 using static RogueLikeGame.UI.UiText;
 using System;
 using System.Linq;
+using System.Threading;
 using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
@@ -36,13 +37,85 @@ namespace RogueLikeGame.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void BeforeScene()
         {
-            _traceBoot = Array.IndexOf(Environment.GetCommandLineArgs(), "-autoshot") >= 0;
+            _traceBoot = false;
+            StopWatchdog();
+            Application.quitting -= StopWatchdog;
+            _watchdog = new BootWatchdog();
+            Application.quitting += StopWatchdog;
             Boot("BeforeSceneLoad");
+            _watchdog.Start();
         }
 
         internal static void Boot(string step)
         {
-            if (_traceBoot) Debug.Log($"[Boot] {DateTime.UtcNow:O} {step}");
+            _watchdog?.Mark(step);
+            if (!_traceBoot) return;
+            Debug.Log($"[Boot] {DateTime.UtcNow:O} {step}");
+        }
+
+        private static BootWatchdog _watchdog;
+
+        private static void StopWatchdog()
+        {
+            _watchdog?.Stop();
+            _watchdog = null;
+        }
+
+        private sealed class BootWatchdog
+        {
+            private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+            private readonly string _path = System.IO.Path.Combine(Application.persistentDataPath, "Gel.log");
+            private volatile bool _stopped;
+            private long _lastFrame;
+            private int _frames;
+            private volatile string[] _checkpoint;
+
+            public void Mark(string step)
+            {
+                // Capture coopérative sur le principal, jamais une pile du thread de surveillance.
+                _checkpoint = new[] { step, _traceBoot ? new System.Diagnostics.StackTrace(1, true).ToString() : null };
+            }
+
+            public void Frame()
+            {
+                Interlocked.Exchange(ref _lastFrame, _clock.ElapsedMilliseconds);
+                Interlocked.Increment(ref _frames);
+            }
+
+            public void Start()
+            {
+                new Thread(Watch) { IsBackground = true, Name = "Boot watchdog" }.Start();
+            }
+
+            public void Stop() => _stopped = true;
+
+            private void Watch()
+            {
+                bool startupLogged = false;
+                int reported = -1;
+                while (!_stopped)
+                {
+                    Thread.Sleep(200);
+                    if (_stopped) return;
+                    long now = _clock.ElapsedMilliseconds;
+                    int frames = Volatile.Read(ref _frames);
+                    bool blocked = now - Interlocked.Read(ref _lastFrame) >= 10000 && reported != frames;
+                    if (!blocked && (startupLogged || now < 5000)) continue;
+                    var point = _checkpoint;
+                    string message = $"[Gel] {DateTime.UtcNow:O} trames={frames}, dernière étape [Boot] : {point[0]}";
+                    startupLogged = true;
+                    if (blocked)
+                    {
+                        reported = frames;
+                        message += $"\n[Gel] trame bloquée depuis 10 s, dernière étape : {point[0]}";
+                        if (point[1] != null) message +=
+                            $"\nPile du principal au dernier jalon [Boot] :\n{point[1]}";
+                    }
+                    // Le thread de surveillance ne fait aucun appel au moteur.
+                    try { System.IO.File.AppendAllText(_path, message + Environment.NewLine); }
+                    catch (Exception error) { Console.Error.WriteLine($"{message} (Gel.log indisponible : {error.Message})"); }
+                }
+            }
         }
 
         private void Awake() => Boot("PrototypeGameController.Awake");
@@ -57,15 +130,13 @@ namespace RogueLikeGame.UI
             Boot("UI Toolkit / styles");
             root.styleSheets.Add(_styles);
             root.AddToClassList("night");
-            if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft;
+
             Boot("SetupPage");
             SetupPage(root);
             Boot("CreateRun");
             CreateRun(17);
             Boot("Title / musique");
             Title();
-            Boot("StartShots");
-            StartShots();
             Boot("Fin de Start");
         }
 
@@ -349,7 +420,7 @@ namespace RogueLikeGame.UI
             var ready = Click(side, ReadyText(), PressReady, "primary");
             ready.SetEnabled(!Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
             if (!guiding && ready.enabledSelf && active == Step.Ready && !_reduced)
-                ready.schedule.Execute(() => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
+                ScheduleGuarded(ready, () => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
             if (economy) { _shop.Clear(); Shop(); }
             _shop.EnableInClassList("target", _lesson == Lesson.Buy && !NoBudget);
         }

@@ -305,8 +305,7 @@ namespace RogueLikeGame.UI
                 ItemArt(_dragIcon, Definition(_held), 36);
             }
             var local = _page.WorldToLocal(pos);
-            _dragIcon.style.left = local.x + 10;
-            _dragIcon.style.top = local.y + 10;
+            SetPosition(_dragIcon, local.x + 10, local.y + 10);
             PreviewItem(_unitCells.FindLast(x => x.cell.worldBound.Contains(pos)).unit);
         }
 

@@ -70,7 +70,7 @@ namespace RogueLikeGame.UI
                 StarRow(label, stars, 2);
                 Text(label, "!", "gold bang");
                 if (!_reduced)
-                    card.schedule.Execute(() => card.EnableInClassList("glow", Mathf.Repeat(Time.unscaledTime, 1) < .5f)).Every(100);
+                    ScheduleGuarded(card, () => card.EnableInClassList("glow", Mathf.Repeat(Time.unscaledTime, 1) < .5f)).Every(100);
             }
             void Light(bool on)
             {
@@ -123,8 +123,10 @@ namespace RogueLikeGame.UI
                 target?.RemoveFromClassList("fused");
                 OpenPendingAwakening();
             }
+            var guard = new LayoutGuard();
             void Tick()
             {
+                if (!guard.Allow(overlay)) return;
                 float t = (Time.unscaledTime - start) / length;
                 if (t >= 1) { Finish(); return; }
                 var local = overlay.WorldToLocal(Goal());
@@ -133,16 +135,14 @@ namespace RogueLikeGame.UI
                 {
                     var a = overlay.WorldToLocal(from);
                     var p = Vector2.Lerp(a, local, fly * fly * (3 - 2 * fly));
-                    star.style.left = Mathf.Round(p.x - 13);
-                    star.style.top = Mathf.Round(p.y - 13 - 40 * Mathf.Sin(fly * Mathf.PI));
+                    SetPosition(star, Mathf.Round(p.x - 13), Mathf.Round(p.y - 13 - 40 * Mathf.Sin(fly * Mathf.PI)));
                     star.style.opacity = fly < 1 ? 1 : 0;
                 }
                 float pop = Mathf.Clamp01((t - .45f) / .4f);
                 foreach (var (star, angle) in burst)
                 {
                     float radius = 70 * pop * (2 - pop);
-                    star.style.left = Mathf.Round(local.x - 9 + radius * Mathf.Cos(angle));
-                    star.style.top = Mathf.Round(local.y - 9 + radius * Mathf.Sin(angle));
+                    SetPosition(star, Mathf.Round(local.x - 9 + radius * Mathf.Cos(angle)), Mathf.Round(local.y - 9 + radius * Mathf.Sin(angle)));
                     star.style.opacity = pop <= 0 ? 0 : 1 - pop;
                 }
                 banner.style.opacity = Mathf.Clamp01(t * 4);

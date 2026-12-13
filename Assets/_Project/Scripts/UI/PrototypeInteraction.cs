@@ -109,8 +109,7 @@ namespace RogueLikeGame.UI
                 var hovered = _destinations.FindLast(x => HitSlot(x, pos));
                 var local = _page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
                     ? hovered.worldBound.center : pos);
-                ghost.style.left = local.x;
-                ghost.style.top = local.y;
+                SetPosition(ghost, local.x, local.y);
                 target?.RemoveFromClassList("hoverDrop");
                 if (hovered != target)
                 {
@@ -174,15 +173,21 @@ namespace RogueLikeGame.UI
                 float end = Time.realtimeSinceStartup + 3;
                 _salePortrait = heading;
                 _saleTime = Time.unscaledTime + 3;
+                int shown = -1;
                 void Tick()
                 {
                     int left = Mathf.CeilToInt(end - Time.realtimeSinceStartup);
-                    if (left > 0) { cancel.text = T("ui.undo", name, left); return; }
+                    if (left > 0)
+                    {
+                        if (shown != left) cancel.text = T("ui.undo", name, left);
+                        shown = left;
+                        return;
+                    }
                     Close();
                     Send(Command.Sell(0, State.Round, unit.InstanceId));
                 }
                 Tick();
-                modal.schedule.Execute(Tick).Every(100);
+                ScheduleGuarded(modal, Tick).Every(100);
             }
             if (unit.Stars < 2) Delay();
             else

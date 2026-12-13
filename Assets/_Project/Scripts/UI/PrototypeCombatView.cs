@@ -95,8 +95,12 @@ namespace RogueLikeGame.UI
             return true;
         }
 
+        private int _startupFrames;
+
         private void Update()
         {
+            _watchdog?.Frame();
+            if (_startupFrames < 10 && ++_startupFrames == 10) StartShots();
             _resizeScreen?.Invoke();
             _audio.Update();
             TickSalon();
