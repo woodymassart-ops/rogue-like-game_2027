@@ -48,3 +48,7 @@ Format : `AAAA-MM-JJ — décision — pourquoi — décidé par`
 - Mise en page et duo en zigzag : docs/briefs/art/plateau-vue-cote.md et les maquettes dans docs/sources/art/plateau-cote/.
 - Échelle des sprites : ×2 entier partout, pour des pixels nets (choix de Claude, à revoir si Woody préfère ×2,5 en combat).
 - Woody demande aussi de revoir le design des éléments qui font « basique » : audit et kit d'interface en cours.
+
+## 2026-12-13 — Kit d'interface : option A, bois prune et or (validé par Woody)
+- Cadres en 9-slice sur 3 niveaux (case, panneau, fenêtre), 4 états de bouton, carte d'unité avec bandeau de rareté, plaque parchemin, barres ornées. Détails dans docs/briefs/art/kit-interface.md.
+- Intégration par lots : lot 1 (cadres et boutons), puis lot 2 (carte, titre, barres), lot 3 (icônes de synergie, curseurs de volume), lot 4 (curseurs de souris).
