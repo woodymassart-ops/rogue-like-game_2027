@@ -37,6 +37,28 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             if (leave && state.Events.Pending != 0) Assert.IsTrue(engine.Apply(state,Command.Mystery(state.Round)).Success);
         }
 
+        [TestCase(true, 30)]
+        [TestCase(false, 30)]
+        [TestCase(false, 0)]
+        public void DuoUpkeepProtectsIncomeAndOnlyChargesDeployedOwner(bool bench, int savings)
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            var owner = state.Players[0];
+            Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "human")).Success);
+            var unit = owner.Units.Single(u => !u.Hero);
+            unit.Stars = 3;
+            unit.GrantedCopies = 8;
+            unit.OnBench = bench;
+            unit.Row = BoardRow.Front;
+            unit.Column = 1;
+            foreach (var player in state.Players) player.Lueurs = savings;
+            Step(engine, state);
+            int gross = state.Players[1].Lueurs - savings;
+            Assert.Greater(gross, 4);
+            Assert.AreEqual(bench ? gross : Math.Max(4, gross - 5), owner.Lueurs - savings);
+        }
+
         private static void NextMystery(RunEngine engine, RunState state)
         {
             while (state.Round < 19)
@@ -552,7 +574,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
-        public void TwoStarRevenantLeavesOnlyInterestBonus()
+        public void TwoStarRevenantLeavesInterestAndRecruitmentBonuses()
         {
             var engine = Engine();
             var state = engine.Create(42);
@@ -568,7 +590,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Step(engine, state);
             Assert.AreEqual(1, state.Rival.Interest);
             foreach (var army in new[] { state.Rival.Sides[0], state.Rival.Alternative[0] })
-                Assert.AreEqual(1, army.NextUnitId - next + army.Army.Lueurs);
+                Assert.AreEqual(1 + RivalTables.RecruitmentBonus, army.NextUnitId - next + army.Army.Lueurs);
             Assert.AreEqual(2, engine.PreviewRival(state, 3).Single(e => e.Ghost).Placement.Definition.Stars);
         }
 

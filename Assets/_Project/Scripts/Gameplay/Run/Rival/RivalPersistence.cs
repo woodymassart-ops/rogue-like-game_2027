@@ -35,6 +35,9 @@ namespace RogueLikeGame.Gameplay.Run
             var allSignals = new ScoutReport { Wall = 3, ManaReliant = 3, FragileBack = { 0,1 } };
             foreach (string id in Ids) w.Write(allSignals.Adapt(id).bonus);
             w.Write(AudacityReward);
+            w.Write(RecruitmentBonus);
+            w.Write(DuoUpkeep);
+            w.Write(ProtectedIncome);
             w.Write(_rival.Level);
             w.Write(_rival.DuoBudgetPercent);
             w.Write((int)_rival.Policy);

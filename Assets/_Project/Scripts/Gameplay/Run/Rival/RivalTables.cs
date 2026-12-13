@@ -10,6 +10,7 @@ namespace RogueLikeGame.Gameplay.Run
         public static bool HasTwoDoors(int round) => round > 1 && round <= 22 &&
             (round - 1) % ManorMap.ColumnsPerAct + 1 is >= ManorMap.FirstFork and <= ManorMap.LastFork;
 
+        public const int RecruitmentBonus = 2, DuoUpkeep = 5, ProtectedIncome = 4;
         public const int AudacityReward = 2;
 
         public const int Savings = 6, Rerolls = 6, Threshold = 1, MaxErrors = 2;

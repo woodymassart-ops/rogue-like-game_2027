@@ -45,7 +45,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             double master = Measure(db, Bot.Raisonnable, 2);
             Measure(db, Bot.Paresseux, 1);
             double idiot = Measure(db, Bot.Idiot, 1);
-            Assert.That(smart, Is.InRange(.4, .7));
+            Assert.That(smart, Is.InRange(.55, .65));
             Assert.Greater(naive, smart);
             Assert.Greater(smart, master);
             Assert.AreEqual(0, idiot);
@@ -64,11 +64,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void ValidateDuo()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
-            Assert.That(Measure(db, Bot.Raisonnable, 1), Is.InRange(.565, .605));
-            Assert.That(Measure(db, Bot.Raisonnable, 1, 2), Is.InRange(.4, .7));
-            Measure(db, Bot.Raisonnable, 1, 2, coordinate: true);
-            Assert.That(Measure(db, Bot.Raisonnable, 1, 1, 201, 1000), Is.InRange(.558, .598));
-            Assert.That(Measure(db, Bot.Raisonnable, 1, 2, 201, 1000), Is.InRange(.4, .7));
+            ValidateProfiles(db, 1, 200);
+            ValidateProfiles(db, 201, 1000);
         }
 
         [Test, Explicit("R22 isolé sur 200 plateaux solo, copiés avec leurs bonus")]
@@ -155,13 +152,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     $"essais {t.Length / (double)first.Length:F2}, rang {first.Average(x => x.Rank):F1}, " +
                     $"★★ {first.Average(x => x.Two):F1}, ★★★ {first.Average(x => x.Three):F1}" + (alert ? " !" : ""));
             }
+            CheckDoors();
+            return wins / (double)seeds;
+        }
+
+        private void CheckDoors()
+        {
             if (_ratios.Count > 0)
             {
                 Console.WriteLine($"Force min/max : moyenne {_ratios.Average():P2}, minimum {_ratios.Min():P2}");
                 Assert.GreaterOrEqual(_ratios.Average(), .95);
                 Assert.GreaterOrEqual(_ratios.Count(x => x >= .9), .95 * _ratios.Count);
             }
-            return wins / (double)seeds;
         }
 
         private sealed class Audit
@@ -179,19 +181,28 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             var a = _audit = new Audit { EnableRelay = relay };
+            _ratios.Clear();
+            var merges = new int[3];
+            var attempts = new int[3];
             try
             {
                 for (ulong seed = first; seed < first + (ulong)count; seed++)
                 {
                     _samples.Clear();
-                    _ratios.Clear();
                     var state = Play(db, seed, Bot.Raisonnable, rival: rival, players: players, coordinate: coordinate);
                     Assert.IsTrue(state.Phase == RunPhase.Won || state.Phase == RunPhase.Lost);
                     if (state.Phase == RunPhase.Won) a.Wins++;
                     if (_samples.Any(x => x.Round == 22)) a.Final++;
-                    a.Fusions += _samples.Sum(x => x.Fusions);
+                    foreach (var sample in _samples)
+                    {
+                        merges[sample.Act - 1] += sample.Fusions;
+                        attempts[sample.Act - 1]++;
+                        a.Fusions += sample.Fusions;
+                    }
                 }
                 Console.WriteLine($"{first} J{players} relay={relay} coordinate={coordinate} {a}");
+                Console.WriteLine($"Fusions par acte {string.Join("/", merges)}, combats {string.Join("/", attempts)}");
+                if (count >= 200) CheckDoors();
                 return a;
             }
             finally { _audit = null; }
@@ -201,13 +212,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void ValidateManor()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
-            var solo = Campaign(db, 1, 1201, 1000);
-            var duo = Campaign(db, 2, 1201, 1000);
+            ValidateProfiles(db, 1201, 1000);
             Campaign(db, 2, 1201, 1000, relay: false);
-            Campaign(db, 2, 1201, 1000, coordinate: true);
+        }
+
+        private void ValidateProfiles(GameDatabase db, ulong first, int count)
+        {
+            var solo = Campaign(db, 1, first, count);
+            var duo = Campaign(db, 2, first, count);
+            var coordinated = Campaign(db, 2, first, count, coordinate: true);
             Assert.IsTrue(duo.Duo.All(n => n > 0) && duo.Gifts > 0 && duo.Vetoes > 0);
-            Assert.That(duo.Wins, Is.InRange(500, 600));
-            Assert.Less(Math.Abs(duo.Wins - solo.Wins), 100);
+            Assert.That(solo.Wins * 100, Is.InRange(55 * count, 65 * count));
+            Assert.That(duo.Wins * 100, Is.InRange(50 * count, 62 * count));
+            Assert.LessOrEqual(coordinated.Wins * 100, 78 * count);
+            Assert.LessOrEqual(Math.Abs(duo.Wins - solo.Wins) * 100, 10 * count);
         }
 
         [Test]
@@ -219,7 +237,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual(first.ToString(), Campaign(db, 2, 1201, 5).ToString());
         }
 
-        private void Relay(RunEngine engine, RunState state)
+        private void Relay(RunEngine engine, RunState state, ref int fusions)
         {
             for (int i = 0; i < 2; i++)
             {
@@ -232,7 +250,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1-i, state.Round, gift.InstanceId, true)).Success);
                 Assert.Less(ally.Units.Count, before);
                 _audit.Gifts++;
-                _audit.Fusions += (before + 1 - ally.Units.Count) / 2;
+                fusions += (before + 1 - ally.Units.Count) / 2;
                 foreach (var u in RunEngine.PendingAwakenings(ally))
                     Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(1-i, state.Round, u.InstanceId, 0)).Success);
             }
@@ -278,7 +296,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     for (int i = 0; i < players; i++)
                         foreach (var u in RunEngine.PendingAwakenings(state.Players[i]))
                             Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
-                    if (_audit.EnableRelay && players == 2) Relay(engine, state);
+                    if (_audit.EnableRelay && players == 2) Relay(engine, state, ref fusions);
                 }
                 for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate);
                 var sample = new Sample

@@ -496,3 +496,50 @@ Victoires au premier essai sur les runs arrivées. Les trois dernières colonnes
 | 20 | 147/147 | 110/121 | 0 / 128 | 6 / 0 | 0 / 2 |
 | 21 | 147/147 | 112/119 | 0 / 47 | 1 / 0 | 0 / 1 |
 | 22 | 117/147 | 96/118 | 796 / 504 | 0 / 0 | 30 / 22 |
+
+## #086 — Réglage du manoir à deux, 14 décembre 2026 · Codex
+
+Bot raisonnable contre Rusé sans Campement. Même protocole que [#084](QA/manoir-duo-084.md), graines appariées 1 201–2 200, une victoire au plus par graine. Les mesures de retrait ont été faites hors dépôt avec Roslyn avant modification. Les effets ne sont pas additifs.
+
+### Mesures avant réglage
+
+Fusions par joueur et par préparation jouée, reprises comprises. Chaque étage de cascade compte, achats et relais inclus, gains directs de mystère exclus. Les survivants changent entre actes. Le test affiche désormais le numérateur par équipe et le nombre de combats par acte.
+
+| Profil | I avant → après | II avant → après | III avant → après |
+|---|---:|---:|---:|
+| Solo | 0,85 → 0,75 | 1,71 → 1,66 | 0,84 → 0,87 |
+| Duo libre | 0,99 → 0,93 | 1,09 → 0,67 | 0,10 → 0,51 |
+| Duo coordonné | 1,08 → 1,00 | 1,47 → 0,68 | 0,18 → 0,77 |
+
+En acte II, la coordination donne 20 698 fusions en 7 019 combats contre 15 740 en 7 210, soit 35 % de plus par combat. Après réglage, une partie de la progression se décale en acte III.
+
+| Duo libre, un effet retiré à la fois | Victoires sur 1 000 | Apport de l’effet actif vs retrait |
+|---|---:|---:|
+| Tout actif | 758 | — |
+| Soin du repos désactivé | 753 | +0,5 pt |
+| Achat marchand désactivé | 758 | 0 pt |
+| Objet du trésor désactivé | 758 | 0 pt |
+| Toutes relances gratuites désactivées | 761 | −0,3 pt |
+| Partir à chaque mystère, mêmes règles de vote | 705 | +5,3 pts |
+| Intérêt transmis au Rival fixé à zéro, budget et observation ensemble | 766 | −0,8 pt |
+| Aucun relais, achats libres | 565 | +19,3 pts |
+
+Selon le [barème des événements](design/evenements.md), le repos soigne jusqu’à 6 points de valeur, le marchand offre 7 − 2 = 5 si achat, le trésor 7 et une relance économise 1. Le bot ne commande jamais au marchand. Aucun effet humain ne peut en être déduit. Les petits écarts de victoire ne justifient pas de réduire les salles ni de renforcer l’Intérêt. Les rencontres restent inchangées car même en les quittant toutes, le duo gagne 70,5 %.
+
+### Règles à relire
+
+- **Recrutement du Rival**. Chaque moitié reçoit 2 lueurs supplémentaires à chaque dotation positive, hors calcul du prix du Revenant. En solo, 72,9 % → 60,6 %. Un essai à +24 par moitié en duo donnait 53,0 % et 76,4 %, mais seulement 156 victoires au R2 sur les 1 200 premières graines en libre. Réglage écarté.
+- **Entretien en duo avec Rival**. Chaque joueur consacre 5 lueurs de son revenu par unité trois étoiles déployée. Le banc et l’épargne restent intacts. On protège 4 lueurs avant bonus, ou la base à retirer pour le dormeur. Sur 500 graines à partir de 1 201, avec plancher 3, un coût de 6 descendait à 48,0 % en libre, contre 55,8 % avec 5 et 68,0 % en coordonné. Le plancher de 4 préserve davantage d’achats. À valider par Woody et à afficher dans le détail du revenu.
+- **Relais conservé**. Une proposition par joueur par préparation, gratuite, fusion immédiate. Le coordonné gagnait 98,9 % avec seulement 540 dons contre 2 250 en libre. L’entretien cible les fusions avancées quelle que soit leur origine. Le relais apporte encore 13,2 points. Aucun changement de statistiques, de boss ou de récompenses.
+- Les trois constantes entrent dans l’empreinte des parties Rival. Les anciennes sauvegardes Rival sont incompatibles avec ce réglage.
+
+### Contrôle hors Unity
+
+| Graines | Solo | Duo libre | Duo coordonné | Sans relais | Écart absolu solo / libre |
+|---|---:|---:|---:|---:|---:|
+| 1–200 | 60,0 % | 60,5 % | 72,0 % | — | 0,5 pt |
+| 201–1 200 | 61,6 % | 57,6 % | 75,6 % | — | 4,0 pts |
+| 1 201–2 200 avant | 72,9 % | 75,8 % | 98,9 % | 56,5 % | 2,9 pts |
+| 1 201–2 200 après | 60,6 % | 58,2 % | 75,3 % | 45,0 % | 2,4 pts |
+
+ValidateDuo et ValidateManor jouent les profils complets, avec seuils inclusifs de 55–65 %, 50–62 %, au plus 78 % et écart maximal de 10 points. Simulate garde son bot historique qui quitte les mystères, 115/200 en solo Rusé. Les cinq observations humaines de #084 restent à recueillir.

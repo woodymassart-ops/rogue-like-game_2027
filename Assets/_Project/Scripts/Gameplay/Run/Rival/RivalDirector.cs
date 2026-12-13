@@ -128,6 +128,8 @@ namespace RogueLikeGame.Gameplay.Run
                 army.Units.Remove(u);
             }
             army.Lueurs += Math.Max(ghost?.Price ?? 0, settings.Income(line, team.Signals.Length == 2, interest, modifier));
+            // Réservé au recrutement, sans augmenter le prix autorisé des Revenants.
+            if (line.RivalIncome > 0) army.Lueurs += RecruitmentBonus;
             army.Rank = line.RivalRank;
             army.Lueurs -= ghost?.Price ?? 0;
             var evaluator = new RivalEvaluator(line, settings, plan, scout);

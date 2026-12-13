@@ -341,7 +341,15 @@ namespace RogueLikeGame.Gameplay.Run
                 player.RelayUsed = false;
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
-                player.Lueurs += Income(Plan[state.Round], player.Lueurs, state.Streak, loot) + bonus;
+                int income = Income(Plan[state.Round], player.Lueurs, state.Streak, loot);
+                if (state.Rival != null && state.Players.Length == 2)
+                {
+                    int upkeep = RivalTables.DuoUpkeep * player.Units.Count(u => !u.OnBench && u.Stars == 3);
+                    int floor = sleeper >= 0 && state.Players[sleeper] == player
+                        ? Plan[state.Round].BaseIncome : RivalTables.ProtectedIncome;
+                    income -= Math.Min(upkeep, Math.Max(0, income - floor));
+                }
+                player.Lueurs += income + bonus;
                 if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
