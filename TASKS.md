@@ -1,5 +1,3 @@
-> **Suite de #086 (décision de Woody du 14/12 : on garde l'entretien)** : afficher dans le détail du revenu la ligne « Entretien ★★★ : −5 × N », avec une infobulle qui explique la règle, et prévenir avant de déployer une ★★★ en duo.
-
 ﻿> **#087 · Carte parchemin · Codex · À relire** — codex/087-carte-parchemin. PrototypeMap, Prototype.uss, PrototypeShots et 11 PNG dans Art/UI/Resources/Manor. Aurun suit la porte gagnante en 0,40 s puis marque une pause de 0,16 s. Mobile avec icônes de 56 × 44 et nom dans le détail. Roslyn OK hors Unity (2 avertissements existants de PrototypeSoundBank). Unity non lancé sur consigne. Laisser Unity générer les .meta puis contrôler 22-carte, 22b-deplacement et 23-veto en 720p, 1080p et mobile.
 
 > **#086 · Réglage manoir · Codex · À relire** — codex/086-reglage. [Mesures](docs/BALANCE.md), graines 1 201–2 200. Solo 72,9 → 60,6 %, duo libre 75,8 → 58,2 %, sans relais 56,5 → 45,0 %, coordonné 98,9 → 75,3 %. Écart 2,4 points. Simulate, ValidateDuo et ValidateManor au vert hors Unity. Rival +2 par moitié, entretien duo de 5 par trois étoiles déployée, plancher 4. Woody / UI, valider et afficher cet entretien. Empreinte Rival modifiée.
