@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-14, 15 h 00**.
+> Dernière mise à jour : **2026-12-14, 16 h 00**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,8 +57,12 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 16 h 00 | Codex | #099 dette technique coupée par la limite d'usage, reprise à 17 h 23 ; puis lot A du roster JDR (#101) |
+| 15 h 50 | Claude | Roster JDR : 9 familles, 33 recrues (dont le Labyrinthe) |
+| 15 h 40 | Claude | **0.24.1 livrée** : bouton « À deux · même écran », graine aléatoire |
+| 15 h 30 | Codex + Claude | **0.24.0 livrée** : Campement-hub animé (#097) ; analyse de l'état du jeu (#096) ; roster élargi (#098) |
+| 15 h 00 | Claude | **0.23.1 livrée** : animations de Thierry et Dagslys |
 | 15 h 00 | Codex + Claude | **0.23.0 livrée** : Campement (#090) |
-| 15 h 00 | Claude | Animations : 16 poses de Thierry faites, Dagslys en cours |
 | 14 h 00 | Codex | **0.22.0 livrée** : PNJ récurrents et issues cachées (#094) |
 | 13 h 15 | Codex + Claude | **0.21.0 livrée** : Contres et Pactes (#091–#093) |
 | 02 h 30 | Claude | **0.20.3 / 0.20.4** : carte visible et trajet animé |
