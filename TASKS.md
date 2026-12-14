@@ -1,3 +1,5 @@
+> **#098 · Codex · Fait (conception relue par Claude)** — [Roster élargi](docs/design/roster-elargi.md). 26 recrues, 8 familles et 4 lots jouables proposés. Documentation seule, simulations à venir.
+
 > **Où on en est (14/12, 15 h)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ et issues cachées), 0.23.0 (Campement).
 > **En cours** : Claude génère les animations de Thierry et Dagslys (méthode du pilote d'Aurun, `docs/sources/art/animations/gen_hero.py` et `build_hero.py`).
 > **Validé par Woody** : vote commun du Pacte au round 8, objet de départ à 1 lueur, garde à 22 PV et 3 Atq.
