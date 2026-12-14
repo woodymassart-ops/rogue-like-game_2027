@@ -630,6 +630,7 @@
 .resources { position: absolute; top: 4px; right: 4px; height: 48px; }
 .resources .hudChip { min-width: 92px; margin-right: 8px; }
 .resources .purse { border-color: var(--gold); }
+.resources .upkeep { min-width: 0; padding-left: 8px; padding-right: 8px; border-color: rgb(192, 80, 77); }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
 .awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }
 .prepMenu .menuSeed { height: 50px; flex-shrink: 0; }

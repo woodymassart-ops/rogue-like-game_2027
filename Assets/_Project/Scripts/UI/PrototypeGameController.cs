@@ -257,6 +257,7 @@ namespace RogueLikeGame.UI
         private void Header(bool preparing = false)
         {
             ClearPage();
+            _upkeep = null;
             _banner = Box(_page, "roundPlate");
             _forecast = Box(_page, "forecast");
             var hud = Box(_page, "row resources");
@@ -268,6 +269,10 @@ namespace RogueLikeGame.UI
                 var money = Box(hud, "hudChip purse");
                 Icon(money, "Light");
                 money.Add(_wallet = HudControls.Number(""));
+                _upkeep = Box(hud, "hudChip upkeep");
+                _upkeep.Add(_upkeepLabel = HudControls.Number(""));
+                Tooltip(_upkeep, false, false, () => Text(_tip, T("ui.hud.upkeep",
+                    RunEngine.UpkeepUnits(State, Player), RivalTables.DuoUpkeep, RivalTables.ProtectedIncome), "detail"));
                 Tooltip(veil, false, false, () => Text(_tip, T("ui.hud.veil", State.Veil) + " · " +
                     T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail"));
                 const string key = "Manor.Forecast.Seen";
@@ -279,7 +284,8 @@ namespace RogueLikeGame.UI
             _menuButton.tooltip = "Menu";
         }
 
-        private Label _wallet;
+        private Label _wallet, _upkeepLabel;
+        private VisualElement _upkeep;
         private VisualElement _banner, _allies, _shop, _enemies, _guide, _reserve;
         private int Bench => Player.Units.Count(x => x.OnBench);
         private int Deployed => Player.Units.Count(x => !x.OnBench && !x.Hero);
@@ -308,7 +314,14 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void UpdateHud() => _wallet.text = Player.Lueurs.ToString();
+        private void UpdateHud()
+        {
+            _wallet.text = Player.Lueurs.ToString();
+            if (_upkeep == null) return;
+            int cost = RunEngine.UpkeepCost(State, Player);
+            _upkeep.style.display = cost > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _upkeepLabel.text = "★★★ −" + cost;
+        }
 
         private void Send(Command command)
         {

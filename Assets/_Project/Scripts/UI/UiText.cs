@@ -37,6 +37,7 @@ namespace RogueLikeGame.UI
             { "ui.hud.round", "Round {0}" },
             { "ui.hud.veil", "Voile {0}" },
             { "ui.hud.lueurs", "{0} lueurs" },
+            { "ui.hud.upkeep", "Entretien en duo : {0} unité(s) ★★★ déployée(s) × {1} lueurs, retirées de ton prochain revenu. Le revenu ne descend jamais sous {2} lueurs. Le banc et l’épargne ne paient rien." },
             { "ui.hud.outpost", "Avant-poste {0}" },
             { "ui.hud.restart", "Recommencer" },
             { "ui.hud.restart_confirm", "Sûr ? Appuie encore" },

@@ -327,6 +327,13 @@ namespace RogueLikeGame.Gameplay.Run
             RivalDirector.Advance(this, _rival, state, through);
         }
 
+        /// <summary>Unités ★★★ déployées qui paieront l'entretien au prochain revenu (duo contre le Rival), sinon 0.</summary>
+        public static int UpkeepUnits(RunState state, PlayerState player) =>
+            state.Rival != null && state.Players.Length == 2 ? player.Units.Count(u => !u.OnBench && u.Stars == 3) : 0;
+
+        /// <summary>Entretien brut, avant le plancher de revenu protégé.</summary>
+        public static int UpkeepCost(RunState state, PlayerState player) => RivalTables.DuoUpkeep * UpkeepUnits(state, player);
+
         private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1)
         {
             if (state.Rival != null && state.Attempt == 0)
@@ -344,7 +351,7 @@ namespace RogueLikeGame.Gameplay.Run
                 int income = Income(Plan[state.Round], player.Lueurs, state.Streak, loot);
                 if (state.Rival != null && state.Players.Length == 2)
                 {
-                    int upkeep = RivalTables.DuoUpkeep * player.Units.Count(u => !u.OnBench && u.Stars == 3);
+                    int upkeep = UpkeepCost(state, player);
                     int floor = sleeper >= 0 && state.Players[sleeper] == player
                         ? Plan[state.Round].BaseIncome : RivalTables.ProtectedIncome;
                     income -= Math.Min(upkeep, Math.Max(0, income - floor));

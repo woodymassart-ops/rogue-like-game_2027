@@ -59,6 +59,30 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.AreEqual(bench ? gross : Math.Max(4, gross - 5), owner.Lueurs - savings);
         }
 
+        [Test]
+        public void UpkeepPreviewMatchesTheRuleAndIgnoresSolo()
+        {
+            var engine = Engine();
+            var duo = engine.Create(42, 2);
+            var owner = duo.Players[0];
+            Assert.IsTrue(engine.Apply(duo, Command.Buy(0, 1, 0, "human")).Success);
+            var unit = owner.Units.Single(u => !u.Hero);
+            unit.Stars = 3;
+            unit.OnBench = false;
+            Assert.AreEqual(1, RunEngine.UpkeepUnits(duo, owner));
+            Assert.AreEqual(RivalTables.DuoUpkeep, RunEngine.UpkeepCost(duo, owner));
+            Assert.AreEqual(0, RunEngine.UpkeepCost(duo, duo.Players[1]));
+            unit.OnBench = true;
+            Assert.AreEqual(0, RunEngine.UpkeepCost(duo, owner));
+
+            var solo = engine.Create(42, 1);
+            Assert.IsTrue(engine.Apply(solo, Command.Buy(0, 1, 0, "human")).Success);
+            var lone = solo.Players[0].Units.Single(u => !u.Hero);
+            lone.Stars = 3;
+            lone.OnBench = false;
+            Assert.AreEqual(0, RunEngine.UpkeepCost(solo, solo.Players[0]));
+        }
+
         private static void NextMystery(RunEngine engine, RunState state)
         {
             while (state.Round < 19)
