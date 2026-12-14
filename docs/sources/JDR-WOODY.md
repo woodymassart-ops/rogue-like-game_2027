@@ -100,6 +100,9 @@ Capitale **Drakeron**, **Port-Vaillant** (régent Ricksack Joseph, taverne de la
 ---
 
 ## 3. Ce qu'il ne faut pas reprendre tel quel ⚠️
+
+> **14/12 : décision de Woody.** Ces éléments peuvent servir **si on ajuste leurs noms**. Par exemple, Heulmort, Cristallite et le jour éternel deviennent des lieux renommés. Les noms de Tolkien restent exclus.
+
 - **Heulmort, Cristallite, les « purgateurs », le jour éternel, Don Gabrielle, le Tyran** : très proches de *Final Fantasy XIV: Shadowbringers* (Eulmore, Crystarium, Sin Eaters, Vauthry). À transformer complètement ou à laisser de côté.
 - **Maiar**, **Hobbit**, **Mithrandir** : noms de Tolkien.
 - **Stormwind** (PNJ 2) et tout ce qui vient de Warcraft (Ebon Blade, Mordrim).

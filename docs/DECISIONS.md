@@ -112,3 +112,9 @@ Woody valide :
 - la garde du Campement à 22 PV et 3 d'attaque.
 
 Il demande aussi un **Campement-hub où l'on se déplace**, dans lequel chaque élément est animé et montre les améliorations, ainsi qu'une **analyse de l'état du jeu**.
+
+## 2026-12-14 — Roster version JDR et noms empruntés
+
+Woody accepte l'orientation du [roster JDR](design/roster-jdr.md) : 8 familles, dont Esprits du manoir, Atelier de Gromvir, La Chope salée, Reflets et Ordre du Dernier Rempart, et 26 recrues. Les lots A à D sont lancés après le nettoyage de la dette (#099).
+
+**Règle assouplie** : les éléments de ses JDR inspirés de Final Fantasy ou de World of Warcraft peuvent être repris **à condition d'en ajuster les noms**, pour qu'aucun nom ni lieu d'une autre œuvre n'apparaisse tel quel. Les noms de Tolkien restent exclus.
