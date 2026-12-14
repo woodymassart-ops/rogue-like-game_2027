@@ -22,3 +22,4 @@ MonoBehaviour:
   <Limitations>k__BackingField: "Apr\xE8s la prochaine attaque de m\xEAl\xE9e : 8 d\xE9g\xE2ts et 30 tics d\u2019\xE9tourdissement."
   _effects: []
   <IsDescriptionOnly>k__BackingField: 1
+  _interval: 0

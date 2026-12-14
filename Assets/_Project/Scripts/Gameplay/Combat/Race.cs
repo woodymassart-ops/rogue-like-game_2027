@@ -24,6 +24,7 @@ namespace RogueLikeGame.Gameplay.Combat
         Lycanthrope = 23,
         Elemental = 24,
         Dragon = 25,
-        Tiefling = 26
+        Tiefling = 26,
+        GoblinSpirit = 27
     }
 }

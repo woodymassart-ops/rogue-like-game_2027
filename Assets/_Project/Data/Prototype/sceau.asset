@@ -14,6 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.RelicData
   <Id>k__BackingField: sceau
   <DisplayName>k__BackingField: "Sceau de contr\xF4le"
+  _slot: 0
+  _rarity: 0
+  _effects:
+    Attack: 0
+    Health: 0
+    Armor: 0
+    Mana: 0
+    OffensiveMana: 0
+    FirstAdvance: 0
+    Recovery: 0
+    LowHealthMana: 0
+    SpecialBearer: 
+    ExtraAttack: 0
+    NormalUltimate: 0
+    HalfStun: 0
+    Priority: 0
+  _description: 
   <AttackBonus>k__BackingField: 0
   <HealthBonus>k__BackingField: 0
   <StartingManaBonus>k__BackingField: 20

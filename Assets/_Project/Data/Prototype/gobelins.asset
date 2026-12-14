@@ -15,7 +15,7 @@ MonoBehaviour:
   <Id>k__BackingField: gobelins
   <DisplayName>k__BackingField: Peuple gobelin
   <Element>k__BackingField: 0
-  _races: 0300000004000000i
+  _races: 03000000040000001b000000i
   _tiers:
   - <Count>k__BackingField: 2
     <Description>k__BackingField: "Gobelins : 10 mana initial. Tous les alli\xE9s gagnent 15 mana par gobelin alli\xE9 tomb\xE9."

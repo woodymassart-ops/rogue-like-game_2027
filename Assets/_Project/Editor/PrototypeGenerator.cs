@@ -93,7 +93,7 @@ namespace RogueLikeGame.EditorTools
                 int mana = 0, string basic = "Attaque", SkillData defense = null, SkillData ult = null,
                 int cost = 0, Race race = Race.None, Element element = Element.None,
                 int start = 0, int steal = 0, string note = "", TargetRule? target = null,
-                int manaPerHitTaken = -1)
+                int manaPerHitTaken = -1, SkillData onDeath = null)
             {
                 var effects = new List<Effect> { new Effect(EffectKind.Damage, percent: 100) };
                 if (steal > 0) effects.Add(new Effect(EffectKind.ManaSteal, steal));
@@ -101,7 +101,7 @@ namespace RogueLikeGame.EditorTools
                     target ?? (row == Front ? EnemyMelee : EnemyRanged), 0, 0, note, effects.ToArray());
                 var unit = Entry<UnitData>(id);
                 unit.Configure(id, label, race, element, cost, row, hp, attack, armor, speed,
-                    mana, offensive, defense, ult, start, manaPerHitTaken: manaPerHitTaken);
+                    mana, offensive, defense, ult, start, manaPerHitTaken: manaPerHitTaken, onDeath: onDeath);
                 return unit;
             }
 
@@ -124,6 +124,20 @@ namespace RogueLikeGame.EditorTools
                 Defense("haraald", "Provocation", 15, note: "Allié adjacent à mi-vie : attirer les coups uniques pendant 40 tics.",
                     trigger: AllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
+            Unit("invite", "Invité fantôme", Front, 48, 4, 1, 5, 50, "Coup de couvert",
+                Defense("invite", "Drap épais", 15, Shield(10)),
+                Ult("invite", "Place réservée", EnemyMelee, Damage(13), second: new Effect(EffectKind.Taunt, 15, scope: EffectScope.Self)),
+                1, Race.Spirit, Element.Void, note: "En boudant, attire les coups.");
+            Unit("fee", "Fée de Warzilate", Back, 36, 5, 0, 6, 60, "Étincelle",
+                Defense("fee", "Rosée", 15, Heal(12)),
+                Ult("fee", "Floraison", AllyMostWounded, Heal(24)), 2, Race.Spirit, Element.Nature,
+                onDeath: Skill("fee-mort", "Dernière lueur", OnDeath, AllyAll, 0, 0, "Vexée, revient en luciole.", Heal(6)));
+            var spider = Unit("araignee", "Petite araignée", Front, 8, 2, 0, 5);
+            Unit("elise", "Elise", Back, 48, 7, 0, 6, 60, "Fil de soie",
+                Defense("elise", "Mue", 15, Shield(14)),
+                Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
+                3, Race.GoblinSpirit, Element.Poison,
+                onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
             Unit("nox", "Nox", Front, 50, 8, 0, 6, 50, "Dague du Néant",
                 Defense("nox", "Voix intérieure", 20, note: "Annuler le premier coup mortel.", trigger: FirstDamageTaken, denominator: 0),
                 Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, steal: 5);
@@ -186,7 +200,11 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(2, "Gobelins : 10 mana initial. Tous les alliés gagnent 15 mana par gobelin allié tombé."),
                 new Tier(3, "Gobelins : 20 mana initial. Tous les alliés gagnent 30 mana par gobelin allié tombé.")
-            }, Race.Goblin, Race.Hobgoblin);
+            }, Race.Goblin, Race.Hobgoblin, Race.GoblinSpirit);
+            Entry<SynergyData>("esprits").Configure("esprits", "Esprits du manoir", Element.None, new[]
+            {
+                new Tier(2, "Vexation · Le premier Esprit tombé revient bouder à 1 PV et demi-attaque.")
+            }, Race.Spirit, Race.GoblinSpirit);
             Entry<RelicData>("razolnilas").Configure("razolnilas", "Razolnilas", attack: 3, specialBearer: thierry, extraAttack: 2);
             Entry<RelicData>("sceau").Configure("sceau", "Sceau de contrôle", mana: 20);
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);

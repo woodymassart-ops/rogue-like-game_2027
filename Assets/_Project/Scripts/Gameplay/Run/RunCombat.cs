@@ -152,7 +152,7 @@ namespace RogueLikeGame.Gameplay.Run
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> ForecastTurnOrder(
             RunState state, int count, Command move = null) => ForecastTurnOrder(state, null, count, move);
 
-        private static bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin;
+        private static bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin || u.Race == Race.GoblinSpirit;
 
         public static (int earth, int abyss, int goblins) SynergyTiers(IEnumerable<UnitDefinition> deployed)
         {

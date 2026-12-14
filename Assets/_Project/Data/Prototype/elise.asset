@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: elise
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: elise
+  <DisplayName>k__BackingField: Elise
+  <Race>k__BackingField: 27
+  <Element>k__BackingField: 8
+  <Cost>k__BackingField: 3
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 48
+  <Attack>k__BackingField: 7
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 6
+  <MaxMana>k__BackingField: 60
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 896d9ec23b7dc4747bf9ea7890e2d324, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 04307eaa5bb8d834a9a4e7632ba72d32, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: da053a943e6c4d34a9678689584a6da2, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 11400000, guid: 8afcffb82aff3874889d8f23d8cb8dd4, type: 2}

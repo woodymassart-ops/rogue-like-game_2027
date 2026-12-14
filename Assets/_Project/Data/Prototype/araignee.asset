@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: araignee
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: araignee
+  <DisplayName>k__BackingField: "Petite araign\xE9e"
+  <Race>k__BackingField: 0
+  <Element>k__BackingField: 0
+  <Cost>k__BackingField: 0
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 8
+  <Attack>k__BackingField: 2
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 0
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 954b287d726ad834685c51035c08cb14, type: 2}
+  <Defensive>k__BackingField: {fileID: 0}
+  <Ultimate>k__BackingField: {fileID: 0}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}

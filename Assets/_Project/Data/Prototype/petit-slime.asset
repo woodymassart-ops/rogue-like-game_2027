@@ -30,3 +30,5 @@ MonoBehaviour:
   <Offensive>k__BackingField: {fileID: 11400000, guid: bd32e3665bc34c64aa03dc383dc8f095, type: 2}
   <Defensive>k__BackingField: {fileID: 0}
   <Ultimate>k__BackingField: {fileID: 0}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}

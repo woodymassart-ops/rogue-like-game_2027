@@ -26,4 +26,9 @@ MonoBehaviour:
     <Percent>k__BackingField: 0
     <Flat>k__BackingField: 12
     <SummonUnit>k__BackingField: {fileID: 0}
+    _count: 1
+    _stars: 1
+    _placement: 0
+    _countsForVictory: 0
   <IsDescriptionOnly>k__BackingField: 0
+  _interval: 0

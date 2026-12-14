@@ -93,6 +93,15 @@ namespace RogueLikeGame.Data
             ["crocs.1"] = ("Éclat de lustre", "Le cristal pleut sur le bal.", "La bombe touche aussi {0} voisin de la cible."),
             ["crocs.2"] = ("Suie de minuit", "Il ne reste que la fumée.", "+{0} mana au départ. Aux premiers dégâts reçus, se cache {1} tics ({2} mana)."),
             ["crocs.3"] = ("Bal des braises", "Le bal finit en cendres.", "Grand pétard étourdit les ennemis de la zone pendant {0} tics."),
+            ["invite.1"] = ("Carton froissé", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["invite.2"] = ("Porte close", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["invite.3"] = ("Banquet froid", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
+            ["fee.1"] = ("Poudre d’aile", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["fee.2"] = ("Rosée du soir", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["fee.3"] = ("Clairière vive", "Tout le monde est invité.", "L’Ultime touche tous les alliés."),
+            ["elise.1"] = ("Fil tendu", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["elise.2"] = ("Double nœud", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["elise.3"] = ("Toile royale", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
             ["brikk.1"] = ("Clé du caveau", "Deux crânes, un seul tintement.", "La clé frappe aussi {0} voisin de la cible."),
             ["brikk.2"] = ("Sceau de fonte", "La fissure se referme.", "Réparation ajoute {0} de bouclier."),
             ["brikk.3"] = ("Mors de fer", "Le parquet a des dents.", "Le piège inflige {0} dégâts à un ennemi au contact et l’étourdit {1} tics."),
@@ -148,6 +157,18 @@ namespace RogueLikeGame.Data
                     granted: Reaction("Fumigène", SkillTrigger.FirstDamageTaken, 15, SkillEffect.Stealth(30))),
                 Make("crocs.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(12) })),
 
+            ["invite"] = new Set(
+                Make("invite.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("invite.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("invite.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
+            ["fee"] = new Set(
+                Make("fee.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("fee.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("fee.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
+            ["elise"] = new Set(
+                Make("elise.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("elise.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
             ["brikk"] = new Set(
                 Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12) }),

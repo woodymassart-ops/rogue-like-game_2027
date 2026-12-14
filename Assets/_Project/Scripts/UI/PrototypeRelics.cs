@@ -540,7 +540,7 @@ namespace RogueLikeGame.UI
                 int advance = 0, recovery = 0, offensiveMana = def.ManaPerAttack ?? settings.ManaPerBasicAttack;
                 if (auron && loadout.Count > 0) mana += 20;
                 if (def.Element == Element.Void && tiers.abyss >= 3) attack += 2;
-                if (def.Race == Race.Goblin || def.Race == Race.Hobgoblin)
+                if (def.Race == Race.Goblin || def.Race == Race.Hobgoblin || def.Race == Race.GoblinSpirit)
                     mana += tiers.goblins >= 3 ? 20 : tiers.goblins >= 2 ? 10 : 0;
                 foreach (var item in loadout)
                 {

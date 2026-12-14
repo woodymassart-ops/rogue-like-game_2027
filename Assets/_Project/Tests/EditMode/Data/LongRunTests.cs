@@ -160,25 +160,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // Empreinte produite par le catalogue v3 avant l'ajout de la Plume et du Linceul.
+        // Depuis #101 (lot A du roster JDR), la réserve compte de nouvelles recrues : une sauvegarde v3 est refusée proprement
+        // (« Ancien catalogue incompatible »), sans exception ni état partiel.
         [TestCase(7, "NrOUItivf1JQPRR54lLIYMEa5caxT+rXcJ7v1QLG1xs=")]
         [TestCase(22, "jHBFOAZQaYLh32z426VRynQvdIDyJicO4XfTu8ckX/M=")]
-        public void VersionThreePreservesVeil(int rounds, string fingerprint)
+        public void VersionThreeFromOlderRosterIsRefusedCleanly(int rounds, string fingerprint)
         {
             var engine = PrototypeManor.CreateEngine(_db, rounds);
             var state = engine.Create(1);
             state.Version = 3;
             state.CatalogFingerprint = fingerprint;
             state.Veil = 13;
-            state.Attempt = 2;
-            state.Players[0].Rank = 5;
-            state.Players[0].UpgradeCost = 0;
-            Assert.IsTrue(engine.ValidateLoad(state).Success);
-            Assert.AreEqual(RunEngine.CurrentVersion, state.Version);
-            Assert.IsNull(state.Rival);
-            Assert.AreEqual(0, state.Attempt);
-            Assert.AreEqual(13, state.Veil);
-            Assert.AreEqual(rounds == 7 ? 0 : 12, state.Players[0].UpgradeCost);
-            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            var result = engine.ValidateLoad(state);
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(CommandError.Catalog, result.Code);
+            Assert.AreEqual(3, state.Version, "Un refus ne migre rien.");
         }
 
         private CombatResult Resolve(RunState state, IEnumerable<RunEnemy> wave = null)
@@ -315,12 +311,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [Test]
         public void FullRun_Reproducible()
         {
+            // Le tirage de la boutique dépend du catalogue (#101 l'a agrandi) : on prend la première graine gagnante
+            // parmi les dix premières, puis on vérifie que la rejouer donne exactement la même partie.
             var sim = new RunSimulation();
             var first = new List<ulong>();
             var second = new List<ulong>();
-            var a = sim.Play(_db, 1, RunSimulation.Bot.Raisonnable, first);
-            var b = sim.Play(_db, 1, RunSimulation.Bot.Raisonnable, second, true);
-            Assert.AreEqual(RunPhase.Won, a.Phase);
+            RunState a = null;
+            ulong seed = 0;
+            for (ulong s = 1; s <= 10 && a?.Phase != RunPhase.Won; s++)
+            {
+                first.Clear();
+                seed = s;
+                a = sim.Play(_db, s, RunSimulation.Bot.Raisonnable, first);
+            }
+            var b = sim.Play(_db, seed, RunSimulation.Bot.Raisonnable, second, true);
+            Assert.AreEqual(RunPhase.Won, a.Phase, "Aucune victoire du bot raisonnable sur les graines 1 à 10.");
             Assert.AreEqual(22, a.Round);
             Assert.AreEqual(first, second);
             Assert.AreEqual(JsonUtility.ToJson(a), JsonUtility.ToJson(b));

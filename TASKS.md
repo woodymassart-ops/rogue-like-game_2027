@@ -1,11 +1,16 @@
-> **Où on en est (14/12, 16 h 30)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ), 0.23.0 (Campement), 0.23.1 (animations de Thierry et Dagslys), 0.24.0 (Campement-hub), 0.24.1 (bouton « À deux · même écran », graine aléatoire). Codex est à sa limite d'usage jusqu'à 17 h 18.
+> **Où on en est (14/12, 16 h 30)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ), 0.23.0 (Campement), 0.23.1 (animations de Thierry et Dagslys), 0.24.0 (Campement-hub), 0.24.1 (bouton « À deux · même écran », graine aléatoire). **Codex a atteint sa limite hebdomadaire jusqu'au 19/12 à 15 h 03** : Claude reprend la file lui-même.
 > **File de Codex (départ à 17 h 23)** : #099 dette technique (0.24.2), puis #101 lot A, #106 coop en ligne, puis #102 à #105 (lots B à E). Les consignes sont prêtes.
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#101 · Lot A du roster JDR · Codex puis Claude · Fait (0.25.0)** — Famille **Esprits du manoir** et sa règle **Vexation**, codées par Codex : à deux Esprits différents, le premier tombé revient bouder à 1 PV et à demi-attaque, une fois par camp. Codex a été coupé par sa limite hebdomadaire ; Claude a terminé le lot : textes, sprites temporaires tintés, données régénérées et 3 tests EditMode de Vexation. Recrues : **Invité fantôme** (1 lueur, attire les coups en boudant), **Fée de Warzilate** (2, soigne et revient en luciole), **Elise** (3, Esprit et Gobelin, cocon puis petite araignée à sa mort). Brok, Thierry et Haraald restent inchangés : leurs gestes « drôles » sont reportés après une mesure.
+> Les sauvegardes de parties en cours créées avant la 0.25 sont refusées proprement, car la réserve dépend du catalogue. Le test de partie complète prend la première graine gagnante parmi 1 à 10. 391 tests EditMode réussis et 0 échec, 2 PlayMode, 62+62 captures. **Pas encore fait** : les simulations sur 1 000 graines et une capture d'un Esprit qui boude. Elles sont à faire au retour de Codex (19/12) ou par Claude.
+
 > **#106 · Coop en ligne, première tranche · Codex · À faire** — [Plan](docs/tech/coop-en-ligne.md). ICommandLink local ou en ligne (Sessions, Relay), code à 6 caractères, somme de contrôle à chaque round, reconnexion par rejeu, tests sans réseau.
 
-> **#101 à #105 · Roster JDR, lots A à E · Codex · À faire** — A Terre et Esprits du manoir ; B Néant et Gobelins (culte de Gabou) ; C Atelier de Gromvir et Chope salée ; D Reflets et Ordre du Dernier Rempart ; E Gardiens du Labyrinthe. Pour chaque lot : tests, 1 000 graines, sprite fixe.
+> **#101 · Codex · En cours** — Terre et Esprits, générateur, gameplay, UI, tests et mesures.
+
+> **#102 à #105 · Roster JDR, lots A à E · Codex · À faire** — A Terre et Esprits du manoir ; B Néant et Gobelins (culte de Gabou) ; C Atelier de Gromvir et Chope salée ; D Reflets et Ordre du Dernier Rempart ; E Gardiens du Labyrinthe. Pour chaque lot : tests, 1 000 graines, sprite fixe.
 
 > **#098 · Codex · Fait (conception relue par Claude)** — [Roster élargi](docs/design/roster-elargi.md). 26 recrues, 8 familles et 4 lots jouables proposés. Documentation seule, simulations à venir.
 

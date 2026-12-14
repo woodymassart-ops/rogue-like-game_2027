@@ -47,6 +47,10 @@ namespace RogueLikeGame.Gameplay.Combat
         private CombatSide _lastActingSide = CombatSide.Enemy;
         private int _silenceWaves;
         private bool _isOver;
+        private readonly bool[] _vexation = new bool[2];
+
+        private static bool Spirit(CombatUnit unit) => !unit.IsSummon &&
+            unit.Definition.Race is Race.Spirit or Race.GoblinSpirit;
         private CombatOutcome _outcome;
         private CombatEndReason _endReason;
 
@@ -62,6 +66,11 @@ namespace RogueLikeGame.Gameplay.Combat
             placements.Sort(ComparePlacement);
             foreach (UnitPlacement placement in placements)
                 AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1, false);
+
+            foreach (var first in _units)
+                if (Spirit(first))
+                    _vexation[(int)first.Side] = _units.Exists(other => other.Side == first.Side &&
+                        Spirit(other) && other.Definition.Id != first.Definition.Id);
 
             // Tri stable par case : l'ordre de la liste ne compte qu'entre modificateurs d'une même case.
             _startModifiers = new List<CombatStartModifier>(setup.StartModifiers);
@@ -651,11 +660,12 @@ namespace RogueLikeGame.Gameplay.Combat
 
             if (!target.IsAlive)
             {
-                // Mort et sortie du plateau : l'unité ne joue plus et libère sa case.
+                // Le corps réserve sa case jusqu'au choix canonique parmi les morts simultanées.
+                bool reserve = Spirit(target) && _vexation[(int)target.Side];
                 target.Shield = 0;
-                _board.Remove(target);
+                if (!reserve) _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
-                if (target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
+                if (reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
                     _pendingDeaths.Add(target);
             }
         }
@@ -669,11 +679,37 @@ namespace RogueLikeGame.Gameplay.Combat
             for (int i = 0; i < _pendingDeaths.Count; i++)
             {
                 CombatUnit dead = _pendingDeaths[i];
+                bool returnHere = Spirit(dead) && _vexation[(int)dead.Side];
+                if (returnHere)
+                {
+                    for (int j = i + 1; j < _pendingDeaths.Count; j++)
+                    {
+                        var other = _pendingDeaths[j];
+                        if (other.Side != dead.Side || !Spirit(other)) continue;
+                        if (other.Column < dead.Column || (other.Column == dead.Column && other.Row < dead.Row))
+                        {
+                            _pendingDeaths[j] = dead;
+                            dead = _pendingDeaths[i] = other;
+                        }
+                    }
+                    _vexation[(int)dead.Side] = false;
+                    for (int j = i + 1; j < _pendingDeaths.Count; j++)
+                        if (_pendingDeaths[j].Side == dead.Side && Spirit(_pendingDeaths[j]))
+                            _board.Remove(_pendingDeaths[j]);
+                }
                 foreach (SkillDefinition skill in dead.DeathSkills)
                 {
                     CastSkill(dead, skill, SkillSlot.OnDeath);
                     if (dead.Side == CombatSide.Player && skill.Name == "Peuple gobelin" && Consume(Counter.Toll))
                         foreach (var ally in Allies()) { MarkCell(ally); ChangeMana(_carrier, ally, -15); }
+                }
+                if (returnHere)
+                {
+                    _board.Remove(dead);
+                    var echo = new UnitDefinition("bouderie-" + dead.Definition.Id,
+                        dead.Definition.Id == "fee" ? "Luciole vexée" : dead.Definition.Name + " boude",
+                        Race.None, Element.None, 1, Math.Max(1, dead.Definition.Attack / 2), dead.Definition.Speed);
+                    Spawn(dead, echo, dead.Row, dead.Column, true);
                 }
                 Transfer(dead);
             }
@@ -717,14 +753,21 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (!found)
                     return;
 
-                CombatUnit summoned = AddUnit(effect.SummonUnit, caster.Side, row, column, true, caster.Id, effect.CountsForVictory);
+                Spawn(caster, effect.SummonUnit, row, column, effect.CountsForVictory);
+            }
+        }
+
+        private void Spawn(CombatUnit caster, UnitDefinition definition, BoardRow row, int column, bool victory)
+        {
+                CombatUnit summoned = AddUnit(definition, caster.Side, row, column, true, caster.Id, victory);
                 Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
+                if (definition.Id == "bouderie-invite")
+                    ApplyEffect(summoned, summoned, SkillEffect.Taunt(_settings.TimeLimit), SkillSlot.Offensive);
                 if (caster.Side == CombatSide.Player && Consume(Counter.Devour))
                 {
                     DealDamage(_carrier, summoned, 18, true);
                     if (!summoned.IsAlive) ApplyEffect(_carrier, _carrier, SkillEffect.Heal(0, 10), SkillSlot.Offensive);
                 }
-            }
         }
 
         /// <summary>Le lanceur vivant échange sa case avec la première cible vivante de son camp (Roque, BALANCE §6.4).</summary>

@@ -22,3 +22,4 @@ MonoBehaviour:
   <Limitations>k__BackingField: Annuler le premier coup mortel.
   _effects: []
   <IsDescriptionOnly>k__BackingField: 1
+  _interval: 0
