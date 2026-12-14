@@ -19,3 +19,11 @@ Route d'images disponible : Codex CLI, qui utilise l'abonnement de Woody et ne c
 Les clés d'API ne vont jamais dans le dépôt.
 
 - 2026-12-12 : ajout de unity-csharp-scripting, unity-input-system, unity-navmesh, unity-physics, unity-tilemap-2d (même dépôt gamedev-skills/awesome-gamedev-agent-skills, même licence).
+
+## Ponytail
+
+Le skill `ponytail` (mode « développeur senior paresseux » : le plus petit changement complet) vient de https://github.com/DietrichGebert/ponytail (`skills/ponytail/SKILL.md`, licence MIT, voir LICENSE-ponytail). Il a été installé le 2026-12-14 à la demande de Woody.
+
+Seul le fichier `SKILL.md` a été copié (52 lignes de consignes, relues : aucune commande, aucun lien, aucune instruction cachée). Les scripts, hooks et plugins du dépôt n'ont **pas** été installés.
+
+Les règles du projet priment : on répond toujours en français, et le résumé de fin de message suit nos conventions.
