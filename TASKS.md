@@ -6,6 +6,18 @@
 > **#101 · Lot A du roster JDR · Codex puis Claude · Fait (0.25.0)** — Famille **Esprits du manoir** et sa règle **Vexation**, codées par Codex : à deux Esprits différents, le premier tombé revient bouder à 1 PV et à demi-attaque, une fois par camp. Codex a été coupé par sa limite hebdomadaire ; Claude a terminé le lot : textes, sprites temporaires tintés, données régénérées et 3 tests EditMode de Vexation. Recrues : **Invité fantôme** (1 lueur, attire les coups en boudant), **Fée de Warzilate** (2, soigne et revient en luciole), **Elise** (3, Esprit et Gobelin, cocon puis petite araignée à sa mort). Brok, Thierry et Haraald restent inchangés : leurs gestes « drôles » sont reportés après une mesure.
 > Les sauvegardes de parties en cours créées avant la 0.25 sont refusées proprement, car la réserve dépend du catalogue. Le test de partie complète prend la première graine gagnante parmi 1 à 10. 391 tests EditMode réussis et 0 échec, 2 PlayMode, 62+62 captures. **Pas encore fait** : les simulations sur 1 000 graines et une capture d'un Esprit qui boude. Elles sont à faire au retour de Codex (19/12) ou par Claude.
 
+> **#103 · Lot C du roster (Atelier de Gromvir et Chope salée) · Claude · Fait (0.28.0)** — 6 nouvelles recrues :
+> - **Herdoick** (Nain · Terre, 2 lueurs) : son Ultime donne +25 mana à l'avant allié.
+> - **Peikko** (Hobgobelin · Destruction, 2 lueurs) : sa tourelle explose sur la cible et ses voisins.
+> - **Ipapip** (Gnome · Cristallisation, 3 lueurs) : son Ultime étourdit tous les ennemis pendant 20 tics.
+> - **Le Nalthevos** (objet animé · Gravité, 3 lueurs) : ses dégâts touchent l'avant ennemi, puis il échange les rangs.
+> - **Tavernier** (Humain · Flamme, 1 lueur) : sa soupe soigne ses voisins et lui-même.
+> - **Ricksack** (Humain · Céleste, 2 lueurs) : son Ultime donne +3 attaque à l'avant allié pour le combat.
+>
+> « Invité fantôme » devient **« L'Invité »**, car son nom débordait de sa carte. La vérification du débordement nomme désormais le texte fautif.
+> **Reste à faire** : les règles de famille Remontage (Atelier) et Tournée (Chope), qui demandent du code moteur ; les simulations sur 1000 graines ; les vrais sprites (Peikko a déjà son pixel art, les autres sont des recolorations).
+> Vérifications : 399 EditMode réussis, 0 échec + 2 PlayMode ; 62+62 captures.
+
 > **#102 · Lot B du roster (Néant et Gobelins) · Claude · Fait (0.27.0)** — 2 nouvelles recrues : le **Kobold mineur** (Gobelin · Terre, 1 lueur ; en tombant, il étourdit l'ennemi d'en face pendant 25 tics) et le **Frère repenti** (Gobelin · Abyssal, 2 lueurs ; ancien cultiste de Gabou, renommé à la demande de Woody ; en tombant, il donne +15 mana à toute l'équipe). Nox, Dorchadas, Crocs, Brikk et Elise existaient déjà. Les sprites sont des recolorations temporaires.
 > **Fiche de recrue** : une ligne décrit l'Ultime, chiffres compris (dégâts calculés sur l'Attaque, cible, effets) et ajoute la note de la donnée. Demande de Woody.
 > Vérifications : 399 EditMode réussis, 0 échec + 2 PlayMode ; 62+62 captures.

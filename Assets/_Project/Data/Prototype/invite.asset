@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: invite
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
   <Id>k__BackingField: invite
-  <DisplayName>k__BackingField: "Invit\xE9 fant\xF4me"
+  <DisplayName>k__BackingField: "L\u2019Invit\xE9"
   <Race>k__BackingField: 22
   <Element>k__BackingField: 2
   <Cost>k__BackingField: 1

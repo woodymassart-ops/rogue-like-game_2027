@@ -124,7 +124,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("haraald", "Provocation", 15, note: "Allié adjacent à mi-vie : attirer les coups uniques pendant 40 tics.",
                     trigger: AllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
-            Unit("invite", "Invité fantôme", Front, 48, 4, 1, 5, 50, "Coup de couvert",
+            Unit("invite", "L’Invité", Front, 48, 4, 1, 5, 50, "Coup de couvert",
                 Defense("invite", "Drap épais", 15, Shield(10)),
                 Ult("invite", "Place réservée", EnemyMelee, Damage(13), second: new Effect(EffectKind.Taunt, 15, scope: EffectScope.Self)),
                 1, Race.Spirit, Element.Void, note: "En boudant, attire les coups.");
@@ -138,6 +138,31 @@ namespace RogueLikeGame.EditorTools
                 Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
+            // #103 · lot C du roster JDR : l'Atelier de Gromvir et la Chope salée.
+            Unit("herdoick", "Herdoick", Back, 42, 4, 1, 4, 60, "Clé de serrage",
+                Defense("herdoick", "Plan de repli", 15, Shield(10)),
+                Ult("herdoick", "Plan de bataille", AllyFrontRow, new Effect(EffectKind.ManaGain, 25), "Les machines devant lui jouent plus tôt."),
+                2, Race.Dwarf, Element.Earth);
+            Unit("peikko", "Peikko", Back, 38, 6, 0, 5, 70, "Boulon lancé",
+                Defense("peikko", "Bricolage", 15, Shield(8)),
+                Ult("peikko", "Tourelle instable", EnemySplash, Damage(16), "La tourelle tire puis explose sur la cible et ses voisins."),
+                2, Race.Hobgoblin, Element.Destruction);
+            Unit("ipapip", "Ipapip", Back, 36, 6, 0, 5, 80, "Éclat de givre",
+                Defense("ipapip", "Bulle de temps", 20, Shield(12)),
+                Ult("ipapip", "Temps gelé", EnemyAll, new Effect(EffectKind.Stun, 20), "Retarde toute la frise ennemie."),
+                3, Race.Gnome, Element.Crystallization);
+            Unit("nalthevos", "Le Nalthevos", Front, 95, 7, 3, 3, 80, "Coup de piston",
+                Defense("nalthevos", "Soupape", 20, Shield(20)),
+                Ult("nalthevos", "Pleine vapeur", EnemyFrontRow, Damage(10), "Pousse l’avant ennemi d’un rang.", new Effect(EffectKind.SwapRows)),
+                3, Race.None, Element.Gravity);
+            Unit("tavernier", "Tavernier", Front, 50, 4, 1, 4, 60, "Coup de louche",
+                Defense("tavernier", "Tablier épais", 15, Shield(10)),
+                Ult("tavernier", "Soupe brûlante", SelfAndAdjacentAllies, Heal(14)),
+                1, Race.Human, Element.Flame);
+            Unit("ricksack", "Ricksack", Back, 40, 4, 0, 5, 60, "Coup de canne",
+                Defense("ricksack", "Garde du régent", 15, Shield(10)),
+                Ult("ricksack", "À la vôtre !", AllyFrontRow, new Effect(EffectKind.AttackBuff, 3), "Pour tout le combat."),
+                2, Race.Human, Element.Celestial);
             // #102 · lot B du roster JDR : le culte de Gabou et ses kobolds.
             Unit("kobold", "Kobold mineur", Front, 36, 3, 1, 4, 50, "Coup de pioche",
                 Defense("kobold", "Tête dure", 15, Shield(8)),

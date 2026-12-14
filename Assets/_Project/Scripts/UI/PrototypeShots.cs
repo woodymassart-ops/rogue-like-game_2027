@@ -92,7 +92,8 @@ namespace RogueLikeGame.UI
             }
             foreach (var card in _offerCards)
                 if (card.worldBound.xMax > _shop.worldBound.xMax + 1 || card.Query<Label>().ToList().Any(l => l.isElided))
-                    throw new InvalidOperationException("Débordement sur une offre.");
+                    throw new InvalidOperationException("Débordement sur une offre : " +
+                        string.Join(" | ", card.Query<Label>().ToList().Where(l => l.isElided).Select(l => l.text)));
             if (_owner?.ClassListContains("railBadge") == true && _tip.worldBound.Overlaps(_shop.worldBound))
                 throw new InvalidOperationException("La fiche de synergie masque l’étal.");
             if (_detail?.panel != null && (_detail.worldBound.Overlaps(_reserve.worldBound) ||
