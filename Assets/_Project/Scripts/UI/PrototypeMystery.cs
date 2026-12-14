@@ -6,163 +6,168 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private void OpenMystery()
+        private void OpenMystery() => EventScreen.Show(this);
+
+        private static class EventScreen
         {
-            int n = State.Events.Pending, player = 0, mask = 0;
-            var choices = new int[2];
-            var gifts = new int[2];
-            var targets = new int[2];
-            var donations = new int[2];
-            bool duo = State.Players.Length == 2;
-            var card = Stories[n-1];
-            int resident = RunEngine.Resident(n);
-            int rep = resident == 0 ? 0 : RunEngine.Reputation(State.Events,resident);
-            Show();
-
-            void Show(string error = "")
+            public static void Show(PrototypeGameController ui)
             {
-                ClearPage();
-                var panel = Box(_page,"manorMap encounter");
-                var p = State.Players[player];
-                var header = Box(panel,"row");
-                Text(header,card[0],"grow title");
-                Text(header,"Voile  ","gold");
-                header.Add(HudControls.Number(State.Veil.ToString(),"gold"));
-                Text(header,$"    {p.Lueurs} lueurs","gold");
-                string who = player == 0 ? "À toi" : "À ton allié";
-                if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
-                var scroll = Add(panel,new ScrollView(),"grow eventList");
-                string story = card[1];
-                bool variant = n == 9 && State.Events.Chess == 1 || n == 17 && State.Events.Promise == 2 ||
-                    n == 18 && !RunEngine.LoanPaid(State,player);
-                if (variant && n == 9) story = "Ton pion attend sur le pupitre. Dame Orélie tient le score.";
-                if (variant && n == 18) story = "Pinchon est parti en tournée. Il a laissé son manteau. La caisse a disparu.";
-                if (resident != 0)
+                int n = ui.State.Events.Pending, player = 0, mask = 0;
+                var choices = new int[2];
+                var gifts = new int[2];
+                var targets = new int[2];
+                var donations = new int[2];
+                bool duo = ui.State.Players.Length == 2;
+                var card = Stories[n-1];
+                int resident = RunEngine.Resident(n);
+                int rep = resident == 0 ? 0 : RunEngine.Reputation(ui.State.Events,resident);
+                Render();
+
+                void Render(string error = "")
                 {
-                    var face = Residents[resident-1];
-                    string gauge = rep < 0 ? "[●··] Trahi" : rep > 0 ? "[··●] Aidé" : "[·●·] Neutre";
-                    Text(scroll,face[0] + "   " + gauge,"hint gold");
-                    if (rep != 0 && n != 17 && !(variant && n == 18))
-                        Text(scroll,face[rep > 0 ? 1 : 2],"detail");
-                }
-                Text(scroll,story,"detail");
-                if (duo && RunEngine.Information(n,3) == Disclosure.Hidden)
-                {
-                    if (State.Events.Observer == 0)
+                    ui.ClearPage();
+                    var panel = Box(ui._session.Page,"manorMap encounter");
+                    var p = ui.State.Players[player];
+                    var header = Box(panel,"row");
+                    Text(header,card[0],"grow title");
+                    Text(header,"Voile  ","gold");
+                    header.Add(HudControls.Number(ui.State.Veil.ToString(),"gold"));
+                    Text(header,$"    {p.Lueurs} lueurs","gold");
+                    string who = player == 0 ? "À toi" : "À ton allié";
+                    if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
+                    var scroll = Add(panel,new ScrollView(),"grow eventList");
+                    string story = card[1];
+                    bool variant = n == 9 && ui.State.Events.Chess == 1 || n == 17 && ui.State.Events.Promise == 2 ||
+                        n == 18 && !RunEngine.LoanPaid(ui.State,player);
+                    if (variant && n == 9) story = "Ton pion attend sur le pupitre. Dame Orélie tient le score.";
+                    if (variant && n == 18) story = "Pinchon est parti en tournée. Il a laissé son manteau. La caisse a disparu.";
+                    if (resident != 0)
                     {
-                        Click(scroll,"Observer pour ton allié · −1 lueur",() =>
-                        {
-                            var result = _run.Send(Command.Observe(player,State.Round));
-                            if (result.Success)
-                            {
-                                // Le premier votant peut revoir son choix si son allié observe.
-                                player = 0;
-                                mask = 0;
-                            }
-                            Show(result.Success ? "" : result.Error);
-                        },"eventChoice").SetEnabled(p.Lueurs > 0);
+                        var face = Residents[resident-1];
+                        string gauge = rep < 0 ? "[●··] Trahi" : rep > 0 ? "[··●] Aidé" : "[·●·] Neutre";
+                        Text(scroll,face[0] + "   " + gauge,"hint gold");
+                        if (rep != 0 && n != 17 && !(variant && n == 18))
+                            Text(scroll,face[rep > 0 ? 1 : 2],"detail");
                     }
-                    else Text(scroll,State.Events.Observer == player+1
-                        ? "Tu as payé une lueur. Ton allié voit le secret."
-                        : "Ton allié a percé le secret.","hint");
-                }
-                string Name(RunUnit unit) => unit == null ? "—" : DataFor(unit.Id).DisplayName;
-                void Cycle(int[] ids, (int id,string name)[] options, string caption)
-                {
-                    if (options.Length == 0) return;
-                    int index = System.Math.Max(0,System.Array.FindIndex(options,x => x.id == ids[player]));
-                    ids[player] = options[index].id;
-                    if (options.Length == 1) return;
-                    Click(scroll,caption + " · " + options[index].name + " · changer",() =>
+                    Text(scroll,story,"detail");
+                    if (duo && RunEngine.Information(n,3) == Disclosure.Hidden)
                     {
-                        ids[player] = options[(index+1)%options.Length].id;
-                        Show();
-                    },"eventChoice");
-                }
-                if (n is 12 or 20 or 26 or 27)
-                    Cycle(gifts,RunEngine.BenchGifts(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"Sur ton banc");
-                if (n is 20 or 23 or 27)
-                    Cycle(targets,RunEngine.StarTargets(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"À renforcer");
-                if (n == 26)
-                    Cycle(donations,p.Chest.Select(x => (x.InstanceId,x.Definition.Name)).ToArray(),"Dans ta malle");
-                string gift = Name(RunEngine.Gift(p,gifts[player]));
-                for (int k = 1; k <= RunEngine.ChoiceCount(n); k++)
-                {
-                    int c = k;
-                    string item = ManorItems.Find(RunEngine.EventItem(State,player,c-1)).Name;
-                    string label = n switch
-                    {
-                        >= 28 => RunEngine.Information(n,c) switch
+                        if (ui.State.Events.Observer == 0)
                         {
-                            Disclosure.Vague => card[c+1] + " · Trahir (flou) — " + card[5],
-                            Disclosure.Hidden when State.Events.Observer == 2-player =>
-                                $"{card[c+1]} · {RunEngine.ResidentGold(State,player,c):+0;-0;0} lueurs pour toi",
-                            Disclosure.Hidden => card[c+1] + " · ???",
-                            _ => $"{card[c+1]} · +{RunEngine.ResidentGold(State,player,c)} lueurs · Aider"
-                        },
-                        3 when c == 2 => $"Promettre, contre salaire · +{6+rep} lueurs. La suite rapporte moins.",
-                        19 when c == 1 => $"Le laisser finir · +{8+rep} lueurs. Rival +15 % de budget.",
-                        10 when c != 2 => $"Acheter {item} · −{8-rep} lueurs",
-                        21 when c > 2 => $"Forger {item} · −8 lueurs",
-                        21 => "Fondre deux communs · " + ManorItems.Find(RunEngine.ForgeRelics(State,player).ElementAtOrDefault(c-1) ?? "")?.Name,
-                        25 when c < 3 => (c == 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
-                        25 => "Forcer · 50 % un commun chacun, sinon −2 Voile",
-                        26 => c switch
-                        {
-                            1 => "Donner 5 lueurs", 2 => "Garder pour soi · +2 lueurs",
-                            3 => "Offrir " + gift, _ => "Offrir " + (p.Chest.FirstOrDefault(x => x.InstanceId == donations[player])?.Definition.Name ?? "un objet")
-                        },
-                        27 when c == 1 => $"Offrir {gift} comme Revenant · une relique pour l’autre",
-                        27 => $"−3 Voile avec accord · +1 ★ pour {(c-2 == player ? Name(RunEngine.StarTarget(p,targets[player])) : "la recrue de l’autre")} ({(c == 2 ? "toi" : "allié")})",
-                        _ => card[c + (variant ? 3 : 1)]
-                    };
-                    if ((n,c) is (7,1) or (14,1) or (16,1) or (19,1)) label += " Intérêt du duc +1.";
-                    if (n == 23 && c == 1) label += " · " + Name(RunEngine.StarTarget(p,targets[player]));
-                    if (n == 13 && c == 1 && (State.Events.Relics >= 2 || !RunEngine.Rare(State).Any()))
-                        label = "Lire à voix haute · 40 % un commun, sinon −3 Voile";
-                    if (n == 26 && c != 2) label += " · +3 lueurs (+5 si don mutuel)";
-                    if (n == 25 && c < 3 && c == 1)
-                        Text(scroll,"Deux demandes pour soi · veto ou tirage, +3 au perdant. Deux cadeaux · +5 chacun.","hint");
-                    if (n == 20 || n == 12 && c == 3) label += " · " + (c == 1 || n == 12 ? gift + " → " : "") +
-                        (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
-                    string reason = _run.Engine.Blocked(State,player,c,gifts[player],targets[player],donations[player]);
-                    var button = Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice");
-                    button.SetEnabled(reason == null);
-                }
-                if (error.Length > 0) Text(panel,error,"error center");
-                var footer = Box(panel,"row");
-                Click(footer,"Partir",() => Pick(0));
-                if (duo && RunEngine.Shared(n))
-                {
-                    int bit = 1 << player;
-                    bool available = State.Rival.CanVeto(player);
-                    Button veto = null;
-                    veto = Click(footer,available ? "Utiliser mon veto (1 par acte)" : "Veto déjà utilisé",() =>
+                            ui.Click(scroll,"Observer pour ton allié · −1 lueur",() =>
+                            {
+                                var result = ui._session.Run.Send(Command.Observe(player,ui.State.Round));
+                                if (result.Success)
+                                {
+                                    // Le premier votant peut revoir son choix si son allié observe.
+                                    player = 0;
+                                    mask = 0;
+                                }
+                                Render(result.Success ? "" : result.Error);
+                            },"eventChoice").SetEnabled(p.Lueurs > 0);
+                        }
+                        else Text(scroll,ui.State.Events.Observer == player+1
+                            ? "Tu as payé une lueur. Ton allié voit le secret."
+                            : "Ton allié a percé le secret.","hint");
+                    }
+                    string Name(RunUnit unit) => unit == null ? "—" : ui.DataFor(unit.Id).DisplayName;
+                    void Cycle(int[] ids, (int id,string name)[] options, string caption)
                     {
-                        mask ^= bit;
-                        veto.text = (mask & bit) == 0 ? "Utiliser mon veto (1 par acte)" : "Retirer mon veto";
-                    },"grow voteSummary");
-                    veto.SetEnabled(available);
+                        if (options.Length == 0) return;
+                        int index = System.Math.Max(0,System.Array.FindIndex(options,x => x.id == ids[player]));
+                        ids[player] = options[index].id;
+                        if (options.Length == 1) return;
+                        ui.Click(scroll,caption + " · " + options[index].name + " · changer",() =>
+                        {
+                            ids[player] = options[(index+1)%options.Length].id;
+                            Render();
+                        },"eventChoice");
+                    }
+                    if (n is 12 or 20 or RunEngine.DuoBook or RunEngine.DuoUrn)
+                        Cycle(gifts,RunEngine.BenchGifts(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"Sur ton banc");
+                    if (n is 20 or 23 or RunEngine.DuoUrn)
+                        Cycle(targets,RunEngine.StarTargets(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"À renforcer");
+                    if (n == RunEngine.DuoBook)
+                        Cycle(donations,p.Chest.Select(x => (x.InstanceId,x.Definition.Name)).ToArray(),"Dans ta malle");
+                    string gift = Name(RunEngine.Gift(p,gifts[player]));
+                    for (int k = 1; k <= RunEngine.ChoiceCount(n); k++)
+                    {
+                        int c = k;
+                        string item = ManorItems.Find(RunEngine.EventItem(ui.State,player,c-1)).Name;
+                        string label = n switch
+                        {
+                            _ when RunEngine.IsVisit(n) => RunEngine.Information(n,c) switch
+                            {
+                                Disclosure.Vague => card[c+1] + " · Trahir (flou) — " + card[5],
+                                Disclosure.Hidden when ui.State.Events.Observer == 2-player =>
+                                    $"{card[c+1]} · {RunEngine.ResidentGold(ui.State,player,c):+0;-0;0} lueurs pour toi",
+                                Disclosure.Hidden => card[c+1] + " · ???",
+                                _ => $"{card[c+1]} · +{RunEngine.ResidentGold(ui.State,player,c)} lueurs · Aider"
+                            },
+                            3 when c == 2 => $"Promettre, contre salaire · +{6+rep} lueurs. La suite rapporte moins.",
+                            19 when c == 1 => $"Le laisser finir · +{8+rep} lueurs. Rival +15 % de budget.",
+                            10 when c != 2 => $"Acheter {item} · −{8-rep} lueurs",
+                            21 when c > 2 => $"Forger {item} · −8 lueurs",
+                            21 => "Fondre deux communs · " + ManorItems.Find(RunEngine.ForgeRelics(ui.State,player).ElementAtOrDefault(c-1) ?? "")?.Name,
+                            RunEngine.DuoKey when c < 3 => (c == 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
+                            RunEngine.DuoKey => "Forcer · 50 % un commun chacun, sinon −2 Voile",
+                            RunEngine.DuoBook => c switch
+                            {
+                                1 => "Donner 5 lueurs", 2 => "Garder pour soi · +2 lueurs",
+                                3 => "Offrir " + gift, _ => "Offrir " + (p.Chest.FirstOrDefault(x => x.InstanceId == donations[player])?.Definition.Name ?? "un objet")
+                            },
+                            RunEngine.DuoUrn when c == 1 => $"Offrir {gift} comme Revenant · une relique pour l’autre",
+                            RunEngine.DuoUrn => $"−3 Voile avec accord · +1 ★ pour {(c-2 == player ? Name(RunEngine.StarTarget(p,targets[player])) : "la recrue de l’autre")} ({(c == 2 ? "toi" : "allié")})",
+                            _ => card[c + (variant ? 3 : 1)]
+                        };
+                        if ((n,c) is (7,1) or (14,1) or (16,1) or (19,1)) label += " Intérêt du duc +1.";
+                        if (n == 23 && c == 1) label += " · " + Name(RunEngine.StarTarget(p,targets[player]));
+                        if (n == 13 && c == 1 && (ui.State.Events.Relics >= 2 || !RunEngine.Rare(ui.State).Any()))
+                            label = "Lire à voix haute · 40 % un commun, sinon −3 Voile";
+                        if (n == RunEngine.DuoBook && c != 2) label += " · +3 lueurs (+5 si don mutuel)";
+                        if (n == RunEngine.DuoKey && c == 1)
+                            Text(scroll,"Deux demandes pour soi · veto ou tirage, +3 au perdant. Deux cadeaux · +5 chacun.","hint");
+                        if (n == 20 || n == 12 && c == 3) label += " · " + (c == 1 || n == 12 ? gift + " → " : "") +
+                            (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
+                        string reason = ui._session.Run.Engine.Blocked(ui.State,player,c,gifts[player],targets[player],donations[player]);
+                        var button = ui.Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice");
+                        button.SetEnabled(reason == null);
+                    }
+                    if (error.Length > 0) Text(panel,error,"error center");
+                    var footer = Box(panel,"row");
+                    ui.Click(footer,"Partir",() => Pick(0));
+                    if (duo && RunEngine.Shared(n))
+                    {
+                        int bit = 1 << player;
+                        bool available = ui.State.Rival.CanVeto(player);
+                        Button veto = null;
+                        veto = ui.Click(footer,available ? "Utiliser mon veto (1 par acte)" : "Veto déjà utilisé",() =>
+                        {
+                            mask ^= bit;
+                            veto.text = (mask & bit) == 0 ? "Utiliser mon veto (1 par acte)" : "Retirer mon veto";
+                        },"grow voteSummary");
+                        veto.SetEnabled(available);
+                    }
+                    ui.FocusFirst();
                 }
-                FocusFirst();
-            }
 
-            void Pick(int c)
-            {
-                choices[player] = c;
-                if (duo && player == 0) { player = 1; Show(); return; }
-                int veil = State.Veil;
-                var before = State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
-                var result = _run.Send(Command.Mystery(State.Round,choices[0],choices[1],mask,gifts,targets,donations));
-                if (!result.Success) { player = mask = 0; Show(result.Error); return; }
-                MysteryResult(card[0],n,before,veil);
+                void Pick(int c)
+                {
+                    choices[player] = c;
+                    if (duo && player == 0) { player = 1; Render(); return; }
+                    int veil = ui.State.Veil;
+                    var before = ui.State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
+                    var result = ui._session.Run.Send(Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations));
+                    if (!result.Success) { player = mask = 0; Render(result.Error); return; }
+                    ui.MysteryResult(card[0],n,before,veil);
+                }
             }
         }
 
         private void MysteryResult(string title,int n,int[][] before,int veil)
         {
             ClearPage();
-            var panel = Box(_page,"manorMap encounter");
+            var panel = Box(_session.Page,"manorMap encounter");
             Text(panel,title,"title center");
             Text(panel,$"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5","hint");
             var outcome = State.Events.Choices.LastOrDefault();

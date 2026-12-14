@@ -44,7 +44,7 @@ namespace RogueLikeGame.UI
             var mark = Box(cell, "unitMarks");
             mark.pickingMode = PickingMode.Ignore;
             if (unit.Stars > 1) StarRow(mark, unit.Stars, 2);
-            if (_run.Engine.ChosenAwakening(unit) != null) Glyph(mark, PrototypeGlyphs.Awakening, 2, "glyph awake");
+            if (_session.Run.Engine.ChosenAwakening(unit) != null) Glyph(mark, PrototypeGlyphs.Awakening, 2, "glyph awake");
             if (unit.PendingAwakening) mark.AddToClassList("pending");
         }
 
@@ -100,13 +100,13 @@ namespace RogueLikeGame.UI
             var unit = Player.Units.Find(x => x.InstanceId == fusion.InstanceId);
             if (unit == null) return;
             CloseFusion();
-            var overlay = _fusionOverlay = Box(_page.parent, "fusionVeil");
+            var overlay = _fusionOverlay = Box(_session.Page.parent, "fusionVeil");
             var banner = Box(overlay, "row fusionBanner");
             Text(banner, T(fusion.Stars >= 3 ? "ui.fusion.transcends" : "ui.fusion.awakens", DataFor(unit.Id).DisplayName), "title");
             StarRow(banner, fusion.Stars, 3);
             var target = _unitCells.Find(x => x.unit.InstanceId == unit.InstanceId).cell;
             // Lu à chaque trame : la case du survivant vient d'être recréée et n'a pas encore de mise en page.
-            Vector2 Goal() => target != null && target.worldBound.width > 0 ? target.worldBound.center : _page.worldBound.center;
+            Vector2 Goal() => target != null && target.worldBound.width > 0 ? target.worldBound.center : _session.Page.worldBound.center;
             var flyers = new List<(VisualElement star, Vector2 from)>();
             if (!_reduced)
                 foreach (var source in _fusionSources)
@@ -170,11 +170,11 @@ namespace RogueLikeGame.UI
         private void ShowAwakening(RunUnit unit)
         {
             CloseAwakening();
-            var options = _run.Engine.AwakeningOptions(unit.Id);
+            var options = _session.Run.Engine.AwakeningOptions(unit.Id);
             if (options.Count < 2) return;
             HideTip();
-            var overlay = _awakeningOverlay = Box(_page.parent, "veil awakeningVeil");
-            _page.SetEnabled(false);
+            var overlay = _awakeningOverlay = Box(_session.Page.parent, "veil awakeningVeil");
+            _session.Page.SetEnabled(false);
             var modal = KitWindow(overlay, "awakening");
             var heading = Box(modal, "row awakeningTitle");
             Text(heading, T(unit.Stars >= 3 ? "ui.awakening.rechoose" : "ui.awakening.title", DataFor(unit.Id).DisplayName), "title");
@@ -200,7 +200,7 @@ namespace RogueLikeGame.UI
                 Text(card, option.Description, "detail wrap");
                 Text(card, PrototypeAwakenings.Flavor(option.Id), "muted detail wrap");
             }
-            var transcendence = _run.Engine.Transcendence(unit.Id);
+            var transcendence = _session.Run.Engine.Transcendence(unit.Id);
             if (transcendence != null)
             {
                 Text(modal, T(unit.Stars >= 3 ? "ui.awakening.transcended" : "ui.awakening.next", transcendence.Name), "small");
@@ -217,7 +217,7 @@ namespace RogueLikeGame.UI
             if (_awakeningOverlay == null) return;
             _awakeningOverlay.RemoveFromHierarchy();
             _awakeningOverlay = null;
-            _page.SetEnabled(true);
+            _session.Page.SetEnabled(true);
         }
 
         private static string SlotKey(SkillSlot slot) => slot switch

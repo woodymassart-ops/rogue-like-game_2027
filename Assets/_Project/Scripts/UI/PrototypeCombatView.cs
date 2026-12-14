@@ -26,70 +26,75 @@ namespace RogueLikeGame.UI
         private bool _flash;
         private int _nextTurn;
 
-        private void BeginReplay(int cursor = 0)
+        private void BeginReplay(int cursor = 0) => CombatScreen.Show(this, cursor);
+
+        private static class CombatScreen
         {
-            _audio.Theme(PrototypeAudio.CombatTheme(State.Round, _run.Engine.FinalRound));
-            Header();
-            _actorHud = Box(_page, "actorHud actorPlate");
-            _timeline = Box(_forecast, "row combatTurns");
-            _nextTurn = -1;
-            _slide = 0;
-            _freeze = 0;
-            _field = Box(_page, "grow field");
-            _field.style.marginTop = _mobile ? 74 : 94;
-            _slots.Clear();
-            // Largeur du combat donnée par le simulateur (événement CombatStarted), sinon par le moteur de run.
-            var start = _run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.CombatStarted);
-            int columns = start.Type == CombatEventType.CombatStarted && start.Value > 0 ? start.Value : Columns;
-            var board = Plateau(_field, columns);
-            foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
+            public static void Show(PrototypeGameController ui, int cursor)
             {
-                bool enemy = side == CombatSide.Enemy;
-                var camp = Camp(board, "arena");
-                if (enemy) _enemyCamp = camp;
-                else _allyCamp = camp;
-                foreach (int i in DepthOrder(columns))
-                    foreach (var rank in Ranks)
-                        _slots.Add(new CombatSlot(Tile(camp, enemy, rank, i, "duel"), side, rank, i));
-            }
-            PrepareStrikes(board);
-            _log = Click(_page, "", LastCombat, "battleLog");
-            _speeds = Box(_page, "row battleSpeeds");
-            foreach (int speed in new[] { 1, 2, 4 })
-            {
-                var button = Click(_speeds, "", () =>
+                ui._audio.Theme(PrototypeAudio.CombatTheme(ui.State.Round, ui._session.Run.Engine.FinalRound));
+                ui.Header();
+                ui._actorHud = Box(ui._session.Page, "actorHud actorPlate");
+                ui._timeline = Box(ui._forecast, "row combatTurns");
+                ui._nextTurn = -1;
+                ui._slide = 0;
+                ui._freeze = 0;
+                ui._field = Box(ui._session.Page, "grow field");
+                ui._field.style.marginTop = ui._mobile ? 74 : 94;
+                ui._slots.Clear();
+                // Largeur du combat donnée par le simulateur (événement CombatStarted), sinon par le moteur de run.
+                var start = ui._session.Run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.CombatStarted);
+                int columns = start.Type == CombatEventType.CombatStarted && start.Value > 0 ? start.Value : ui.Columns;
+                var board = ui.Plateau(ui._field, columns);
+                foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
                 {
-                    _speed = speed;
-                    foreach (var segment in _speeds.Query<Button>(className: "segment").ToList())
-                        segment.EnableInClassList("current", (int)segment.userData == speed);
-                }, "segment");
-                button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
-                button.userData = speed;
-                button.EnableInClassList("current", speed == _speed);
+                    bool enemy = side == CombatSide.Enemy;
+                    var camp = ui.Camp(board, "arena");
+                    if (enemy) ui._enemyCamp = camp;
+                    else ui._allyCamp = camp;
+                    foreach (int i in DepthOrder(columns))
+                        foreach (var rank in Ranks)
+                            ui._slots.Add(new CombatSlot(ui.Tile(camp, enemy, rank, i, "duel"), side, rank, i));
+                }
+                ui.PrepareStrikes(board);
+                ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
+                ui._speeds = Box(ui._session.Page, "row battleSpeeds");
+                foreach (int speed in new[] { 1, 2, 4 })
+                {
+                    var button = ui.Click(ui._speeds, "", () =>
+                    {
+                        ui._speed = speed;
+                        foreach (var segment in ui._speeds.Query<Button>(className: "segment").ToList())
+                            segment.EnableInClassList("current", (int)segment.userData == speed);
+                    }, "segment");
+                    button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
+                    button.userData = speed;
+                    button.EnableInClassList("current", speed == ui._speed);
+                }
+                ui.Click(ui._speeds, T("ui.combat.skip") + " »", ui.FinishReplay, "battleSkip");
+                ui._replay = new CombatReplay(ui._session.Run.Combat);
+                ui.CloseCutIn();
+                if (cursor == 0) ui.AdvanceReplay();
+                else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
+                ui.DrawFrame();
+                ui.BeginStrike();
+                ui._remaining = 2.5f;
+                ui._lesson = Preparation.CombatLesson(ui._lesson);
+                if (ui._lesson == Lesson.Timeline)
+                {
+                    ui._timeline.parent.AddToClassList("target");
+                    ui._stage.AddToClassList("dim");
+                }
+                ui.Banner();
+                ui.FocusFirst();
             }
-            Click(_speeds, T("ui.combat.skip") + " »", FinishReplay, "battleSkip");
-            _replay = new CombatReplay(_run.Combat);
-            CloseCutIn();
-            if (cursor == 0) AdvanceReplay();
-            else while (_replay.Cursor < cursor && _replay.Step()) { }
-            DrawFrame();
-            BeginStrike();
-            _remaining = 2.5f;
-            _lesson = Preparation.CombatLesson(_lesson);
-            if (_lesson == Lesson.Timeline)
-            {
-                _timeline.parent.AddToClassList("target");
-                _stage.AddToClassList("dim");
-            }
-            Banner();
-            FocusFirst();
         }
 
         private bool AdvanceReplay()
         {
             int from = _replay.Cursor;
             if (!_replay.Step()) return false;
-            _audio.Replay(_run.Combat, from, _replay.Cursor, _speed);
+            _audio.Replay(_session.Run.Combat, from, _replay.Cursor, _speed);
             return true;
         }
 
@@ -189,7 +194,7 @@ namespace RogueLikeGame.UI
                 _mobile && parent.ClassListContains("turn")) return;
             foreach (string id in enemy.Items)
             {
-                var item = _run.Engine.ItemById(id);
+                var item = _session.Run.Engine.ItemById(id);
                 var socket = Box(parent, "socket dot" + item.Slot);
                 int size = parent.ClassListContains("turn") ? 14 : 18;
                 ItemSource(socket, new ItemInstance { Id = id }, size, false);
@@ -216,7 +221,7 @@ namespace RogueLikeGame.UI
             _rivalBody = null;
             if (State.Rival == null || _lesson != Lesson.Off) return;
             var team = State.Rival.Teams.Single(t => t.Round == State.Round);
-            var round = _run.Engine.Plan[State.Round];
+            var round = _session.Run.Engine.Plan[State.Round];
             var ghosts = team.Cells.Where(c => c.Ghost).ToList();
             _rivalCaption = "Rival · " + (ghosts.Count > 0 ? "Revenant" :
                 T(round.Hand ? "door.boss" : "door.plan." + team.Plan));
@@ -241,13 +246,13 @@ namespace RogueLikeGame.UI
 
         private void RivalPreview(VisualElement side)
         {
-            if (State.Round >= _run.Engine.FinalRound) return;
+            if (State.Round >= _session.Run.Engine.FinalRound) return;
             int next = State.Round + 1;
             var panel = Box(side, "rivalPreview");
             Click(panel, "Carte · round " + next, OpenMap, "choice");
             var row = Box(panel, "row doors");
             var rival = State.Rival;
-            var line = _run.Engine.Plan[next];
+            var line = _session.Run.Engine.Plan[next];
             for (int i = 0; i < rival.DoorCount; i++)
             {
                 int index = i;
@@ -257,15 +262,15 @@ namespace RogueLikeGame.UI
                     _audio.Play(Sound.UiClick);
                     if (State.Players.Length == 2) { OpenMap(); return; }
                     Send(Command.ChooseDoor(0, next - 1, index));
-                    if (_run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
+                    if (_session.Run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
                 plate.EnableInClassList("chosen", rival.SelectedDoor == index);
-                var room = _run.Engine.Map(State)[next].Doors[index];
-                bool announced = room == RoomKind.Mystery && _run.Engine.FollowUp(State,next) != 0;
+                var room = _session.Run.Engine.Map(State)[next].Doors[index];
+                bool announced = room == RoomKind.Mystery && _session.Run.Engine.FollowUp(State,next) != 0;
                 Text(plate, announced ? "?! Suite" : RoomName(room), "doorName");
                 Text(plate, T(line.Hand ? "door.boss" : "door.plan." + team.Plan), "doorPlan");
                 var strip = Box(plate, "row rivalStrip");
-                foreach (var enemy in _run.Engine.PreviewRival(State, next, door: index))
+                foreach (var enemy in _session.Run.Engine.PreviewRival(State, next, door: index))
                 {
                     var unit = enemy.Placement.Definition;
                     var tile = Box(strip, "rivalUnit");
@@ -278,7 +283,7 @@ namespace RogueLikeGame.UI
                     }
                     Inspect(tile, unit, tap: false, enemy: enemy);
                 }
-                bool bold = _run.Engine.Map(State).Audacious(next, index, rival.Level);
+                bool bold = _session.Run.Engine.Map(State).Audacious(next, index, rival.Level);
                 Text(plate, bold ? "+1 cran · +2 si gagné" :
                     rival.DoorCount == 1 ? T("door.fixed") : "Sans surcoût", "doorReward");
             }
@@ -296,9 +301,9 @@ namespace RogueLikeGame.UI
                 if (side == CombatSide.Enemy) _enemyTiles[(rank, column)].AddToClassList("carrier");
                 else _allyTiles.First(x => x.Row == rank && x.Column == column).Cell.AddToClassList("threatened");
             }
-            var turns = _run.Forecast(count, move, Mark);
+            var turns = _session.Run.Forecast(count, move, Mark);
             bool ghost = move != null && turns.Count > 0;
-            if (move != null && !ghost) turns = _run.Forecast(count, null, Mark);
+            if (move != null && !ghost) turns = _session.Run.Forecast(count, null, Mark);
             _forecast.Clear();
             string hint = ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help");
             if (!ghost && (State.Round == 2 || State.Round == 3)) hint = T("ui.fusion.onboarding");
@@ -370,7 +375,7 @@ namespace RogueLikeGame.UI
 
         private void Timeline()
         {
-            var events = _run.Combat.Events;
+            var events = _session.Run.Combat.Events;
             int next = _replay.Cursor;
             while (next < events.Count && events[next].Type != CombatEventType.TurnStarted) next++;
             if (_nextTurn == next) return;
@@ -380,7 +385,7 @@ namespace RogueLikeGame.UI
             timeline.Clear();
             foreach (var (actor, distance, slot) in Preparation.Queue(events, _replay.Cursor))
             {
-                var info = _run.Combat.Units[actor];
+                var info = _session.Run.Combat.Units[actor];
                 var tile = TurnTile(timeline, info.Definition, info.Side);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                 Inspect(tile, info.Definition, bearer: Bearer(info), enemy: enemy);
@@ -454,7 +459,7 @@ namespace RogueLikeGame.UI
                 var content = Box(cell, "fighterContent onboard");
                 _bodies[p.Id] = content;
                 Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
-                var info = _run.Combat.Units[p.Id];
+                var info = _session.Run.Combat.Units[p.Id];
                 var bearer = Bearer(info);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                 Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy);
@@ -536,59 +541,64 @@ namespace RogueLikeGame.UI
             if (_replay == null) return;
             _replay = null;
             int round = State.Round;
-            var result = _run.Finish();
-            _audio.Result(_run.Combat.Outcome, _run.VeilLost, _run.Income);
+            var result = _session.Run.Finish();
+            _audio.Result(_session.Run.Combat.Outcome, _session.Run.VeilLost, _session.Run.Income);
             CloseCutIn();
             _strike = null;
             _animate = null;
             ClearPage();
             FocusFirst();
-            var panel = KitWindow(_page, "summary");
+            var panel = KitWindow(_session.Page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
-            Summary(panel, round, _run.Combat.Outcome);
+            Summary(panel, round, _session.Run.Combat.Outcome);
         }
 
         /// <summary>Bilan d'un round, ou fin de la partie (victoire ou défaite) quand la phase n'est plus la préparation.</summary>
-        private void Summary(VisualElement panel, int round, CombatOutcome result)
+        private void Summary(VisualElement panel, int round, CombatOutcome result) => EndScreen.Show(this, panel, round, result);
+
+        private static class EndScreen
         {
-            string outcome = result switch
+            public static void Show(PrototypeGameController ui, VisualElement panel, int round, CombatOutcome result)
             {
-                CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
-            };
-            Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
-            if (State.Phase is RunPhase.Won or RunPhase.Lost) CampReward(panel);
-            if (!string.IsNullOrEmpty(State.Rival?.ReturnId))
-                Text(panel, T(State.Rival.BenchFull ? "revenant.full" : "revenant.back",
-                    DataFor(State.Rival.ReturnId).DisplayName), "gold");
-            var gains = Box(panel, "row gains");
-            Icon(gains, "Veil");
-            Text(gains, _run.VeilLost < 0 ? $"Voile restauré  +{-_run.VeilLost}" : T("ui.result.veil_lost", _run.VeilLost), _run.VeilLost > 0 ? "red gainText" : "gold gainText");
-            Icon(gains, "Light");
-            Text(gains, State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", _run.Income), "gold gainText");
-            _lesson = Preparation.ResultLesson(_lesson);
-            if (_lesson == Lesson.Result) Bubble(panel);
-            if (State.Phase == RunPhase.Preparation)
-            {
-                Text(panel, T("ui.result.flavor." + outcome), "detail");
-                var line = _run.Engine.Plan[round];
-                if (line.Halt && result == CombatOutcome.Victory)
-                    Text(panel, $"Grande halte · Prime de {line.Bonus} lueurs incluse · Relique au choix", "hint");
-                else if (Player.RelicPending) Text(panel, T("ui.relic.reward"), "hint");
-                Click(panel, T("ui.result.next", State.Round), () =>
+                string outcome = result switch
                 {
-                    if (_lesson == Lesson.Result) CompleteTutorial();
-                    EnterPreparation();
-                }, "primary");
-            }
-            else
-            {
-                string key = State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
-                panel.AddToClassList("ending");
-                Text(panel, T(key + "title"), "title endTitle");
-                Text(panel, T(key + "body"), "detail wrap");
-                Text(panel, T(key + "veil", State.Veil), "muted");
-                Click(panel, T("ui.end.retry"), () => Restart(State.Seed), "primary");
-                Click(panel, T("ui.end.title_screen"), () => { CreateRun(17); Title(); }, "choice");
+                    CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
+                };
+                Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
+                if (ui.State.Phase is RunPhase.Won or RunPhase.Lost) ui.CampReward(panel);
+                if (!string.IsNullOrEmpty(ui.State.Rival?.ReturnId))
+                    Text(panel, T(ui.State.Rival.BenchFull ? "revenant.full" : "revenant.back",
+                        ui.DataFor(ui.State.Rival.ReturnId).DisplayName), "gold");
+                var gains = Box(panel, "row gains");
+                Icon(gains, "Veil");
+                Text(gains, ui._session.Run.VeilLost < 0 ? $"Voile restauré  +{-ui._session.Run.VeilLost}" : T("ui.result.veil_lost", ui._session.Run.VeilLost), ui._session.Run.VeilLost > 0 ? "red gainText" : "gold gainText");
+                Icon(gains, "Light");
+                Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", ui._session.Run.Income), "gold gainText");
+                ui._lesson = Preparation.ResultLesson(ui._lesson);
+                if (ui._lesson == Lesson.Result) ui.Bubble(panel);
+                if (ui.State.Phase == RunPhase.Preparation)
+                {
+                    Text(panel, T("ui.result.flavor." + outcome), "detail");
+                    var line = ui._session.Run.Engine.Plan[round];
+                    if (line.Halt && result == CombatOutcome.Victory)
+                        Text(panel, $"Grande halte · Prime de {line.Bonus} lueurs incluse · Relique au choix", "hint");
+                    else if (ui.Player.RelicPending) Text(panel, T("ui.relic.reward"), "hint");
+                    ui.Click(panel, T("ui.result.next", ui.State.Round), () =>
+                    {
+                        if (ui._lesson == Lesson.Result) ui.CompleteTutorial();
+                        ui.EnterPreparation();
+                    }, "primary");
+                }
+                else
+                {
+                    string key = ui.State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
+                    panel.AddToClassList("ending");
+                    Text(panel, T(key + "title"), "title endTitle");
+                    Text(panel, T(key + "body"), "detail wrap");
+                    Text(panel, T(key + "veil", ui.State.Veil), "muted");
+                    ui.Click(panel, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "primary");
+                    ui.Click(panel, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
+                }
             }
         }
     }

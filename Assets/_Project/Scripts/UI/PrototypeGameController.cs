@@ -16,13 +16,21 @@ namespace RogueLikeGame.UI
     {
         [SerializeField] private GameDatabase _database;
         [SerializeField] private StyleSheet _styles;
-        private SoloRun _run;
-        private VisualElement _page;
-        private RunUnit _selected;
-        private bool _justBought;
+        private const ulong ReferenceSeed = 17UL;
+
+        // Une seule instance par contrôleur. Les callbacks relisent la partie active après un redémarrage.
+        private sealed class ScreenState
+        {
+            public SoloRun Run;
+            public VisualElement Page;
+            public RunUnit Selected;
+            public bool JustBought;
+        }
+
+        private readonly ScreenState _session = new ScreenState();
         private Label _notice;
-        public RunState State => _run?.State;
-        private PlayerState Player => _run.Player;
+        public RunState State => _session.Run?.State;
+        private PlayerState Player => _session.Run.Player;
 
         public void Configure(GameDatabase database, StyleSheet styles)
         {
@@ -155,7 +163,7 @@ namespace RogueLikeGame.UI
             Boot("SetupPage");
             SetupPage(root);
             Boot("CreateRun");
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             Boot("Title / musique");
             Title();
             Boot("Fin de Start");
@@ -178,7 +186,7 @@ namespace RogueLikeGame.UI
             CloseCutIn();
             _strike = null;
             _animate = null;
-            _selected = null;
+            _session.Selected = null;
             _replay = null;
             _synergyReached.Clear();
             _synergyPrimed = false;
@@ -187,10 +195,10 @@ namespace RogueLikeGame.UI
             _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
-            _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
+            _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round), players, _shooting && !pactShot ? 0 : 2);
             if (!_shooting && ReadCamp() is CampProfile profile)
-                _run.Engine.PrepareCamp(State, profile.Kit);
+                _session.Run.Engine.PrepareCamp(State, profile.Kit);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement
@@ -261,9 +269,9 @@ namespace RogueLikeGame.UI
         {
             ClearPage();
             _upkeep = null;
-            _banner = Box(_page, "roundPlate");
-            _forecast = Box(_page, "forecast");
-            var hud = Box(_page, "row resources");
+            _banner = Box(_session.Page, "roundPlate");
+            _forecast = Box(_session.Page, "forecast");
+            var hud = Box(_session.Page, "row resources");
             if (preparing)
             {
                 var veil = Box(hud, "hudChip");
@@ -282,7 +290,7 @@ namespace RogueLikeGame.UI
                 _forecastHelp = !_shooting && PlayerPrefs.GetInt(key) == 0;
                 if (_forecastHelp) PlayerPrefs.SetInt(key, 1);
             }
-            if (preparing && State.Rival != null && State.Round < _run.Engine.FinalRound)
+            if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
             {
                 var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle");
                 mapButton.tooltip = "Carte du manoir : choisir la prochaine salle";
@@ -297,7 +305,7 @@ namespace RogueLikeGame.UI
         private VisualElement _banner, _allies, _shop, _enemies, _guide, _reserve;
         private int Bench => Player.Units.Count(x => x.OnBench);
         private int Deployed => Player.Units.Count(x => !x.OnBench && !x.Hero);
-        private Step Current => Preparation.Guide(Bench, Deployed, _selected?.OnBench == true, Player.Rank + 1);
+        private Step Current => Preparation.Guide(Bench, Deployed, _session.Selected?.OnBench == true, Player.Rank + 1);
 
         private void Banner()
         {
@@ -313,11 +321,11 @@ namespace RogueLikeGame.UI
             {
                 var title = Box(_banner, "row");
                 Text(title, "Round", "title");
-                title.Add(HudControls.Number($"{State.Round}/{_run.Engine.FinalRound}"));
+                title.Add(HudControls.Number($"{State.Round}/{_session.Run.Engine.FinalRound}"));
                 if (_mobile) return;
                 string room = CurrentScene == ManorScene.Salon ? (State.Attempt == 0 ? "Manoir des Haukke" : "Salon") :
                     CurrentScene == ManorScene.Bibliotheque ? "Bibliothèque" : "Crypte";
-                Text(_banner, $"Acte {_run.Engine.Plan[State.Round].Act} · {room}" +
+                Text(_banner, $"Acte {_session.Run.Engine.Plan[State.Round].Act} · {room}" +
                     (State.Attempt == 0 ? "" : $" · Essai {State.Attempt + 1}"), "roomLabel");
             }
         }
@@ -335,7 +343,7 @@ namespace RogueLikeGame.UI
         {
             ClearItem(false);
             NoteFusionSources(command);
-            var result = _run.Send(command);
+            var result = _session.Run.Send(command);
             if (!result.Success)
             {
                 _audio.Play(Sound.ShopDenied);
@@ -346,12 +354,12 @@ namespace RogueLikeGame.UI
             _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
             if (command.Kind == CommandKind.ToggleLock)
                 _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
-            _selected = null;
-            _justBought = command.Kind == CommandKind.BuyUnit;
+            _session.Selected = null;
+            _session.JustBought = command.Kind == CommandKind.BuyUnit;
             if (command.Kind == CommandKind.BuyUnit)
             {
                 int id = result.Fusions.Count > 0 ? result.Fusions.Last().InstanceId : result.CreatedInstanceIds.First();
-                _selected = Player.Units.Find(x => x.InstanceId == id);
+                _session.Selected = Player.Units.Find(x => x.InstanceId == id);
                 _retry = false;
             }
             if (command.Kind == CommandKind.SellUnit && Current == Step.Buy) _retry = true;
@@ -378,7 +386,7 @@ namespace RogueLikeGame.UI
             if (overhead != null) parent.Add(overhead);
         }
 
-        private ManorScene CurrentScene => ManorScenes.SceneFor(State.Round, _run.Engine.FinalRound);
+        private ManorScene CurrentScene => ManorScenes.SceneFor(State.Round, _session.Run.Engine.FinalRound);
 
         private void EnterPreparation()
         {
@@ -393,7 +401,7 @@ namespace RogueLikeGame.UI
         private System.Collections.IEnumerator ChangeRoom(ManorScene next)
         {
             var veil = Box(_decor.parent, "roomFade");
-            _page.SetEnabled(false);
+            _session.Page.SetEnabled(false);
             HideTip();
             try
             {
@@ -417,7 +425,7 @@ namespace RogueLikeGame.UI
             finally
             {
                 veil.RemoveFromHierarchy();
-                _page.SetEnabled(true);
+                _session.Page.SetEnabled(true);
             }
             FocusPreparation();
         }
@@ -428,53 +436,58 @@ namespace RogueLikeGame.UI
             else PrepareAt(CurrentScene);
         }
 
-        private void PrepareAt(ManorScene scene, bool deferPrompt = false)
+        private void PrepareAt(ManorScene scene, bool deferPrompt = false) => PreparationScreen.Show(this, scene, deferPrompt);
+
+        private static class PreparationScreen
         {
-            _audio.Theme(Sound.Preparation);
-            Header(true);
-            SelectDecor(scene);
-            var main = Box(_page, "row main");
-            Families(_page);
-            _reserve = Box(_page, "stockPanel");
-            _reserve.EnableInClassList("duoStock", Columns > 5);
-            var board = Plateau(main, Columns, preparation: true);
-            _enemies = Camp(board, "preview");
-            _currentEnemies = _run.Enemies.ToArray();
-            _enemyTiles.Clear();
-            foreach (int i in DepthOrder(Columns))
+            public static void Show(PrototypeGameController ui, ManorScene scene, bool deferPrompt)
             {
-                foreach (var rank in Ranks)
+                ui._audio.Theme(Sound.Preparation);
+                ui.Header(true);
+                ui.SelectDecor(scene);
+                var main = Box(ui._session.Page, "row main");
+                ui.Families(ui._session.Page);
+                ui._reserve = Box(ui._session.Page, "stockPanel");
+                ui._reserve.EnableInClassList("duoStock", ui.Columns > 5);
+                var board = ui.Plateau(main, ui.Columns, preparation: true);
+                ui._enemies = ui.Camp(board, "preview");
+                ui._currentEnemies = ui._session.Run.Enemies.ToArray();
+                ui._enemyTiles.Clear();
+                foreach (int i in DepthOrder(ui.Columns))
                 {
-                    var enemy = EnemyAt(rank, i);
-                    var cell = Tile(_enemies, true, rank, i, "watch");
-                    _enemyTiles[(rank, i)] = cell;
-                    if (enemy.Placement == null) continue;
-                    var unit = enemy.Placement.Definition;
-                    Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
-                    Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
-                    if (unit.Stars > 1)
+                    foreach (var rank in Ranks)
                     {
-                        var marks = Box(cell, "unitMarks");
-                        marks.pickingMode = PickingMode.Ignore;
-                        StarRow(marks, unit.Stars, 2);
+                        var enemy = ui.EnemyAt(rank, i);
+                        var cell = ui.Tile(ui._enemies, true, rank, i, "watch");
+                        ui._enemyTiles[(rank, i)] = cell;
+                        if (enemy.Placement == null) continue;
+                        var unit = enemy.Placement.Definition;
+                        Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
+                        ui.Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
+                        if (unit.Stars > 1)
+                        {
+                            var marks = Box(cell, "unitMarks");
+                            marks.pickingMode = PickingMode.Ignore;
+                            StarRow(marks, unit.Stars, 2);
+                        }
+                        ui.RivalDots(cell, enemy);
+                        ui.Inspect(cell, unit, enemy: enemy);
+                        cell.RegisterCallback<ClickEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
+                        cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
                     }
-                    RivalDots(cell, enemy);
-                    Inspect(cell, unit, enemy: enemy);
-                    cell.RegisterCallback<ClickEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
-                    cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (_lesson == Lesson.Preview) Observe(false); }, TrickleDown.TrickleDown);
                 }
+                ui._allies = ui.Camp(board, "allies");
+                ui.PrepareAim(board, ui._currentEnemies);
+                ui._guide = Box(ui._session.Page, "readyGroup");
+                ui._shop = Box(ui._session.Page, "row market");
+                ui._saleTarget = Text(ui._session.Page, "", "saleOverlay");
+                ui._saleTarget.pickingMode = PickingMode.Ignore;
+                ui._rival = Box(ui._session.Page, "rivalDrawer");
+                ui._drawerOpen = false;
+                ui._rival.RegisterCallback<NavigationCancelEvent>(_ => ui.ShowRival(false));
+                ui.RefreshPreparation(true);
+                if (!deferPrompt) ui.FocusPreparation();
             }
-            _allies = Camp(board, "allies");
-            PrepareAim(board, _currentEnemies);
-            _guide = Box(_page, "readyGroup");
-            _shop = Box(_page, "row market");
-            _saleTarget = Text(_page, "", "saleOverlay");
-            _saleTarget.pickingMode = PickingMode.Ignore;
-            _rival = Box(_page, "rivalDrawer");
-            _drawerOpen = false;
-            _rival.RegisterCallback<NavigationCancelEvent>(_ => ShowRival(false));
-            RefreshPreparation(true);
-            if (!deferPrompt) FocusPreparation();
         }
 
         private void FocusPreparation()
@@ -579,10 +592,10 @@ namespace RogueLikeGame.UI
                     else Equip(_held, unit);
                     return;
                 }
-                if (_selected != null && unit != _selected) { Move(_selected); return; }
-                _justBought = false;
-                _selected = unit == _selected ? null : unit;
-                if (_selected != null) _audio.Play(Sound.BoardPickup);
+                if (_session.Selected != null && unit != _session.Selected) { Move(_session.Selected); return; }
+                _session.JustBought = false;
+                _session.Selected = unit == _session.Selected ? null : unit;
+                if (_session.Selected != null) _audio.Play(Sound.BoardPickup);
                 if (!bench && unit != null) Observe(true);
                 RefreshPreparation(false);
             }
@@ -597,7 +610,7 @@ namespace RogueLikeGame.UI
             {
                 if (unit != null)
                 {
-                    var partner = _run.Engine.DefinitionOf(unit, owner);
+                    var partner = _session.Run.Engine.DefinitionOf(unit, owner);
                     Badge(cell, partner, instanceId: unit.InstanceId);
                     Rank(cell, unit);
                     Dots(cell, unit);
@@ -621,10 +634,10 @@ namespace RogueLikeGame.UI
             }
             _unitCells.Add((unit, cell));
             if (bench) cell.AddToClassList("occupied");
-            if (unit == _selected) cell.AddToClassList("selected");
-            var def = _run.Engine.DefinitionOf(unit, 0);
+            if (unit == _session.Selected) cell.AddToClassList("selected");
+            var def = _session.Run.Engine.DefinitionOf(unit, 0);
             bool misplaced = !bench && unit.Row != Preferred(unit);
-            Inspect(cell, def, false, unit == _selected && !_justBought && !_shooting,
+            Inspect(cell, def, false, unit == _session.Selected && !_session.JustBought && !_shooting,
                 bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
             Badge(cell, def, instanceId: unit.InstanceId);
             Rank(cell, unit);
@@ -672,10 +685,10 @@ namespace RogueLikeGame.UI
             }
             ActionPrice("dice", "Relancer", Player.FreeRoll ? 0 : 1, () => Send(Command.Reroll(0, State.Round)),
                 Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.FreeRoll ? 0 : 1));
-            bool max = Player.Rank >= _run.Engine.MaxRank;
+            bool max = Player.Rank >= _session.Run.Engine.MaxRank;
             ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
                 () => Send(Command.LevelUpOutpost(0, State.Round)),
-                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _run.Engine.MaxRank),
+                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _session.Run.Engine.MaxRank),
                 "Agrandir l’avant-poste");
             var row = Box(_shop, "row marketCards");
             _offerCards = new VisualElement[Player.Offers.Length];
@@ -689,7 +702,7 @@ namespace RogueLikeGame.UI
                 var def = data.ToDefinition();
                 card.AddToClassList(data.Cost == 1 ? "common" : data.Cost == 2 ? "uncommon" : "rare");
                 bool credit = Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
-                    string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _run.Engine.FinalRound;
+                    string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
                 var error = Preparation.Purchase(credit ? data.Cost : Player.Lueurs, data.Cost, Bench,
                     Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1));
                 void Purchase()
@@ -702,7 +715,7 @@ namespace RogueLikeGame.UI
                     HideTip();
                     _raisedOffer = card;
                     card.AddToClassList("raisedOffer");
-                    _purchase = Box(_page, "purchase");
+                    _purchase = Box(_session.Page, "purchase");
                     Text(_purchase, data.DisplayName, "gold");
                     Text(_purchase, ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
                         "ui.board.front" : "ui.board.back"), "detail");
@@ -714,8 +727,8 @@ namespace RogueLikeGame.UI
                     OnSizeChanged(_purchase, size =>
                     {
                         if (_raisedOffer != card) return;
-                        var center = _page.WorldToLocal(card.worldBound.center);
-                        SetPosition(_purchase, Mathf.Clamp(center.x - size.x / 2, 0, _page.layout.width - size.x),
+                        var center = _session.Page.WorldToLocal(card.worldBound.center);
+                        SetPosition(_purchase, Mathf.Clamp(center.x - size.x / 2, 0, _session.Page.layout.width - size.x),
                             Mathf.Max(0, _shop.layout.y - size.y - 10));
                     });
                 }

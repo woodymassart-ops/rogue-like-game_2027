@@ -78,7 +78,7 @@ namespace RogueLikeGame.UI
             if (_aim == null) return;
             UnitPlacement target = null;
             if (unit != null && _wave.Count > 0)
-                target = Targeting.FirstTarget(new UnitPlacement(_run.Engine.DefinitionOf(unit, 0), CombatSide.Player, row, column), _wave);
+                target = Targeting.FirstTarget(new UnitPlacement(_session.Run.Engine.DefinitionOf(unit, 0), CombatSide.Player, row, column), _wave);
             _aiming = target != null && _enemyTiles.TryGetValue((target.Row, target.Column), out var cell) && from != null;
             if (_aiming)
             {
@@ -101,7 +101,7 @@ namespace RogueLikeGame.UI
             EndRoleHints();
             if (!unit.Hero)
             {
-                _saleTarget.text = $"Vendre +{_run.Sale(unit)}";
+                _saleTarget.text = $"Vendre +{_session.Run.Sale(unit)}";
                 _saleTarget.style.display = DisplayStyle.Flex;
             }
             var preferred = Preferred(unit);
@@ -155,7 +155,7 @@ namespace RogueLikeGame.UI
             Tooltip(cell, true, false, () => Text(_tip, LockText(), "detail"));
         }
 
-        private string LockText() => Player.Rank >= _run.Engine.MaxRank
+        private string LockText() => Player.Rank >= _session.Run.Engine.MaxRank
             ? T("ui.lock.max", Player.Rank)
             : T("ui.lock.next", Player.Rank, Player.UpgradeCost);
 
@@ -174,7 +174,7 @@ namespace RogueLikeGame.UI
             Text(line, "Équipe", "muted teamLabel");
             line.Add(HudControls.Number($"{Deployed}/{Capacity}", "hudBody"));
             var pips = Box(line, "row teamDots");
-            for (int i = 0; i < _run.Engine.MaxRank + 1; i++)
+            for (int i = 0; i < _session.Run.Engine.MaxRank + 1; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
             Tooltip(line, true, false, () =>
             {

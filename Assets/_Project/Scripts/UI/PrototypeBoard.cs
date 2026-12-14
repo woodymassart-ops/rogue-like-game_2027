@@ -18,7 +18,7 @@ namespace RogueLikeGame.UI
             if (!_mobile || _stage == null) return;
             // Le plateau a sa propre origine. Les runes, les cibles et les effets suivent la même transformation.
             var area = _preparingBoard ? BoardSafeRect :
-                Rect.MinMaxRect(0, 76, _page.style.width.value.value, _page.style.height.value.value - 48);
+                Rect.MinMaxRect(0, 76, _session.Page.style.width.value.value, _session.Page.style.height.value.value - 48);
             var origin = SafeAreaPanel.StageOrigin(area, _pixels, _zoom);
             float scale = _zoom / (Logical * _pixels);
             _stage.style.transformOrigin = new TransformOrigin(0, 0);
@@ -250,7 +250,7 @@ namespace RogueLikeGame.UI
             _duo = columns > 5;
             _preparingBoard = preparation;
             parent.EnableInClassList("duo", _duo);
-            _page.AddToClassList("salon");
+            _session.Page.AddToClassList("salon");
             // Le bandeau, la frise et les panneaux passent devant la scène.
             parent.pickingMode = PickingMode.Ignore;
             if (preparation && !_mobile)
@@ -259,7 +259,7 @@ namespace RogueLikeGame.UI
                 space.pickingMode = PickingMode.Ignore;
                 space.style.width = _duo ? 984 : 792;
             }
-            var board = _stage = Box(_page, "plateau");
+            var board = _stage = Box(_session.Page, "plateau");
             FrameBoard();
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;

@@ -6,8 +6,8 @@ namespace RogueLikeGame.UI
     public sealed class PrototypeSoundBank : ScriptableObject
     {
         public const int Takes = 3;
-        [SerializeField] private AudioMixerGroup[] _groups;
-        [SerializeField] private AudioClip[] _clips;
+        [SerializeField] private AudioMixerGroup[] _groups = null;
+        [SerializeField] private AudioClip[] _clips = null;
         public AudioMixerGroup Group(int index) => _groups[index];
         public AudioClip Clip(Sound sound, int take = 0) => _clips[(int)sound * Takes + take];
 

@@ -34,20 +34,52 @@ namespace RogueLikeGame.Gameplay.Run
 
     public sealed partial class RunEngine
     {
-        // Numéros stables du catalogue evenements.md, puis les trois rencontres duo.
-        private static readonly (string id, int acts, int weight)[] Cards =
+        private enum EncounterKind { Standard, Duo, Visit }
+        public const int DuoKey = 25;
+        public const int DuoBook = 26;
+        public const int DuoUrn = 27;
+        private const int VisitChoices = 3;
+        private const int MaxEncounters = 7;
+
+        // Indices persistés dans les sauvegardes. Ajouter les nouvelles fiches à la fin.
+        private static readonly (string id, int acts, int weight, EncounterKind kind, int resident, bool shared, int choices)[] Cards =
         {
-            ("",0,0), ("salon.ratelier",1,5), ("salon.des",3,8), ("salon.bertrande",1,8),
-            ("salon.echiquier",1,8), ("salon.chambre_froide",1,8), ("salon.portrait",1,8),
-            ("salon.dalles",3,8), ("salon.visiteur",1,8), ("biblio.partie",0,0),
-            ("biblio.pinchon",2,8), ("biblio.copiste",2,8), ("biblio.registre",2,10),
-            ("biblio.grimoire",2,8), ("biblio.dime",6,8), ("biblio.gobelin",2,8),
-            ("biblio.cadran",2,8), ("crypte.medaillon",0,0), ("crypte.pinchon",0,0),
-            ("crypte.amadis",4,8), ("crypte.pacte",4,5), ("crypte.forge",4,8),
-            ("crypte.pillage",4,8), ("crypte.sarcophage",4,8), ("crypte.reliquaire",4,5),
-            ("duo.cle",1,14), ("duo.livre",2,14), ("duo.urne",4,14),
-            ("salon.linge",1,0), ("salon.roue",1,0), ("salon.cloche",1,0), ("salon.cire",1,0),
-            ("suite.drap",6,0), ("suite.pesee",6,0), ("suite.confession",6,0), ("suite.meche",6,0)
+            ("", 0, 0, EncounterKind.Standard, 0, false, 2),
+            ("salon.ratelier", 1, 5, EncounterKind.Standard, 0, false, 2),
+            ("salon.des", 3, 8, EncounterKind.Standard, 0, false, 2),
+            ("salon.bertrande", 1, 8, EncounterKind.Standard, 1, true, 2),
+            ("salon.echiquier", 1, 8, EncounterKind.Standard, 0, true, 2),
+            ("salon.chambre_froide", 1, 8, EncounterKind.Standard, 0, false, 2),
+            ("salon.portrait", 1, 8, EncounterKind.Standard, 0, true, 2),
+            ("salon.dalles", 3, 8, EncounterKind.Standard, 0, false, 2),
+            ("salon.visiteur", 1, 8, EncounterKind.Standard, 0, false, 2),
+            ("biblio.partie", 0, 0, EncounterKind.Standard, 0, true, 2),
+            ("biblio.pinchon", 2, 8, EncounterKind.Standard, 2, false, 3),
+            ("biblio.copiste", 2, 8, EncounterKind.Standard, 0, true, 2),
+            ("biblio.registre", 2, 10, EncounterKind.Standard, 0, false, 3),
+            ("biblio.grimoire", 2, 8, EncounterKind.Standard, 0, false, 2),
+            ("biblio.dime", 6, 8, EncounterKind.Standard, 0, true, 2),
+            ("biblio.gobelin", 2, 8, EncounterKind.Standard, 0, false, 3),
+            ("biblio.cadran", 2, 8, EncounterKind.Standard, 0, false, 2),
+            ("crypte.medaillon", 0, 0, EncounterKind.Standard, 1, true, 2),
+            ("crypte.pinchon", 0, 0, EncounterKind.Standard, 2, false, 2),
+            ("crypte.amadis", 4, 8, EncounterKind.Standard, 3, true, 3),
+            ("crypte.pacte", 4, 5, EncounterKind.Standard, 0, false, 2),
+            ("crypte.forge", 4, 8, EncounterKind.Standard, 0, false, 5),
+            ("crypte.pillage", 4, 8, EncounterKind.Standard, 0, true, 2),
+            ("crypte.sarcophage", 4, 8, EncounterKind.Standard, 0, false, 2),
+            ("crypte.reliquaire", 4, 5, EncounterKind.Standard, 0, false, 3),
+            ("duo.cle", 1, 14, EncounterKind.Duo, 0, true, 3),
+            ("duo.livre", 2, 14, EncounterKind.Duo, 0, false, 4),
+            ("duo.urne", 4, 14, EncounterKind.Duo, 0, false, 3),
+            ("salon.linge", 1, 0, EncounterKind.Visit, 1, true, VisitChoices),
+            ("salon.roue", 1, 0, EncounterKind.Visit, 2, true, VisitChoices),
+            ("salon.cloche", 1, 0, EncounterKind.Visit, 3, true, VisitChoices),
+            ("salon.cire", 1, 0, EncounterKind.Visit, 4, true, VisitChoices),
+            ("suite.drap", 6, 0, EncounterKind.Visit, 1, true, VisitChoices),
+            ("suite.pesee", 6, 0, EncounterKind.Visit, 2, true, VisitChoices),
+            ("suite.confession", 6, 0, EncounterKind.Visit, 3, true, VisitChoices),
+            ("suite.meche", 6, 0, EncounterKind.Visit, 4, true, VisitChoices)
         };
 
         public ManorMap Map(RunState s) => s.Events.Promise != 0 && s.Events.Loans != 0
@@ -65,12 +97,14 @@ namespace RogueLikeGame.Gameplay.Run
             return s.Events.Loans != 0 && first == (s.Events.Promise == 0) ? 18 : 0;
         }
 
-        public static int Resident(int n) => n switch
-        {
-            3 or 17 => 1, 10 or 18 => 2, 19 => 3,
-            >= 28 and <= 35 => 1 + (n - 28) % 4, _ => 0
-        };
+        private static bool KnownCard(int n) => n > 0 && n < Cards.Length;
+        public static bool IsVisit(int n) => KnownCard(n) && Cards[n].kind == EncounterKind.Visit;
+        private static bool DuoOnly(int n) => KnownCard(n) && Cards[n].kind == EncounterKind.Duo;
+        public static int Resident(int n) => KnownCard(n) ? Cards[n].resident : 0;
 
+        // Conserver l'ordre des indices pour le tirage des visites.
+        private static readonly int[] Visits = Enumerable.Range(1, Cards.Length - 1).Where(IsVisit).ToArray();
+        private static readonly int[] RegularCards = Enumerable.Range(1, Cards.Length - 1).Where(n => !IsVisit(n) && Cards[n].acts != 0).ToArray();
         // Le journal est aussi la source de vérité pour les sauvegardes antérieures.
         public static int Reputation(MysteryState e, int resident)
         {
@@ -80,7 +114,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (Resident(n) != resident) continue;
                 var d = e.Choices[i];
                 int c = d.Winner == 1 ? d.Second : d.First;
-                if (n >= 28)
+                if (IsVisit(n))
                 {
                     if (c != 0 && Offers[c-1].standing != 0) return Offers[c-1].standing;
                     continue;
@@ -92,8 +126,8 @@ namespace RogueLikeGame.Gameplay.Run
             return 0;
         }
 
-        // Une ligne par choix, dans l’ordre des boutons des rencontres 28 à 35.
-        private static readonly (Disclosure info, int chance, int gain, int loss, int standing)[] Offers =
+        // Une ligne par choix, dans l’ordre des boutons des visites.
+        private static readonly (Disclosure info, int chance, int gain, int loss, int standing)[] Offers = new (Disclosure, int, int, int, int)[VisitChoices]
         {
             (Disclosure.Visible, 100, 2, 0, 1),
             (Disclosure.Vague, 50, 5, 1, -1),
@@ -101,7 +135,7 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public static Disclosure Information(int n, int choice) =>
-            n is >= 28 and <= 35 && choice > 0 && choice <= Offers.Length
+            IsVisit(n) && choice > 0 && choice <= Offers.Length
                 ? Offers[choice-1].info : Disclosure.Visible;
 
         public static int ResidentGold(RunState s, int player, int choice)
@@ -128,19 +162,19 @@ namespace RogueLikeGame.Gameplay.Run
             int suite = FollowUp(s, col.Round);
             if (suite != 0) return suite;
             bool duo = s.Players.Length == 2;
-            if (duo && col.Act == 2 && !e.Seen.Any(n => n is >= 25 and <= 27)) return 27;
+            if (duo && col.Act == 2 && !e.Seen.Any(DuoOnly)) return DuoUrn;
             int visitor = 0;
             if (!e.LegacyRoom)
             {
                 var visit = new Pcg32(s.Seed,0).Fork(FormattableString.Invariant($"event/visit/{col.Round}"));
-                var pool = Enumerable.Range(28,8).Where(n => (Cards[n].acts & (1 << col.Act)) != 0 &&
+                var pool = Visits.Where(n => (Cards[n].acts & (1 << col.Act)) != 0 &&
                     !e.Seen.Contains(n)).ToArray();
                 var known = pool.Where(n => e.Seen.Any(id => Resident(id) == Resident(n))).ToArray();
                 if (known.Length > 0) pool = known;
                 if (pool.Length > 0 && visit.NextInt(duo ? 6 : 4) == 0) visitor = pool[visit.NextInt(pool.Length)];
             }
-            var bag = Enumerable.Range(1, 27)
-                .Where(n => (duo || n < 25) && (Cards[n].acts & (1 << col.Act)) != 0)
+            var bag = RegularCards
+                .Where(n => (duo || !DuoOnly(n)) && (Cards[n].acts & (1 << col.Act)) != 0)
                 .OrderBy(n => Cards[n].id, StringComparer.Ordinal).ToList();
             var rng = new Pcg32(s.Seed, 0).Fork(FormattableString.Invariant($"event/order/{col.Act}"));
             int Weight(int n) => (col.Act == 1 && n is 2 or 7 || col.Act == 2 && n == 14) ? 4 : Cards[n].weight;
@@ -152,7 +186,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (e.Seen.Contains(n) || n == 2 && !s.Players.Any(p => p.Lueurs >= 3) ||
                     n == 10 && !s.Players.Any(p => p.Lueurs >= 1) ||
                     n == 12 && !e.Sold && s.Rival.Revenants.Count == 0) continue;
-                return n is 3 or 4 or 10 or >= 25 || visitor == 0 ? n : visitor;
+                return n is 3 or 4 or 10 || DuoOnly(n) || visitor == 0 ? n : visitor;
             }
             return visitor;
         }
@@ -160,9 +194,9 @@ namespace RogueLikeGame.Gameplay.Run
         private bool ValidEvents(RunState s)
         {
             var e = s.Events;
-            if (e?.Seen == null || e.Choices?.Count != e.Seen.Count || e.Seen.Count > 7 ||
-                e.Seen.Distinct().Count() != e.Seen.Count || e.Seen.Any(n => n < 1 || n >= Cards.Length ||
-                    n is >= 25 and <= 27 && s.Players.Length != 2) || (uint)e.Promise > 2 || (uint)e.Chess > 2 ||
+            if (e?.Seen == null || e.Choices?.Count != e.Seen.Count || e.Seen.Count > MaxEncounters ||
+                e.Seen.Distinct().Count() != e.Seen.Count || e.Seen.Any(n => !KnownCard(n) ||
+                    DuoOnly(n) && s.Players.Length != 2) || (uint)e.Promise > 2 || (uint)e.Chess > 2 ||
                 (uint)e.Loans >= 1 << s.Players.Length || (uint)e.Relics > 2 ||
                 e.Mana?.Length != 2 || e.Bearer?.Length != 2 || e.EnemyStar?.Length != 2 ||
                 e.ProtectedSales?.Length != 2 || e.Mana.Any(x => (uint)x > 20) ||
@@ -185,7 +219,7 @@ namespace RogueLikeGame.Gameplay.Run
                 last = decision.Round;
             }
             if (promise != e.Promise || chess != e.Chess || loans != e.Loans) return false;
-            if (e.LegacyRoom && (e.Pending == 0 || e.Pending > 27) ||
+            if (e.LegacyRoom && (!KnownCard(e.Pending) || IsVisit(e.Pending)) ||
                 e.Observer != 0 && (s.Players.Length != 2 || (uint)(e.Observer-1) >= 2 ||
                 Information(e.Pending,3) != Disclosure.Hidden)) return false;
             if (e.Pending == 0) return e.Loot == 0 && e.Bonus == 0;
@@ -203,13 +237,9 @@ namespace RogueLikeGame.Gameplay.Run
         public static bool LoanPaid(RunState s, int player) => new Pcg32(s.Seed, 0)
             .Fork(FormattableString.Invariant($"event/roll/crypte.pinchon/loan/{player}")).NextInt(100) < 70;
 
-        public static bool Shared(int n) => n >= 28 || n is 3 or 4 or 6 or 9 or 11 or 14 or 17 or 19 or 22 or 25;
-        public static int ChoiceCount(int n) => n switch
-        {
-            >= 28 => Offers.Length,
-            10 or 12 or 15 or 19 or 24 or 25 or 27 => 3,
-            26 => 4, 21 => 5, _ => 2
-        };
+        // Compatibilité des requêtes hors catalogue. ValidEvents rejette ces identifiants.
+        public static bool Shared(int n) => KnownCard(n) ? Cards[n].shared : n >= Cards.Length;
+        public static int ChoiceCount(int n) => KnownCard(n) ? Cards[n].choices : n >= Cards.Length ? VisitChoices : 2;
 
         public static IEnumerable<RunUnit> StarTargets(PlayerState p) =>
             Ordered(p.Units.Where(u => !u.OnBench && !u.Hero && u.Stars < 3));
@@ -254,7 +284,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             (2,1) => 3, (2,2) => 8, (4,2) => 4, (6,2) => 3, (9,1) when e.Chess == 1 => 2,
             (10,2) => 6, (10,1 or 3) => 8 - Reputation(e,2), (21,3 or 4 or 5) => 8,
-            (12,1) or (14,1) or (26,1) => 5, (12,2) => 2, (24,3) => 3, _ => 0
+            (12,1) or (14,1) or (DuoBook,1) => 5, (12,2) => 2, (24,3) => 3, _ => 0
         };
 
         public string Blocked(RunState s, int i, int c, int giftId = 0, int targetId = 0, int donationId = 0)
@@ -268,9 +298,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (p.Lueurs < Price(e,c)) return "Lueurs insuffisantes";
             int risk = (n,c) switch
             {
-                (1,2) or (13,1) or (22,1) or (27,2 or 3) => 3,
+                (1,2) or (13,1) or (22,1) or (DuoUrn,2 or 3) => 3,
                 (17,2) => e.Promise == 1 ? 2 : 3,
-                (14,2) or (15,2) or (19,2) or (20,2) or (23,1) or (25,3) => 2,
+                (14,2) or (15,2) or (19,2) or (20,2) or (23,1) or (DuoKey,3) => 2,
                 (5,2) or (7,2) or (19,3) => 1, _ => 0
             };
             if (s.Veil <= risk) return "Voile insuffisant";
@@ -278,20 +308,20 @@ namespace RogueLikeGame.Gameplay.Run
             if (n == 21 && c <= 2 && Metals(p).Count() < 2) return "Deux communs requis";
             int slots = (n,c) switch
             {
-                (1,2) => 2, (1,1) or (10,1 or 3) or (15,2) or (13,1) or (18,2) or (21,_) or (24,1) or (25,3) => 1,
+                (1,2) => 2, (1,1) or (10,1 or 3) or (15,2) or (13,1) or (18,2) or (21,_) or (24,1) or (DuoKey,3) => 1,
                 _ => 0
             };
             if (n == 21 && c <= 2) slots -= Metals(p).Take(2).Count(x => p.Chest.Contains(x));
-            if (p.Chest.Count + slots > ChestSize || n == 25 && c < 3 && s.Players[c-1].Chest.Count >= ChestSize ||
-                (n,c) is (26,4) or (27,1) && other.Chest.Count >= ChestSize) return "Malle pleine";
-            if ((n,c) is (21,1 or 2) or (27,1) &&
+            if (p.Chest.Count + slots > ChestSize || n == DuoKey && c < 3 && s.Players[c-1].Chest.Count >= ChestSize ||
+                (n,c) is (DuoBook,4) or (DuoUrn,1) && other.Chest.Count >= ChestSize) return "Malle pleine";
+            if ((n,c) is (21,1 or 2) or (DuoUrn,1) &&
                 (e.Relics >= 2 || (n == 21 ? ForgeRelics(s,i).Count() < c : !Rare(s).Any()))) return "Relique indisponible";
             if ((n,c) is (20,_) or (23,1) && StarTarget(p,targetId) == null ||
-                n == 27 && c > 1 && StarTarget(s.Players[c-2]) == null) return "Aucune cible au plateau";
-            if ((n,c) is (12,3) or (20,1) or (26,3) or (27,1) && Gift(p,giftId) == null) return "Banc sans recrue libre";
-            if ((n,c) is (12,3) or (20,1) or (27,1) && Due(s,s.Round+1) == 0) return "Aucun combat libre";
-            if (n == 26 && c == 4 && Donation(p,donationId) == null) return "Malle vide";
-            if (n == 26 && c == 3 && (!FitsFusion(other,Gift(p,giftId)) ||
+                n == DuoUrn && c > 1 && StarTarget(s.Players[c-2]) == null) return "Aucune cible au plateau";
+            if ((n,c) is (12,3) or (20,1) or (DuoBook,3) or (DuoUrn,1) && Gift(p,giftId) == null) return "Banc sans recrue libre";
+            if ((n,c) is (12,3) or (20,1) or (DuoUrn,1) && Due(s,s.Round+1) == 0) return "Aucun combat libre";
+            if (n == DuoBook && c == 4 && Donation(p,donationId) == null) return "Malle vide";
+            if (n == DuoBook && c == 3 && (!FitsFusion(other,Gift(p,giftId)) ||
                 other.Units.Count(u => u.OnBench) >= BenchSize && Partners(other,Gift(p,giftId)).Count < 2)) return "Banc allié plein";
             if ((n,c) is (8,1) or (15,3) or (12,1))
             {
@@ -321,7 +351,7 @@ namespace RogueLikeGame.Gameplay.Run
             int GiftId(int i) => cmd.Gifts?[i] ?? 0;
             int TargetId(int i) => cmd.Targets?[i] ?? 0;
             int DonationId(int i) => cmd.Donations?[i] ?? 0;
-            if (n == 27 && a >= 2 && a <= 3 && StarTarget(players[a-2],TargetId(a-2)) == null)
+            if (n == DuoUrn && a >= 2 && a <= 3 && StarTarget(players[a-2],TargetId(a-2)) == null)
                 return Fail("Unité indisponible");
             var choices = new[] { a,b };
             for (int i = 0; i < players.Length; i++)
@@ -331,7 +361,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (error != null) return Fail(error);
             }
             int winner = -1;
-            bool nominate = n == 25 && a is 1 or 2 && b is 1 or 2;
+            bool nominate = n == DuoKey && a is 1 or 2 && b is 1 or 2;
             if (duo && Shared(n) && a != b && !(nominate && a == 2))
             {
                 winner = mask == 1 ? 0 : mask == 2 ? 1 :
@@ -342,13 +372,13 @@ namespace RogueLikeGame.Gameplay.Run
                 if (error != null) return Fail(error);
                 choices[1-winner] = selected;
             }
-            if (n == 27 && (a >= 2 || b >= 2) && a != b) return Fail("Accord requis pour le Voile.");
+            if (n == DuoUrn && (a >= 2 || b >= 2) && a != b) return Fail("Accord requis pour le Voile.");
             if (n == 5 && a == 1 && b == 1) return Fail("Un seul dormeur à la fois.");
-            if (duo && a == b && (n,a) == (27,1) &&
+            if (duo && a == b && (n,a) == (DuoUrn,1) &&
                 (e.Relics > 0 || Rare(s).Count() < 2)) return Fail("Deux reliques indisponibles.");
             if (duo && n == 21 && a is 1 or 2 && b is 1 or 2 && e.Relics > 0)
                 return Fail("Une seule relique disponible.");
-            if (duo && a == b && (n,a) is (27,1) or (20,1) or (12,3) &&
+            if (duo && a == b && (n,a) is (DuoUrn,1) or (20,1) or (12,3) &&
                 Due(s,Due(s,s.Round+1)+1) == 0) return Fail("Un seul Revenant possible.");
             string exclude = null;
             if (duo && a == b && (n,a) is (8,1) or (15,3))
@@ -368,7 +398,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Donations = new[] { DonationId(0),DonationId(1) }, Gold = players.Select(p => -p.Lueurs).ToArray()
             };
             // Les cessions sont prélevées simultanément, avant toute fusion chez le destinataire.
-            if (n == 26)
+            if (n == DuoBook)
             {
                 var units = players.Select((p,i) => Gift(p,GiftId(i))).ToArray();
                 var items = players.Select((p,i) => Donation(p,DonationId(i))).ToArray();
@@ -390,7 +420,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
 
             if (winner >= 0 && ((mask & (1 << winner)) != 0 || nominate)) s.Rival.Spent[winner] = true;
-            if (n == 25 && choices[0] is 1 or 2)
+            if (n == DuoKey && choices[0] is 1 or 2)
             {
                 if (nominate && a == 2 && b == 1)
                     foreach (var p in players) p.Lueurs += 5;
@@ -406,10 +436,10 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < players.Length; i++)
             {
                 int c = choices[i];
-                if (c == 0 || n == 26) continue;
+                if (c == 0 || n == DuoBook) continue;
                 var p = players[i];
                 bool first = applied.Add(c);
-                if (n >= 28)
+                if (IsVisit(n))
                 {
                     p.Lueurs += ResidentGold(s,i,c);
                     continue;
@@ -569,10 +599,10 @@ namespace RogueLikeGame.Gameplay.Run
                         else Veil(-2);
                         break;
                     case 24: if (c == 1) Item(); else if (c == 2) p.Lueurs += 9; else { p.Lueurs -= 3; Veil(2); } break;
-                    case 25:
+                    case DuoKey:
                         if (c == 3) { if (roll < 50) Item(); else Veil(-2); }
                         break;
-                    case 27:
+                    case DuoUrn:
                         if (c == 1) { Sacrifice(); RelicFor(players[1-i]); }
                         else if (first) { Veil(-3); Star(players[c-2]); }
                         break;

@@ -308,3 +308,8 @@ Remarques de relecture : en sous-liste sous la tâche.
 - PNG rangés dans `Art/Decor/Campement/Resources/Campement`. Déclaration IA dans docs/ART.md. Aucun .meta créé.
 - Compilation Roslyn Gameplay et UI réussie. Cinq cas NUnit réussis par appel direct hors Unity. Géométrie des cinq cibles vérifiée par calcul en 1280×720, 1920×1080, 640×360 et 800×360.
 - À vérifier dans Unity après import des ressources, notamment le focus manette, le tactile et les autoshots `34a-campement-base`, `34b-campement-ameliore` et `34-campement` (atelier ouvert).
+
+### #099 — Dette technique — Codex — À relire
+- [Inventaire et suivi](docs/tech/dette-technique.md). Sept écrans imbriqués et état partagé, catalogue explicite des rencontres, constantes, nettoyage UI et avertissements audio.
+- Roslyn hors Unity sans avertissement. Sur 77197c9 et le worktree, 109 cas NUnit et 10 caractérisations réussis (4 parties, 5 migrations en mémoire, règles des 35 rencontres).
+- Claude Code — vérifier dans Unity les suites complètes, les sauvegardes JSON v7–v11, les autoshots et le focus. Les 16 partiels restent à découpler. Aucun nouveau .cs ni .meta.

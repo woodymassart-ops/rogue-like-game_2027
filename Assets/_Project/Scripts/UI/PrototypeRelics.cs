@@ -23,8 +23,8 @@ namespace RogueLikeGame.UI
             ClearItem();
             CloseRelic();
             HideTip();
-            _relicOverlay = Box(_page.parent, "veil awakeningVeil");
-            _page.SetEnabled(false);
+            _relicOverlay = Box(_session.Page.parent, "veil awakeningVeil");
+            _session.Page.SetEnabled(false);
             KitWindow(_relicOverlay, "awakening " + classes);
         }
 
@@ -34,7 +34,7 @@ namespace RogueLikeGame.UI
         {
             OpenModal("relicModal");
             var modal = RelicModal;
-            Text(Box(modal, "row awakeningTitle"), $"Acte {_run.Engine.Plan[State.Round].Act} · Pacte" +
+            Text(Box(modal, "row awakeningTitle"), $"Acte {_session.Run.Engine.Plan[State.Round].Act} · Pacte" +
                 (State.Players.Length > 1 ? $" · J{player + 1}" : ""), "title");
             bool vote = State.Round == 8 && State.Players.Length == 2;
             Text(modal, vote ? "Vote commun · la graine départage les voix." : "Choisissez un engagement pour toute la partie.", "muted wrap center");
@@ -80,7 +80,7 @@ namespace RogueLikeGame.UI
             var back = Click(Box(modal, "row relicFooter"), "Retour", () =>
             {
                 CloseRelic();
-                if (_mapOverlay != null) _page.SetEnabled(false);
+                if (_mapOverlay != null) _session.Page.SetEnabled(false);
             }, "primary relicConfirm");
             modal.schedule.Execute(() => back.Focus());
         }
@@ -92,7 +92,7 @@ namespace RogueLikeGame.UI
             _relicPromptRound = State.Round;
             OpenModal("relicModal");
             var modal = RelicModal;
-            bool halt = State.Round > 1 && _run.Engine.Plan[State.Round - 1].Halt;
+            bool halt = State.Round > 1 && _session.Run.Engine.Plan[State.Round - 1].Halt;
             Text(Box(modal, "row awakeningTitle"), halt ? "Grande halte · Relique au choix" : Player.RelicPending ? T("ui.relic.title") : "Butin", "title");
             Text(modal, "Choisissez un objet, puis un porteur ou la Malle.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
@@ -106,7 +106,7 @@ namespace RogueLikeGame.UI
             {
                 picked = relic;
                 foreach (var pair in cards) pair.Value.EnableInClassList("selected", pair.Key == relic);
-                confirm.text = T("ui.relic.confirm", _run.Engine.ItemById(Player.Loot[relic]).Name);
+                confirm.text = T("ui.relic.confirm", _session.Run.Engine.ItemById(Player.Loot[relic]).Name);
                 confirm.SetEnabled(true);
             };
             _confirmRelic = () =>
@@ -121,7 +121,7 @@ namespace RogueLikeGame.UI
             for (int i = 0; i < Player.Loot.Count; i++)
             {
                 int index = i;
-                var def = _run.Engine.ItemById(Player.Loot[i]);
+                var def = _session.Run.Engine.ItemById(Player.Loot[i]);
                 var card = Click(row, "", () => _pickRelic(index), "awakeningCard relicCard");
                 ItemArt(Box(card, "awakeningArt"), def, 48);
                 Text(card, def.Name, "gold name");
@@ -144,7 +144,7 @@ namespace RogueLikeGame.UI
             {
                 var card = Click(row, "", () => { CloseRelic(); Equip(item, unit); }, "bearer");
                 Portrait(card, unit.Id);
-                Text(card, _run.Engine.DefinitionOf(unit, 0).Name, "name count");
+                Text(card, _session.Run.Engine.DefinitionOf(unit, 0).Name, "name count");
                 Text(card, (unit.OnBench ? "Banc " : RowName(unit.Row) + " ") + (unit.Column + 1), "gold");
             }
             var footer = Box(modal, "row relicFooter");
@@ -161,13 +161,13 @@ namespace RogueLikeGame.UI
             _menuBack = null;
             _pickRelic = null;
             _confirmRelic = null;
-            _page.SetEnabled(true);
+            _session.Page.SetEnabled(true);
         }
 
         private bool RelicUnworn => Player.Inventory.Any(x => Definition(x).Rarity == ItemRarity.Relic &&
             !Player.Units.Any(u => !u.OnBench && u.Items.Contains(x)));
 
-        private ItemDefinition Definition(ItemInstance item) => _run.Engine.ItemById(item.Id);
+        private ItemDefinition Definition(ItemInstance item) => _session.Run.Engine.ItemById(item.Id);
         private static string SlotName(ItemSlot slot) => slot == ItemSlot.Weapon ? "Arme" : "Parure";
         private VisualElement _chest, _detail, _dragIcon, _preview;
         private Label _saleTarget;
@@ -332,7 +332,7 @@ namespace RogueLikeGame.UI
                 cell.AddToClassList(Refusal(item, unit) == null ? "itemValid" : "itemInvalid");
             _chest.EnableInClassList("itemValid", !Player.Chest.Contains(item) && Player.Chest.Count < RunEngine.ChestSize);
             _saleTarget.text = "Jeter · sans remboursement";
-            _detail = _mobile ? Add(_page, new ScrollView(), "equipBubble") : Box(_page, "equipBubble");
+            _detail = _mobile ? Add(_session.Page, new ScrollView(), "equipBubble") : Box(_session.Page, "equipBubble");
             var def = Definition(item);
             var head = Box(_detail, "row");
             ItemArt(head, def, 28);
@@ -358,13 +358,13 @@ namespace RogueLikeGame.UI
             if (_held == null || !(_detail.layout.width > 0) || !(_detail.layout.height > 0)) return;
             if (_mobile)
             {
-                SetPosition(_detail, _page.layout.width - _detail.layout.width, 46);
+                SetPosition(_detail, _session.Page.layout.width - _detail.layout.width, 46);
                 return;
             }
             // Suivre la hauteur du porteur, en restant au-delà des runes ennemies.
             var anchor = _unitCells.Find(x => x.unit == _hoverUnit).cell ?? _chest;
-            var bounds = Rect.MinMaxRect(232, 108, _page.layout.width - 4, _guide.layout.yMin - 8);
-            var target = _page.WorldToLocal(anchor.worldBound);
+            var bounds = Rect.MinMaxRect(232, 108, _session.Page.layout.width - 4, _guide.layout.yMin - 8);
+            var target = _session.Page.WorldToLocal(anchor.worldBound);
             target.xMax = bounds.xMax - _detail.layout.width - 8;
             var rect = HudControls.Place(bounds, target, _detail.layout.size);
             SetPosition(_detail, rect.x, rect.y);
@@ -398,11 +398,11 @@ namespace RogueLikeGame.UI
             if (_dragIcon == null)
             {
                 _saleTarget.style.display = DisplayStyle.Flex;
-                _dragIcon = Box(_page, "dragItem");
+                _dragIcon = Box(_session.Page, "dragItem");
                 _dragIcon.pickingMode = PickingMode.Ignore;
                 ItemArt(_dragIcon, Definition(_held), 36);
             }
-            var local = _page.WorldToLocal(pos);
+            var local = _session.Page.WorldToLocal(pos);
             SetPosition(_dragIcon, local.x + 10, local.y + 10);
             PreviewItem(_unitCells.FindLast(x => x.cell.worldBound.Contains(pos)).unit);
         }
@@ -510,7 +510,7 @@ namespace RogueLikeGame.UI
         private void Equipment(VisualElement parent, RunUnit unit, ItemInstance incoming = null)
         {
             int owner = Array.FindIndex(State.Players, p => p.Units.Contains(unit));
-            var def = _run.Engine.DefinitionOf(unit, owner);
+            var def = _session.Run.Engine.DefinitionOf(unit, owner);
             Text(parent, incoming == null ? "Équipement" : def.Name, "gold center");
             var items = new List<ItemInstance>(unit.Items);
             foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Adornment })
@@ -531,7 +531,7 @@ namespace RogueLikeGame.UI
             // Même ordre que RunCombat.StartBonuses, sans toucher à la liste du porteur.
             var deployed = State.Players.SelectMany(p => p.Units).Where(u => !u.OnBench);
             var tiers = RunEngine.SynergyTiers(State.Players.SelectMany((p, index) =>
-                p.Units.Where(u => !u.OnBench).Select(u => _run.Engine.DefinitionOf(u, index))));
+                p.Units.Where(u => !u.OnBench).Select(u => _session.Run.Engine.DefinitionOf(u, index))));
             bool auron = deployed.Any(u => u.Hero && u.Id == "auron");
             var settings = new CombatSettings(minimumDelay: 8);
             int[] Values(List<ItemInstance> loadout)

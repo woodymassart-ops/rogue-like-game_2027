@@ -115,7 +115,7 @@ namespace RogueLikeGame.UI
             _decor = Box(root, "decor");
             _decor.pickingMode = PickingMode.Ignore;
             var viewport = Box(root, "viewport canvas");
-            _page = Box(viewport, "page");
+            _session.Page = Box(viewport, "page");
             _tip = _mobile ? Add(root, new ScrollView(), "tip") : Box(root, "tip");
             if (!_mobile) _tip.pickingMode = PickingMode.Ignore;
             OnSizeChanged(_tip, PositionTip);
@@ -160,7 +160,7 @@ namespace RogueLikeGame.UI
                     _menuBack();
                     return;
                 }
-                if (_relicOverlay != null || _fusionOverlay != null || _menuButton?.panel == null || !_page.enabledInHierarchy) return;
+                if (_relicOverlay != null || _fusionOverlay != null || _menuButton?.panel == null || !_session.Page.enabledInHierarchy) return;
                 e.StopPropagation();
                 PreparationMenu();
             }
@@ -185,9 +185,9 @@ namespace RogueLikeGame.UI
                     var bounds = new Rect(safe.xMin / _pixels, (screen.y - safe.yMax) / _pixels,
                         safe.width / _pixels, safe.height / _pixels);
                     SetBounds(viewport, bounds.x, bounds.y, bounds.width, bounds.height);
-                    _page.EnableInClassList("wideMobile", bounds.width >= 676);
-                    _page.style.width = bounds.width;
-                    _page.style.height = bounds.height;
+                    _session.Page.EnableInClassList("wideMobile", bounds.width >= 676);
+                    _session.Page.style.width = bounds.width;
+                    _session.Page.style.height = bounds.height;
                     BoardSafeRect = SafeAreaPanel.Board(new Rect(Vector2.zero, bounds.size), true);
                     PlaceDecor(screen);
                     FrameBoard();
@@ -252,62 +252,67 @@ namespace RogueLikeGame.UI
             _stage = _runeFloor = _highlights = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
-            _page.RemoveFromClassList("salon");
-            _page.Clear();
-            _page.RemoveFromClassList("home");
-            _page.RemoveFromClassList("clearing");
+            _session.Page.RemoveFromClassList("salon");
+            _session.Page.Clear();
+            _session.Page.RemoveFromClassList("home");
+            _session.Page.RemoveFromClassList("clearing");
         }
 
         // Premier bouton utile : jamais « Recommencer », qui efface la partie.
-        private void FocusFirst() => _page.schedule.Execute(() =>
-            _page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy).First()?.Focus());
+        private void FocusFirst() => _session.Page.schedule.Execute(() =>
+            _session.Page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy).First()?.Focus());
 
-        private void Title()
+        private void Title() => TitleScreen.Show(this);
+
+        private static class TitleScreen
         {
-            _audio.Theme(Sound.Titre);
-            Boot("Title / construction du menu");
-            ClearPage();
-            SelectDecor(ManorScene.Salon);
-            _page.AddToClassList("home");
-            var menu = KitWindow(_page, "menu");
-            Text(menu, T("ui.title.tagline"), "crest");
-            Text(menu, T("ui.title.game"), "logo");
-            bool saved = PlayerPrefs.HasKey(SaveKey);
-            if (saved)
+            public static void Show(PrototypeGameController ui)
             {
-                var resume = Click(menu, "Continuer", ContinueRun, "primary");
-                resume.name = "continueRun";
-            }
-            void StartGame(bool tutorial, bool daily = false, int players = 1)
-            {
-                void Play()
+                ui._audio.Theme(Sound.Titre);
+                Boot("Title / construction du menu");
+                ui.ClearPage();
+                ui.SelectDecor(ManorScene.Salon);
+                ui._session.Page.AddToClassList("home");
+                var menu = ui.KitWindow(ui._session.Page, "menu");
+                Text(menu, T("ui.title.tagline"), "crest");
+                Text(menu, T("ui.title.game"), "logo");
+                bool saved = PlayerPrefs.HasKey(SaveKey);
+                if (saved)
                 {
-                    if (saved) ForgetSave();
-                    if (daily)
-                    {
-                        CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow));
-                        _lesson = Lesson.Off;
-                    }
-                    else
-                    {
-                        // Le tutoriel garde sa graine fixe ; chaque nouvelle partie tire la sienne.
-                        CreateRun(tutorial ? 17UL : FreshSeed(), players);
-                        if (tutorial) _lesson = Lesson.Buy;
-                    }
-                    Prepare();
+                    var resume = ui.Click(menu, "Continuer", ui.ContinueRun, "primary");
+                    resume.name = "continueRun";
                 }
-                if (saved) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, TitleBack);
-                else Play();
+                void StartGame(bool tutorial, bool daily = false, int players = 1)
+                {
+                    void Play()
+                    {
+                        if (saved) ForgetSave();
+                        if (daily)
+                        {
+                            ui.CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow));
+                            ui._lesson = Lesson.Off;
+                        }
+                        else
+                        {
+                            // Le tutoriel garde sa graine fixe ; chaque nouvelle partie tire la sienne.
+                            ui.CreateRun(tutorial ? ReferenceSeed : FreshSeed(), players);
+                            if (tutorial) ui._lesson = Lesson.Buy;
+                        }
+                        ui.Prepare();
+                    }
+                    if (saved) ui.ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, ui.TitleBack);
+                    else Play();
+                }
+                ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
+                ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
+                var departures = Box(menu, "row");
+                ui.Click(departures, "Campement", () => ui.Camp(), "choice grow");
+                ui.Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
+                ui.Click(menu, T("ui.replay"), () => StartGame(true), "choice");
+                ui.Options(menu);
+                if (!Application.isMobilePlatform) ui.Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
+                ui.FocusFirst();
             }
-            Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
-            Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
-            var departures = Box(menu, "row");
-            Click(departures, "Campement", () => Camp(), "choice grow");
-            Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
-            Click(menu, T("ui.replay"), () => StartGame(true), "choice");
-            Options(menu);
-            if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
-            FocusFirst();
         }
 
         private Button _menuButton;
@@ -331,12 +336,12 @@ namespace RogueLikeGame.UI
         private void TitleBack()
         {
             CloseRelic();
-            _page.Q<Button>("continueRun")?.Focus();
+            _session.Page.Q<Button>("continueRun")?.Focus();
         }
 
         private void ContinueRun()
         {
-            if (!_run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor))
+            if (!_session.Run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor))
             {
                 var panel = MenuPanel(TitleBack);
                 Text(panel, "Sauvegarde incompatible ou illisible.", "detail center");
@@ -344,8 +349,8 @@ namespace RogueLikeGame.UI
                 panel.schedule.Execute(back.Focus);
                 return;
             }
-            _lesson = _run.SavedLesson;
-            if (_run.Combat != null)
+            _lesson = _session.Run.SavedLesson;
+            if (_session.Run.Combat != null)
             {
                 SelectDecor(CurrentScene);
                 BeginReplay(cursor);
@@ -378,7 +383,7 @@ namespace RogueLikeGame.UI
         {
             try
             {
-                PlayerPrefs.SetString(SaveKey, _run.Save(_replay?.Cursor ?? 0, _lesson));
+                PlayerPrefs.SetString(SaveKey, _session.Run.Save(_replay?.Cursor ?? 0, _lesson));
                 PlayerPrefs.Save();
             }
             catch (PlayerPrefsException)
@@ -389,7 +394,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             if (quit) Application.Quit();
-            else { CreateRun(17); Title(); }
+            else { CreateRun(ReferenceSeed); Title(); }
         }
 
         private void PreparationMenu()
@@ -401,8 +406,8 @@ namespace RogueLikeGame.UI
             Click(menu, "Options", () =>
             {
                 var options = MenuPanel(PreparationMenu);
-                if (_replay == null && _run.Engine.PreviewLoot(State, 0)?.Count > 0)
-                    Text(options, _run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
+                if (_replay == null && _session.Run.Engine.PreviewLoot(State, 0)?.Count > 0)
+                    Text(options, _session.Run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
                         ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail center");
                 foreach (var pact in Player.Pacts)
                 {
@@ -412,7 +417,7 @@ namespace RogueLikeGame.UI
                 if (Player.Debt > 0) Text(options, $"Dette · {Player.Debt} lueurs", "gold center");
                 Options(options);
                 var row = Box(options, "row");
-                if (_run.Combat != null) Click(row, "Journal", LastCombat);
+                if (_session.Run.Combat != null) Click(row, "Journal", LastCombat);
                 var back = Click(row, "Retour", PreparationMenu);
                 options.schedule.Execute(back.Focus);
             }, "choice");
@@ -431,12 +436,12 @@ namespace RogueLikeGame.UI
             var menu = RelicModal;
             Text(menu, _replay == null ? "Dernier combat" : "Journal", "title");
             var history = Add(menu, new ScrollView(), "historyLines");
-            foreach (var group in _run.Combat.Units.Where(x => !x.IsSummon).GroupBy(x => x.Side))
+            foreach (var group in _session.Run.Combat.Units.Where(x => !x.IsSummon).GroupBy(x => x.Side))
             {
                 var speaker = group.OrderByDescending(x => x.Definition.MaxHealth).First().Definition;
                 Text(history, speaker.Name + " " + Story(speaker.Id, "line"), "historyLine");
             }
-            var replay = new CombatReplay(_run.Combat);
+            var replay = new CombatReplay(_session.Run.Combat);
             while ((_replay == null || replay.Cursor < _replay.Cursor) && replay.Step())
                 if (!string.IsNullOrEmpty(replay.Message))
                     Text(history, T("ui.combat.tick", replay.Time) + " · " + replay.Message, "historyLine");
@@ -528,9 +533,9 @@ namespace RogueLikeGame.UI
                 if (note != null) Text(_tip, note, "red detail");
                 if (unit.Awakening != null)
                     Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail awakeningLine");
-                if (preview != null && _run != null)
+                if (preview != null && _session.Run != null)
                 {
-                    var options = _run.Engine.AwakeningOptions(preview);
+                    var options = _session.Run.Engine.AwakeningOptions(preview);
                     if (options.Count == 2)
                         Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail awakeningLine");
                 }
@@ -571,7 +576,7 @@ namespace RogueLikeGame.UI
                 if (enemy.Items != null)
                     foreach (string id in enemy.Items)
                     {
-                        var item = _run.Engine.ItemById(id);
+                        var item = _session.Run.Engine.ItemById(id);
                         var line = Box(_tip, "row");
                         ItemArt(line, item, 18);
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");

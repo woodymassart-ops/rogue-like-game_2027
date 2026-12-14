@@ -23,7 +23,7 @@ namespace RogueLikeGame.UI
             _lesson = Preparation.Advance(_lesson, Current, ally, !ally);
             if (!ally)
             {
-                _selected = null;
+                _session.Selected = null;
                 RefreshPreparation(false);
             }
         }
@@ -103,13 +103,13 @@ namespace RogueLikeGame.UI
                     if ((pos - start).sqrMagnitude < 64) return;
                     HideTip();
                     _audio.Play(Sound.BoardPickup);
-                    ghost = Box(_page, "ghost onboard");
+                    ghost = Box(_session.Page, "ghost onboard");
                     Portrait(ghost, unit.Id);
                     line = Text(ghost, "", "roleLine");
                     BeginRoleHints(unit);
                 }
                 var hovered = _destinations.FindLast(x => HitSlot(x, pos));
-                var local = _page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
+                var local = _session.Page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
                     ? hovered.worldBound.center : pos);
                 SetPosition(ghost, local.x, local.y);
                 target?.RemoveFromClassList("hoverDrop");
@@ -144,8 +144,8 @@ namespace RogueLikeGame.UI
         private void Relay(int owner, int index = 0, string message = null)
         {
             HideTip();
-            var overlay = Box(_page.parent, "veil");
-            _page.SetEnabled(false);
+            var overlay = Box(_session.Page.parent, "veil");
+            _session.Page.SetEnabled(false);
             var modal = Box(overlay, "summary compact teamPreview relayPanel");
             var player = State.Players[owner];
             var ally = State.Players[1 - owner];
@@ -153,7 +153,7 @@ namespace RogueLikeGame.UI
             void Close()
             {
                 overlay.RemoveFromHierarchy();
-                _page.SetEnabled(true);
+                _session.Page.SetEnabled(true);
                 FocusFirst();
             }
             void Open(int side, int selected = 0, string feedback = null)
@@ -163,10 +163,10 @@ namespace RogueLikeGame.UI
             }
             void Act(Command command, int next, string feedback)
             {
-                var result = _run.Send(command);
+                var result = _session.Run.Send(command);
                 if (!result.Success) { Open(owner, index, result.Error); return; }
                 _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
-                _selected = null;
+                _session.Selected = null;
                 RefreshPreparation(true);
                 Open(next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
             }
@@ -223,15 +223,15 @@ namespace RogueLikeGame.UI
             var changes = TeamChanges(command);
             if (changes.Count == 0) { Send(command); return; }
             HideTip();
-            var overlay = Box(_page.parent, "veil");
-            _page.SetEnabled(false);
+            var overlay = Box(_session.Page.parent, "veil");
+            _session.Page.SetEnabled(false);
             var modal = Box(overlay, "summary compact teamPreview");
             Text(modal, "Déplacement · équipe", "title");
             ShowChanges(modal, changes);
             void Close()
             {
                 overlay.RemoveFromHierarchy();
-                _page.SetEnabled(true);
+                _session.Page.SetEnabled(true);
                 FocusFirst();
             }
             var buttons = Box(modal, "row sellButtons");
@@ -244,8 +244,8 @@ namespace RogueLikeGame.UI
         {
             if (unit == null || unit.Hero) { _notice.text = T("error.sell_impossible"); return; }
             HideTip();
-            var overlay = Box(_page.parent, "veil");
-            _page.SetEnabled(false);
+            var overlay = Box(_session.Page.parent, "veil");
+            _session.Page.SetEnabled(false);
             var modal = Box(overlay, "summary compact");
             string name = DataFor(unit.Id).DisplayName + Stars(unit.Stars);
             // Fenêtre compacte : portrait, nom, gain annoncé, puis le compte à rebours sur « Annuler ».
@@ -254,7 +254,7 @@ namespace RogueLikeGame.UI
             var words = Box(heading, "grow");
             Text(words, name, "title");
             if (unit.Stars > 1) StarRow(words, unit.Stars, 2);
-            int value = _run.Sale(unit);
+            int value = _session.Run.Sale(unit);
             Text(words, value == 1 ? T("ui.sell.value.one") : T("ui.sell.value", value), "gold");
             if (unit.Items.Count > 0)
                 Text(modal, "Retour à la Malle · " + string.Join(", ", unit.Items.Select(x => Definition(x).Name)), "detail");
@@ -268,7 +268,7 @@ namespace RogueLikeGame.UI
             void Close()
             {
                 overlay.RemoveFromHierarchy();
-                _page.SetEnabled(true);
+                _session.Page.SetEnabled(true);
                 FocusFirst();
             }
             var buttons = Box(modal, "row sellButtons");
@@ -300,7 +300,7 @@ namespace RogueLikeGame.UI
             else
             {
                 Button confirm = null;
-                confirm = Click(buttons, T("ui.sell.button", _run.Sale(unit)), () =>
+                confirm = Click(buttons, T("ui.sell.button", _session.Run.Sale(unit)), () =>
                 {
                     confirm.RemoveFromHierarchy();
                     cancel.Focus();

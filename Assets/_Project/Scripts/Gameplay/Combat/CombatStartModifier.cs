@@ -6,7 +6,7 @@ using System.Collections.ObjectModel;
 namespace RogueLikeGame.Gameplay.Combat
 {
     /// <summary>
-    /// Bonus de départ d'une unité placée, calculé par la couche run (synergies, reliques, passif d'Auron) : le moteur
+    /// Bonus de départ d'une unité placée, calculé par la couche run (synergies, reliques, passif d'Aurun) : le moteur
     /// ne calcule aucune synergie. Il vise la case de départ (camp, rang, colonne), qui doit être occupée. Plusieurs
     /// modificateurs sur la même case se cumulent. Ils sont appliqués au tic 0, après le placement, par case
     /// (camp, rang, colonne) puis dans l'ordre de la liste.

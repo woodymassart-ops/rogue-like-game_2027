@@ -33,7 +33,7 @@ namespace RogueLikeGame.UI
 
         private void CheckZones(params VisualElement[] zones)
         {
-            var safe = _page.parent.worldBound;
+            var safe = _session.Page.parent.worldBound;
             foreach (var zone in zones)
             {
                 var rect = zone.worldBound;
@@ -160,14 +160,14 @@ namespace RogueLikeGame.UI
                     if (name == "17-menu") CheckMenuLayout();
                     if (name is "34a-campement-base" or "34b-campement-ameliore")
                     {
-                        var destinations = _page.Query<Button>(className: "destination").ToList();
+                        var destinations = _session.Page.Query<Button>(className: "destination").ToList();
                         if (destinations.Count != 5 || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
                             throw new InvalidOperationException("Destination absente ou trop petite");
                         CheckZones(destinations.ToArray());
                     }
                     if (name is "06-fin" or "34-campement")
                     {
-                        var panel = _page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
+                        var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
                             panel.Q<Label>("campReceipt")?.text.Contains("+18 Archives") != true)
                             throw new InvalidOperationException("Bilan du Domaine absent");
@@ -198,7 +198,7 @@ namespace RogueLikeGame.UI
                     }
                     if (name == "18-jonction" || name == "19-vente-duo")
                     {
-                        var preview = _page.parent.Q(className: "teamPreview");
+                        var preview = _session.Page.parent.Q(className: "teamPreview");
                         if (preview == null) throw new InvalidOperationException("Aperçu duo absent");
                         CheckZones(preview);
                         var list = preview.Q(className: "teamChanges");
@@ -217,7 +217,7 @@ namespace RogueLikeGame.UI
                     }
                     if (name == "20-relais" || name == "21-offre-relais")
                     {
-                        var panel = _page.parent.Q(className: "relayPanel");
+                        var panel = _session.Page.parent.Q(className: "relayPanel");
                         if (panel == null) throw new InvalidOperationException("Relais absent");
                         CheckZones(panel);
                         var actions = panel.Query<Button>().ToList();
@@ -230,7 +230,7 @@ namespace RogueLikeGame.UI
                     }
                     if (_replay != null) CheckCombatLayout();
                     if (_mobile)
-                        foreach (var button in _page.parent.Query<Button>().ToList())
+                        foreach (var button in _session.Page.parent.Query<Button>().ToList())
                         {
                             if (!button.ClassListContains("action") && !button.ClassListContains("hudButton") &&
                                 !button.ClassListContains("door")) continue;
@@ -239,7 +239,7 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
                         }
                     if (name == "13-portes") CheckDoorLayout();
-                    var encounter = _page.Q(className: "encounter");
+                    var encounter = _session.Page.Q(className: "encounter");
                     if (encounter != null)
                     {
                         CheckZones(encounter);
@@ -304,7 +304,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
-            CreateRun(17, pactShot: true);
+            CreateRun(ReferenceSeed, pactShot: true);
             Prepare();
             yield return Capture("30-pactes");
             CloseRelic();
@@ -313,7 +313,7 @@ namespace RogueLikeGame.UI
             try
             {
                 PlayerPrefs.DeleteKey(TutorialKey);
-                CreateRun(17);
+                CreateRun(ReferenceSeed);
                 Prepare();
             }
             finally
@@ -335,13 +335,13 @@ namespace RogueLikeGame.UI
             int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && DataFor(id).Cost <= Player.Lueurs);
             if (slot < 0) { Application.Quit(1); yield break; }
             Send(Command.Buy(0, State.Round, slot, Player.Offers[slot]));
-            if (_selected == null) { Application.Quit(1); yield break; }
-            Send(Command.Move(0, State.Round, _selected.InstanceId, 1, BoardRow.Front, false));
+            if (_session.Selected == null) { Application.Quit(1); yield break; }
+            Send(Command.Move(0, State.Round, _session.Selected.InstanceId, 1, BoardRow.Front, false));
             if (Deployed == 0) { Application.Quit(1); yield break; }
             yield return Capture("03-placement");
             Send(Command.Ready(0, State.Round));
             if (_replay == null) { Application.Quit(1); yield break; }
-            int halfway = _run.Combat.Events.Count / 2;
+            int halfway = _session.Run.Combat.Events.Count / 2;
             for (int step = 0; step < halfway && _replay.Cursor < halfway; step++)
                 if (!_replay.Step()) break;
             if (_replay.Cursor < halfway) { Fail("replay bloqué avant la mi-combat"); yield break; }
@@ -367,11 +367,11 @@ namespace RogueLikeGame.UI
                 yield return StrikeShots(Capture);
                 yield return RelicShots(Capture);
                 yield return EndShots(Capture);
-                CreateRun(17);
+                CreateRun(ReferenceSeed);
                 _lesson = Lesson.Off;
                 GiveUnit("thierry", false, BoardRow.Front, 1);
                 GiveUnit("dagslys", false, BoardRow.Back, 2);
-                _run.Engine.AdvanceRival(State, _run.Engine.FinalRound);
+                _session.Run.Engine.AdvanceRival(State, _session.Run.Engine.FinalRound);
                 State.Round = 8;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("07-bibliotheque");
@@ -401,7 +401,7 @@ namespace RogueLikeGame.UI
                 PrepareAt(CurrentScene);
                 ShowRival(true);
                 yield return Capture("12-rival-crypte");
-                CreateRun(17);
+                CreateRun(ReferenceSeed);
                 _lesson = Lesson.Off;
                 PrepareAt(CurrentScene);
                 Send(Command.ChooseDoor(0, State.Round, 1));
@@ -423,13 +423,13 @@ namespace RogueLikeGame.UI
                     const string id = "thierry";
                     State.Reserve.Single(s => s.Id == id).Remaining--;
                     var sold = GiveUnit(id, true, BoardRow.Front, 0);
-                    if (!_run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||
-                        !_run.Send(Command.Ready(0, State.Round)).Success || !_run.Finish().Success)
+                    if (!_session.Run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||
+                        !_session.Run.Send(Command.Ready(0, State.Round)).Success || !_session.Run.Finish().Success)
                         throw new InvalidOperationException("Vente ou combat impossible");
-                    if (State.Events.Pending != 0) _run.Send(Command.Mystery(State.Round));
-                    if (Player.Loot.Count > 0) _run.Send(Command.ChooseLoot(0, State.Round, 0));
+                    if (State.Events.Pending != 0) _session.Run.Send(Command.Mystery(State.Round));
+                    if (Player.Loot.Count > 0) _session.Run.Send(Command.ChooseLoot(0, State.Round, 0));
                 }
-                if (!_run.Enemies.Any(e => e.Ghost)) throw new InvalidOperationException("Revenant absent");
+                if (!_session.Run.Enemies.Any(e => e.Ghost)) throw new InvalidOperationException("Revenant absent");
                 PrepareAt(CurrentScene);
                 ShowRival(true);
                 yield return Capture("14-revenant");
@@ -440,7 +440,7 @@ namespace RogueLikeGame.UI
 
         private IEnumerator TeamShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17, 2);
+            CreateRun(ReferenceSeed, 2);
             _lesson = Lesson.Off;
             RunUnit Place(string id, int column)
             {
@@ -456,8 +456,8 @@ namespace RogueLikeGame.UI
             Prepare();
             void Dismiss()
             {
-                _page.parent.Q(className: "veil")?.RemoveFromHierarchy();
-                _page.SetEnabled(true);
+                _session.Page.parent.Q(className: "veil")?.RemoveFromHierarchy();
+                _session.Page.SetEnabled(true);
             }
             var move = Command.Move(0, State.Round, brok.InstanceId, 4, BoardRow.Front, false);
             PreviewMove(move);
@@ -472,18 +472,18 @@ namespace RogueLikeGame.UI
             copy.OnBench = true;
             copy.Column = 0;
             State.Reserve.First(s => s.Id == gift.Id).Remaining--;
-            if (!_run.Send(Command.RequestCopy(1, State.Round, gift.Id)).Success)
+            if (!_session.Run.Send(Command.RequestCopy(1, State.Round, gift.Id)).Success)
                 throw new InvalidOperationException("Demande de copie impossible");
             RefreshPreparation(true);
             Relay(0);
             yield return capture("20-relais");
             Dismiss();
-            if (!_run.Send(Command.GiveUnit(0, State.Round, gift.InstanceId)).Success)
+            if (!_session.Run.Send(Command.GiveUnit(0, State.Round, gift.InstanceId)).Success)
                 throw new InvalidOperationException("Proposition impossible");
             Relay(1);
             yield return capture("21-offre-relais");
             Dismiss();
-            if (!_run.Send(Command.ChooseDoor(1, State.Round, 1, true)).Success)
+            if (!_session.Run.Send(Command.ChooseDoor(1, State.Round, 1, true)).Success)
                 throw new InvalidOperationException("Veto impossible");
             OpenMap();
             yield return capture("23-veto");
@@ -504,7 +504,7 @@ namespace RogueLikeGame.UI
             State.Events.Promise = State.Events.Loans = 1;
             State.Round = 15;
             State.Route = new string('0',15);
-            _run.Engine.AdvanceRival(State,16);
+            _session.Run.Engine.AdvanceRival(State,16);
             State.Rival.Interest = 3;
             State.Rival.LastCombatCauses = "victoire ≥80 %";
             OpenMap();
@@ -529,7 +529,7 @@ namespace RogueLikeGame.UI
         /// <summary>Synergies (02g, 02h) et confirmation de vente (02f) : plateau Terre et Néant, un gobelin au banc.</summary>
         private IEnumerator SynergyShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
             Player.Rank = 4;
             Player.Lueurs = 12;
@@ -562,7 +562,7 @@ namespace RogueLikeGame.UI
             DropItem(target.cell.worldBound.center);
             if (!target.unit.Items.Contains(hourglass)) { Fail("équipement absent"); yield break; }
             var equipped = _unitCells.First(x => x.unit == target.unit);
-            Inspect(equipped.cell, _run.Engine.DefinitionOf(target.unit, 0), false, bearer: target.unit)();
+            Inspect(equipped.cell, _session.Run.Engine.DefinitionOf(target.unit, 0), false, bearer: target.unit)();
             yield return capture("02k-fiche-equipement");
             HideTip();
             // Le gobelin du banc rejoint le plateau : le palier « Peuple gobelin » s'allume (animation et son).
@@ -573,8 +573,8 @@ namespace RogueLikeGame.UI
             RefreshPreparation(true);
             Sell(bench);
             yield return capture("02f-vente");
-            _page.parent.Q(className: "veil")?.RemoveFromHierarchy();
-            _page.SetEnabled(true);
+            _session.Page.parent.Q(className: "veil")?.RemoveFromHierarchy();
+            _session.Page.SetEnabled(true);
         }
 
         /// <summary>
@@ -583,7 +583,7 @@ namespace RogueLikeGame.UI
         /// </summary>
         private IEnumerator StrikeShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
             Player.Rank = 2;
             GiveUnit("crocs", false, BoardRow.Back, 1);
@@ -594,8 +594,8 @@ namespace RogueLikeGame.UI
             if (_replay == null) { Fail("combat absent"); yield break; }
             bool Seek(Func<bool> found)
             {
-                _replay = new CombatReplay(_run.Combat);
-                int limit = _run.Combat.Events.Count;
+                _replay = new CombatReplay(_session.Run.Combat);
+                int limit = _session.Run.Combat.Events.Count;
                 for (int step = 0; step < limit && _replay.Step(); step++)
                     if (found()) return true;
                 if (_replay.Cursor < limit) Fail("recherche bloquée dans le replay");
@@ -610,22 +610,22 @@ namespace RogueLikeGame.UI
                 _animate?.Invoke();
                 UpdateStrike();
             }
-            bool Auron(SkillSlot slot) => _replay.Casting && _replay.CastSlot == slot &&
-                _run.Combat.Units[_replay.Caster].Definition.Id == "auron";
+            bool Aurun(SkillSlot slot) => _replay.Casting && _replay.CastSlot == slot &&
+                _session.Run.Combat.Units[_replay.Caster].Definition.Id == "auron";
             bool Thrown()
             {
                 if (!_replay.Casting || _replay.CastTargets.Count == 0) return false;
-                var kind = StrikeStyle.Of(_run.Combat.Units[_replay.Caster].Definition, _replay.CastSlot);
+                var kind = StrikeStyle.Of(_session.Run.Combat.Units[_replay.Caster].Definition, _replay.CastSlot);
                 return kind != StrikeKind.Melee && kind != StrikeKind.Support;
             }
-            if (AnimationsFor("auron") == null || !Seek(() => Auron(SkillSlot.Offensive)))
+            if (AnimationsFor("auron") == null || !Seek(() => Aurun(SkillSlot.Offensive)))
             {
                 Fail("Animation ou attaque d’Aurun absente");
                 yield break;
             }
             Pose(.265f, .265f);
             yield return capture("15-auron-attaque");
-            if (!Seek(() => Auron(SkillSlot.Ultimate))) { Fail("Ultime d’Aurun absente"); yield break; }
+            if (!Seek(() => Aurun(SkillSlot.Ultimate))) { Fail("Ultime d’Aurun absente"); yield break; }
             Pose(.56f, .56f);
             yield return capture("16-auron-ultime");
             if (!Seek(Thrown)) { Fail("aucun projectile"); yield break; }
@@ -655,9 +655,9 @@ namespace RogueLikeGame.UI
         /// <summary>Récompense de l'élite au round 7 : cartes et confirmation (05b), porteur (05c), relique portée (05d).</summary>
         private IEnumerator RelicShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
-            _run.Engine.AdvanceRival(State, 8);
+            _session.Run.Engine.AdvanceRival(State, 8);
             State.Round = 7;
             Player.Rank = 3;
             Player.RelicPending = true;
@@ -681,10 +681,10 @@ namespace RogueLikeGame.UI
         /// <summary>Fin de partie (06-fin) : Aurun seul au dernier round avec un point de Voile.</summary>
         private IEnumerator EndShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
-            _run.Engine.AdvanceRival(State, _run.Engine.FinalRound);
-            State.Round = _run.Engine.FinalRound;
+            _session.Run.Engine.AdvanceRival(State, _session.Run.Engine.FinalRound);
+            State.Round = _session.Run.Engine.FinalRound;
             State.Veil = 1;
             SelectDecor(CurrentScene);
             Send(Command.Ready(0, State.Round));
@@ -712,9 +712,9 @@ namespace RogueLikeGame.UI
         /// </summary>
         private IEnumerator FusionShots(Func<string, IEnumerator> capture)
         {
-            CreateRun(17);
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
-            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _run.Engine.AwakeningOptions(id).Count == 2);
+            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.AwakeningOptions(id).Count == 2);
             if (slot < 0) { Application.Quit(1); yield break; }
             string unitId = Player.Offers[slot];
             string otherId = Player.Offers.FirstOrDefault(id => !string.IsNullOrEmpty(id) && id != unitId);
@@ -747,7 +747,7 @@ namespace RogueLikeGame.UI
                 var tile = _allyTiles.FirstOrDefault(x => x.Unit == null && x.Row != DataFor(otherId).RecommendedRow) ??
                     _allyTiles.FirstOrDefault(x => x.Unit == null);
                 BeginRoleHints(misplaced);
-                var ghost = Box(_page, "ghost onboard");
+                var ghost = Box(_session.Page, "ghost onboard");
                 Portrait(ghost, misplaced.Id);
                 var line = Text(ghost, "", "roleLine");
                 // Laisser passer deux mises en page : les cases viennent d’être recréées par ChooseAwakening.
@@ -758,7 +758,7 @@ namespace RogueLikeGame.UI
                 StopCoroutine(timeout);
                 if (tile != null)
                 {
-                    var local = _page.WorldToLocal(tile.Cell.worldBound.center);
+                    var local = _session.Page.WorldToLocal(tile.Cell.worldBound.center);
                     SetPosition(ghost, local.x, local.y);
                     UpdateRoleHints(misplaced, tile.Cell, line);
                 }

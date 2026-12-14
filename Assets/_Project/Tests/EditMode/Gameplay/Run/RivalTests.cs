@@ -37,6 +37,80 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             if (leave && state.Events.Pending != 0) Assert.IsTrue(engine.Apply(state,Command.Mystery(state.Round)).Success);
         }
 
+        [Test]
+        public void SavedEncounterNumbersKeepTheirRules()
+        {
+            // Une colonne par identifiant de sauvegarde, de 1 à 35 inclus.
+            const string residents = "00100000020000001230000000012341234";
+            Assert.IsFalse(Shared(0));
+            Assert.AreEqual(2, ChoiceCount(0));
+            Assert.IsTrue(Shared(int.MaxValue));
+            Assert.AreEqual(3, ChoiceCount(int.MaxValue));
+            const string shared = "00110100101001001010010010011111111";
+            const string choices = "22222222232322322232522334333333333";
+            for (int i = 0; i < residents.Length; i++)
+            {
+                int id = i + 1;
+                Assert.AreEqual(residents[i] - '0', Resident(id), $"Resident {id}");
+                Assert.AreEqual(shared[i] == '1', Shared(id), $"Shared {id}");
+                Assert.AreEqual(choices[i] - '0', ChoiceCount(id), $"Choices {id}");
+            }
+        }
+
+        [TestCase(17, 1, 980587860u)]
+        [TestCase(42, 1, 2515051433u)]
+        [TestCase(17, 2, 1963624660u)]
+        [TestCase(42, 2, 3408142038u)]
+        public void StableManorRun(int seed, int players, uint expected)
+        {
+            var engine = Engine();
+            var state = engine.Create((ulong)seed, players);
+            uint hash = 2166136261;
+            void Mix(int value) => hash = unchecked((hash ^ (uint)value) * 16777619);
+            for (int round = 1; round <= engine.FinalRound; round++)
+            {
+                Assert.AreEqual(round, state.Round);
+                if (round < engine.FinalRound)
+                {
+                    int door = engine.Map(state)[round + 1].Doors.ToList().IndexOf(RoomKind.Mystery);
+                    if (door >= 0)
+                        for (int i = 0; i < players; i++)
+                            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(i, round, door)).Success);
+                }
+                Step(engine, state, false);
+                Mix(state.Events.Pending);
+                if (state.Events.Pending != 0)
+                    Assert.IsTrue(engine.Apply(state, Command.Mystery(state.Round)).Success);
+                Mix(state.Veil);
+                Mix((int)state.Phase);
+                foreach (var player in state.Players) Mix(player.Lueurs);
+            }
+            Assert.AreEqual(RunPhase.Won, state.Phase);
+            foreach (char door in state.Route) Mix(door);
+            Assert.AreEqual(expected, hash);
+        }
+
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(9)]
+        [TestCase(10)]
+        [TestCase(11)]
+        public void LoadInitialSnapshot(int version)
+        {
+            var engine = Engine(enabled: false);
+            var state = engine.Create(42, 2);
+            state.Version = version;
+            if (version < 10)
+            {
+                state.Counters = null;
+                foreach (var player in state.Players) player.Pacts = null;
+            }
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            Assert.AreEqual(CurrentVersion, state.Version);
+            Assert.AreEqual(42UL, state.Seed);
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+        }
+
         [TestCase(true, 30)]
         [TestCase(false, 30)]
         [TestCase(false, 0)]

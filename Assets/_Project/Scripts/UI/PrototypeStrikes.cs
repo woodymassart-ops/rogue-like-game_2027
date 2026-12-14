@@ -120,7 +120,7 @@ namespace RogueLikeGame.UI
         {
             if (_replay.Casting)
             {
-                var caster = _run.Combat.Units[_replay.Caster];
+                var caster = _session.Run.Combat.Units[_replay.Caster];
                 var clips = AnimationsFor(caster.Definition.Id)?.animations;
                 var clip = _replay.CastSlot == SkillSlot.Ultimate ? clips?.ultimate :
                     _replay.CastSlot == SkillSlot.Offensive ? clips?.attack : null;
@@ -408,7 +408,7 @@ namespace RogueLikeGame.UI
         {
             CloseCutIn();
             bool enemy = _strike?.Side == CombatSide.Enemy;
-            _cutIn = Box(_page, "cutIn");
+            _cutIn = Box(_session.Page, "cutIn");
             _cutIn.pickingMode = PickingMode.Ignore;
             var band = Box(_cutIn, enemy ? "row cutBand foe" : "row cutBand");
             band.style.top = 0;
