@@ -8,20 +8,19 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Limite hebdomadaire atteinte (texte et images) | ⛔ Bloqué jusqu'au 19/12, 15 h 03 | 14/12 | — |
-| ✨ **Gemini** | Clé d'API posée, mais images refusées (offre gratuite) ; Gemini CLI installé, connexion Google à faire par Woody | ⏳ Attend Woody | 14/12 | — |
-| 🧭 **Claude** | A livré 0.24.2 → 0.28.0 aujourd'hui (dette technique, lots A, B et C du roster, coop en ligne, fiche d'Ultime) | 🟢 Disponible | 19 h 30 | `main` |
-| 🎮 **Woody** | Réponses attendues : Ponytail (installer le SKILL.md seul ?), règles de famille ou lot D, combos élémentaires (#107), facturation Gemini, partie en ligne de test | ⏳ À toi | 19 h 30 | — |
+| 🤖 **Codex** | Crédits remis par Woody ; a fait #105 (lot E) et #107 (combinaisons). Unity refuse sa licence dans son bac à sable : Claude lance Unity | 🟢 Disponible | 14/12, 21 h 30 | — |
+| 🛰️ **Antigravity** | Génération d'images de secours (relais de Codex dans route_media), gratuite avec quota | 🟢 Disponible | 14/12 | — |
+| 🧭 **Claude** | A livré 0.29.0 → 0.33.0 (familles, Seredon, lots D et E, boutique à 6 offres, roster tournant, vrais sprites de toutes les recrues, combinaisons d'Ultimes) | 🟢 Disponible | 15/12, 0 h 30 | `main` |
+| 🎮 **Woody** | À tester : l'Assistance des combinaisons en jeu ; partie en ligne à deux PC ; accès Discord ; démo coop locale ou en ligne | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
-| 1 | Règles de famille Remontage (Atelier) et Tournée (Chope), ou lot D (Reflets et Ordre) | Claude | Au choix de Woody |
-| 2 | Attaques élémentaires et combinaisons (#107) | Claude | Après les 3 réponses de Woody |
-| 3 | Partie en ligne de test à deux PC | Woody + Claude | Quand Woody est dispo |
-| 4 | Vrais sprites des nouvelles recrues (lots A à C) | Gemini (si facturation) ou Codex (après le 19/12) | — |
-| 5 | Lot E (Gardiens du Labyrinthe) | Claude ou Codex | Après le lot D |
+| 1 | Retour de Woody sur l'Assistance et le roster tournant | Woody | Quand il joue |
+| 2 | Partie en ligne de test à deux PC | Woody + Claude | Quand Woody est dispo |
+| 3 | Simulations d'équilibrage sur 1 000 graines (lots A à E) | Codex | Prochaine tâche |
+| 4 | Versions complètes de Bis, Relève, Tournée et des combinaisons simplifiées (brûlure, Racines) | Codex | Après l'équilibrage |
 
 ## L'équipe
 
@@ -57,6 +56,11 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 00 h 30 | Codex + Claude | **0.33.0 livrée** : combinaisons d'Ultimes (+50 %) et Assistance (#107) |
+| 15/12 00 h 00 | Claude | **0.32.1** : vrais sprites des 7 Gardiens du Labyrinthe |
+| 14/12 23 h 15 | Codex + Claude | **0.32.0 livrée** : lot E (#105), roster tournant à 6 recrues par coût, vrais sprites des lots A à D |
+| 14/12 21 h 30 | Claude | **0.31.0 livrée** : lot D (#104), boutique à 6 offres ; Gemini CLI abandonné, Antigravity installé |
+| 14/12 20 h 00 | Claude | **0.29.0 et 0.30.0** : familles Remontage, Tournée, Céleste ; Seredon Steinhart |
 | 16 h 00 | Codex | #099 dette technique coupée par la limite d'usage, reprise à 17 h 23 ; puis lot A du roster JDR (#101) |
 | 15 h 50 | Claude | Roster JDR : 9 familles, 33 recrues (dont le Labyrinthe) |
 | 15 h 40 | Claude | **0.24.1 livrée** : bouton « À deux · même écran », graine aléatoire |
