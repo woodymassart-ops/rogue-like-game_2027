@@ -14,6 +14,7 @@ namespace RogueLikeGame.UI
         public CombatResult Combat { get; private set; }
         public int VeilLost { get; private set; }
         public int Income { get; private set; }
+        public string RunId { get; private set; } = Guid.NewGuid().ToString("N");
 
         public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1, int challengeMode = 0)
         {
@@ -26,6 +27,7 @@ namespace RogueLikeGame.UI
         private sealed class Checkpoint
         {
             public RunState Run;
+            public string Id;
             public int Cursor;
             public Lesson Tutorial;
         }
@@ -33,7 +35,7 @@ namespace RogueLikeGame.UI
         public Lesson SavedLesson { get; private set; }
 
         public string Save(int cursor = 0, Lesson tutorial = Lesson.Off) =>
-            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Cursor = cursor, Tutorial = tutorial });
+            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Id = RunId, Cursor = cursor, Tutorial = tutorial });
 
         public bool TryLoad(string json, out int cursor)
         {
@@ -57,6 +59,8 @@ namespace RogueLikeGame.UI
             }
             if (saved.Cursor > (combat?.Events.Count ?? 0)) return false;
             State = state;
+            // Une ancienne sauvegarde n'avait qu'un emplacement local, sans identifiant.
+            RunId = string.IsNullOrEmpty(saved.Id) ? "legacy-" + state.Seed : saved.Id;
             SavedLesson = saved.Tutorial;
             Combat = combat;
             Income = VeilLost = 0;

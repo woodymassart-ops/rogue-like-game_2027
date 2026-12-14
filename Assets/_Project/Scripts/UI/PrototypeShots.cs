@@ -158,6 +158,21 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (name is "06-fin" or "34-campement")
+                    {
+                        var panel = _page.Q(className: name == "06-fin" ? "ending" : "camp");
+                        if (panel == null || name == "06-fin" &&
+                            panel.Q<Label>("campReceipt")?.text.Contains("+18 Archives") != true)
+                            throw new InvalidOperationException("Bilan du Domaine absent");
+                        var buttons = panel.Query<Button>().ToList();
+                        // Sur mobile, la fenêtre défile verticalement.
+                        if (!_mobile) { CheckZones(panel); CheckZones(buttons.ToArray()); }
+                        if (buttons.Any(b => b.isElided || b.worldBound.height < 43.9f ||
+                                b.worldBound.width < 43.9f || b.worldBound.xMin < panel.worldBound.xMin - 1 ||
+                                b.worldBound.xMax > panel.worldBound.xMax + 1) ||
+                            panel.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
+                    }
                     if (name == "31a-frise-contres")
                     {
                         var warning = _forecast.Q<Button>(className: "counterAlert");
@@ -669,6 +684,13 @@ namespace RogueLikeGame.UI
             if (_replay != null) FinishReplay();
             if (State.Phase != RunPhase.Lost) { Fail("fin de partie absente"); yield break; }
             yield return capture("06-fin");
+            var demo = CampProfile.New();
+            demo.Settle("demo", State);
+            demo.Unlock(CampChoice.Spur);
+            demo.Unlock(CampChoice.Front);
+            demo.Select(new CampKit { Tool = CampChoice.Spur, Talent = CampChoice.Front });
+            Camp(0, demo);
+            yield return capture("34-campement");
         }
 
         /// <summary>

@@ -703,13 +703,17 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Count invocations, une par case libre ; les suivantes échouent sans événement si le camp est plein.</summary>
         private void Summon(CombatUnit caster, SkillEffect effect)
         {
+            if (caster.Definition.Id == "auron")
+                foreach (var unit in _units)
+                    if (unit.IsAlive && unit.IsSummon && unit.SummonerId == caster.Id) return;
             for (int i = 0; i < effect.Count; i++)
             {
                 BoardRow row;
                 int column;
                 bool found = effect.Placement == SummonPlacement.LeftmostFrontRow
                     ? _board.TryFindFreeCell(caster.Side, BoardRow.Front, 0, out row, out column)
-                    : _board.TryFindFreeCell(caster.Side, caster.Row, caster.Column, out row, out column);
+                    : _board.TryFindFreeCell(caster.Side, caster.Definition.Id == "auron"
+                        ? effect.SummonUnit.PreferredRow ?? caster.Row : caster.Row, caster.Column, out row, out column);
                 if (!found)
                     return;
 

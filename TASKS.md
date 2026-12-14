@@ -1,3 +1,9 @@
+> **#090 · Codex · À relire** — Cour commune, Atelier, Tente, Chapelle et Feu. Profil local `Manor.Camp` v2, migration v1, reçus par partie et préparation figée à la reprise. Défaite R9 payée une fois (8 Archives), victoire R22 (20). Une branche à deux talents, trois objets et deux variantes sous 3 points fixes. Pactes et réputation inchangés.
+>
+> Bot adaptatif #093 avec Pactes et PNJ #094, graines 1201–2200 par préparation, 24 000 runs. Profil vide 62,1 %, minimum 57,6 % (encensoir), maximum 65,0 % (garde), soit +2,9 points. Rejouer via `RunSimulation.CampPowerCeiling` (explicite). À valider par Woody après équilibrage : l’objet coûte 1 lueur au lieu de 2 (encensoir seul à 53,6 % avec 2), garde 22 PV / 3 Atq. Lien d’essence remplace les 14 dégâts d’Essence partagée uniquement avec un talent ou une variante. Un profil local, pas de synchronisation duo.
+>
+> 306 tests hors Unity réussis et compilation C# de l’UI. HUD contrôlé statiquement en 720p, 1080p et mobile. Autoshots `34-campement` et `06-fin` à produire et inspecter dans Unity. Sans commit ni .meta.
+
 > **#094 · Codex · À relire** — 4 PNJ, 8 scènes, réputation, observation et sauvegarde v11. Voir [règles](docs/design/evenements.md) et [mesures](docs/BALANCE.md). 303 tests hors Unity réussis. Vérification statique des trois formats. Rendu des autoshots 32-pnj et 33-secret à contrôler dans Unity.
 
 > **#093 · Codex · À relire** — [Réglage](docs/BALANCE.md), 1 000 graines par configuration. Référence 60,2 %, traits seuls 55,2 % / 64,7 %, avec Pactes 48,4 % figé / 60,9 % adaptatif (+12,5 pts contre +1,1). Figé à −11,8 pts. Diversité 112,83 contre 97,74 (+15,4 %, cible +20 %). Deux paires atténuées, Rival sous 40 %. Deux séries identiques, 298 tests hors Unity réussis.

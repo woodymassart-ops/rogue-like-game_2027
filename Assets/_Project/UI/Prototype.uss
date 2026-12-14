@@ -932,6 +932,15 @@
 .compactHud .manorMap .pressure { height: 22px; }
 .compactHud .manorMap .row .action { margin-top: 1px; margin-bottom: 1px; }
 
+.summary.camp { width: 680px; min-height: 490px; }
+.campTabs { margin: 8px 0; min-height: 44px; }
+.campTabs .hudButton { flex-grow: 1; flex-basis: 0; margin: 0 2px; font-size: var(--body); }
+.campTabs .hudButton.selected { color: var(--gold); background-color: #55314b; }
+.camp .campOffer { white-space: normal; height: auto; min-height: 46px; padding: 6px; }
+.compactHud .summary.camp { width: 94%; min-height: 0; }
+.compactHud .camp .title { font-size: var(--value); white-space: normal; }
+.compactHud .campTabs .hudButton { min-height: 44px; padding: 0; }
+
 /* #092 · Les contours suivent la simulation de préparation. */
 .camp .tile.threatened { border-width: 3px; border-color: var(--enemy); }
 .camp .tile.carrier { border-width: 3px; border-color: var(--gold); }

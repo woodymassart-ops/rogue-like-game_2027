@@ -256,7 +256,7 @@ namespace RogueLikeGame.Gameplay.Run
                 !Family(state.ReservedFamily) || !Family(state.LastFamily) || !Family(state.RevealFamily) ||
                 state.ChallengeMode == 0 && state.Counters.Length != 0 ||
                 state.ChallengeMode > 0 && !state.Counters.SequenceEqual(ManorRules.ForRoom(state))) return invalid;
-            if (state.Players.Any(p => p?.Pacts == null || p.Choices == null)) return invalid;
+            if (state.Players.Any(p => p?.Pacts == null || p.Choices == null || !p.Camp.Valid)) return invalid;
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var p = state.Players[i];

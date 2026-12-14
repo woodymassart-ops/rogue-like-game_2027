@@ -97,7 +97,9 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var unit in Ordered(player.Units.Where(x => !x.OnBench)))
                 {
                     deployed.Add(unit);
-                    placements.Add(new UnitPlacement(DefinitionOf(unit, i), CombatSide.Player, unit.Row, unit.Column));
+                    var definition = DefinitionOf(unit, i);
+                    if (unit.Hero && unit.Id == "auron") definition = state.Players[i].Camp.Customize(definition);
+                    placements.Add(new UnitPlacement(definition, CombatSide.Player, unit.Row, unit.Column));
                 }
             }
             var modifiers = StartBonuses(placements, deployed, state.Events, state.Players);

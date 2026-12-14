@@ -287,14 +287,20 @@ namespace RogueLikeGame.UI
                         CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow));
                         _lesson = Lesson.Off;
                     }
-                    else if (tutorial) _lesson = Lesson.Buy;
+                    else
+                    {
+                        CreateRun(17);
+                        if (tutorial) _lesson = Lesson.Buy;
+                    }
                     Prepare();
                 }
                 if (saved) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, TitleBack);
                 else Play();
             }
             Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
-            Click(menu, "Défi du jour · UTC", () => StartGame(false, true), "choice");
+            var departures = Box(menu, "row");
+            Click(departures, "Campement", () => Camp(), "choice grow");
+            Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
             Click(menu, T("ui.replay"), () => StartGame(true), "choice");
             Options(menu);
             if (!Application.isMobilePlatform) Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");

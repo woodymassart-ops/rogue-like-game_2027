@@ -465,12 +465,44 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return Command.Mystery(state.Round, choice, players == 2 ? choice : 0);
         }
 
+        [Test, Explicit("24 préparations × 1 000 graines appariées, Pactes et PNJ")]
+        public void CampPowerCeiling()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            int baseline = 0;
+            try
+            {
+                foreach (CampChoice talent in Enum.GetValues(typeof(CampChoice)))
+                foreach (CampChoice ultimate in Enum.GetValues(typeof(CampChoice)))
+                foreach (CampChoice tool in Enum.GetValues(typeof(CampChoice)))
+                {
+                    var kit = new CampKit { Talent = talent, Ultimate = ultimate, Tool = tool };
+                    if (!kit.Valid) continue;
+                    int wins = 0;
+                    for (ulong seed = 1201; seed <= 2200; seed++)
+                    {
+                        _audit = new Audit();
+                        _samples.Clear();
+                        if (Play(db, seed, Bot.Adaptive, rival: rival, challengeMode: 2, camp: kit).Phase == RunPhase.Won)
+                            wins++;
+                    }
+                    if (kit.Cost == 0) baseline = wins;
+                    string label = $"{talent}/{ultimate}/{tool}";
+                    Console.WriteLine($"{label} {wins}/1000");
+                    Assert.That(wins, Is.InRange(550, Math.Min(650, baseline + 50)), label);
+                }
+            }
+            finally { _audit = null; }
+        }
+
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
-            Action<CombatSetup> observeFinal = null, int challengeMode = 0)
+            Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
             var state = engine.Create(seed, players, challengeMode);
+            if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
             int Gold() => state.Players.Sum(p => p.Lueurs);
             int income = Gold();
             while (state.Phase == RunPhase.Preparation)

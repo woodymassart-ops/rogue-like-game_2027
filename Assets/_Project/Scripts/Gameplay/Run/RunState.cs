@@ -190,6 +190,7 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class PlayerState
     {
+        public CampKit Camp;
         internal PlayerState CopyBoard()
         {
             var copy = (PlayerState)MemberwiseClone();

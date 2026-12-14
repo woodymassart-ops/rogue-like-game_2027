@@ -189,6 +189,8 @@ namespace RogueLikeGame.UI
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
             _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round), players, _shooting && !pactShot ? 0 : 2);
+            if (!_shooting && ReadCamp() is CampProfile profile)
+                _run.Engine.PrepareCamp(State, profile.Kit);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement

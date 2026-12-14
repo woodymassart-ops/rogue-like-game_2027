@@ -537,7 +537,6 @@ namespace RogueLikeGame.UI
             _replay = null;
             int round = State.Round;
             var result = _run.Finish();
-            if (!_shooting && State.Phase is RunPhase.Won or RunPhase.Lost) ForgetSave();
             _audio.Result(_run.Combat.Outcome, _run.VeilLost, _run.Income);
             CloseCutIn();
             _strike = null;
@@ -557,6 +556,7 @@ namespace RogueLikeGame.UI
                 CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
             };
             Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
+            if (State.Phase is RunPhase.Won or RunPhase.Lost) CampReward(panel);
             if (!string.IsNullOrEmpty(State.Rival?.ReturnId))
                 Text(panel, T(State.Rival.BenchFull ? "revenant.full" : "revenant.back",
                     DataFor(State.Rival.ReturnId).DisplayName), "gold");
@@ -585,7 +585,7 @@ namespace RogueLikeGame.UI
                 string key = State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
                 panel.AddToClassList("ending");
                 Text(panel, T(key + "title"), "title endTitle");
-                Text(panel, T(key + "body"), "detail");
+                Text(panel, T(key + "body"), "detail wrap");
                 Text(panel, T(key + "veil", State.Veil), "muted");
                 Click(panel, T("ui.end.retry"), () => Restart(State.Seed), "primary");
                 Click(panel, T("ui.end.title_screen"), () => { CreateRun(17); Title(); }, "choice");
