@@ -21,3 +21,4 @@ MonoBehaviour:
     <Description>k__BackingField: "Gobelins : 10 mana initial. Tous les alli\xE9s gagnent 15 mana par gobelin alli\xE9 tomb\xE9."
   - <Count>k__BackingField: 3
     <Description>k__BackingField: "Gobelins : 20 mana initial. Tous les alli\xE9s gagnent 30 mana par gobelin alli\xE9 tomb\xE9."
+  _units: []

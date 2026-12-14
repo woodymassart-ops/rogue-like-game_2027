@@ -21,3 +21,4 @@ MonoBehaviour:
     <Description>k__BackingField: "N\xE9ant : offensifs prioritaires \xE0 l\u2019arri\xE8re et vol de 3 mana."
   - <Count>k__BackingField: 3
     <Description>k__BackingField: "N\xE9ant : priorit\xE9 arri\xE8re, vol de 6 mana et +2 attaque."
+  _units: []

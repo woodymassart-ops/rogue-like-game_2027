@@ -34,6 +34,7 @@ namespace RogueLikeGame.UI
     public static class SynergyView
     {
         public static bool Belongs(SynergyData synergy, UnitDefinition unit) =>
+            synergy.Units.Count > 0 ? synergy.Units.Contains(unit.Id) :
             synergy.Races.Count > 0 ? synergy.Races.Contains(unit.Race) : synergy.Element != Element.None && unit.Element == synergy.Element;
 
         private static List<UnitDefinition> Distinct(IEnumerable<UnitDefinition> units) =>

@@ -49,6 +49,22 @@ namespace RogueLikeGame.Gameplay.Combat
         private bool _isOver;
         private readonly bool[] _vexation = new bool[2];
 
+        /// <summary>Tournée (Chope salée, 2 membres) : au premier Offensif d'un membre, ses voisins boivent un coup.</summary>
+        private readonly bool[] _tournee = new bool[2];
+
+        /// <summary>Au moins deux membres différents (hors invocations) de la famille dans ce camp.</summary>
+        private bool FamilyActive(string[] family, CombatSide side)
+        {
+            string first = null;
+            foreach (var unit in _units)
+                if (unit.Side == side && !unit.IsSummon && CombatFamilies.Has(family, unit.Definition))
+                {
+                    if (first == null) first = unit.Definition.Id;
+                    else if (unit.Definition.Id != first) return true;
+                }
+            return false;
+        }
+
         private static bool Spirit(CombatUnit unit) => !unit.IsSummon &&
             unit.Definition.Race is Race.Spirit or Race.GoblinSpirit;
         private CombatOutcome _outcome;
@@ -101,6 +117,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit unit in _units)
                 Emit(CombatEventType.UnitPlaced, unit.Id, -1, (int)unit.Side, (int)unit.Row, unit.Column);
             ApplyStartModifiers();
+            ApplyFamilies();
             OpenEncounter();
 
             while (!_isOver)
@@ -179,6 +196,22 @@ namespace RogueLikeGame.Gameplay.Combat
         /// Bonus de départ (tic 0, après UnitPlaced), modificateur par modificateur : PV max, attaque, armure, bouclier,
         /// mana (plafonné à la jauge), puis compétence à la mort et changements de l'Offensif. Source = -1.
         /// </summary>
+        /// <summary>Remontage (Atelier, 2 membres) : l'allié devant un membre commence avec du mana. Arme la Tournée.</summary>
+        private void ApplyFamilies()
+        {
+            foreach (CombatSide side in new[] { CombatSide.Player, CombatSide.Enemy })
+            {
+                _tournee[(int)side] = FamilyActive(CombatFamilies.Chope, side);
+                if (!FamilyActive(CombatFamilies.Atelier, side)) continue;
+                foreach (var back in _units)
+                    if (back.Side == side && back.Row == BoardRow.Back && !back.IsSummon && CombatFamilies.Has(CombatFamilies.Atelier, back.Definition))
+                    {
+                        CombatUnit front = _board.Get(side, BoardRow.Front, back.Column);
+                        if (front != null && front.IsAlive) ChangeMana(back, front, CombatFamilies.RemontageMana);
+                    }
+            }
+        }
+
         private void ApplyStartModifiers()
         {
             var changedOffensives = new List<CombatUnit>();
@@ -346,6 +379,14 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (actor.Recovery > 0)
                     actor.NextActionTime = Math.Max(_time + _settings.MinimumDelay, actor.NextActionTime - actor.Recovery);
                 CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
+                if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
+                    CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
+                {
+                    actor.TourneeServed = true;
+                    foreach (var ally in new List<CombatUnit>(_units))
+                        if (ally.Side == actor.Side && ally.IsAlive && Targeting.AreOrthogonalNeighbours(ally, actor))
+                            ApplyEffect(actor, ally, SkillEffect.Heal(0, CombatFamilies.TourneeHeal), SkillSlot.Offensive);
+                }
                 if (actor.IsAlive && actor.OffensiveMana > 0)
                     ChangeMana(actor, actor, actor.OffensiveMana);
             }

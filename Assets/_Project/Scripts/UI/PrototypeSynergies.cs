@@ -82,7 +82,7 @@ namespace RogueLikeGame.UI
         }
 
         private static string FamilyIcon(SynergyData synergy) =>
-            synergy.Races.Count > 0 ? "Rarity" : synergy.Element.ToString();
+            synergy.Element == Element.None ? "Rarity" : synergy.Element.ToString();
 
         private void Families(VisualElement main)
         {

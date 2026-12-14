@@ -1,3 +1,4 @@
+using System;
 namespace RogueLikeGame.Gameplay.Combat
 {
     /// <summary>
@@ -26,5 +27,25 @@ namespace RogueLikeGame.Gameplay.Combat
         Dragon = 25,
         Tiefling = 26,
         GoblinSpirit = 27
+    }
+
+    /// <summary>
+    /// Familles qui mélangent les races (#103) : la liste d'identifiants fait foi pour le moteur, les données et l'affichage.
+    /// </summary>
+    public static class CombatFamilies
+    {
+        /// <summary>Atelier de Gromvir · Remontage.</summary>
+        public static readonly string[] Atelier = { "herdoick", "peikko", "ipapip", "nalthevos" };
+
+        /// <summary>La Chope salée · Tournée.</summary>
+        public static readonly string[] Chope = { "brok", "miguel", "tavernier", "ricksack" };
+
+        /// <summary>Remontage : mana donnée à l'allié placé devant un membre de l'Atelier.</summary>
+        public const int RemontageMana = 25;
+
+        /// <summary>Tournée : soin des voisins orthogonaux.</summary>
+        public const int TourneeHeal = 6;
+
+        public static bool Has(string[] family, UnitDefinition unit) => Array.IndexOf(family, unit.Id) >= 0;
     }
 }

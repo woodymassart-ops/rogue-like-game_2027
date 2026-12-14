@@ -241,6 +241,14 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(2, "Vexation · Le premier Esprit tombé revient bouder à 1 PV et demi-attaque.")
             }, Race.Spirit, Race.GoblinSpirit);
+            Entry<SynergyData>("atelier").Configure("atelier", "Atelier de Gromvir", new[]
+            {
+                new Tier(2, $"Remontage · L’allié placé devant un membre de l’Atelier commence avec {CombatFamilies.RemontageMana} mana.")
+            }, CombatFamilies.Atelier);
+            Entry<SynergyData>("chope").Configure("chope", "La Chope salée", new[]
+            {
+                new Tier(2, $"Tournée · Au premier coup d’un membre de la Chope, ses voisins récupèrent {CombatFamilies.TourneeHeal} PV.")
+            }, CombatFamilies.Chope);
             Entry<RelicData>("razolnilas").Configure("razolnilas", "Razolnilas", attack: 3, specialBearer: thierry, extraAttack: 2);
             Entry<RelicData>("sceau").Configure("sceau", "Sceau de contrôle", mana: 20);
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);

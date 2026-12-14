@@ -100,6 +100,9 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Actions jouées (Ultimes comprises), pour l'action périodique.</summary>
         public int ActionCount { get; set; }
 
+        /// <summary>Tournée déjà offerte pendant ce combat.</summary>
+        public bool TourneeServed { get; set; }
+
         /// <summary>L'action périodique est due et attend un tour sans Ultime.</summary>
         public bool PeriodicPending { get; set; }
 

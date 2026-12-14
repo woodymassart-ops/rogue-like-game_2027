@@ -25,7 +25,11 @@ namespace RogueLikeGame.Data
 
         [SerializeField] private Race[] _races = Array.Empty<Race>();
         [SerializeField] private Tier[] _tiers = Array.Empty<Tier>();
+        [SerializeField] private string[] _units = Array.Empty<string>();
         public IReadOnlyList<Race> Races => _races;
+
+        /// <summary>Famille définie par identifiants d'unités (CombatFamilies), quand elle mélange les races.</summary>
+        public IReadOnlyList<string> Units => _units;
         public IReadOnlyList<Tier> Tiers => _tiers;
 
         public void Configure(string id, string displayName, Element element, Tier[] tiers, params Race[] races)
@@ -34,11 +38,18 @@ namespace RogueLikeGame.Data
             Element = element;
             _tiers = tiers;
             _races = races;
+            _units = Array.Empty<string>();
+        }
+
+        public void Configure(string id, string displayName, Tier[] tiers, string[] units)
+        {
+            Configure(id, displayName, Element.None, tiers);
+            _units = units;
         }
 
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
         {
-            if (!Defined(Element) || (Element == Element.None) != (_races.Length > 0) ||
+            if (!Defined(Element) || (Element == Element.None) != (_races.Length > 0 || _units.Length > 0) ||
                 Array.Exists(_races, race => !Defined(race) || race == Race.None))
                 errors.Add($"{Id} : choisir un élément ou un groupe de races.");
             if (_tiers.Length == 0) errors.Add($"{Id} : aucun palier.");
