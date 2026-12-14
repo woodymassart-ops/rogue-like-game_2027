@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -204,6 +204,20 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
+            if (state != null && state.Version < CurrentVersion)
+            {
+                state.ChallengeMode = 0;
+                state.Counters = Array.Empty<Counter>();
+                if (state.Players != null)
+                    foreach (var legacy in state.Players)
+                        if (legacy != null)
+                        {
+                            legacy.Pacts = new List<Pact>();
+                            legacy.Choices = Array.Empty<Pact>();
+                            legacy.Debt = legacy.PactVote = 0;
+                        }
+                if (state.Version == 9) state.Version = CurrentVersion;
+            }
             if (state?.Version == 8 || state?.Version == 7 || state?.Version == 6 || state?.Version == 5)
             {
                 if (state.Rival != null && state.Rival.Advanced > 0)
@@ -230,9 +244,26 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
                 state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
+            bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
+                id == (int)Counter.Guard + 1 || id == (int)Counter.Toll + 1;
+            if ((uint)state.ChallengeMode > 2 || state.Counters == null ||
+                !Family(state.ReservedFamily) || !Family(state.LastFamily) || !Family(state.RevealFamily) ||
+                state.ChallengeMode == 0 && state.Counters.Length != 0 ||
+                state.ChallengeMode > 0 && !state.Counters.SequenceEqual(ManorRules.ForRoom(state))) return invalid;
+            if (state.Players.Any(p => p?.Pacts == null || p.Choices == null)) return invalid;
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var p = state.Players[i];
+                if (state.ChallengeMode != 2 && p.Pacts.Count != 0 ||
+                    p.Pacts.Count > 3 || p.Pacts.Distinct().Count() != p.Pacts.Count ||
+                    p.Pacts.Any(x => !Enum.IsDefined(typeof(Pact), x)) || (uint)p.Debt > 3 ||
+                    p.Debt > 0 && !p.Pacts.Contains(Pact.Credit) ||
+                    (uint)p.PactVote > p.Choices.Length ||
+                    p.PactVote != 0 && (state.Round != 8 || state.Players.Length != 2) ||
+                    p.Choices.Length > 0 && (state.ChallengeMode != 2 || state.Phase != RunPhase.Preparation ||
+                        state.Round is not (1 or 8 or 15) || p.Ready || !p.Choices.SequenceEqual(PactOffers(state, i)))) return invalid;
+                if (state.ChallengeMode == 2 && state.Events?.Pending == 0 &&
+                    p.Pacts.Count + (p.Choices.Length > 0 ? 1 : 0) != Plan[state.Round].Act) return invalid;
                 if (p?.Units == null || p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != 5 || p.Locked?.Length != 5 ||
                     (!string.IsNullOrEmpty(p.RequestedCopy) && !_catalog.ContainsKey(p.RequestedCopy)) ||
                     (state.Players.Length == 1 && (p.RelayUsed || !string.IsNullOrEmpty(p.RequestedCopy))) ||
@@ -268,7 +299,7 @@ namespace RogueLikeGame.Gameplay.Run
             return u.PendingAwakening ? options > 0 && u.Awakening == 0 : options == 0 || u.Awakening > 0;
         }
 
-        public RunState Create(ulong seed, int playerCount = 1)
+        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0)
         {
             if (playerCount != 1 && playerCount != 2)
                 throw new ArgumentOutOfRangeException(nameof(playerCount));
@@ -277,7 +308,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Version = CurrentVersion,
                 Veil = Plan.VeilMax,
                 CatalogFingerprint = _rivalFingerprint ?? _fingerprint,
-                Seed = seed,
+                Seed = seed, ChallengeMode = challengeMode,
                 Players = new PlayerState[playerCount],
                 Reserve = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
                     .Select(x => new Stock { Id = x.Definition.Id, Remaining = x.Copies }).ToArray()
@@ -334,11 +365,33 @@ namespace RogueLikeGame.Gameplay.Run
         /// <summary>Entretien brut, avant le plancher de revenu protégé.</summary>
         public static int UpkeepCost(RunState state, PlayerState player) => RivalTables.DuoUpkeep * UpkeepUnits(state, player);
 
+        private static int NextReservation(RunState state, int door)
+        {
+            if (state.RevealFamily == 0 || state.Rival == null) return 0;
+            int interest = state.RevealInterest;
+            if (state.RevealWins >= 3 || interest >= 4 ||
+                interest >= 2 && new Pcg32(state.Seed, 0).Fork(FormattableString.Invariant($"reserve/{state.Round}/{door}")).NextInt(2) == 1)
+                return state.RevealFamily;
+            return 0;
+        }
+
+        public static bool ReservedFor(RunState state, int door) => NextReservation(state, door) != 0;
+
+        public static Counter[] PreviewCounters(RunState state, int door) => state.ChallengeMode == 0
+            ? Array.Empty<Counter>() : ManorRules.Draw(state.Seed, state.Round + 1, door, NextReservation(state, door));
+
         private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1)
         {
             if (state.Rival != null && state.Attempt == 0)
                 AdvanceRival(state, Math.Min(FinalRound, state.Round + 1));
             state.Phase = RunPhase.Preparation;
+            if (state.ChallengeMode > 0)
+            {
+                state.Counters = ManorRules.ForRoom(state);
+                state.RevealFamily = state.LastFamily;
+                state.RevealWins = state.FamilyWins;
+                state.RevealInterest = state.Rival?.Interest ?? 0;
+            }
             state.EnemyWeights = Array.Empty<EnemyWeight>();
             // Les deux étals rendent leurs offres avant le premier tirage.
             foreach (var player in state.Players)
@@ -348,7 +401,7 @@ namespace RogueLikeGame.Gameplay.Run
                 player.RelayUsed = false;
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
-                int income = Income(Plan[state.Round], player.Lueurs, state.Streak, loot);
+                int income = Income(Plan[state.Round], player.Pacts.Contains(Pact.Credit) ? 0 : player.Lueurs, state.Streak, loot);
                 if (state.Rival != null && state.Players.Length == 2)
                 {
                     int upkeep = UpkeepCost(state, player);
@@ -360,6 +413,9 @@ namespace RogueLikeGame.Gameplay.Run
                 if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
+                int payment = Math.Min(player.Debt, Math.Max(0, player.Lueurs));
+                player.Debt -= payment;
+                player.Lueurs -= payment;
                 player.Upgraded = false;
             }
             for (int i = 0; i < state.Players.Length; i++)
@@ -367,9 +423,35 @@ namespace RogueLikeGame.Gameplay.Run
                 int id = state.Round % 2 == 1 ? i : state.Players.Length - 1 - i;
                 var player = state.Players[id];
                 player.ShopRandom = Stream(state, FormattableString.Invariant($"shop/p{id}")).GetState();
-                Fill(state, player);
-                Array.Clear(player.Locked, 0, player.Locked.Length);
+                if (state.ChallengeMode == 2 && state.Round is 1 or 8 or 15 &&
+                    player.Pacts.Count < Plan[state.Round].Act)
+                    player.Choices = PactOffers(state, id);
+                else OpenShop(state, player);
             }
+        }
+
+        private static Pact[] PactOffers(RunState state, int id) =>
+            state.Round == 8 && state.Players.Length == 2
+                ? ManorRules.Offer(state.Seed, 8, 2, state.Players.SelectMany(p => p.Pacts))
+                : ManorRules.Offer(state.Seed, state.Round, id, state.Players[id].Pacts);
+
+        private void OpenShop(RunState state, PlayerState player)
+        {
+            if (player.Pacts.Contains(Pact.Deposit))
+            {
+                Array.Clear(player.Locked, 0, player.Locked.Length);
+                Release(state, player);
+                var stock = state.Reserve.FirstOrDefault(x => x.Id == player.FirstPurchase && x.Remaining > 0);
+                if (stock != null)
+                {
+                    stock.Remaining--;
+                    player.Locked[0] = true;
+                    player.Offers[0] = stock.Id;
+                }
+            }
+            player.FirstPurchase = "";
+            Fill(state, player);
+            Array.Clear(player.Locked, 0, player.Locked.Length);
         }
 
         private static void Release(RunState state, PlayerState player)
@@ -444,6 +526,29 @@ namespace RogueLikeGame.Gameplay.Run
                 return command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
                     new CommandResult(CommandError.Phase, "Terminez la rencontre.");
             var p = state.Players[command.PlayerId];
+            if (p.Choices?.Length > 0)
+            {
+                if (p.PactVote != 0 || command.Kind != CommandKind.ChoosePact || (uint)command.Slot >= p.Choices.Length)
+                    return new CommandResult(CommandError.Phase, "Choisissez votre pacte.");
+                if (state.Round == 8 && state.Players.Length == 2)
+                {
+                    p.PactVote = command.Slot + 1;
+                    if (state.Players.Any(x => x.PactVote == 0)) return Success();
+                    int slot = state.Players[Stream(state, "pact-vote").NextInt(2)].PactVote - 1;
+                    foreach (var voter in state.Players.Reverse())
+                    {
+                        voter.Pacts.Add(voter.Choices[slot]);
+                        voter.Choices = Array.Empty<Pact>();
+                        voter.PactVote = 0;
+                        OpenShop(state, voter);
+                    }
+                    return Success();
+                }
+                p.Pacts.Add(p.Choices[command.Slot]);
+                p.Choices = Array.Empty<Pact>();
+                OpenShop(state, p);
+                return Success();
+            }
             if (command.Kind == CommandKind.Unready)
             {
                 if (!p.Ready) return new CommandResult(CommandError.NotReady, "Joueur déjà en préparation.");
@@ -463,13 +568,16 @@ namespace RogueLikeGame.Gameplay.Run
                         return new CommandResult(CommandError.Offer, "Offre indisponible.");
                     if (command.Kind == CommandKind.ToggleLock)
                     {
+                        if (p.Pacts.Contains(Pact.Deposit)) return new CommandResult(CommandError.Offer, "Consigne");
                         p.Locked[command.Slot] = !p.Locked[command.Slot];
                         break;
                     }
                     string id = p.Offers[command.Slot];
                     if (command.ExpectedUnitId != id) return new CommandResult(CommandError.OfferChanged, "Offre modifiée.");
                     int cost = GetCost(id);
-                    if (p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                    bool credit = p.Pacts.Contains(Pact.Credit) && state.Round < FinalRound &&
+                        p.Debt == 0 && string.IsNullOrEmpty(p.FirstPurchase);
+                    if (!credit && p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     fusions = new List<Fusion>();
                     var purchase = new RunUnit { Id = id, InstanceId = state.NextUnitId };
                     if (!FitsFusion(p, purchase)) return FullChest();
@@ -477,7 +585,9 @@ namespace RogueLikeGame.Gameplay.Run
                         return new CommandResult(CommandError.BenchFull, "Banc plein.");
                     SyncRelics(p);
                     created = state.NextUnitId++;
-                    p.Lueurs -= cost;
+                    if (credit) p.Debt = cost;
+                    else p.Lueurs -= cost;
+                    if (string.IsNullOrEmpty(p.FirstPurchase)) p.FirstPurchase = id;
                     p.Offers[command.Slot] = "";
                     p.Locked[command.Slot] = false;
                     break;

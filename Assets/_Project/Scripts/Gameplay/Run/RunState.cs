@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -150,6 +150,10 @@ namespace RogueLikeGame.Gameplay.Run
         public string Route = ""; // Une position par round entré, y compris les colonnes fixes.
         public RunTicket Ticket => new RunTicket(Seed, Version, CatalogFingerprint, Players.Length, Rival?.Level ?? -1);
         public ulong Seed;
+        public int RevealFamily, RevealWins, RevealInterest;
+        public int LastFamily, FamilyWins, ReservedFamily;
+        public int ChallengeMode; // 0 historique, 1 traits, 2 traits et pactes
+        public Counter[] Counters = Array.Empty<Counter>();
         public int Version;
         public string CatalogFingerprint;
         public EnemyWeight[] EnemyWeights = Array.Empty<EnemyWeight>();
@@ -207,6 +211,10 @@ namespace RogueLikeGame.Gameplay.Run
         public bool FreeRoll, BuyAtMerchant;
         public bool RelayUsed;
         public int OfferedUnitId;
+        public List<Pact> Pacts = new List<Pact>();
+        public Pact[] Choices = Array.Empty<Pact>();
+        public string FirstPurchase = "";
+        public int Debt, PactVote; // 0 en attente, sinon indice + 1
         public string[] Offers = new string[5]; // chaîne vide si indisponible
         public bool[] Locked = new bool[5];
         public List<RunUnit> Units = new List<RunUnit>();

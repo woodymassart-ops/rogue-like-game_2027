@@ -58,6 +58,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public List<SkillDefinition> DeathSkills { get { return _deathSkills; } }
 
         /// <summary>Instant de sa prochaine action sur la frise.</summary>
+        public bool Passage, NoDefense;
         public int Recovery, OffensiveMana, LowHealthMana;
         public bool NormalUltimate, HalfStun;
         public TiePriority Priority;
@@ -73,7 +74,7 @@ namespace RogueLikeGame.Gameplay.Combat
             get
             {
                 int charges = Definition.Defensive?.Charges ?? 1;
-                return _defensiveUses >= charges || (_defensiveUses > 0 && !_defensiveRearmed);
+                return NoDefense || _defensiveUses >= charges || (_defensiveUses > 0 && !_defensiveRearmed);
             }
         }
 

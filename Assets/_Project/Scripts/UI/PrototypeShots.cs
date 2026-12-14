@@ -158,6 +158,22 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (name == "31a-frise-contres")
+                    {
+                        var warning = _forecast.Q<Button>(className: "counterAlert");
+                        if (warning == null || warning.isElided || warning.worldBound.height < 44 ||
+                            warning.worldBound.xMax > _forecast.worldBound.xMax + 1)
+                            throw new InvalidOperationException("Annonce de contre hors frise");
+                    }
+                    if (name == "30-pactes" || name == "31-contres")
+                    {
+                        var cards = RelicModal.Query<Button>().ToList();
+                        if (cards.Count != (name == "30-pactes" ? 3 : 1) ||
+                            cards.Any(b => b.worldBound.width < 44 || b.worldBound.height < 44 || b.isElided) ||
+                            RelicModal.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Pactes ou contres tronqués");
+                        if (!_mobile) CheckZones(cards.ToArray());
+                    }
                     if (name == "18-jonction" || name == "19-vente-duo")
                     {
                         var preview = _page.parent.Q(className: "teamPreview");
@@ -259,6 +275,10 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            CreateRun(17, pactShot: true);
+            Prepare();
+            yield return Capture("30-pactes");
+            CloseRelic();
             bool hadPreference = PlayerPrefs.HasKey(TutorialKey);
             int previous = PlayerPrefs.GetInt(TutorialKey);
             try
@@ -332,6 +352,15 @@ namespace RogueLikeGame.UI
                 State.Round = 22;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("09-boss-orsolf");
+                State.ChallengeMode = 2;
+                State.Counters = ManorRules.ForRoom(State);
+                PrepareAt(CurrentScene);
+                yield return Capture("31a-frise-contres");
+                ShowCounters(State.Counters, State.Round, false);
+                yield return Capture("31-contres");
+                CloseRelic();
+                State.Counters = Array.Empty<Counter>();
+                State.ChallengeMode = 0;
                 State.Round = 14;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("10-orelie");

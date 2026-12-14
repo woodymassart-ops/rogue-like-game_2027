@@ -31,7 +31,8 @@ namespace RogueLikeGame.Gameplay.Run
     {
         /// <summary>Ordre exact à graine fixée. Une pose refusée ne produit aucun aperçu.</summary>
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> ForecastTurnOrder(
-            RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null)
+            RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null,
+            Action<CombatSide, BoardRow, int> mark = null)
         {
             var turns = new List<(int, long, UnitPlacement)>();
             if (count <= 0 || state.Phase != RunPhase.Preparation) return turns;
@@ -41,10 +42,25 @@ namespace RogueLikeGame.Gameplay.Run
                 return turns;
             if (!preview.Players.Any(p => p.Units.Any(u => !u.OnBench))) return turns;
             var simulation = new CombatRun(BuildCombatSetup(preview, enemies));
+            if (state.Counters.Length > 0) simulation.Mark = mark;
             simulation.Play(count, turns);
             return turns;
         }
 
+        // Combat annoncé uniquement. Le flux fictif ne dépend ni de la graine ni des jets réels.
+        public CombatResult ForecastEncounter(RunState state, int player, Command move = null)
+        {
+            if (state.Phase != RunPhase.Preparation || player < 0 || player >= state.Players.Length ||
+                state.Rival == null || state.Counters.Length == 0) return null;
+            if (move != null && (move.PlayerId != player || move.Kind != CommandKind.MoveUnit)) return null;
+            var copy = state.ForForecast(move);
+            if (move != null && !Apply(copy, move).Success) return null;
+            var current = BuildCombatSetup(copy);
+            return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers)
+            {
+                Counters = current.Counters, Pacts = current.Pacts
+            });
+        }
         private void ResolveRevenant(RunState state, bool won)
         {
             var rival = state.Rival;
@@ -84,7 +100,7 @@ namespace RogueLikeGame.Gameplay.Run
                     placements.Add(new UnitPlacement(DefinitionOf(unit, i), CombatSide.Player, unit.Row, unit.Column));
                 }
             }
-            var modifiers = StartBonuses(placements, deployed, state.Events);
+            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players);
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -106,6 +122,11 @@ namespace RogueLikeGame.Gameplay.Run
             var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
                 line.SettingsFor(state.Players.Length), modifiers);
+            if (state.ChallengeMode > 0)
+            {
+                setup.Counters = state.Counters;
+                setup.Pacts = state.Players.Select(p => p.Pacts.ToArray()).ToArray();
+            }
             state.EnemyWeights = weights.ToArray();
             return setup;
         }
@@ -140,7 +161,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
-            List<RunUnit> deployed, MysteryState events)
+            List<RunUnit> deployed, MysteryState events, PlayerState[] players)
         {
             var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
             bool auron = deployed.Any(x => x.Hero && x.Id == "auron");
@@ -153,6 +174,7 @@ namespace RogueLikeGame.Gameplay.Run
                     .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray();
                 var (attack, health, armor, mana) = Equipment(unit.Id, sources);
                 int side = cell.Column / ColumnsPerPlayer;
+                if (players[side].Pacts.Contains(Pact.Legacy)) mana = 0;
                 mana += events.Mana[side];
                 if (events.Bearer[side] == unit.InstanceId) mana += 20;
                 if (auron && unit.Items.Count != 0) mana += 20;
@@ -172,7 +194,7 @@ namespace RogueLikeGame.Gameplay.Run
                 bonuses.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, shield, mana, attack,
                     armor: armor, maxHealth: health, onDeath: death, equipment: sources, capStartingMana: true,
                     offensiveTargeting: steal ? TargetRule.EnemyBackRowFirst : (TargetRule?)null,
-                    offensiveExtraEffects: steal ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
+                    offensiveExtraEffects: steal && !players[side].Pacts.Contains(Pact.Breath) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
             }
             return bonuses;
         }
@@ -245,6 +267,30 @@ namespace RogueLikeGame.Gameplay.Run
             return attenuated ? Math.Max(1, loss / 2) : loss;
         }
 
+        // La porte suivante se révèle en préparation. On fige le dernier plateau engagé
+        // avant les changements de boutique et on conserve la promesse lors des essais.
+        private void RememberPlan(RunState state, bool won)
+        {
+            var scores = new List<(int score, int count, int family, int player)>();
+            for (int i = 0; i < state.Players.Length; i++)
+            {
+                var units = state.Players[i].Units.Where(u => !u.OnBench).GroupBy(u => u.Id)
+                    .Select(g => DefinitionOf(g.First(), i)).ToArray();
+                void Score(int n, int high, Counter counter)
+                {
+                    if (n >= 2) scores.Add((Math.Min(12, n * 12 / high), n, (int)counter + 1, i));
+                }
+                Score(units.Count(u => u.Element == Element.Earth), 4, Counter.Break);
+                Score(units.Count(u => u.Element == Element.Void), 3, Counter.Guard);
+                Score(units.Count(Goblin), 3, Counter.Toll);
+            }
+            int tie = Stream(state, "family").NextInt(2);
+            int family = scores.OrderByDescending(x => x.score).ThenByDescending(x => x.count)
+                .ThenBy(x => x.player ^ tie).ThenBy(x => x.family).FirstOrDefault().family;
+            state.FamilyWins = won && family != 0 ? (family == state.LastFamily ? state.FamilyWins + 1 : 1) : 0;
+            state.LastFamily = family;
+        }
+
         public CommandResult ApplyCombatResult(RunState state, CombatResult result)
         {
             if (state == null || state.Phase != RunPhase.Combat || result == null)
@@ -268,6 +314,7 @@ namespace RogueLikeGame.Gameplay.Run
 
             var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
+            if (state.ChallengeMode > 0 && state.Rival != null) RememberPlan(state, won);
             state.Rival?.Finish(state.Round, result);
             state.Streak = won ? Math.Max(0, state.Streak) + 1 : Math.Min(0, state.Streak) - 1;
             state.Events.EndFight();
@@ -303,6 +350,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (state.Rival != null)
                 {
                     int door = state.Rival.SelectedDoor;
+                    state.ReservedFamily = NextReservation(state, door);
                     state.Route += door == 0 ? "0" : "1";
                     state.Rival.EnterDoor();
                     var map = Map(state);
@@ -312,6 +360,7 @@ namespace RogueLikeGame.Gameplay.Run
                     ResolveRoom(state, map[state.Round + 1], door);
                 }
                 state.Round++;
+                if (state.ChallengeMode > 0) state.Counters = ManorRules.ForRoom(state);
                 state.Attempt = 0;
             }
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);

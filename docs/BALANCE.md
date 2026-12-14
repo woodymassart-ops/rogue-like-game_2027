@@ -543,3 +543,79 @@ Selon le [barème des événements](design/evenements.md), le repos soigne jusqu
 | 1 201–2 200 après | 60,6 % | 58,2 % | 75,3 % | 45,0 % | 2,4 pts |
 
 ValidateDuo et ValidateManor jouent les profils complets, avec seuils inclusifs de 55–65 %, 50–62 %, au plus 78 % et écart maximal de 10 points. Simulate garde son bot historique qui quitte les mystères, 115/200 en solo Rusé. Les cinq observations humaines de #084 restent à recueillir.
+
+
+## #092 — Contres et Pactes · 14 décembre 2026 · Codex
+
+### Protocole
+
+RunSimulation.CounterCampaign, solo Rusé, 1 000 graines appariées de 1 201 à 2 200 par ligne. Deux exécutions hors Unity avec substituts pour les ScriptableObjects, mêmes 6 000 lignes de résultats (SHA-256 identique). Victoire si Orsolf tombe avant épuisement du Voile. Les deux bots jouent la boutique et les rencontres du profil complet de #086. Après R5, ils conservent leurs titulaires, avec équipement, fusions et remplissage des places ouvertes. L’adaptatif peut en plus effectuer deux déplacements ou échanges et un remplacement depuis le banc sur les rounds annoncés. Il ne consulte aucun tirage futur. Il traite les menaces de rang, de colonne, de bouclier, d’élément et le Pilori. Il ne cherche pas de remplaçant dans l’étal. Sans annonce, les politiques coïncident. Les 60,6 % de #086 restent ceux du bot historique.
+
+Les deux bots prennent la première carte proposée. Le minimum jouable contient Crédit court, Consigne, Héritage, Dernier souffle, Passage secret et Mascarade. Les incompatibilités de #091 ne concernent aucune paire de ce sous-ensemble. Les paliers hauts restent inchangés. Les valeurs sont mesurées avant réglage.
+
+| Règles | Bot | Victoires / 1 000 | Écart à sa référence | Gains / pertes appariés | Signatures distinctes | Nombre effectif | Trois premières |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Référence | Figé | 602 (60,2 %) | — | — | 192 | 97,74 | 50/602 (8,3 %) |
+| Référence | Adaptatif | 602 (60,2 %) | — | — | 192 | 97,74 | 50/602 (8,3 %) |
+| Traits | Figé | 552 (55,2 %) | −5,0 pts | 16 / 66 | 180 | 91,34 | 47/552 (8,5 %) |
+| Traits | Adaptatif | 573 (57,3 %) | −2,9 pts | 73 / 102 | 191 | 92,72 | 53/573 (9,2 %) |
+| Traits et Pactes | Figé | 484 (48,4 %) | −11,8 pts | 84 / 202 | 159 | 88,27 | 47/484 (9,7 %) |
+| Traits et Pactes | Adaptatif | 495 (49,5 %) | −10,7 pts | 93 / 200 | 178 | 93,41 | 44/495 (8,9 %) |
+
+Un gain est une graine perdue en référence et gagnée dans la variante. Une perte est l’inverse. À règles identiques, les traits seuls donnent 101 victoires exclusives à l’adaptatif et 80 au figé (+2,1 points). Avec les Pactes, 98 contre 87 (+1,1 point). La signature gagnante regroupe les types distincts déployés à R22 hors héros et invocations, sans étoiles ni positions. Nombre effectif = carré du total des victoires divisé par la somme des carrés des effectifs par signature.
+
+### Intérêt du Rival
+
+Adaptatif avec traits et Pactes, Intérêt avant chaque combat, tentatives comprises. Les nuls comptent comme non-victoires du joueur. Les tranches mélangent les rounds et les joueurs qui survivent longtemps atteignent plus souvent 5. Cette ventilation ne mesure donc pas l’effet causal de l’Intérêt.
+
+| Intérêt | Combats gagnés / joués | Victoire du joueur |
+|---:|---:|---:|
+| 0 | 1 913 / 2 582 | 74,1 % |
+| 1 | 1 438 / 1 887 | 76,2 % |
+| 2 | 1 375 / 1 653 | 83,2 % |
+| 3 | 1 173 / 1 442 | 81,3 % |
+| 4 | 1 244 / 1 611 | 77,2 % |
+| 5 | 9 199 / 9 636 | 95,5 % |
+
+Aucune tranche dans 40–70 %. Même en attribuant tous les nuls au Rival, il reste sous 40 % partout. Le figé manque de 0,2 point la baisse visée de 12 à 18 points. L’adaptatif manque de 5,5 points la plage 55–65 %. Sa diversité effective recule de 4,4 % au lieu de progresser de 20 %. Examiner les paires les plus coûteuses et isoler le coût de chaque Pacte avant de modifier les dégâts.
+
+### Contrôles techniques
+
+Sauvegarde v10, reprise v9 en mode historique. 295 cas non explicites réussis dans le banc C# hors Unity. Compilation UI contre les références Unity. Contrôles géométriques du HUD à 1 280 × 720, 1 920 × 1 080 et en mode compact. Largeurs calculées des cartes et de la frise avec annonce respectivement 738/752 et 400/424 sur PC, 498/540 et 248/260 en compact. Rendu, coupures de texte et interactions tactiles à vérifier avec les autoshots dans Unity. Aucune capture produite pendant cette tâche.
+
+## #093 — Réglage des Contres et Pactes · 14 décembre 2026 · Codex
+
+Avec les six Pactes, l’adaptatif passe de **49,5 à 60,9 %** (156 gains et 42 pertes face à #092). Le figé reste à **48,4 %**, soit 11,8 points sous ses 60,2 %, à 0,2 point de la plage de baisse visée. Sur les mêmes graines, 128 victoires exclusives à l’adaptatif contre 3 au figé donnent **+12,5 points**, contre +1,1 avant. Avec les traits seuls, 97 contre 2 donnent +9,5 points.
+
+### Diagnostic et changements
+
+Le bot #092 ignorait Guet, Péage, Assassin, Dévoreur et Étouffe-mana. Il excluait le héros de ses cibles, avançait parfois le fragile face à Crochet et se rabattait sur la colonne zéro quand aucune colonne n’était libre. Après remplissage, la boutique ne recherchait que des doublons.
+
+- À chaque préparation annoncée, nouvelle tentative comprise, comparer le plateau et les parades avec ForecastEncounter. Le moteur rejoue les ennemis visibles, les équipements, les Pactes et les traits sur une copie avec une graine fictive constante (0). Aucun jet réel ni rencontre future ne sert à comparer les placements. C’est une estimation par simulation, plus informative qu’une simple lecture des icônes.
+- Une destination admissible par unité, arrière gauche en premier. Avancer le fragile pour Faucheur, reculer une Terre ou Brikk, alléger l’avant au-delà de deux unités, décaler un arrière aligné ou placer un combattant avec armure dans la colonne du premier échange prévu pour Crochet. Les effets peuvent changer de cible en combat. Brise-bouclier touche tout bouclier avant, Guet protège tout arrière ennemi et Tenaille peut frapper une cible seule. Ces contres visent des plans sans exiger la famille correspondante.
+- Répartir les nouveaux objets face à Assassin. Chercher sur le banc un autre élément, un tir rapide ou de zone, une seconde attaque forte, du mana initial ou un porteur moins chargé. Pour Dévoreur, le filtre se limite au remplacement d’un invocateur sans objet identifié par son Ultime par une unité équipée. Pas de leurre garanti. À R22 uniquement, avant une relance, autoriser une nouvelle recrue de parade au coût le plus bas dans le budget restant. L’achat anticipé à chaque annonce faisait tomber la victoire à 50,7 % lors d’un essai intermédiaire.
+- Au plus deux mouvements et un remplacement par préparation. Retenir une victoire prévue ou, à défaut, réduire les PV ennemis restants. À victoire prévue égale, accepter un type absent du plateau. Les deux bots gardent la même économie et la première carte de Pacte. Les paliers hauts restent inchangés.
+
+### Effet des paires
+
+Sur le figé #092 avec Pactes, rejouer chaque première tentative R13, R14 et R20 à plateau et graine identiques en retirant les deux traits. Par nombre net de combats perdus, Brise-bouclier + Guet arrive en tête (12 sur 180), puis Brise-bouclier + Pilori (6 sur 135). Cette comparaison mesure le coût conjoint, sans isoler une interaction entre les deux effets.
+
+Après correction du bot et avant atténuation, 552/647 victoires avec les traits seuls et 484/609 avec les Pactes (figé/adaptatif). Abaisser le retrait maximal de 12 à 7 uniquement dans ces deux paires laisse au moins 1 des 8 boucliers de Terre 2. Aucun changement sur trait seul, autre paire ou trio final. Les quatre totaux restent identiques après atténuation. Avec Pactes, une victoire adaptative gagnée et une perdue se compensent. Le gain global vient du bot. Aucune hausse des dégâts.
+
+### Mesures appariées
+
+Même protocole et signatures que #092. Solo Rusé, graines 1 201–2 200 incluses, victoire sur Orsolf. Gains et pertes face à la référence du même bot. Nombre effectif = victoires² / somme des effectifs² par signature.
+
+| Configuration | Victoires avant → après / 1 000 | Écart après / référence | Gains / pertes | Signatures après | Nombre effectif avant → après | Top 3 après |
+|---|---:|---:|---:|---:|---:|---:|
+| Référence, chacun | 602 → 602 | 0 | 0 / 0 | 192 | 97,74 → 97,74 | 50/602 (8,3 %) |
+| Traits, figé | 552 → 552 | −5,0 pts | 16 / 66 | 180 | 91,34 → 91,34 | 47/552 (8,5 %) |
+| Traits, adaptatif | 573 → 647 | +4,5 pts | 72 / 27 | 209 | 92,72 → 115,41 | 44/647 (6,8 %) |
+| Traits et Pactes, figé | 484 → 484 | −11,8 pts | 84 / 202 | 159 | 88,27 → 88,27 | 47/484 (9,7 %) |
+| Traits et Pactes, adaptatif | 495 → 609 | +0,7 pt | 126 / 119 | 207 | 93,41 → 112,83 | 45/609 (7,4 %) |
+
+La diversité effective avec Pactes progresse de **15,4 %** face à la référence. La cible de +20 % (117,28) reste hors d’atteinte sur cet échantillon. Les mêmes graines ont servi au réglage et à la mesure.
+
+Victoires du joueur adaptatif avec Pactes par Intérêt avant combat, tentatives comprises et nuls comptés en non-victoires, de 0 à 5 respectivement — 1 927/2 566 (75,1 %), 1 448/1 869 (77,5 %), 1 375/1 617 (85,0 %), 1 153/1 355 (85,1 %), 1 172/1 444 (81,2 %), 9 831/10 144 (96,9 %). Le Rival reste sous 40 % partout, même en incluant les nuls. Les tranches mélangent les rounds.
+
+Deux exécutions de RunSimulation.CounterCampaign hors Unity avec substituts C# donnent 6 000 lignes identiques chacune (SHA-256 du CSV Windows 00C596782F37550FEBFBB6FF0D4B075D5B045A67FF754C60A523CB04601DB64B). 298 tests non explicites réussis, dont les paires, l’absence de mutation en prévision et la reprise adaptative à R15.

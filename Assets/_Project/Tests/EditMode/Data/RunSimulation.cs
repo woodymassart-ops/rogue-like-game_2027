@@ -12,11 +12,204 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed class RunSimulation
     {
-        public enum Bot { Raisonnable, Paresseux, Idiot }
+        public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive }
+
+        [Test]
+        public void AdaptiveCampaignReplaysAfterReload()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var first = new List<ulong>();
+            var replay = new List<ulong>();
+            _audit = new Audit();
+            try
+            {
+                var run = Play(db, 1201, Bot.Adaptive, first, rival: rival, challengeMode: 2);
+                Assert.GreaterOrEqual(run.Round, 15);
+                Play(db, 1201, Bot.Adaptive, replay, true, rival, challengeMode: 2);
+                CollectionAssert.AreEqual(first, replay);
+            }
+            finally
+            {
+                _audit = null;
+            }
+        }
+        [Test]
+        public void ShieldReductionOnlySoftensTheTwoPairs()
+        {
+            foreach (var partner in new[] { Counter.Guard, Counter.Pillory })
+            {
+                Assert.AreEqual(7, ManorRules.ShieldLoss(new[] { partner, Counter.Break }));
+                Assert.AreEqual(7, ManorRules.ShieldLoss(new[] { Counter.Break, partner }));
+                Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break, partner, Counter.Toll }));
+            }
+            Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break }));
+            Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break, Counter.Tide }));
+        }
+
+        [Test]
+        public void ForecastIsRepeatableAndLeavesPreparationIntact()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var engine = PrototypeManor.CreateEngine(db, 22, rival);
+            var state = engine.Create(1201, 1, 1);
+            Assert.IsNull(engine.ForecastEncounter(state, 0));
+            state.Counters = new[] { Counter.Reap };
+            var hero = state.Players[0].Units.Single(u => u.Hero);
+            var move = Command.Move(0, state.Round, hero.InstanceId, 0, BoardRow.Back);
+            var before = JsonUtility.ToJson(state);
+            Assert.IsNull(engine.ForecastEncounter(state, 0, Command.Ready(0, state.Round)));
+            var first = engine.ForecastEncounter(state, 0, move);
+            Assert.IsTrue(first.Events.Any(e => e.Time == 0 && e.Type == CombatEventType.Damage));
+            Assert.AreEqual(first.Fingerprint, engine.ForecastEncounter(state, 0, move).Fingerprint);
+            Assert.AreEqual(before, JsonUtility.ToJson(state));
+        }
+        [Test]
+        public void CounterScheduleAndExclusions()
+        {
+            for (ulong seed = 1; seed <= 100; seed++)
+            for (int round = 1; round <= 22; round++)
+            {
+                var counters = ManorRules.Draw(seed, round, 1);
+                int n = round switch { 6 or 7 => 1, 13 or 14 or 20 => 2, 22 => 3, _ => 0 };
+                Assert.AreEqual(n, counters.Distinct().Count());
+                CollectionAssert.AreEqual(counters, ManorRules.Draw(seed, round, 1));
+                Assert.LessOrEqual(counters.Count(c => c is Counter.Assassin or Counter.Pillory or Counter.Hook), 1);
+                Assert.LessOrEqual(counters.Count(c => c is Counter.Tide or Counter.Reap or Counter.Column), 1);
+                Assert.LessOrEqual(counters.Count(c => c is Counter.Drain or Counter.Toll), 1);
+                if (round == 22) CollectionAssert.DoesNotContain(counters, Counter.Drain);
+                if (round < 8) Assert.IsFalse(counters.Any(c => c is Counter.Devour or Counter.Assassin));
+            }
+        }
+
+        [Test]
+        public void PactGateAndCheckpoint()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var engine = PrototypeManor.CreateEngine(db, 22, new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1));
+            var state = engine.Create(1201, 1, 2);
+            var p = state.Players[0];
+            Assert.AreEqual(3, p.Choices.Distinct().Count());
+            Assert.IsFalse(engine.Apply(state, Command.Ready(0, 1)).Success);
+            Assert.IsTrue(p.Offers.All(string.IsNullOrEmpty));
+            var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            var choose = new Command { Kind = CommandKind.ChoosePact, Round = 1, Slot = 1 };
+            Assert.IsTrue(engine.Apply(state, choose).Success);
+            Assert.IsTrue(engine.Apply(copy, choose).Success);
+            Assert.IsFalse(engine.Apply(copy, choose).Success);
+            CollectionAssert.AreEqual(p.Offers, copy.Players[0].Offers);
+            CollectionAssert.AreEqual(p.Pacts, copy.Players[0].Pacts);
+            Assert.IsTrue(engine.ValidateLoad(copy).Success);
+            copy.Players[0].Debt = -1;
+            Assert.IsFalse(engine.ValidateLoad(copy).Success);
+            var old = engine.Create(17);
+            old.Version = 9;
+            old.Players[0].Pacts = null;
+            Assert.IsTrue(engine.ValidateLoad(old).Success);
+            Assert.AreEqual(RunEngine.CurrentVersion, old.Version);
+            Assert.IsEmpty(old.Players[0].Pacts);
+        }
+
+        [Test]
+        public void ReaperRequiresBackRowAndFiresOnlyOnce()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var engine = PrototypeManor.CreateEngine(db, 22, null);
+            var state = engine.Create(7, 1, 1);
+            state.Counters = new[] { Counter.Reap };
+            var hero = state.Players[0].Units.Single(u => u.Hero);
+            int Hits()
+            {
+                var enemies = PrototypeManor.Enemies(db, 1, 1);
+                var result = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
+                return result.Events.Count(e => e.Time == 0 && e.Type == CombatEventType.Damage);
+            }
+            Assert.AreEqual(0, Hits());
+            hero.Row = BoardRow.Back;
+            Assert.AreEqual(1, Hits());
+            Assert.AreEqual(1, Hits());
+        }
+
+        [Test]
+        public void CreditAndDepositKeepStockAndShopStream()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var engine = PrototypeManor.CreateEngine(db, 22, null);
+            foreach (var pact in new[] { Pact.Deposit, Pact.Credit })
+            {
+                ulong seed = 1;
+                while (!ManorRules.Offer(seed, 1, 0, Array.Empty<Pact>()).Contains(pact)) seed++;
+                var s = engine.Create(seed, 1, 2);
+                var p = s.Players[0];
+                var before = engine.Create(seed);
+                Assert.IsTrue(engine.Apply(s, new Command { Kind = CommandKind.ChoosePact, Round = 1,
+                    Slot = Array.IndexOf(p.Choices, pact) }).Success);
+                CollectionAssert.AreEqual(before.Players[0].Offers, p.Offers);
+                var id = p.Offers[0];
+                int gold = p.Lueurs;
+                if (pact == Pact.Deposit) Assert.IsFalse(engine.Apply(s, Command.ToggleLock(0, 1, 0)).Success);
+                Assert.IsTrue(engine.Apply(s, Command.Buy(0, 1, 0, id)).Success);
+                Assert.AreEqual(pact == Pact.Credit ? engine.GetCost(id) : 0, p.Debt);
+                Assert.AreEqual(gold - engine.GetCost(id) + p.Debt, p.Lueurs);
+                Assert.AreEqual(id, p.FirstPurchase);
+                Assert.IsTrue(engine.Apply(s, Command.Ready(0, 1)).Success);
+                Assert.IsTrue(engine.ApplyCombatResult(s, CombatSimulator.Run(engine.BuildCombatSetup(s,
+                    PrototypeManor.Enemies(db, 1, 1)))).Success);
+                Assert.AreEqual(0, p.Debt);
+                if (pact == Pact.Deposit) Assert.AreEqual(id, p.Offers[0]);
+                foreach (var stock in s.Reserve)
+                {
+                    int Total(RunState run) => run.Reserve.Single(x => x.Id == stock.Id).Remaining +
+                        run.Players[0].Offers.Count(x => x == stock.Id) + run.Players[0].Units.Count(x => x.Id == stock.Id);
+                    Assert.AreEqual(Total(before), Total(s));
+                }
+            }
+        }
+
+        [Test]
+        public void PactCampaignReplay()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (var players in new[] { 1, 2 })
+            {
+                var first = new List<ulong>();
+                var second = new List<ulong>();
+                var run = Play(db, 1201, Bot.Raisonnable, first, rival: rival, players: players, challengeMode: 2);
+                Play(db, 1201, Bot.Raisonnable, second, true, rival, players, challengeMode: 2);
+                CollectionAssert.AreEqual(first, second);
+                foreach (var p in run.Players)
+                    Assert.AreEqual(run.Round >= 15 ? 3 : run.Round >= 8 ? 2 : 1, p.Pacts.Distinct().Count());
+                if (players == 2 && run.Round >= 8)
+                    Assert.AreEqual(run.Players[0].Pacts[1], run.Players[1].Pacts[1]);
+            }
+        }
+
+        [Test, Explicit("Six campagnes appariées, graines 1201 à 2200")]
+        public void CounterCampaign()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            for (int mode = 0; mode <= 2; mode++)
+            foreach (var bot in new[] { Bot.Frozen, Bot.Adaptive })
+            for (ulong seed = 1201; seed <= 2200; seed++)
+            {
+                _audit = new Audit();
+                _samples.Clear();
+                var s = Play(db, seed, bot, rival: rival, challengeMode: mode);
+                string team = string.Join("+", s.Players[0].Units.Where(u => !u.Hero && !u.OnBench)
+                    .Select(u => u.Id).Distinct().OrderBy(id => id, StringComparer.Ordinal));
+                Console.WriteLine($"{mode},{bot},{seed},{s.Phase},{_samples.Last().Interest},{team},{string.Join("+", _samples.Select(x => x.Interest.ToString() + (x.Outcome == CombatOutcome.Victory ? "V" : "D")))}");
+            }
+            _audit = null;
+        }
         private static readonly string[] Priority = { "orbe", "plume", "linceul", "razolnilas", "sceau" };
 
         private sealed class Sample
         {
+            public int Interest;
             public int Round, Act, Attempt, Loss, Income, Spent, Two, Three;
             public double Rank;
             public bool Death, Timeout;
@@ -274,10 +467,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
-            Action<CombatSetup> observeFinal = null)
+            Action<CombatSetup> observeFinal = null, int challengeMode = 0)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
-            var state = engine.Create(seed, players);
+            var state = engine.Create(seed, players, challengeMode);
             int Gold() => state.Players.Sum(p => p.Lueurs);
             int income = Gold();
             while (state.Phase == RunPhase.Preparation)
@@ -289,6 +482,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     engine = PrototypeManor.CreateEngine(db, 22, rival);
                     Assert.IsTrue(engine.ValidateLoad(state).Success);
                 }
+                for (int i = 0; i < players; i++)
+                    if (state.Players[i].Choices.Length > 0)
+                        Assert.IsTrue(engine.Apply(state, new Command { Kind = CommandKind.ChoosePact, PlayerId = i, Round = r }).Success);
                 int before = Gold(), veil = state.Veil;
                 int fusions = 0;
                 if (_audit != null)
@@ -301,7 +497,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate);
                 var sample = new Sample
                 {
-                    Round = r, Act = engine.Plan[r].Act, Attempt = state.Attempt, Income = income, Fusions = fusions,
+                    Interest = state.Rival?.Interest ?? 0, Round = r, Act = engine.Plan[r].Act, Attempt = state.Attempt, Income = income, Fusions = fusions,
                     Spent = before - Gold(), Rank = state.Players.Average(p => p.Rank),
                     Two = state.Players.Sum(p => p.Units.Count(x => !x.OnBench && x.Stars == 2)),
                     Three = state.Players.Sum(p => p.Units.Count(x => !x.OnBench && x.Stars == 3))
@@ -328,12 +524,107 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return state;
         }
 
+        private static bool CanReplace(Counter c, UnitDefinition sub, int items, UnitDefinition current, int equipped)
+        {
+            return c switch
+            {
+                Counter.Void => current.Element == Element.Void && sub.Element != Element.Void,
+                Counter.Earth => current.Element == Element.Earth && sub.Element != Element.Earth,
+                Counter.Guard => sub.Speed > current.Speed || sub.Offensive?.Targeting is
+                    TargetRule.EnemyAll or TargetRule.EnemyTwoColumns or TargetRule.EnemyColumn or TargetRule.EnemySplash,
+                Counter.Pillory => sub.Attack > current.Attack,
+                Counter.Assassin => equipped >= 2 && items < 2,
+                Counter.Drain => sub.StartingMana > current.StartingMana,
+                Counter.Devour => equipped == 0 && items > 0 &&
+                    current.Ultimate?.Effects.Any(e => e.Kind == EffectKind.Summon) == true,
+                _ => false
+            };
+        }
+        // Comparer les parades avec les vrais ciblages, y compris les interactions entre traits et Pactes.
+        private static void Adapt(RunEngine engine, RunState state, int player)
+        {
+            var p = state.Players[player];
+            int moves = 0;
+            bool replaced = false;
+            int Score(CombatResult result) => result.Outcome == CombatOutcome.Victory ? 0 :
+                -1 - result.Units.Where(u => u.Side == CombatSide.Enemy && u.CountsForVictory).Sum(u => u.FinalHealth);
+            var baseline = engine.ForecastEncounter(state, player);
+            int best = Score(baseline);
+            int hooked = baseline.Events.Where(e => e.Type == CombatEventType.PositionChanged &&
+                e.Value == (int)CombatSide.Player && e.Value2 == (int)BoardRow.Front)
+                .Select(e => e.Value3).DefaultIfEmpty(-1).First();
+            while (!replaced || (best < 0 && moves < 2))
+            {
+                Command choice = null;
+                bool fromBench = false;
+                var board = p.Units.Where(u => !u.OnBench).ToArray();
+                UnitDefinition Def(RunUnit u) => engine.DefinitionOf(u, player);
+                bool Parade(RunUnit u, RunUnit other, BoardRow row, int col)
+                {
+                    bool back = row == BoardRow.Back;
+                    foreach (var c in state.Counters)
+                    {
+                        if (u.OnBench)
+                        {
+                            if (CanReplace(c, Def(u), u.Items.Count, Def(other), other.Items.Count)) return true;
+                        }
+                        else if (c switch
+                        {
+                            Counter.Reap => !back && u.Row == BoardRow.Back &&
+                                !board.Any(x => x.Row == BoardRow.Back && Def(x).MaxHealth < Def(u).MaxHealth),
+                            Counter.Break => back && u.Row == BoardRow.Front && Def(u).Element == Element.Earth,
+                            Counter.Tide => back && u.Row == BoardRow.Front && other == null &&
+                                board.Count(x => x.Row == BoardRow.Front) > 2,
+                            Counter.Hook => back && col == hooked && u.Row == BoardRow.Front && Def(u).Armor > 0,
+                            Counter.Toll => back && u.Row == BoardRow.Front && u.Id == "brikk",
+                            Counter.Column => back && u.Row == BoardRow.Back && col != u.Column &&
+                                board.Any(x => x.Column == u.Column && x.Row == BoardRow.Front),
+                            _ => false
+                        }) return true;
+                    }
+                    return false;
+                }
+                foreach (var unit in p.Units.OrderByDescending(u => u.OnBench)
+                    .ThenBy(u => u.OnBench && board.Any(x => x.Id == u.Id)))
+                {
+                    if (unit.OnBench ? replaced : moves == 2 || best == 0) continue;
+                    if (best == 0 && board.Any(u => u.Id == unit.Id)) continue;
+                    // Une destination par unité, en commençant par l'arrière gauche.
+                    bool tried = false;
+                    int first = player * RunEngine.ColumnsPerPlayer;
+                    foreach (var row in new[] { BoardRow.Back, BoardRow.Front })
+                    for (int col = first; !tried && col < first + RunEngine.ColumnsPerPlayer; col++)
+                    {
+                        var other = board.FirstOrDefault(u => u.Column == col && u.Row == row);
+                        if (unit.OnBench ? other == null || other.Hero : other == unit)
+                            continue;
+                        if (!Parade(unit, other, row, col)) continue;
+                        var move = Command.Move(player, state.Round, unit.InstanceId, col, row);
+                        var forecast = engine.ForecastEncounter(state, player, move);
+                        if (forecast == null) continue;
+                        tried = true;
+                        int score = Score(forecast);
+                        if (score < best || score == best && best != 0) continue;
+                        best = score;
+                        choice = move;
+                        fromBench = unit.OnBench;
+                        if (best == 0) break;
+                    }
+                    if (choice != null && best == 0) break;
+                }
+                if (choice == null) break;
+                Assert.IsTrue(engine.Apply(state, choice).Success);
+                if (fromBench) replaced = true;
+                else moves++;
+            }
+        }
         private int Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player, bool coordinate)
         {
             int fusions = 0;
             int r = state.Round;
             var p = state.Players[player];
-            bool smart = bot == Bot.Raisonnable;
+            bool smart = bot is Bot.Raisonnable or Bot.Frozen or Bot.Adaptive;
+            bool frozen = r > 5 && bot is Bot.Frozen or Bot.Adaptive;
             UnitData Data(string id) => (UnitData)db.FindById(id);
             void Send(Command c)
             {
@@ -351,6 +642,27 @@ namespace RogueLikeGame.Tests.EditMode.Data
             while (smart && p.Rank < target && p.Lueurs >= p.UpgradeCost)
                 Send(Command.LevelUpOutpost(player, r));
 
+            // Face à Orsolf, avant une relance, réserver au plus une recrue de parade, sans entamer l'épargne.
+            bool recruited = false;
+            bool Recruit(int budget)
+            {
+                if (r != 22 || recruited || bot != Bot.Adaptive || state.Counters.Length == 0) return false;
+                var board = p.Units.Where(u => !u.OnBench && !u.Hero).ToArray();
+                foreach (var i in Enumerable.Range(0, p.Offers.Length)
+                    .Where(i => !string.IsNullOrEmpty(p.Offers[i]) && engine.GetCost(p.Offers[i]) <= budget)
+                    .OrderBy(i => engine.GetCost(p.Offers[i])))
+                {
+                    var id = p.Offers[i];
+                    if (p.Units.Any(u => u.Id == id)) continue;
+                    var def = Data(id).ToDefinition();
+                    if (!state.Counters.Any(c => board.Any(u =>
+                        CanReplace(c, def, 0, engine.DefinitionOf(u, player), u.Items.Count)))) continue;
+                    if (!engine.Apply(state, Command.Buy(player, r, i, id)).Success) continue;
+                    recruited = true;
+                    return true;
+                }
+                return false;
+            }
             int savings = r < 8 ? 10 : r < 15 ? 20 : 0;
             while (bot != Bot.Idiot && p.Lueurs > 0)
             {
@@ -373,6 +685,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                         Send(Command.ChooseAwakening(player, r, u.InstanceId, 0));
                     Deploy();
                 }
+                else if (!fill && Recruit(budget)) continue;
                 else if (smart && budget > 1) Send(Command.Reroll(player, r));
                 else break;
             }
@@ -383,7 +696,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 {
                     var slot = item.Definition.Slot;
                     var bearer = p.Units.Where(u => !u.OnBench && u.Equipped(slot) == null)
-                        .OrderByDescending(u => slot == ItemSlot.Weapon ? engine.DefinitionOf(u, player).Attack :
+                        .OrderBy(u => bot == Bot.Adaptive && state.Counters.Contains(Counter.Assassin) ? u.Items.Count : 0)
+                        .ThenByDescending(u => slot == ItemSlot.Weapon ? engine.DefinitionOf(u, player).Attack :
                             u.Row == BoardRow.Front ? engine.DefinitionOf(u, player).MaxHealth : 0).FirstOrDefault();
                     if (bearer != null) Send(Command.MoveItem(player, r, item.InstanceId, bearer.InstanceId));
                 }
@@ -414,6 +728,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 }
                 Send(Command.ChooseDoor(player, r, door, veto));
             }
+            if (bot == Bot.Adaptive && state.Counters.Length > 0 && state.Rival != null)
+                Adapt(engine, state, player);
             Send(Command.Ready(player, r));
             return fusions;
 
@@ -425,7 +741,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (board.Length >= p.Rank + 1)
                     {
                         var weak = board.OrderBy(x => x.Stars).ThenBy(x => Data(x.Id).Cost).First();
-                        if (weak.Stars < u.Stars) Send(Command.Move(player, r, u.InstanceId, weak.Column, weak.Row));
+                        if (!frozen && weak.Stars < u.Stars) Send(Command.Move(player, r, u.InstanceId, weak.Column, weak.Row));
                         continue;
                     }
                     var row = Data(u.Id).RecommendedRow;

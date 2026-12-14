@@ -11,6 +11,8 @@ namespace RogueLikeGame.Gameplay.Combat
     /// </summary>
     public sealed class CombatSetup
     {
+        internal Run.Counter[] Counters = Array.Empty<Run.Counter>();
+        internal Run.Pact[][] Pacts = Array.Empty<Run.Pact[]>();
         /// <summary>Crée la source d'aléatoire avec new Pcg32(seed, 0).</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, ulong seed, CombatSettings settings = null)
             : this(placements, new Pcg32(seed, 0), settings)

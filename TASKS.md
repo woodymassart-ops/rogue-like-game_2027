@@ -1,3 +1,9 @@
+> **#093 · Codex · À relire** — [Réglage](docs/BALANCE.md), 1 000 graines par configuration. Référence 60,2 %, traits seuls 55,2 % / 64,7 %, avec Pactes 48,4 % figé / 60,9 % adaptatif (+12,5 pts contre +1,1). Figé à −11,8 pts. Diversité 112,83 contre 97,74 (+15,4 %, cible +20 %). Deux paires atténuées, Rival sous 40 %. Deux séries identiques, 298 tests hors Unity réussis.
+
+> **#092 · Codex · À relire** — [Mesures](docs/BALANCE.md) sur 1 000 graines par profil. Référence 60,2 % chacun, traits seuls 55,2 % figé / 57,3 % adaptatif, avec six Pactes 48,4 % / 49,5 %. Diversité adaptative 93,41 contre 97,74. Objectifs manqués. 295 tests hors Unity réussis. Autoshots 30-pactes, 31a-frise-contres et 31-contres à contrôler dans Unity. Sur la branche fournie codex/091-contres-pactes, sans commit ni .meta. Données C# intégrées, six autres Pactes et tables ScriptableObject hors de ce minimum jouable.
+
+> **#091 · Contres et Pactes · Codex · À relire** — [Proposition](docs/design/contres-pactes.md) sur codex/091-contres-pactes. 12 traits, 12 pactes, 3 paliers hauts. Woody, valider le vote commun à R8. Équilibrage à simuler après implémentation.
+
 > **Idée de Woody (14/12) : des PNJ et des issues parfois cachées dans les événements**, comme dans Slay the Spire. À faire après Contres et Pactes (#094) :
 > - des PNJ récurrents par acte ;
 > - trois niveaux d'information : issue visible, issue floue (« il a l'air nerveux… »), issue cachée (« ??? ») ;

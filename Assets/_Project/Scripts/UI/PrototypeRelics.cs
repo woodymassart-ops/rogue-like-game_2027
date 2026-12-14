@@ -30,6 +30,61 @@ namespace RogueLikeGame.UI
 
         private VisualElement RelicModal => _relicOverlay?.Q(className: "awakening");
 
+        private void ShowPacts(int player)
+        {
+            OpenModal("relicModal");
+            var modal = RelicModal;
+            Text(Box(modal, "row awakeningTitle"), $"Acte {_run.Engine.Plan[State.Round].Act} · Pacte" +
+                (State.Players.Length > 1 ? $" · J{player + 1}" : ""), "title");
+            bool vote = State.Round == 8 && State.Players.Length == 2;
+            Text(modal, vote ? "Vote commun · la graine départage les voix." : "Choisissez un engagement pour toute la partie.", "muted wrap center");
+            var row = Box(modal, "row awakeningCards");
+            row.style.width = Length.Percent(100);
+            for (int i = 0; i < 3; i++)
+            {
+                int slot = i;
+                var rule = ManorRules.Card(State.Players[player].Choices[i]);
+                var card = Click(row, "", () =>
+                {
+                    CloseRelic();
+                    Send(new Command { Kind = CommandKind.ChoosePact, PlayerId = player, Round = State.Round, Slot = slot });
+                    if (vote && Player.Pacts.Count == 2)
+                    {
+                        OpenModal("relicModal");
+                        Text(RelicModal, "Pacte commun · " + ManorRules.Card(Player.Pacts[1]).title, "gold wrap center");
+                        Click(RelicModal, "Continuer", () => { CloseRelic(); FocusPreparation(); }, "primary");
+                    }
+                    else FocusPreparation();
+                }, "awakeningCard relicCard");
+                if (_mobile)
+                {
+                    card.style.paddingLeft = card.style.paddingRight = 5;
+                    card.style.flexShrink = 0;
+                }
+                Text(card, rule.title, "gold name wrap center");
+                Text(card, rule.price, "wrap center");
+                Text(card, rule.gain, "wrap center");
+                Text(card, rule.example, "muted wrap center");
+            }
+            modal.schedule.Execute(() => row.Q<Button>()?.Focus());
+        }
+
+        private void ShowCounters(Counter[] counters, int round, bool reserved)
+        {
+            OpenModal("relicModal");
+            var modal = RelicModal;
+            Text(modal, $"Round {round} · Contres", "title");
+            for (int i = 0; i < counters.Length; i++)
+                Text(modal, (i == 0 && reserved ? "Le Duc a reconnu votre formation · " : "") +
+                    ManorRules.Describe(counters[i]), "gold wrap center");
+            var back = Click(Box(modal, "row relicFooter"), "Retour", () =>
+            {
+                CloseRelic();
+                if (_mapOverlay != null) _page.SetEnabled(false);
+            }, "primary relicConfirm");
+            modal.schedule.Execute(() => back.Focus());
+        }
+
         /// <summary>Étape 1 : trois cartes ; un clic sélectionne, « Prendre » confirme.</summary>
         private void ShowRelicChoice()
         {

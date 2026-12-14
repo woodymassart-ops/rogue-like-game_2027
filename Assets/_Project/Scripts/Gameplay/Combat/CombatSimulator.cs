@@ -31,7 +31,7 @@ namespace RogueLikeGame.Gameplay.Combat
     ///    (réactions). Les Défensifs immédiats (coup mortel, premier coup, première Ultime adverse) partent pendant le coup.
     /// Les bonus de départ (CombatStartModifier) sont appliqués au tic 0, après les événements UnitPlaced.
     /// </summary>
-    internal sealed class CombatRun
+    internal sealed partial class CombatRun
     {
         private readonly CombatSettings _settings;
         private readonly CombatBoard _board;
@@ -52,6 +52,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public CombatRun(CombatSetup setup)
         {
+            _rules = setup;
             _settings = setup.Settings;
             _board = new CombatBoard(_settings.Columns);
             _critRandom = new Pcg32(setup.RandomState).Fork("combat/crit");
@@ -91,6 +92,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit unit in _units)
                 Emit(CombatEventType.UnitPlaced, unit.Id, -1, (int)unit.Side, (int)unit.Row, unit.Column);
             ApplyStartModifiers();
+            OpenEncounter();
 
             while (!_isOver)
             {
@@ -126,11 +128,18 @@ namespace RogueLikeGame.Gameplay.Combat
                 _lastActionTime = _time;
                 _lastActingSide = actor.Side;
                 Emit(CombatEventType.TurnStarted, actor.Id, -1, 0, 0, 0);
-                if (forecast != null)
+                if (forecast != null && forecast.Count < limit)
                 {
                     forecast.Add((actor.Id, _time, new UnitPlacement(actor.Definition, actor.Side,
                         actor.StartRow, actor.StartColumn)));
-                    if (forecast.Count >= limit) return;
+                    if (forecast.Count >= limit && Mark == null) return;
+                }
+                if (actor == _carrier)
+                {
+                    Trigger(actor.ActionCount + 1);
+                    ResolveDeaths();
+                    CheckEnd();
+                    if (_isOver) break;
                 }
                 TakeTurn(actor);
                 ResolveDeaths();
@@ -344,6 +353,14 @@ namespace RogueLikeGame.Gameplay.Combat
         private void CastSkill(CombatUnit caster, SkillDefinition skill, SkillSlot slot)
         {
             var targets = new List<CombatUnit>();
+            if (slot == SkillSlot.Offensive && caster.Passage && skill.ExtraTargets == 0 &&
+                skill.Targeting is TargetRule.EnemyMelee or TargetRule.EnemyRanged or TargetRule.EnemyBackRowFirst
+                    or TargetRule.EnemyLowestHealth or TargetRule.EnemyHighestAttack or TargetRule.EnemyIsolated
+                    or TargetRule.EnemyBackRowLowestHealth or TargetRule.EnemyHighestMana)
+            {
+                caster.Passage = false;
+                skill = skill.With(TargetRule.EnemyHighestMana);
+            }
             Targeting.Select(skill, caster, _units, targets, _time);
             Emit(CombatEventType.SkillUsed, caster.Id, targets.Count > 0 ? targets[0].Id : -1, (int)slot, targets.Count, 0);
 
@@ -578,12 +595,12 @@ namespace RogueLikeGame.Gameplay.Combat
         /// (le coup annulé ne compte pas comme coup reçu, BALANCE §1.4). Sinon bouclier, puis PV ; la victime survivante
         /// gagne son mana « par coup reçu ».
         /// </summary>
-        private void DealDamage(CombatUnit source, CombatUnit target, int rawAmount)
+        private void DealDamage(CombatUnit source, CombatUnit target, int rawAmount, bool fixedDamage = false)
         {
             long amount = rawAmount < 0 ? 0 : rawAmount;
             int flags = CombatEventFlags.None;
             int critChance = source.Definition.CritChancePercent;
-            if (critChance > 0 && _critRandom.Chance(critChance, 100))
+            if (!fixedDamage && critChance > 0 && _critRandom.Chance(critChance, 100))
             {
                 amount = amount * _settings.CritDamagePercent / 100;
                 flags |= CombatEventFlags.Critical;
@@ -638,7 +655,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 target.Shield = 0;
                 _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
-                if (target.DeathSkills.Count > 0)
+                if (target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
                     _pendingDeaths.Add(target);
             }
         }
@@ -653,7 +670,12 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 CombatUnit dead = _pendingDeaths[i];
                 foreach (SkillDefinition skill in dead.DeathSkills)
+                {
                     CastSkill(dead, skill, SkillSlot.OnDeath);
+                    if (dead.Side == CombatSide.Player && skill.Name == "Peuple gobelin" && Consume(Counter.Toll))
+                        foreach (var ally in Allies()) { MarkCell(ally); ChangeMana(_carrier, ally, -15); }
+                }
+                Transfer(dead);
             }
 
             _pendingDeaths.Clear();
@@ -693,6 +715,11 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 CombatUnit summoned = AddUnit(effect.SummonUnit, caster.Side, row, column, true, caster.Id, effect.CountsForVictory);
                 Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
+                if (caster.Side == CombatSide.Player && Consume(Counter.Devour))
+                {
+                    DealDamage(_carrier, summoned, 18, true);
+                    if (!summoned.IsAlive) ApplyEffect(_carrier, _carrier, SkillEffect.Heal(0, 10), SkillSlot.Offensive);
+                }
             }
         }
 

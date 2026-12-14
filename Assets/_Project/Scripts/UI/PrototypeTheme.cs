@@ -388,6 +388,12 @@ namespace RogueLikeGame.UI
                 if (_replay == null && _run.Engine.PreviewLoot(State, 0)?.Count > 0)
                     Text(options, _run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
                         ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail center");
+                foreach (var pact in Player.Pacts)
+                {
+                    var rule = Gameplay.Run.ManorRules.Card(pact);
+                    Text(options, rule.title + " · " + rule.price + " " + rule.gain, "detail wrap center");
+                }
+                if (Player.Debt > 0) Text(options, $"Dette · {Player.Debt} lueurs", "gold center");
                 Options(options);
                 var row = Box(options, "row");
                 if (_run.Combat != null) Click(row, "Journal", LastCombat);

@@ -15,11 +15,11 @@ namespace RogueLikeGame.UI
         public int VeilLost { get; private set; }
         public int Income { get; private set; }
 
-        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1)
+        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1, int challengeMode = 0)
         {
             _engine = engine;
             _wave = wave;
-            State = engine.Create(seed, players);
+            State = engine.Create(seed, players, challengeMode);
         }
 
         [Serializable]
@@ -67,8 +67,9 @@ namespace RogueLikeGame.UI
         public RunEngine Engine => _engine;
         public IEnumerable<RunEnemy> Enemies => State.Rival == null && _wave != null
             ? _wave(State.Round) : _engine.EnemiesOf(State);
-        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
-            _engine.ForecastTurnOrder(State, Enemies, count, move);
+        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null,
+            Action<CombatSide, BoardRow, int> mark = null) =>
+            _engine.ForecastTurnOrder(State, Enemies, count, move, mark);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         public CommandResult Send(Command command)
         {

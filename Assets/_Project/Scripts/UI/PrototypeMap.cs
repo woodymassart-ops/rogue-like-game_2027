@@ -77,7 +77,11 @@ namespace RogueLikeGame.UI
             int step = target.Local - 1;
             int scale = _mobile ? 1 : 2;
             var markers = new VisualElement[2, 2];
-            var detail = Text(panel, "", "center mapDetail");
+            var info = Box(panel, "row");
+            var detail = Text(info, "", "center mapDetail grow");
+            var alert = Click(info, "", () => ShowCounters(RunEngine.PreviewCounters(State, choice), next,
+                RunEngine.ReservedFor(State, choice)), "counterAlert");
+            alert.style.height = 44;
             var nodes = new VisualElement[columns.Length, 2];
             Button merchant = null, confirm = null;
             Button switcher = null, veto = null;
@@ -169,7 +173,9 @@ namespace RogueLikeGame.UI
                         ? Click(stack, "", () => { votes[player] = choice = index; Refresh(); }, "mapRoom")
                         : Box(stack, "mapRoom");
                     nodes[i, j] = node;
-                    node.tooltip = name;
+                    var threats = column == target ? RunEngine.PreviewCounters(State, j) : System.Array.Empty<Counter>();
+                    node.tooltip = name + string.Concat(threats.Select(c => "\n" + ManorRules.Describe(c)));
+                    if (threats.Length > 0) name += " !";
                     var art = Box(node, "mapArt");
                     art.pickingMode = PickingMode.Ignore;
                     art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + column.Doors[j]);
@@ -294,6 +300,10 @@ namespace RogueLikeGame.UI
                 };
                 string gain = map.Audacious(next, choice, rival.Level)
                     ? " · +1 cran · +2 si gagné" : " · sans surcoût";
+                var counters = RunEngine.PreviewCounters(State, choice);
+                alert.style.display = counters.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                alert.text = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0] : $"{counters.Length} contres";
+                alert.tooltip = string.Join("\n", counters.Select(ManorRules.Describe));
                 detail.text = $"R{next} · {RoomName(room)} · {plan}{gain}\n{effect}";
             }
             Refresh();
