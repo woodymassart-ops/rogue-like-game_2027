@@ -1,7 +1,7 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-14, 13 h 30**.
+> Dernière mise à jour : **2026-12-14, 14 h 30**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
@@ -57,7 +57,9 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
-| 13 h 30 | Codex | #094 en cours : PNJ récurrents et issues cachées |
+| 14 h 30 | Codex | #090 en cours : Campement et profil d'Aurun |
+| 14 h 30 | Claude | Animations de Thierry et Dagslys en génération (32 poses) |
+| 14 h 00 | Codex | **0.22.0 livrée** : PNJ récurrents et issues cachées (#094) |
 | 13 h 15 | Codex + Claude | **0.21.0 livrée** : Contres et Pactes (#091–#093) |
 | 02 h 30 | Claude | **0.20.3 / 0.20.4** : carte visible et trajet animé |
 | 01 h 30 | Claude | **0.20.2 livrée** : entretien des ★★★ visible en duo |
