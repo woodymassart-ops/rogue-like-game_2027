@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eb17b76099642946b68437e3aac5ef7, type: 3}
+  m_Name: labyrinthe
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SynergyData
+  <Id>k__BackingField: labyrinthe
+  <DisplayName>k__BackingField: Gardiens du Labyrinthe
+  <Element>k__BackingField: 0
+  _races: 
+  _tiers:
+  - <Count>k__BackingField: 2
+    <Description>k__BackingField: "D\xE9tour \xB7 Une fois par combat, le premier alli\xE9 hors invocation qui subit un coup mortel survit \xE0 1 PV et rejoint la case libre la plus proche si possible."
+  _units:
+  - porte
+  - tronc
+  - harpie
+  - faconneur
+  - taverniere
+  - bibliothecaire
+  - canon

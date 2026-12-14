@@ -319,6 +319,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Reserve = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
                     .Select(x => new Stock { Id = x.Definition.Id, Remaining = x.Copies }).ToArray()
             };
+            Rotate(state);
             for (int i = 0; i < playerCount; i++)
             {
                 var player = new PlayerState { UpgradeCost = RunPlan.Ranks[1].cost };
@@ -476,6 +477,25 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < player.Offers.Length; i++)
                 if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost);
             player.ShopRandom = rng.GetState();
+        }
+
+        /// <summary>Roster tournant (choix de Woody, 0.32.0) : au plus 6 recrues par coût dans la boutique d'une partie (6 : Ignaf ★★★ sur 37 graines sur 40).</summary>
+        public const int RotationPerCost = 6;
+
+        // shortcut: une copie rendue par un fantôme du Rival peut ramener une recrue hors rotation ; à revoir si ça se voit.
+        private void Rotate(RunState state)
+        {
+            var rng = new Pcg32(state.Seed, 0).Fork("rotation");
+            foreach (var group in state.Reserve.Where(x => GetCost(x.Id) > 0).GroupBy(x => GetCost(x.Id)))
+            {
+                var stocks = group.ToList();
+                while (stocks.Count > RotationPerCost)
+                {
+                    int i = rng.NextInt(stocks.Count);
+                    stocks[i].Remaining = 0;
+                    stocks.RemoveAt(i);
+                }
+            }
         }
 
         internal static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string,int> price)

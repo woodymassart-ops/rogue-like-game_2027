@@ -159,6 +159,35 @@ namespace RogueLikeGame.EditorTools
                 Defense("toltaak", "Écailles d’or", 20, Shield(16)),
                 Ult("toltaak", "Voix ennemie", EnemyColumn, Damage(20), "Frappe toute une colonne ennemie."),
                 3, Race.Dragon, Element.Destruction);
+            // #105 · Gardiens du Labyrinthe.
+            Unit("porte", "Porte parlante", Front, 78, 3, 3, 3, 60, "Coup de battant",
+                Defense("porte", "Double verrou", 15, Shield(16)),
+                Ult("porte", "Quel courant d’air", Self, new Effect(EffectKind.Taunt, 30)),
+                2, Race.None, Element.Crystallization);
+            Unit("tronc", "Tronc vivant", Front, 58, 4, 2, 3, 50, "Coup de branche",
+                Defense("tronc", "Écorce épaisse", 15, Shield(10)),
+                Ult("tronc", "Racines nouées", EnemyMelee, new Effect(EffectKind.Stun, 20)),
+                1, Race.None, Element.Nature);
+            Unit("harpie", "Harpie", Back, 32, 5, 0, 6, 55, "Serre affûtée",
+                Defense("harpie", "Duvet", 15, Shield(8)),
+                Ult("harpie", "Fausse note", EnemyFrontRow, Damage(8)),
+                1, Race.None, Element.Celestial);
+            Unit("faconneur", "Façonneur ailé", Back, 44, 5, 0, 4, 85, "Trait de lumière",
+                Defense("faconneur", "Ailes repliées", 15, Shield(14)),
+                Ult("faconneur", "Modelage express", EnemyHighestAttack, new Effect(EffectKind.Stun, 35)),
+                3, Race.None, Element.Celestial);
+            Unit("taverniere", "Tavernière", Back, 46, 4, 1, 4, 65, "Coup de louche",
+                Defense("taverniere", "Tablier doublé", 15, Shield(12)),
+                Ult("taverniere", "Ragoût maison", AllyMostWounded, Heal(26)),
+                2, Race.Human, Element.Flame);
+            Unit("bibliothecaire", "Bibliothécaire", Back, 42, 5, 0, 5, 65, "Gros volume",
+                Defense("bibliothecaire", "Reliure cuir", 15, Shield(12)),
+                Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40)),
+                3, Race.None, Element.Void);
+            Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 120, "Étincelle",
+                Defense("canon", "Blindage", 15, Shield(14)),
+                Ult("canon", "Rayon d’éther", EnemyColumn, Damage(34)),
+                3, Race.None, Element.Destruction);
             // Seredon Steinhart, père d'Aurun (demande de Woody, 14/12) : chef de la garde rapprochée, lances de lumière.
             Unit("seredon", "Seredon", Front, 80, 6, 2, 4, 80, "Lance d’argent",
                 Defense("seredon", "Garde du Faucon", 20, Shield(18)),
@@ -288,6 +317,10 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(2, $"Relève · Le premier membre de l’Ordre frappé donne {CombatFamilies.ReleveShield} de bouclier à ses voisins.")
             }, CombatFamilies.Ordre);
+            Entry<SynergyData>("labyrinthe").Configure("labyrinthe", "Gardiens du Labyrinthe", new[]
+            {
+                new Tier(2, "Détour · Une fois par combat, le premier allié hors invocation qui subit un coup mortel survit à 1 PV et rejoint la case libre la plus proche si possible.")
+            }, CombatFamilies.Labyrinthe);
             Entry<RelicData>("razolnilas").Configure("razolnilas", "Razolnilas", attack: 3, specialBearer: thierry, extraAttack: 2);
             Entry<RelicData>("sceau").Configure("sceau", "Sceau de contrôle", mana: 20);
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);

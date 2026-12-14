@@ -44,3 +44,13 @@ Deux attaques du même élément ne déclenchent pas de combinaison. On renouvel
 1. Bonus de **+50 %**, et **+75 %** entre les deux joueurs ?
 2. La liste des 10 combinaisons ?
 3. Les ennemis peuvent-ils combiner contre nous ?
+
+## Réponse de Woody (14/12, soir)
+
+> « Quand un perso lance son ultime, si un autre joueur a un autre perso qui a une combinaison, ça donne un buff. Et ça pourrait rajouter une anim spéciale : le perso de l'affinité vient assister. »
+
+Conséquences pour #107, à confirmer avec Woody avant de coder :
+- **Déclencheur : l'Ultime**, et non chaque attaque. La combinaison se joue entre les recrues des deux joueurs (en solo, entre deux recrues de l'équipe).
+- **Effet** : un buff (bonus de dégâts de l'Ultime, plus l'effet de la combinaison du tableau ci-dessus).
+- **Mise en scène « Assistance »** : la recrue de l'élément compatible apparaît à côté du lanceur et joue un petit geste d'appui pendant l'Ultime.
+- Restent ouverts : la valeur du buff (+50 % proposé), et si les ennemis peuvent aussi combiner.

@@ -58,6 +58,9 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Relève (Ordre, 2 membres) : une fois par combat, le premier membre frappé abrite ses voisins.</summary>
         private readonly bool[] _releve = new bool[2];
 
+        /// <summary>Détour : le premier coup mortel du camp laisse sa cible à 1 PV.</summary>
+        private readonly bool[] _detour = new bool[2];
+
         private void ShieldNeighbours(CombatUnit source, int amount)
         {
             foreach (var ally in new List<CombatUnit>(_units))
@@ -215,6 +218,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatSide side in new[] { CombatSide.Player, CombatSide.Enemy })
             {
                 _tournee[(int)side] = FamilyActive(CombatFamilies.Chope, side);
+                _detour[(int)side] = FamilyActive(CombatFamilies.Labyrinthe, side);
                 _bis[(int)side] = FamilyActive(CombatFamilies.Reflets, side);
                 _releve[(int)side] = FamilyActive(CombatFamilies.Ordre, side);
                 if (!FamilyActive(CombatFamilies.Atelier, side)) continue;
@@ -714,14 +718,38 @@ namespace RogueLikeGame.Gameplay.Combat
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
         }
 
+        private void Detour(CombatUnit unit)
+        {
+            if (!_board.TryFindFreeCell(unit.Side, unit.Row, unit.Column, out var row, out int column)) return;
+
+            // La recherche privilégie le rang actuel. Comparer aussi la distance en passant à l’autre rang.
+            BoardRow other = unit.Row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
+            if (row == unit.Row && _board.TryFindFreeCell(unit.Side, other, unit.Column, out var alternative, out int next)
+                && alternative == other && 1 + Math.Abs(next - unit.Column) < Math.Abs(column - unit.Column))
+            {
+                row = other;
+                column = next;
+            }
+            _board.Remove(unit);
+            _board.Place(unit, row, column);
+            Emit(CombatEventType.PositionChanged, unit.Id, unit.Id, (int)unit.Side, (int)row, column);
+        }
+
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
         private void ApplyDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags)
         {
             int absorbed = shieldAbsorbs ? Math.Min(target.Shield, damage) : 0;
             target.Shield -= absorbed;
             int lost = Math.Min(target.Health, damage - absorbed);
+            bool detour = sourceId >= 0 && !target.IsSummon && _detour[(int)target.Side] && lost == target.Health;
+            if (detour)
+            {
+                _detour[(int)target.Side] = false;
+                lost--;
+            }
             target.Health -= lost;
             Emit(CombatEventType.Damage, sourceId, target.Id, lost, absorbed, target.Health, flags);
+            if (detour) Detour(target);
             if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)
             {
                 ChangeMana(target, target, target.LowHealthMana);

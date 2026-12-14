@@ -88,6 +88,34 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         }
 
         [Test]
+        public void DetourSavesOnlyTheFirstLethalHitWithTwoDistinctGuardians()
+        {
+            foreach (string second in new[] { "tronc", "porte", "autre" })
+            {
+                UnitPlacement[] board =
+                {
+                    Place(Dummy("allie", 10), CombatSide.Player, BoardRow.Front, 0),
+                    Place(Dummy("porte", 10), CombatSide.Player, BoardRow.Back, 1),
+                    Place(Dummy(second, 10), CombatSide.Player, BoardRow.Back, 2),
+                    Place(Unit("brute", 400, 20, speed: 9), CombatSide.Enemy, BoardRow.Front, 0)
+                };
+                CombatResult result = Run(Rules(timeLimit: 300), board);
+                var hits = OfType(result, CombatEventType.Damage);
+                var moves = OfType(result, CombatEventType.PositionChanged);
+                bool active = second == "tronc";
+                Assert.That(hits[0].Target, Is.EqualTo(Index(result, "allie")));
+                Assert.That(hits[0].After, Is.EqualTo(active ? 1 : 0), second);
+                Assert.That(hits.Skip(1).All(hit => hit.After == 0), Is.True, second);
+                Assert.That(moves.Count, Is.EqualTo(active ? 1 : 0), second);
+                if (!active) continue;
+                Assert.That(moves[0].Target, Is.EqualTo(hits[0].Target));
+                Assert.That(moves[0].Row, Is.EqualTo(BoardRow.Front));
+                Assert.That(moves[0].Column, Is.EqualTo(1));
+                Assert.That(hits[1].Target, Is.EqualTo(hits[0].Target));
+            }
+        }
+
+        [Test]
         public void BisGivesHalfAGaugeToAnotherReflectAfterAnAllyUltimate()
         {
             var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(0, 1));

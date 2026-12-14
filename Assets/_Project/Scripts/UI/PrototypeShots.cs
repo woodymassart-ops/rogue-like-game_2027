@@ -422,7 +422,7 @@ namespace RogueLikeGame.UI
                 // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
                 for (int i = 0; i < 2; i++)
                 {
-                    const string id = "thierry";
+                    string id = State.Reserve.First(s => s.Remaining > 0 && _session.Run.Engine.GetCost(s.Id) == 1).Id;
                     State.Reserve.Single(s => s.Id == id).Remaining--;
                     var sold = GiveUnit(id, true, BoardRow.Front, 0);
                     if (!_session.Run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||

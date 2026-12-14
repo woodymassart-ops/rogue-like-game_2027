@@ -71,9 +71,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             // BALANCE §4.2 : sur 200 graines, 100 %, 100 % et 89 % ; ici 20 graines et un seuil prudent.
             foreach (var (target, rank) in new[] { ("thierry", 2), ("brok", 3), ("ignaf", 5) })
             {
-                int reached = Enumerable.Range(1, 20).Count(seed => Hunt(engine, (ulong)seed * 7919UL, target, rank) > 0);
+                // Roster tournant : seules comptent les parties où la cible est dans la rotation.
+                var seeds = Enumerable.Range(1, 200).Select(seed => (ulong)seed * 7919UL)
+                    .Where(seed => engine.Create(seed).Reserve.First(x => x.Id == target).Remaining > 0).Take(20).ToList();
+                Assert.AreEqual(20, seeds.Count);
+                int reached = seeds.Count(seed => Hunt(engine, seed, target, rank) > 0);
                 Assert.GreaterOrEqual(reached, 12, $"{target} : ★★★ atteinte sur {reached} graines sur 20.");
             }
+        }
+
+        [Test]
+        public void RotationKeepsAtMostSixRecruitsPerCost()
+        {
+            var engine = PrototypeManor.CreateEngine(_database, finalRound: 22);
+            foreach (ulong seed in new ulong[] { 1, 2, 3 })
+                foreach (var group in engine.Create(seed).Reserve.Where(x => engine.GetCost(x.Id) > 0).GroupBy(x => engine.GetCost(x.Id)))
+                    Assert.AreEqual(System.Math.Min(group.Count(), RunEngine.RotationPerCost), group.Count(x => x.Remaining > 0), $"coût {group.Key}, graine {seed}");
         }
 
         // Bot de BALANCE §4.2 : la moitié des lueurs part dans l'équipe, le reste chasse la cible. Round de la ★★★, ou 0.
