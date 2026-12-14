@@ -1,23 +1,23 @@
-> **#090 · Codex · À relire** — Cour commune, Atelier, Tente, Chapelle et Feu. Profil local `Manor.Camp` v2, migration v1, reçus par partie et préparation figée à la reprise. Défaite R9 payée une fois (8 Archives), victoire R22 (20). Une branche à deux talents, trois objets et deux variantes sous 3 points fixes. Pactes et réputation inchangés.
+> **Où on en est (14/12, 15 h)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ et issues cachées), 0.23.0 (Campement).
+> **En cours** : Claude génère les animations de Thierry et Dagslys (méthode du pilote d'Aurun, `docs/sources/art/animations/gen_hero.py` et `build_hero.py`).
+> **À valider par Woody** : le vote commun du Pacte au round 8 en duo ; l'objet de départ du Campement à 1 lueur ; la garde à 22 PV et 3 Atq.
+> **Ensuite** : décor et portraits (Campement, PNJ), les 6 Pactes restants, playtests avec de vraies paires, puis un roster plus large.
+
+> **#090 · Codex · Fait (0.23.0, relu et livré par Claude)** — Cour commune, Atelier, Tente, Chapelle et Feu. Profil local `Manor.Camp` v2, migration v1, reçus par partie et préparation figée à la reprise. Défaite R9 payée une fois (8 Archives), victoire R22 (20). Une branche à deux talents, trois objets et deux variantes sous 3 points fixes. Pactes et réputation inchangés.
 >
 > Bot adaptatif #093 avec Pactes et PNJ #094, graines 1201–2200 par préparation, 24 000 runs. Profil vide 62,1 %, minimum 57,6 % (encensoir), maximum 65,0 % (garde), soit +2,9 points. Rejouer via `RunSimulation.CampPowerCeiling` (explicite). À valider par Woody après équilibrage : l’objet coûte 1 lueur au lieu de 2 (encensoir seul à 53,6 % avec 2), garde 22 PV / 3 Atq. Lien d’essence remplace les 14 dégâts d’Essence partagée uniquement avec un talent ou une variante. Un profil local, pas de synchronisation duo.
 >
 > 306 tests hors Unity réussis et compilation C# de l’UI. HUD contrôlé statiquement en 720p, 1080p et mobile. Autoshots `34-campement` et `06-fin` à produire et inspecter dans Unity. Sans commit ni .meta.
 
-> **#094 · Codex · À relire** — 4 PNJ, 8 scènes, réputation, observation et sauvegarde v11. Voir [règles](docs/design/evenements.md) et [mesures](docs/BALANCE.md). 303 tests hors Unity réussis. Vérification statique des trois formats. Rendu des autoshots 32-pnj et 33-secret à contrôler dans Unity.
+> **#094 · Codex · Fait (0.22.0, relu et livré par Claude)** — 4 PNJ, 8 scènes, réputation, observation et sauvegarde v11. Voir [règles](docs/design/evenements.md) et [mesures](docs/BALANCE.md). 303 tests hors Unity réussis. Vérification statique des trois formats. Rendu des autoshots 32-pnj et 33-secret à contrôler dans Unity.
 
-> **#093 · Codex · À relire** — [Réglage](docs/BALANCE.md), 1 000 graines par configuration. Référence 60,2 %, traits seuls 55,2 % / 64,7 %, avec Pactes 48,4 % figé / 60,9 % adaptatif (+12,5 pts contre +1,1). Figé à −11,8 pts. Diversité 112,83 contre 97,74 (+15,4 %, cible +20 %). Deux paires atténuées, Rival sous 40 %. Deux séries identiques, 298 tests hors Unity réussis.
+> **#093 · Codex · Fait (0.21.0, relu et livré par Claude)** — [Réglage](docs/BALANCE.md), 1 000 graines par configuration. Référence 60,2 %, traits seuls 55,2 % / 64,7 %, avec Pactes 48,4 % figé / 60,9 % adaptatif (+12,5 pts contre +1,1). Figé à −11,8 pts. Diversité 112,83 contre 97,74 (+15,4 %, cible +20 %). Deux paires atténuées, Rival sous 40 %. Deux séries identiques, 298 tests hors Unity réussis.
 
-> **#092 · Codex · À relire** — [Mesures](docs/BALANCE.md) sur 1 000 graines par profil. Référence 60,2 % chacun, traits seuls 55,2 % figé / 57,3 % adaptatif, avec six Pactes 48,4 % / 49,5 %. Diversité adaptative 93,41 contre 97,74. Objectifs manqués. 295 tests hors Unity réussis. Autoshots 30-pactes, 31a-frise-contres et 31-contres à contrôler dans Unity. Sur la branche fournie codex/091-contres-pactes, sans commit ni .meta. Données C# intégrées, six autres Pactes et tables ScriptableObject hors de ce minimum jouable.
+> **#092 · Codex · Fait (0.21.0, relu et livré par Claude)** — [Mesures](docs/BALANCE.md) sur 1 000 graines par profil. Référence 60,2 % chacun, traits seuls 55,2 % figé / 57,3 % adaptatif, avec six Pactes 48,4 % / 49,5 %. Diversité adaptative 93,41 contre 97,74. Objectifs manqués. 295 tests hors Unity réussis. Autoshots 30-pactes, 31a-frise-contres et 31-contres à contrôler dans Unity. Sur la branche fournie codex/091-contres-pactes, sans commit ni .meta. Données C# intégrées, six autres Pactes et tables ScriptableObject hors de ce minimum jouable.
 
-> **#091 · Contres et Pactes · Codex · À relire** — [Proposition](docs/design/contres-pactes.md) sur codex/091-contres-pactes. 12 traits, 12 pactes, 3 paliers hauts. Woody, valider le vote commun à R8. Équilibrage à simuler après implémentation.
+> **#091 · Contres et Pactes · Codex · Fait (0.21.0)** — [Proposition](docs/design/contres-pactes.md) sur codex/091-contres-pactes. 12 traits, 12 pactes, 3 paliers hauts. Woody, valider le vote commun à R8. Équilibrage à simuler après implémentation.
 
-> **Idée de Woody (14/12) : des PNJ et des issues parfois cachées dans les événements**, comme dans Slay the Spire. À faire après Contres et Pactes (#094) :
-> - des PNJ récurrents par acte ;
-> - trois niveaux d'information : issue visible, issue floue (« il a l'air nerveux… »), issue cachée (« ??? ») ;
-> - des indices dans le texte, et jamais de catastrophe totalement cachée ;
-> - la réputation auprès des PNJ change leurs offres ;
-> - en duo, un joueur peut « observer » pour révéler une issue à son allié.
+> **Idée de Woody (14/12) : PNJ et issues cachées — fait en #094 (0.22.0).**
 
 ﻿> **#087 · Carte parchemin · Codex · À relire** — codex/087-carte-parchemin. PrototypeMap, Prototype.uss, PrototypeShots et 11 PNG dans Art/UI/Resources/Manor. Aurun suit la porte gagnante en 0,40 s puis marque une pause de 0,16 s. Mobile avec icônes de 56 × 44 et nom dans le détail. Roslyn OK hors Unity (2 avertissements existants de PrototypeSoundBank). Unity non lancé sur consigne. Laisser Unity générer les .meta puis contrôler 22-carte, 22b-deplacement et 23-veto en 720p, 1080p et mobile.
 
