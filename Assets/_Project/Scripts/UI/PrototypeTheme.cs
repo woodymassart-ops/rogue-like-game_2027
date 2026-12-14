@@ -525,6 +525,70 @@ namespace RogueLikeGame.UI
         }
 
         /// <param name="note">Ligne d'alerte (rang déconseillé) ajoutée en tête.</param>
+        /// <summary>Ce que fait une compétence, chiffres compris : « 14 dégâts à l’ennemi le plus faible. » (+ la note de la donnée).</summary>
+        private string SkillText(UnitDefinition unit, SkillDefinition skill)
+        {
+            if (skill == null) return "";
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var effect in skill.Effects)
+            {
+                int amount = unit.Attack * effect.Percent / 100 + effect.Flat;
+                string signed(int value) => (value >= 0 ? "+" : "") + value;
+                string part = effect.Kind switch
+                {
+                    EffectKind.Damage => amount + " dégâts",
+                    EffectKind.Heal => "soigne " + amount + " PV",
+                    EffectKind.Shield => "bouclier de " + amount,
+                    EffectKind.Stun => "étourdit " + effect.Flat + " tics",
+                    EffectKind.ManaGain => "+" + effect.Flat + " mana",
+                    EffectKind.ManaDrain => "retire " + effect.Flat + " mana",
+                    EffectKind.ManaSteal => "vole " + effect.Flat + " mana",
+                    EffectKind.SwapRows => "échange ses rangs",
+                    EffectKind.Summon => "invoque " + (effect.Count > 1 ? effect.Count + " × " : "") + (effect.SummonUnit?.Name ?? "un allié"),
+                    EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
+                    EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
+                    EffectKind.Taunt => "attire les coups",
+                    EffectKind.Stealth => "se cache",
+                    EffectKind.Charm => "charme",
+                    EffectKind.NegateNextHit => "annule le prochain coup",
+                    EffectKind.NegateNextUltimate => "annule la prochaine Ultime",
+                    _ => ""
+                };
+                if (part.Length == 0) continue;
+                if (effect.Scope == EffectScope.Self && skill.Targeting != TargetRule.Self) part += " sur soi";
+                else if (effect.Scope == EffectScope.SecondaryTargets) part += " aux voisins";
+                parts.Add(part);
+            }
+            string target = skill.Targeting switch
+            {
+                TargetRule.Self => "sur soi",
+                TargetRule.EnemyMelee => "à l’ennemi en face",
+                TargetRule.EnemyRanged => "à l’ennemi le plus proche",
+                TargetRule.EnemyBackRowFirst => "au rang arrière ennemi",
+                TargetRule.EnemyLowestHealth => "à l’ennemi le plus faible",
+                TargetRule.EnemyFrontRow => "à tout le rang avant ennemi",
+                TargetRule.EnemyColumn => "à une colonne ennemie",
+                TargetRule.EnemySplash => "à la cible et ses voisins",
+                TargetRule.EnemyAll => "à tous les ennemis",
+                TargetRule.AllyMostWounded or TargetRule.AllyMostHealthLost => "à l’allié le plus blessé",
+                TargetRule.AllyAll => "à toute l’équipe",
+                TargetRule.AllyFrontRow => "au rang avant allié",
+                TargetRule.SelfAndAdjacentAllies => "à soi et ses voisins",
+                TargetRule.EnemyHighestMana => "à l’ennemi le plus chargé en mana",
+                TargetRule.EnemyIsolated => "à l’ennemi isolé",
+                TargetRule.EnemyHighestAttack => "à l’ennemi le plus fort",
+                TargetRule.AdjacentAllyMostHealthLost => "au voisin le plus blessé",
+                TargetRule.EnemyBackRowLowestHealth => "à l’ennemi arrière le plus faible",
+                _ => ""
+            };
+            string text = parts.Count == 0 ? "" : char.ToUpper(parts[0][0]) + string.Join(", ", parts).Substring(1)
+                + (target.Length > 0 ? " " + target : "") + (skill.ExtraTargets > 0 ? " (+" + skill.ExtraTargets + " cible)" : "") + ".";
+            if (_database != null && _database.FindById(unit.Id + "-ult") is RogueLikeGame.Data.SkillData data
+                && data.DisplayName == skill.Name && !string.IsNullOrWhiteSpace(data.Limitations))
+                text = (text.Length > 0 ? text + " " : "") + data.Limitations.Trim();
+            return text;
+        }
+
         /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
@@ -563,6 +627,8 @@ namespace RogueLikeGame.UI
                 var special = unit.Periodic ?? unit.Defensive ?? unit.OnDeath;
                 if (special != null) Text(_tip, T("ui.combat.turn_special") + "  ·  " + special.Name, "detail");
                 Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (unit.Ultimate?.Name ?? T("ui.none")), "detail");
+                string ultText = SkillText(unit, unit.Ultimate);
+                if (ultText.Length > 0) Text(_tip, ultText, "detail wrap");
                 if (piece != null)
                 {
                     Text(_tip, T("ui.combat.hp_line", piece.Health, piece.Maximum, piece.Mana, piece.Shield), "detail");

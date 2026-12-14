@@ -148,7 +148,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     Assert.That(unit.Defensive.ManaCost, Is.LessThanOrEqualTo(unit.MaxMana), unit.Id);
                 units.Add(unit.Id, unit.ToDefinition());
             }
-            Assert.That(units.Count, Is.EqualTo(33)); // #101 : Fantôme de l’invité, Fée, Elise et sa petite araignée
+            Assert.That(units.Count, Is.EqualTo(35)); // #102 : Kobold mineur et Frère repenti ; // #101 : Fantôme de l’invité, Fée, Elise et sa petite araignée
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));

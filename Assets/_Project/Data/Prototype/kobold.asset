@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: kobold
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: kobold
+  <DisplayName>k__BackingField: Kobold mineur
+  <Race>k__BackingField: 3
+  <Element>k__BackingField: 1
+  <Cost>k__BackingField: 1
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 36
+  <Attack>k__BackingField: 3
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 4
+  <MaxMana>k__BackingField: 50
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 3fc6df16176145642bd89c3344e4b8b9, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 06672dfd5fc79094b8466e2d0c14ec0e, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 32c6bd0e1bf1c914a87dff9f703229f3, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 11400000, guid: 6cda1d55dd8bbad4eab921e9b6c85a85, type: 2}

@@ -102,6 +102,12 @@ namespace RogueLikeGame.Data
             ["elise.1"] = ("Fil tendu", "Une place de plus.", "Frappe aussi un voisin de la cible."),
             ["elise.2"] = ("Double nœud", "Encore un tour.", "Une charge défensive supplémentaire."),
             ["elise.3"] = ("Toile royale", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
+            ["kobold.1"] = ("Pioche double", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["kobold.2"] = ("Casque de mine", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["kobold.3"] = ("Coup de grisou général", "Toute la galerie y passe.", "L’Ultime touche tous les ennemis."),
+            ["cultiste.1"] = ("Double dague", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["cultiste.2"] = ("Robe doublée", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["cultiste.3"] = ("Grande pénitence", "Le passé se paie.", "L’Ultime touche tous les ennemis."),
             ["brikk.1"] = ("Clé du caveau", "Deux crânes, un seul tintement.", "La clé frappe aussi {0} voisin de la cible."),
             ["brikk.2"] = ("Sceau de fonte", "La fissure se referme.", "Réparation ajoute {0} de bouclier."),
             ["brikk.3"] = ("Mors de fer", "Le parquet a des dents.", "Le piège inflige {0} dégâts à un ennemi au contact et l’étourdit {1} tics."),
@@ -169,6 +175,14 @@ namespace RogueLikeGame.Data
                 Make("elise.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("elise.2", SkillSlot.Defensive, extraCharges: 1),
                 Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
+            ["kobold"] = new Set(
+                Make("kobold.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("kobold.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("kobold.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
+            ["cultiste"] = new Set(
+                Make("cultiste.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("cultiste.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("cultiste.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
             ["brikk"] = new Set(
                 Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12) }),

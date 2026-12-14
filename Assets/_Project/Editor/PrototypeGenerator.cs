@@ -138,6 +138,17 @@ namespace RogueLikeGame.EditorTools
                 Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
+            // #102 · lot B du roster JDR : le culte de Gabou et ses kobolds.
+            Unit("kobold", "Kobold mineur", Front, 36, 3, 1, 4, 50, "Coup de pioche",
+                Defense("kobold", "Tête dure", 15, Shield(8)),
+                Ult("kobold", "Coup de grisou", EnemyMelee, Damage(10)), 1, Race.Goblin, Element.Earth,
+                onDeath: Skill("kobold-mort", "Trou de mine", OnDeath, EnemyMelee, 0, 0, "L’ennemi d’en face trébuche.",
+                    new Effect(EffectKind.Stun, 25)));
+            Unit("cultiste", "Frère repenti", Back, 34, 5, 0, 5, 60, "Dague émoussée",
+                Defense("cultiste", "Robe rouge", 15, Shield(10)),
+                Ult("cultiste", "Pénitence", EnemyLowestHealth, Damage(14)), 2, Race.Goblin, Element.Abyssal,
+                onDeath: Skill("cultiste-mort", "Dernier don", OnDeath, AllyAll, 0, 0, "Double le don de mana gobelin.",
+                    new Effect(EffectKind.ManaGain, 15)));
             Unit("nox", "Nox", Front, 50, 8, 0, 6, 50, "Dague du Néant",
                 Defense("nox", "Voix intérieure", 20, note: "Annuler le premier coup mortel.", trigger: FirstDamageTaken, denominator: 0),
                 Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, steal: 5);
