@@ -13,7 +13,7 @@
 > - `SoloRun.Seat` : l'interface joue le siège local. **Cela corrige aussi le duo même écran**, qui ne permettait pas au joueur 2 de jouer depuis la 0.24.1 : l'écran passe désormais au joueur 2 après « Prêt ».
 > - 6 tests LockstepPeer (8 cas) ; 399 EditMode réussis, 0 échec, 2 PlayMode ; 62+62 captures.
 >
-> **À faire ensuite** : tester une vraie connexion Relay avec deux instances du jeu (ajouter les options de lancement `-netHost` et `-netJoin <code>`), puis les 10 parties de validation entre deux PC avec Woody. Limites connues : pas de Campement en ligne ; l'invité ne peut pas continuer si l'hôte part ; pas de sauvegarde locale en ligne.
+> **Connexion Relay réelle vérifiée le 14/12** (0.26.1), avec deux instances sur le même PC et les options `-netHost -netCodeFile <fichier>` et `-netJoin <code>`. Résultats : code à 6 caractères obtenu, allié accepté, graine reçue, même somme de contrôle des deux côtés. L'achat automatique `-netPlay` ne prouve pas l'échange de commandes, car la boutique est vide avant le premier choix de la partie : l'échange est couvert par les tests en mémoire. **À faire ensuite** : les 10 parties de validation entre deux PC avec Woody. Limites connues : pas de Campement en ligne ; l'invité ne peut pas continuer si l'hôte part ; pas de sauvegarde locale en ligne.
 >
 > **Sprites** : la route Gemini est configurée (clé dans l'environnement utilisateur), mais le projet est en offre gratuite (quota d'images à 0). Woody doit activer la facturation. Le script `gen_lotA.py` est dans le scratchpad ; le dossier `.forge/invite/master-run1` est un essai raté.
 > **Gemini CLI** : Woody l'installe avec `npm i -g @google/gemini-cli` et se connecte avec Google (abonnement Pro).

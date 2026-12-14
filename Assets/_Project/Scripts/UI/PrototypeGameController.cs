@@ -167,6 +167,7 @@ namespace RogueLikeGame.UI
             CreateRun(ReferenceSeed);
             Boot("Title / musique");
             Title();
+            AutoOnline(Environment.GetCommandLineArgs());
             Boot("Fin de Start");
         }
 

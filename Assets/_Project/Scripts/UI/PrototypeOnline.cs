@@ -17,6 +17,7 @@ namespace RogueLikeGame.UI
         private LockstepPeer _peer;
         private IMessageLink _netLink;
         private bool _partnerGone;
+        private bool _autoPlay;
         private Label _netStatus;
 
         private void OnlineMenu()
@@ -36,7 +37,9 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
-        private async void HostOnline()
+        private void HostOnline() => HostOnline(null);
+
+        private async void HostOnline(string codeFile)
         {
             CloseOnline();
             _netStatus.text = "Connexion aux services Unity…";
@@ -44,6 +47,8 @@ namespace RogueLikeGame.UI
             {
                 var link = await RelayLink.Host();
                 _netLink = link;
+                Debug.Log("[Coop] code " + link.JoinCode);
+                if (codeFile != null) System.IO.File.WriteAllText(codeFile, link.JoinCode);
                 ulong seed = TitleSeed();
                 StartOnlineRun(seed, host: true);
                 ClearPage();
@@ -100,6 +105,43 @@ namespace RogueLikeGame.UI
             }
         }
 
+
+        /// <summary>Essai automatique de la connexion (#106) : -netHost [-netCodeFile chemin] ou -netJoin CODE.</summary>
+        private void AutoOnline(string[] args)
+        {
+            int host = Array.IndexOf(args, "-netHost"), join = Array.IndexOf(args, "-netJoin");
+            if (host < 0 && join < 0) return;
+            _autoPlay = Array.IndexOf(args, "-netPlay") >= 0;
+            OnlineMenu();
+            if (host >= 0)
+            {
+                int file = Array.IndexOf(args, "-netCodeFile");
+                HostOnline(file >= 0 && file + 1 < args.Length ? args[file + 1] : null);
+            }
+            else if (join + 1 < args.Length) JoinOnline(args[join + 1]);
+        }
+
+        /// <summary>Essai automatique : achète la première offre, puis affiche les sommes de contrôle.</summary>
+        private void AutoBuy()
+        {
+            if (!_autoPlay) return;
+            _session.Page.schedule.Execute(() =>
+            {
+                var offers = Player.Offers;
+                for (int slot = 0; slot < offers.Length; slot++)
+                    if (!string.IsNullOrEmpty(offers[slot]))
+                    {
+                        var r = _session.Run.Send(Command.Buy(Me, State.Round, slot, offers[slot]));
+                        Debug.Log($"[Coop] achat J{Me + 1} : {r.Code} {r.Error} · phase {State.Phase} · lueurs {Player.Lueurs}");
+                        if (r.Code != CommandError.Pending) AfterSend(Command.Buy(Me, State.Round, slot, offers[slot]), r);
+                        break;
+                    }
+                Debug.Log($"[Coop] offres J{Me + 1} : {string.Join(",", offers)}");
+            }).ExecuteLater(1500);
+            _session.Page.schedule.Execute(() => Debug.Log($"[Coop] somme {LockstepPeer.Checksum(State)} · journal {_peer?.Log.Count}"))
+                .ExecuteLater(8000);
+        }
+
         private bool CanApplyOnline() => _session.Run != null && State.Phase != RunPhase.Combat && _replay == null;
 
         private void StartOnlineRun(ulong seed, bool host)
@@ -122,9 +164,13 @@ namespace RogueLikeGame.UI
         private void Wire(LockstepPeer peer)
         {
             peer.Applied += OnNetApplied;
+            peer.Applied += (c, r) => Debug.Log($"[Coop] appliquée {(c == null ? "refus" : c.Kind.ToString())} J{(c?.PlayerId ?? -1) + 1} · journal {peer.Log.Count}");
+            peer.PartnerJoined += () => { Debug.Log("[Coop] allié connecté"); AutoBuy(); };
+            peer.Welcomed += (s, l) => _session.Page.schedule.Execute(AutoBuy).ExecuteLater(500);
+            peer.Welcomed += (s, l) => Debug.Log($"[Coop] bienvenue graine {s} · {l.Count} commandes");
             peer.Desynced += reason =>
             {
-                Debug.LogError("Désynchronisation : " + reason);
+                Debug.LogError("[Coop] Désynchronisation : " + reason);
                 Notice("Désynchronisation détectée : " + reason + " Revenez au menu et recréez la partie.");
             };
             peer.Disconnected += () =>
