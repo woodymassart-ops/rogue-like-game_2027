@@ -16,7 +16,8 @@ namespace RogueLikeGame.Gameplay.Run
     public sealed class MysteryState
     {
         public int Pending, Loot, Bonus, Promise, Chess, Loans, Relics, Budget;
-        public bool Blind, Sold;
+        public bool Blind, Sold, LegacyRoom;
+        public int Observer; // 0 ou numéro du joueur (1, 2)
         public int[] Mana = new int[2], Bearer = new int[2], ProtectedSales = new int[2];
         public bool[] EnemyStar = new bool[2];
         public List<int> Seen = new List<int>();
@@ -28,6 +29,8 @@ namespace RogueLikeGame.Gameplay.Run
             Array.Clear(EnemyStar, 0, 2);
         }
     }
+
+    public enum Disclosure { Visible, Vague, Hidden }
 
     public sealed partial class RunEngine
     {
@@ -42,7 +45,9 @@ namespace RogueLikeGame.Gameplay.Run
             ("biblio.cadran",2,8), ("crypte.medaillon",0,0), ("crypte.pinchon",0,0),
             ("crypte.amadis",4,8), ("crypte.pacte",4,5), ("crypte.forge",4,8),
             ("crypte.pillage",4,8), ("crypte.sarcophage",4,8), ("crypte.reliquaire",4,5),
-            ("duo.cle",1,14), ("duo.livre",2,14), ("duo.urne",4,14)
+            ("duo.cle",1,14), ("duo.livre",2,14), ("duo.urne",4,14),
+            ("salon.linge",1,0), ("salon.roue",1,0), ("salon.cloche",1,0), ("salon.cire",1,0),
+            ("suite.drap",6,0), ("suite.pesee",6,0), ("suite.confession",6,0), ("suite.meche",6,0)
         };
 
         public ManorMap Map(RunState s) => s.Events.Promise != 0 && s.Events.Loans != 0
@@ -60,14 +65,81 @@ namespace RogueLikeGame.Gameplay.Run
             return s.Events.Loans != 0 && first == (s.Events.Promise == 0) ? 18 : 0;
         }
 
+        public static int Resident(int n) => n switch
+        {
+            3 or 17 => 1, 10 or 18 => 2, 19 => 3,
+            >= 28 and <= 35 => 1 + (n - 28) % 4, _ => 0
+        };
+
+        // Le journal est aussi la source de vérité pour les sauvegardes antérieures.
+        public static int Reputation(MysteryState e, int resident)
+        {
+            for (int i = e.Seen.Count - 1; i >= 0; --i)
+            {
+                int n = e.Seen[i];
+                if (Resident(n) != resident) continue;
+                var d = e.Choices[i];
+                int c = d.Winner == 1 ? d.Second : d.First;
+                if (n >= 28)
+                {
+                    if (c != 0 && Offers[c-1].standing != 0) return Offers[c-1].standing;
+                    continue;
+                }
+                if (n == 10 && (d.First == 2 || d.Second == 2)) return 1;
+                if (n == 10 || n == 18 || c == 0 || c == 3 || n == 3 && c == 2) continue;
+                return c == 1 ? 1 : -1;
+            }
+            return 0;
+        }
+
+        // Une ligne par choix, dans l’ordre des boutons des rencontres 28 à 35.
+        private static readonly (Disclosure info, int chance, int gain, int loss, int standing)[] Offers =
+        {
+            (Disclosure.Visible, 100, 2, 0, 1),
+            (Disclosure.Vague, 50, 5, 1, -1),
+            (Disclosure.Hidden, 40, 6, 2, 0)
+        };
+
+        public static Disclosure Information(int n, int choice) =>
+            n is >= 28 and <= 35 && choice > 0 && choice <= Offers.Length
+                ? Offers[choice-1].info : Disclosure.Visible;
+
+        public static int ResidentGold(RunState s, int player, int choice)
+        {
+            int rep = Reputation(s.Events,Resident(s.Events.Pending));
+            var offer = Offers[choice-1];
+            int delta = Roll(s,choice) < offer.chance ? offer.gain + rep : -offer.loss;
+            return Math.Max(-s.Players[player].Lueurs,Math.Max(-2,delta));
+        }
+
+        private static CommandResult ObserveSecret(RunState s, int player)
+        {
+            if (s.Players.Length != 2 || s.Events.Observer != 0 || s.Players[player].Lueurs < 1 ||
+                Information(s.Events.Pending,3) != Disclosure.Hidden)
+                return new CommandResult(CommandError.Offer,"Observation impossible.");
+            s.Players[player].Lueurs--;
+            s.Events.Observer = player + 1;
+            return new CommandResult(CommandError.None,null);
+        }
+
         private int DrawEvent(RunState s, MapColumn col)
         {
             var e = s.Events;
             int suite = FollowUp(s, col.Round);
             if (suite != 0) return suite;
             bool duo = s.Players.Length == 2;
-            if (duo && col.Act == 2 && !e.Seen.Any(n => n >= 25)) return 27;
-            var bag = Enumerable.Range(1, Cards.Length - 1)
+            if (duo && col.Act == 2 && !e.Seen.Any(n => n is >= 25 and <= 27)) return 27;
+            int visitor = 0;
+            if (!e.LegacyRoom)
+            {
+                var visit = new Pcg32(s.Seed,0).Fork(FormattableString.Invariant($"event/visit/{col.Round}"));
+                var pool = Enumerable.Range(28,8).Where(n => (Cards[n].acts & (1 << col.Act)) != 0 &&
+                    !e.Seen.Contains(n)).ToArray();
+                var known = pool.Where(n => e.Seen.Any(id => Resident(id) == Resident(n))).ToArray();
+                if (known.Length > 0) pool = known;
+                if (pool.Length > 0 && visit.NextInt(duo ? 6 : 4) == 0) visitor = pool[visit.NextInt(pool.Length)];
+            }
+            var bag = Enumerable.Range(1, 27)
                 .Where(n => (duo || n < 25) && (Cards[n].acts & (1 << col.Act)) != 0)
                 .OrderBy(n => Cards[n].id, StringComparer.Ordinal).ToList();
             var rng = new Pcg32(s.Seed, 0).Fork(FormattableString.Invariant($"event/order/{col.Act}"));
@@ -80,9 +152,9 @@ namespace RogueLikeGame.Gameplay.Run
                 if (e.Seen.Contains(n) || n == 2 && !s.Players.Any(p => p.Lueurs >= 3) ||
                     n == 10 && !s.Players.Any(p => p.Lueurs >= 1) ||
                     n == 12 && !e.Sold && s.Rival.Revenants.Count == 0) continue;
-                return n;
+                return n is 3 or 4 or 10 or >= 25 || visitor == 0 ? n : visitor;
             }
-            return 0;
+            return visitor;
         }
 
         private bool ValidEvents(RunState s)
@@ -90,7 +162,7 @@ namespace RogueLikeGame.Gameplay.Run
             var e = s.Events;
             if (e?.Seen == null || e.Choices?.Count != e.Seen.Count || e.Seen.Count > 7 ||
                 e.Seen.Distinct().Count() != e.Seen.Count || e.Seen.Any(n => n < 1 || n >= Cards.Length ||
-                    n >= 25 && s.Players.Length != 2) || (uint)e.Promise > 2 || (uint)e.Chess > 2 ||
+                    n is >= 25 and <= 27 && s.Players.Length != 2) || (uint)e.Promise > 2 || (uint)e.Chess > 2 ||
                 (uint)e.Loans >= 1 << s.Players.Length || (uint)e.Relics > 2 ||
                 e.Mana?.Length != 2 || e.Bearer?.Length != 2 || e.EnemyStar?.Length != 2 ||
                 e.ProtectedSales?.Length != 2 || e.Mana.Any(x => (uint)x > 20) ||
@@ -113,6 +185,9 @@ namespace RogueLikeGame.Gameplay.Run
                 last = decision.Round;
             }
             if (promise != e.Promise || chess != e.Chess || loans != e.Loans) return false;
+            if (e.LegacyRoom && (e.Pending == 0 || e.Pending > 27) ||
+                e.Observer != 0 && (s.Players.Length != 2 || (uint)(e.Observer-1) >= 2 ||
+                Information(e.Pending,3) != Disclosure.Hidden)) return false;
             if (e.Pending == 0) return e.Loot == 0 && e.Bonus == 0;
             if (last >= s.Round || s.Rival?.Revenants == null || s.Phase != RunPhase.Preparation || s.Players.Any(p => p.Ready) ||
                 s.Route?.Length != s.Round || (uint)e.Loot > 3 || (uint)e.Bonus > 2) return false;
@@ -128,9 +203,10 @@ namespace RogueLikeGame.Gameplay.Run
         public static bool LoanPaid(RunState s, int player) => new Pcg32(s.Seed, 0)
             .Fork(FormattableString.Invariant($"event/roll/crypte.pinchon/loan/{player}")).NextInt(100) < 70;
 
-        public static bool Shared(int n) => n is 3 or 4 or 6 or 9 or 11 or 14 or 17 or 19 or 22 or 25;
+        public static bool Shared(int n) => n >= 28 || n is 3 or 4 or 6 or 9 or 11 or 14 or 17 or 19 or 22 or 25;
         public static int ChoiceCount(int n) => n switch
         {
+            >= 28 => Offers.Length,
             10 or 12 or 15 or 19 or 24 or 25 or 27 => 3,
             26 => 4, 21 => 5, _ => 2
         };
@@ -177,7 +253,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static int Price(MysteryState e, int c) => (e.Pending,c) switch
         {
             (2,1) => 3, (2,2) => 8, (4,2) => 4, (6,2) => 3, (9,1) when e.Chess == 1 => 2,
-            (10,2) => 6, (10,1 or 3) or (21,3 or 4 or 5) => 8,
+            (10,2) => 6, (10,1 or 3) => 8 - Reputation(e,2), (21,3 or 4 or 5) => 8,
             (12,1) or (14,1) or (26,1) => 5, (12,2) => 2, (24,3) => 3, _ => 0
         };
 
@@ -333,6 +409,11 @@ namespace RogueLikeGame.Gameplay.Run
                 if (c == 0 || n == 26) continue;
                 var p = players[i];
                 bool first = applied.Add(c);
+                if (n >= 28)
+                {
+                    p.Lueurs += ResidentGold(s,i,c);
+                    continue;
+                }
                 int roll = Roll(s,c);
                 void Veil(int delta)
                 {
@@ -376,7 +457,7 @@ namespace RogueLikeGame.Gameplay.Run
                         if (c == 2) { Slot(ItemSlot.Adornment); if (roll < 50) Veil(-3); }
                         break;
                     case 2: p.Lueurs += roll < (c == 1 ? 50 : 40) ? 2 * Price(e,c) : -Price(e,c); break;
-                    case 3: e.Promise = c; if (c == 1) Veil(2); else p.Lueurs += 6; break;
+                    case 3: e.Promise = c; if (c == 1) Veil(2); else p.Lueurs += 6 + Reputation(e,1); break;
                     case 4: e.Chess = c; p.Lueurs += c == 1 ? 3 : -4; if (c == 2) Risk(); break;
                     case 5:
                         if (c == 1) Veil(3);
@@ -460,7 +541,7 @@ namespace RogueLikeGame.Gameplay.Run
                         else Slot(ItemSlot.Adornment);
                         break;
                     case 19:
-                        if (c == 1) { p.Lueurs += 8; e.Budget = 15; Risk(); }
+                        if (c == 1) { p.Lueurs += 8 + Reputation(e,3); e.Budget = 15; Risk(); }
                         else if (c == 2) { Veil(-2); e.Budget = -30; }
                         else { e.Bearer[i] = Ordered(p.Units.Where(u => !u.OnBench)).First().InstanceId; if (roll < 50) Veil(-1); }
                         break;
@@ -502,6 +583,8 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < players.Length; i++) decision.Gold[i] += players[i].Lueurs;
             e.Choices.Add(decision);
             e.Pending = 0;
+            e.Observer = 0;
+            e.LegacyRoom = false;
             foreach (var p in players) SyncRelics(p);
             Prepare(s,e.Loot,e.Bonus, n == 5 ? Array.IndexOf(choices,1) : -1);
             if (n == 11 && choices[0] == 1)

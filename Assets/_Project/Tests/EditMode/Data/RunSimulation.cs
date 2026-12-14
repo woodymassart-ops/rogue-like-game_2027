@@ -452,7 +452,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         private Command Encounter(RunEngine engine, RunState state)
         {
             int n = state.Events.Pending;
-            int choice = n switch { 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
+            int choice = n switch { >= 28 => 1 + state.Round % 3, 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
             int players = state.Players.Length;
             if (choice != 0 && Enumerable.Range(0, players).Any(i =>
                 !string.IsNullOrEmpty(engine.Blocked(state, i, choice)))) choice = 0;
@@ -460,7 +460,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             if (choice != 0)
             {
                 _audit.Played++;
-                if (n >= 25) _audit.Duo[n-25]++;
+                if (n is >= 25 and <= 27) _audit.Duo[n-25]++;
             }
             return Command.Mystery(state.Round, choice, players == 2 ? choice : 0);
         }

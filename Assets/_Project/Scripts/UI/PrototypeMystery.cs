@@ -15,6 +15,8 @@ namespace RogueLikeGame.UI
             var donations = new int[2];
             bool duo = State.Players.Length == 2;
             var card = Stories[n-1];
+            int resident = RunEngine.Resident(n);
+            int rep = resident == 0 ? 0 : RunEngine.Reputation(State.Events,resident);
             Show();
 
             void Show(string error = "")
@@ -35,7 +37,35 @@ namespace RogueLikeGame.UI
                     n == 18 && !RunEngine.LoanPaid(State,player);
                 if (variant && n == 9) story = "Ton pion attend sur le pupitre. Dame Orélie tient le score.";
                 if (variant && n == 18) story = "Pinchon est parti en tournée. Il a laissé son manteau. La caisse a disparu.";
+                if (resident != 0)
+                {
+                    var face = Residents[resident-1];
+                    string gauge = rep < 0 ? "[●··] Trahi" : rep > 0 ? "[··●] Aidé" : "[·●·] Neutre";
+                    Text(scroll,face[0] + "   " + gauge,"hint gold");
+                    if (rep != 0 && n != 17 && !(variant && n == 18))
+                        Text(scroll,face[rep > 0 ? 1 : 2],"detail");
+                }
                 Text(scroll,story,"detail");
+                if (duo && RunEngine.Information(n,3) == Disclosure.Hidden)
+                {
+                    if (State.Events.Observer == 0)
+                    {
+                        Click(scroll,"Observer pour ton allié · −1 lueur",() =>
+                        {
+                            var result = _run.Send(Command.Observe(player,State.Round));
+                            if (result.Success)
+                            {
+                                // Le premier votant peut revoir son choix si son allié observe.
+                                player = 0;
+                                mask = 0;
+                            }
+                            Show(result.Success ? "" : result.Error);
+                        },"eventChoice").SetEnabled(p.Lueurs > 0);
+                    }
+                    else Text(scroll,State.Events.Observer == player+1
+                        ? "Tu as payé une lueur. Ton allié voit le secret."
+                        : "Ton allié a percé le secret.","hint");
+                }
                 string Name(RunUnit unit) => unit == null ? "—" : DataFor(unit.Id).DisplayName;
                 void Cycle(int[] ids, (int id,string name)[] options, string caption)
                 {
@@ -62,7 +92,17 @@ namespace RogueLikeGame.UI
                     string item = ManorItems.Find(RunEngine.EventItem(State,player,c-1)).Name;
                     string label = n switch
                     {
-                        10 when c != 2 => $"Acheter {item} · −8 lueurs",
+                        >= 28 => RunEngine.Information(n,c) switch
+                        {
+                            Disclosure.Vague => card[c+1] + " · Trahir (flou) — " + card[5],
+                            Disclosure.Hidden when State.Events.Observer == 2-player =>
+                                $"{card[c+1]} · {RunEngine.ResidentGold(State,player,c):+0;-0;0} lueurs pour toi",
+                            Disclosure.Hidden => card[c+1] + " · ???",
+                            _ => $"{card[c+1]} · +{RunEngine.ResidentGold(State,player,c)} lueurs · Aider"
+                        },
+                        3 when c == 2 => $"Promettre, contre salaire · +{6+rep} lueurs. La suite rapporte moins.",
+                        19 when c == 1 => $"Le laisser finir · +{8+rep} lueurs. Rival +15 % de budget.",
+                        10 when c != 2 => $"Acheter {item} · −{8-rep} lueurs",
                         21 when c > 2 => $"Forger {item} · −8 lueurs",
                         21 => "Fondre deux communs · " + ManorItems.Find(RunEngine.ForgeRelics(State,player).ElementAtOrDefault(c-1) ?? "")?.Name,
                         25 when c < 3 => (c == 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
@@ -143,6 +183,14 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
+        private static readonly string[][] Residents =
+        {
+            new[] { "Bertrande", "« Pour vous, je sors le beau linge. Celui qui ne mord plus. »", "« Vos poches, je les ai cousues. »" },
+            new[] { "Pinchon", "« Pour vous, le prix des vivants. »", "« Mes comptes sont faits. Vous y figurez deux fois. »" },
+            new[] { "Frère Amadis", "« Je vous ai gardé une place dans mes prières. »", "« Votre absolution attendra. Asseyez-vous. »" },
+            new[] { "Bertille", "« Je reconnais ce pas. Gardez la monnaie. »", "« Je vous ferais bien crédit. La cire a meilleure mémoire. »" }
+        };
+
         // Textes français indexés comme le catalogue. Les suites ont deux variantes.
         private static readonly string[][] Stories =
         {
@@ -173,6 +221,14 @@ namespace RogueLikeGame.UI
             new[] { "La clé unique (Salon)", "Un coffre, une clé, deux voyageurs. La serrure est ancienne et très diplomate : elle ne s’ouvre que si l’on s’est mis d’accord, ou si l’on a menti avec aplomb.", "Désigner un bénéficiaire · Le coffre va à celui que vous désignez tous deux.", "Forcer la serrure · 50 % : un objet commun chacun, sinon Voile −2." },
             new[] { "Le Grand Livre des dons", "Dame Orélie a ouvert un registre à deux colonnes : « Donné » et « Reçu ». Elle trouve le déséquilibre indécent et propose, avec une petite prime, de l’effacer.", "Offrir à l’autre · Une unité, un objet ou 5 lueurs. +3 lueurs pour vous.", "Garder pour soi · +2 lueurs." },
             new[] { "L’urne des adieux (Crypte)", "Une urne de marbre, deux noms encore à graver. Ici, on offre ce qu’on a de plus cher, et on regarde l’autre dans les yeux en le faisant.", "Offrir une unité · L’autre prend une relique. Votre unité : Revenant.", "Offrir 3 de Voile · L’autre gagne +1 ★ sur une unité. Voile −3 (commun)." },
+            new[] { "Le linge de nuit", "Bertrande étend des chemises vides. Une manche rend la monnaie. Sa voisine fouille vos poches.", "Tenir le fil", "Voler les boutons", "Enfiler la manche", "Le cuivre brille. Le fil se tend." },
+            new[] { "La roue boiteuse", "Pinchon cale sa charrette avec sa botte. Le moyeu tinte à chaque tour. Des bouts de bourse pendent aux rayons.", "Remettre la cheville", "Vendre sa botte", "Tourner la roue", "Un acheteur rôde. Pinchon aussi." },
+            new[] { "La cloche muette", "Frère Amadis bourre la cloche de laine. Des pièces pleuvent du clocher. À chaque chute, une poche se vide.", "Tasser la laine", "Dénoncer le sonneur", "Tirer la corde", "Le duc paie ses espions. Parfois." },
+            new[] { "La cire blonde", "Bertille moule des cierges dans des coquilles. Sous la cire, une lueur frémit. La mèche se penche vers votre bourse.", "Prêter la flamme", "Souffler les cierges", "Fendre la coquille", "La cire se revend bien. Gare aux brûlures." },
+            new[] { "Le dernier pli", "Bertrande plie un drap à quatre mains. Deux sont à elle. Les autres jouent à pile ou face avec votre argent.", "Plier les coins", "Emporter le drap", "Jouer à pile ou face", "Le drap vaut cher. Il crie au voleur." },
+            new[] { "Le juste poids", "Pinchon pèse ses dettes. Le plateau vide déborde de pièces. Une dent d’or dépasse de la fente.", "Redresser le fléau", "Fausser les poids", "Glisser la main", "Le bénéfice est joli si la balance se tait." },
+            new[] { "À confesse", "Frère Amadis dort derrière la grille. Le tronc murmure votre nom. Il recrache une pièce, puis déglutit.", "Monter la garde", "Vendre ses secrets", "Répondre au tronc", "Les murs paient bien. Ils répètent tout." },
+            new[] { "La mèche noire", "Bertille roule une mèche entre ses doigts. « Elle trouve les trésors. » Une étincelle saute sur votre poche. « Tous. »", "Dévider le fil", "Voler la bobine", "Allumer la mèche", "Du fil d’or. Et une clochette au bout." },
         };
     }
 }

@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -76,6 +76,8 @@ namespace RogueLikeGame.Gameplay.Run
 
         // Les deux décisions locales sont validées ensemble avant le moindre débit.
         public int[] Gifts, Targets, Donations;
+        public static Command Observe(int player, int round) =>
+            new Command { Kind = CommandKind.ObserveMystery, PlayerId = player, Round = round };
         public static Command Mystery(int round, int first = 0, int second = 0, int vetoMask = 0,
             int[] gifts = null, int[] targets = null, int[] donations = null) =>
             new Command { Kind = CommandKind.ResolveMystery, Round = round, Slot = first, Column = second, Amount = vetoMask,

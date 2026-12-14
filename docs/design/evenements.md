@@ -14,9 +14,9 @@ Demande de Woody : des **événements aléatoires**, comme les salles « ? » de
 | Sujet | Proposition |
 |---|---|
 | Principe | Une porte « ? » cache **sa salle**, jamais **son adversaire** : on connaît le plan du Rival, on ignore l'événement. Entrer ne coûte rien, car il y a toujours **Partir** (aucun effet). |
-| Pilier 5 | Respecté : le **risque est annoncé avec sa probabilité** (« 40 % : une relique, sinon Voile −3 »), seul le résultat est tiré. Tout vient de la graine. |
+| Pilier 5 | Chaque choix définit son niveau (§1.5). Tout vient de la graine. |
 | Fréquence | **2 salles « ? » par acte**, soit 6 par run (environ 3 minutes de plus). Sur la carte en graphe : 3 par acte. |
-| Catalogue | **24 événements**, 8 par acte, plus **3 événements propres au duo** (un par acte). |
+| Catalogue | 24 événements de base, 3 propres au duo et 8 rencontres récurrentes (§1.5). |
 | Chaînes | **3 chaînes** : la promesse de Bertrande (acte 1 vers 3), la partie d'échecs du duc (1 vers 2), le prêt de Pinchon (2 vers 3). Une suite attendue est **annoncée** sur la carte (« ?! »). |
 | Rival | 9 événements le touchent, dont 5 l'ont pour sujet (4, 6, 9, 11, 22) : le rendre plus faible, l'énerver (Intérêt du duc), découvrir son plan, brouiller son regard. Trois mettent en scène les **Revenants** (12, 20 et l'urne du duo). |
 | Pour Codex | Une table de données (§4) : identifiant, actes, poids, conditions, choix, issues, effets, suite. Aucun texte en dur : clés de localisation. |
@@ -40,14 +40,14 @@ Toute la règle repose sur les flux de graine **par usage** (méthode de `rival.
 |---|---|---|
 | Quelles salles sont « ? » | `mystery/act-{A}/rooms` | Au premier round de l'acte (1, 8, 15) |
 | Ordre des événements de l'acte | `event/act-{A}/order` | Au premier round de l'acte : une **permutation pondérée** du pool de l'acte (poids entiers, sans `float`) |
-| Issue d'un choix à risque | `event/roll/{eventId}/{choiceId}/{joueur}` | À la validation du choix : un entier de 0 à 99, l'issue est « réussie » si `tirage < pourcentage` |
+| Issue d'un choix à risque | `event/roll/{eventId}/{choiceId}` | À la validation du choix : un entier de 0 à 99, l'issue est « réussie » si `tirage < pourcentage` |
 
 - La salle « ? » numéro *k* de l'acte prend **le premier événement valide** de la permutation, non encore vu, dont les conditions sont remplies **à l'entrée**. Recharger la partie, relancer le jeu ou jouer sur une autre machine donne le **même** événement et la **même** issue.
 - Les pourcentages sont des **entiers** (multiples de 5). Les effets en pourcentage (budget du Rival) s'arrondissent à l'entier supérieur.
 
 ### 1.3 Une seule fois par run
 
-- Un événement **n'apparaît qu'une fois** par run : son identifiant entre dans `Seen` dès qu'on l'ouvre, qu'on choisisse ou qu'on parte.
+- Un événement **n'apparaît qu'une fois** par run : son identifiant entre dans `Seen` à sa résolution, qu'on choisisse ou qu'on parte.
 - Partir **consomme** l'événement. Une suite de chaîne qu'on quitte est **perdue** (sans pénalité : la promesse « attend », rien de plus).
 - Une chaîne se compose d'événements **distincts** : la suite n'est pas « le même événement deux fois » (voir §1.8).
 
@@ -64,17 +64,24 @@ Le Manoir a trois décors, trois actes, trois pools. Chaque événement liste **
 
 Le catalogue compte 8 événements d'origine par acte. Le pool réel d'un acte est donc de **8 à 11** événements selon les itinérants et le mode (solo ou duo). Le joueur en voit **2 ou 3** par acte : il reste toujours des événements qu'il n'a **jamais** vus (rejouabilité).
 
-### 1.5 « Partir » et risque annoncé
+### 1.5 « Partir » et information par choix (#094)
 
 | Règle | Détail |
 |---|---|
 | **Partir** | Toujours présent, toujours **sans effet**, jamais grisé. Il ferme l'événement. |
-| **Risque annoncé, résultat caché** | Chaque choix affiche **ce qu'il peut rapporter, ce qu'il peut coûter et la probabilité** : « 40 % : une relique, sinon Voile −3 ». On voit le pari, on ignore le dé. Un choix sûr l'affiche aussi (« +3 lueurs »). |
-| **Plusieurs issues** | Au plus 3, probabilités **toutes affichées** : « 30 % : +1 ★ · 40 % : +8 lueurs · 30 % : Voile −2 ». |
+| **Visible** | Chaque choix affiche **ce qu'il peut rapporter, ce qu'il peut coûter et la probabilité** : « 40 % : une relique, sinon Voile −3 ». On voit le pari, on ignore le dé. Un choix sûr l'affiche aussi (« +3 lueurs »). |
+| **Plusieurs issues** | Au plus 3, probabilités affichées en mode visible : « 30 % : +1 ★ · 40 % : +8 lueurs · 30 % : Voile −2 ». |
 | **Pari sur le combat** | Si l'issue dépend du combat suivant, la **condition** est affichée (« si vous gagnez le prochain combat »), pas un pourcentage : l'aperçu ennemi sert de lecture. (Aucun événement du catalogue n'en a besoin pour l'instant.) |
 | **Choix grisé, jamais caché** | Un choix dont on ne remplit pas la condition (assez de lueurs, une unité sur le banc…) reste visible et grisé avec la raison. |
 | **Pas de mort par événement** | Un choix qui peut retirer *N* de Voile est grisé quand le Voile est **≤ N** : un événement ne fait jamais perdre la run. |
-| **Pas de piège invisible** | Aucune conséquence **non affichée**. Les seuls inconnus sont l'objet précis tiré (« un objet commun ») et le dé. |
+| **Sécurité** | Une conséquence dissimulée ne peut ni terminer la partie ni compromettre un combat. |
+
+**Flou** avertit sans chiffres. **Caché** affiche « ??? » avec un indice dans la scène. Les anciennes cartes restent visibles. Les nouvelles issues incertaines affectent uniquement la bourse (perte maximale de deux lueurs par personne, solde minimum zéro) et la réputation.
+
+Les suites, les départs de chaîne et les événements duo restent prioritaires. Sur les autres tirages, une chance sur quatre en solo et une sur six en duo de rencontrer Bertrande, Pinchon, Frère Amadis ou Bertille la cirière au Salon (28–31), puis en Bibliothèque ou Crypte (32–35), avec priorité aux visages connus.
+Le dernier geste significatif du groupe fixe la réputation (−1 trahi, 0 neutre, +1 aidé). Aider rapporte 2 lueurs ajustées de la réputation. Trahir en rapporte 5 ajustées ou en coûte 1 à chances égales. Le secret en rapporte 6 ajustées dans 40 % des cas, sinon en coûte 2. Secret et départ préservent la réputation. En duo, une fois par salle, une lueur personnelle révèle à l’autre le résultat exact du secret avant le vote commun. Prix conservé même en cas de départ.
+
+La promesse gratuite, le retour du médaillon, le prêt et le respect des scellés comptent comme aide. Vendre le médaillon ou briser les scellés vaut trahison. La réputation ajuste aussi le salaire de Bertrande, la récompense d’Amadis et, en sens inverse, le prix des objets de Pinchon. La sauvegarde v11 déduit les réputations du journal et garde le numéro de l’observateur. Une salle ouverte avant migration conserve le tirage précédent jusqu’à sa résolution.
 
 ### 1.6 Ce que les effets ont le droit de faire
 
@@ -747,7 +754,7 @@ Tests proposés :
 | `PoolByAct` | Un événement exclusif ne sort jamais hors de son acte ; les itinérants ont le bon poids |
 | `LeaveHasNoEffect` | Après « Partir », l'état de run (lueurs, Voile, objets, unités, Intérêt) est **identique** |
 | `VeilNeverBelowOne` | Aucune issue ne descend le Voile sous 1 ; les choix concernés sont grisés |
-| `ChanceIsDisplayed` | Chaque issue à risque a un `Chance` affiché ; les `Chance` d'un choix somment 100 |
+| `ChanceIsDisplayed` | En mode visible, chaque issue à risque affiche sa probabilité et les `Chance` d'un choix somment 100 |
 | `ChainFlagsAndAnnouncement` | Un drapeau posé en acte 1 fait apparaître « ?! » au bon acte ; sans drapeau, la suite ne sort jamais |
 | `MysteryRoomsPlacement` | Exactement 2 salles « ? » par acte, jamais deux rounds de suite, jamais sur un round écrit |
 | `MaxTwoRelicsFromEvents` | Jamais plus de 2 reliques issues d'événements par run |

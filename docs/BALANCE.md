@@ -619,3 +619,14 @@ La diversité effective avec Pactes progresse de **15,4 %** face à la référen
 Victoires du joueur adaptatif avec Pactes par Intérêt avant combat, tentatives comprises et nuls comptés en non-victoires, de 0 à 5 respectivement — 1 927/2 566 (75,1 %), 1 448/1 869 (77,5 %), 1 375/1 617 (85,0 %), 1 153/1 355 (85,1 %), 1 172/1 444 (81,2 %), 9 831/10 144 (96,9 %). Le Rival reste sous 40 % partout, même en incluant les nuls. Les tranches mélangent les rounds.
 
 Deux exécutions de RunSimulation.CounterCampaign hors Unity avec substituts C# donnent 6 000 lignes identiques chacune (SHA-256 du CSV Windows 00C596782F37550FEBFBB6FF0D4B075D5B045A67FF754C60A523CB04601DB64B). 298 tests non explicites réussis, dont les paires, l’absence de mutation en prévision et la reprise adaptative à R15.
+
+## #094 — Rencontres du Manoir, 14 décembre 2026
+
+Comparaison hors Unity avec le code avant #094, sur les mêmes 1 000 graines (1201 à 2200) par mode. Bot Raisonnable de RunSimulation.Campaign, Rival 1, relais actif, sans coordination forcée. Le bot choisit le bouton 1 + (round modulo 3) sur les nouvelles cartes, sans observer. Les deux joueurs votent pareil.
+
+| Mode | Avant | Avec PNJ | Écart |
+|---|---:|---:|---:|
+| Solo | 606/1000 | 618/1000 | +1,2 point |
+| Duo | 582/1000 | 597/1000 | +1,5 point |
+
+Le premier essai à 25 % remplaçait aussi des cartes duo et donnait 55,4 % en duo (−2,8 points). Le réglage retenu préserve les cartes duo et les départs de chaîne. Les autres cartes laissent place à un PNJ une fois sur quatre en solo et une fois sur six en duo. Les deux écarts observés restent sous deux points. Ces mesures ne couvrent ni une stratégie systématique d’observation ni les choix humains.

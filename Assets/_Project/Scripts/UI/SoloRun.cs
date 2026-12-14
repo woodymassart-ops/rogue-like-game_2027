@@ -43,7 +43,7 @@ namespace RogueLikeGame.UI
             try { saved = UnityEngine.JsonUtility.FromJson<Checkpoint>(json); }
             catch (ArgumentException) { return false; }
             var state = saved?.Run;
-            if (state?.Players?.Length != 1 || state.Round > _engine.FinalRound ||
+            if (state?.Players?.Length != State.Players.Length || state.Round > _engine.FinalRound ||
                 state.Phase is not (RunPhase.Preparation or RunPhase.Combat) ||
                 !_engine.ValidateLoad(state).Success || saved.Cursor < 0 ||
                 state.Players[0].Ready != (state.Phase == RunPhase.Combat)) return false;

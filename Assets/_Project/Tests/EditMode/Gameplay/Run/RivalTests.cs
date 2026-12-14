@@ -124,6 +124,88 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void SecretIsBoundedAndObservationSurvivesReload()
+        {
+            var engine = Engine();
+            bool gain = false, loss = false;
+            for (ulong seed = 0; seed < 100; seed++)
+            {
+                var s = engine.Create(seed,2);
+                NextMystery(engine,s);
+                if (s.Events.Pending < 28) continue;
+                var observer = Command.Observe(1,s.Round);
+                s.Players[1].Lueurs = 0;
+                Assert.IsFalse(engine.Apply(s,observer).Success);
+                s.Players[1].Lueurs = 2;
+                s.Players[0].Lueurs = 3;
+                int veil = s.Veil;
+                int expected = RunEngine.ResidentGold(s,0,3);
+                Assert.IsTrue(engine.Apply(s,observer).Success);
+                Assert.AreEqual(1,s.Players[1].Lueurs);
+                Assert.IsFalse(engine.Apply(s,Command.Observe(0,s.Round)).Success);
+                ResolveOnce(engine,s,3,3);
+                var gold = s.Events.Choices.Last().Gold;
+                Assert.AreEqual(expected,gold[0]);
+                Assert.GreaterOrEqual(gold[0],-2);
+                Assert.GreaterOrEqual(gold[1],-1);
+                Assert.AreEqual(veil,s.Veil);
+                Assert.AreEqual(0,s.Events.Observer);
+                gain |= expected > 0;
+                loss |= expected == -2;
+            }
+            Assert.IsTrue(gain && loss);
+        }
+
+        [TestCase(1,1)]
+        [TestCase(2,-1)]
+        public void ReturnOfferRemembersVote(int choice,int standing)
+        {
+            var engine = Engine();
+            for (ulong seed = 0; seed < 100; seed++)
+            {
+                var s = engine.Create(seed,1);
+                NextMystery(engine,s);
+                int n = s.Events.Pending;
+                if (n < 28) continue;
+                Assert.IsFalse(engine.Apply(s,Command.Observe(0,s.Round)).Success);
+                ResolveOnce(engine,s,choice);
+                Assert.AreEqual(standing,RunEngine.Reputation(s.Events,RunEngine.Resident(n)));
+                s.Events.Pending = n+4;
+                Assert.AreEqual(2+standing,RunEngine.ResidentGold(s,0,1));
+                return;
+            }
+            Assert.Fail("Rencontre absente");
+        }
+
+        [Test]
+        public void DisclosureFollowsEachChoice()
+        {
+            for (int n = 28; n <= 35; n++)
+            {
+                Assert.AreEqual(Disclosure.Visible,RunEngine.Information(n,1));
+                Assert.AreEqual(Disclosure.Vague,RunEngine.Information(n,2));
+                Assert.AreEqual(Disclosure.Hidden,RunEngine.Information(n,3));
+            }
+            Assert.AreEqual(Disclosure.Visible,RunEngine.Information(19,3));
+        }
+
+        [Test]
+        public void VersionTenPreservesOpenRoom()
+        {
+            var engine = Engine();
+            var s = engine.Create(42,2);
+            NextMystery(engine,s);
+            int room = s.Events.Pending;
+            Assert.Less(room,28);
+            s.Version = 10;
+            Assert.IsTrue(engine.ValidateLoad(s).Success);
+            Assert.AreEqual(11,s.Version);
+            Assert.AreEqual(room,s.Events.Pending);
+            ResolveOnce(engine,s);
+            Assert.IsFalse(s.Events.LegacyRoom);
+        }
+
+        [Test]
         public void TwoHundredPairedRoutesHaveUniqueEventsAndSharedDice()
         {
             var engine = Engine();
@@ -136,7 +218,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     NextMystery(engine,s);
                     int n = s.Events.Pending;
                     Assert.IsFalse(s.Events.Seen.Contains(n));
-                    if (j == 4 && !s.Events.Seen.Any(id => id >= 25)) Assert.AreEqual(27,n);
+                    if (j == 4 && !s.Events.Seen.Any(id => id is >= 25 and <= 27)) Assert.AreEqual(27,n);
                     foreach (var owner in s.Players) owner.Lueurs = 30;
                     int choice = n == 2 ? 2 : 0;
                     var cmd = Command.Mystery(s.Round,choice,choice);

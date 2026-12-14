@@ -221,6 +221,13 @@ namespace RogueLikeGame.UI
                     if (encounter != null)
                     {
                         CheckZones(encounter);
+                        if (name is "32-pnj" or "33-secret")
+                        {
+                            var labels = encounter.Query<Button>().ToList().Select(b => b.text).ToArray();
+                            if (!labels.Any(x => x.Contains("flou")) ||
+                                !labels.Any(x => x.Contains(name == "32-pnj" ? "???" : "lueurs pour toi")))
+                                throw new InvalidOperationException("Indice de rencontre absent");
+                        }
                         if (encounter.Query<Button>().ToList().Any(b => b.isElided || b.worldBound.height < 43.9f) ||
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
@@ -459,12 +466,14 @@ namespace RogueLikeGame.UI
             OpenMap();
             yield return capture("23-veto");
             CloseMap();
-            foreach (var shot in new[] { (3,"24-promesse"), (25,"25-cle"), (26,"26-livre"), (27,"27-urne") })
+            foreach (var shot in new[] { (3,"24-promesse"), (25,"25-cle"), (26,"26-livre"), (27,"27-urne"), (28,"32-pnj"), (35,"33-secret") })
             {
                 State.Events.Pending = shot.Item1;
+                State.Events.Observer = shot.Item1 == 35 ? 2 : 0;
                 OpenMystery();
                 yield return capture(shot.Item2);
             }
+            State.Events.Observer = 0;
             State.Events.Pending = 0;
             MysteryResult("La clé unique",25,State.Players.Select(p =>
                 p.Inventory.Select(x => x.InstanceId).ToArray()).ToArray(),State.Veil);

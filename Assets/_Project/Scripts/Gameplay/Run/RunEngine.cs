@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -204,7 +204,13 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            if (state != null && state.Version < CurrentVersion)
+            if (state?.Version <= 10 && state.Events != null)
+            {
+                state.Events.LegacyRoom = state.Events.Pending != 0;
+                state.Events.Observer = 0;
+            }
+            if (state?.Version == 10) state.Version = CurrentVersion;
+            if (state != null && state.Version < 10)
             {
                 state.ChallengeMode = 0;
                 state.Counters = Array.Empty<Counter>();
@@ -523,7 +529,8 @@ namespace RogueLikeGame.Gameplay.Run
                 return new CommandResult(CommandError.Player, "Joueur inconnu.");
             if (command.Round != state.Round) return new CommandResult(CommandError.Round, "Round périmé.");
             if (state.Events.Pending != 0)
-                return command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
+                return command.Kind == CommandKind.ObserveMystery ? ObserveSecret(state, command.PlayerId) :
+                    command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
                     new CommandResult(CommandError.Phase, "Terminez la rencontre.");
             var p = state.Players[command.PlayerId];
             if (p.Choices?.Length > 0)
