@@ -1,27 +1,27 @@
 # EQUIPE.md — Qui fait quoi (suivi en direct)
 
 > Mis à jour par Claude (coordinateur) **à chaque lancement et à chaque fin de travail**.
-> Dernière mise à jour : **2026-12-14, 16 h 00**.
+> Dernière mise à jour : **2026-12-14, 19 h 30**.
 > Détail des tâches : `TASKS.md`. Rôles complets : `docs/TEAM.md`. Skills à lire par rôle : `AGENTS.md`.
 
 ## En ce moment
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Disponible (vient de livrer #044, la frise prévisionnelle) | 🟢 Disponible | 20 h 30 | — |
-| 🎬 **Wan 2.2** (local) | Test léger fini : identité fidèle, mouvement trop faible | ⏸️ En attente de ton choix | 21 h 00 | — |
-| 🧭 **Claude** (coordinateur) | 0.7.1 livrée ; attend 20 h 03 pour relancer Codex | 🟢 Disponible | — | `main` |
-| 🎮 **Woody** (directeur créatif) | Playtest de la **0.9.0** (scène du salon) ; variantes bibliothèque/crypte à valider | ⏳ À toi | 20 h 35 | — |
+| 🤖 **Codex** | Limite hebdomadaire atteinte (texte et images) | ⛔ Bloqué jusqu'au 19/12, 15 h 03 | 14/12 | — |
+| ✨ **Gemini** | Clé d'API posée, mais images refusées (offre gratuite) ; Gemini CLI installé, connexion Google à faire par Woody | ⏳ Attend Woody | 14/12 | — |
+| 🧭 **Claude** | A livré 0.24.2 → 0.28.0 aujourd'hui (dette technique, lots A, B et C du roster, coop en ligne, fiche d'Ultime) | 🟢 Disponible | 19 h 30 | `main` |
+| 🎮 **Woody** | Réponses attendues : Ponytail (installer le SKILL.md seul ?), règles de famille ou lot D, combos élémentaires (#107), facturation Gemini, partie en ligne de test | ⏳ À toi | 19 h 30 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
-| 2 | **Poses d'attaque et d'ultime** d'Auron, puis des 25 personnages | Codex (images) + Claude (validation) | Après 20 h 03 |
-| 3 | **Frise prévisionnelle** (#044) : voir l'ordre d'action pendant la préparation | Codex | Après 20 h 03 |
-| 4 | Fin du décor : estrade, candélabres, bougies animées, parallaxe | Codex (images) + technical-artist | Après les poses |
-| 5 | Noms et textes des Éveils (provisoires aujourd'hui) | narrative-designer | 0.8 |
-| 6 | Équilibrage du ★★★ de coût 1 (trop facile) | balance-designer | 0.8 |
+| 1 | Règles de famille Remontage (Atelier) et Tournée (Chope), ou lot D (Reflets et Ordre) | Claude | Au choix de Woody |
+| 2 | Attaques élémentaires et combinaisons (#107) | Claude | Après les 3 réponses de Woody |
+| 3 | Partie en ligne de test à deux PC | Woody + Claude | Quand Woody est dispo |
+| 4 | Vrais sprites des nouvelles recrues (lots A à C) | Gemini (si facturation) ou Codex (après le 19/12) | — |
+| 5 | Lot E (Gardiens du Labyrinthe) | Claude ou Codex | Après le lot D |
 
 ## L'équipe
 
