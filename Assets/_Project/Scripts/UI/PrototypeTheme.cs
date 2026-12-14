@@ -278,7 +278,7 @@ namespace RogueLikeGame.UI
                 var resume = Click(menu, "Continuer", ContinueRun, "primary");
                 resume.name = "continueRun";
             }
-            void StartGame(bool tutorial, bool daily = false)
+            void StartGame(bool tutorial, bool daily = false, int players = 1)
             {
                 void Play()
                 {
@@ -290,7 +290,8 @@ namespace RogueLikeGame.UI
                     }
                     else
                     {
-                        CreateRun(17);
+                        // Le tutoriel garde sa graine fixe ; chaque nouvelle partie tire la sienne.
+                        CreateRun(tutorial ? 17UL : FreshSeed(), players);
                         if (tutorial) _lesson = Lesson.Buy;
                     }
                     Prepare();
@@ -299,6 +300,7 @@ namespace RogueLikeGame.UI
                 else Play();
             }
             Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
+            Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
             var departures = Box(menu, "row");
             Click(departures, "Campement", () => Camp(), "choice grow");
             Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
@@ -309,6 +311,13 @@ namespace RogueLikeGame.UI
         }
 
         private Button _menuButton;
+
+        private static ulong FreshSeed()
+        {
+            var bytes = System.Guid.NewGuid().ToByteArray();
+            ulong seed = System.BitConverter.ToUInt64(bytes, 0);
+            return seed == 0 ? 1UL : seed;
+        }
 
         private const string SaveKey = "Manor.SoloRun";
         private System.Action _menuBack;
