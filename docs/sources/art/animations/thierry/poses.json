@@ -1,0 +1,18 @@
+{
+  "idle_1": {"change": "his chest rises slightly as he breathes in, his round ears perk up a little and the red cape and scarf sway slightly backward; the spear stays upright in his left paw; feet stay exactly in place"},
+  "idle_2": {"change": "his shoulders sink slightly as he breathes out, his head tilts a tiny bit down and the red ribbon on the spear flutters to the right; feet stay exactly in place"},
+  "attack_1": {"change": "he crouches a little and pulls the spear back with both paws, the green leaf-shaped spear tip pointing up and backward over his shoulder, his face determined"},
+  "attack_2": {"change": "he steps forward and starts thrusting, the spear held level at chest height with both paws, the green tip pointing toward the viewer's right, cape flaring behind"},
+  "attack_3": {"change": "full lunge: his body leans far forward, both arms fully extended, the spear thrust straight out horizontally to the viewer's right with a green glow and short speed streaks at the tip"},
+  "attack_4": {"change": "follow-through: still leaning forward with the spear extended to the right, a small burst of green leaves at the tip, cape settling"},
+  "attack_5": {"change": "recovery: he pulls the spear back to an upright position in front of him, standing straight again, slightly out of breath"},
+  "ult_1": {"change": "he plants the spear butt on the ground and closes his eyes, both paws on the shaft, small green leaves start to swirl around his feet"},
+  "ult_2": {"change": "he raises the spear high above his head with both paws, the green tip glowing brightly, leaves and petals swirling upward around him"},
+  "ult_3": {"change": "spear raised high, a large glowing green ring of leaves and vines circles around him, his cape lifted by the wind, eyes open and shining"},
+  "ult_4": {"change": "he slams the spear down in front of him and a burst of green leaves, vines and small red flowers explodes outward around him"},
+  "hit_1": {"change": "he is struck: his head is thrown back with eyes squeezed shut and mouth open, ears flattened, one foot lifted, the spear tilting backward"},
+  "hit_2": {"change": "he staggers: body bent forward, head down, one paw pressed to his belly, still holding the spear loosely"},
+  "death_1": {"change": "he drops onto one knee, head bowed with eyes closed, leaning on the spear planted beside him"},
+  "death_2": {"change": "he collapses forward onto both knees and one paw, head hanging low, the spear falling from his grip onto the ground"},
+  "death_3": {"change": "he lies flat on the ground on his side, eyes closed, limp and horizontal, the spear lying beside him and the red cape spread over him"}
+}

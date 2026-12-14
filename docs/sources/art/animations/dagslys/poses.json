@@ -1,0 +1,18 @@
+{
+  "idle_1": {"change": "her chest rises slightly as she breathes in, her long golden hair and the white cape sway slightly backward; the golden sword stays raised in her right hand; feet stay exactly in place"},
+  "idle_2": {"change": "her shoulders sink slightly as she breathes out, a few strands of golden hair lift and the sword blade catches a small sparkle of light; feet stay exactly in place"},
+  "attack_1": {"change": "she draws the golden sword back high over her shoulder with both hands, body turned slightly, knees bent, face determined"},
+  "attack_2": {"change": "she steps forward and begins a downward diagonal slash, the sword above her head angled toward the viewer's right, cape flaring"},
+  "attack_3": {"change": "mid slash: her body leans forward on a wide stance, the sword swept down and forward to the viewer's right with a bright golden arc of light trailing the blade"},
+  "attack_4": {"change": "follow-through: the sword is low in front of her pointing down and to the right, a few golden sparks fading, hair swinging forward"},
+  "attack_5": {"change": "recovery: she straightens up and raises the sword back to a guard position in front of her chest"},
+  "ult_1": {"change": "she holds the sword upright in front of her face with both hands, eyes closed in prayer, a soft golden glow gathering around her"},
+  "ult_2": {"change": "she raises the sword straight up above her head with both hands, the blade shining brightly, golden light rays starting to beam from it"},
+  "ult_3": {"change": "sword raised high, a large golden halo of light and small floating feathers forms behind her, her hair and cape lifted by a holy wind"},
+  "ult_4": {"change": "she drives the sword point down into the ground in front of her and a burst of golden light and sparkles explodes outward around her"},
+  "hit_1": {"change": "she is struck: her head is thrown back with eyes squeezed shut and mouth open, one foot lifted, the sword arm flung back"},
+  "hit_2": {"change": "she staggers: body bent forward, head down, her free hand pressed to her side, the sword held low"},
+  "death_1": {"change": "she drops onto one knee, head bowed with eyes closed, leaning on the sword planted point down beside her"},
+  "death_2": {"change": "she collapses forward onto both knees and one hand, head hanging low, hair falling forward, the sword falling to the ground"},
+  "death_3": {"change": "she lies flat on the ground on her side, eyes closed, limp and horizontal, the golden sword lying beside her and the white cape spread over her"}
+}

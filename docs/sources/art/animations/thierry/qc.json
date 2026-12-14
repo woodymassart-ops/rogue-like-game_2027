@@ -1,0 +1,202 @@
+{
+ "idle": [
+  {
+   "frame": 0,
+   "bbox": [
+    28,
+    2,
+    87,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    27,
+    2,
+    87,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    28,
+    2,
+    90,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    27,
+    2,
+    87,
+    64
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "attack": [
+  {
+   "frame": 0,
+   "bbox": [
+    27,
+    10,
+    79,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    29,
+    7,
+    107,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    34,
+    11,
+    116,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    36,
+    9,
+    115,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 4,
+   "bbox": [
+    31,
+    2,
+    81,
+    64
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "ultimate": [
+  {
+   "frame": 0,
+   "bbox": [
+    30,
+    2,
+    80,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    27,
+    0,
+    92,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    18,
+    0,
+    98,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    14,
+    3,
+    91,
+    64
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "hit": [
+  {
+   "frame": 0,
+   "bbox": [
+    22,
+    2,
+    83,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    34,
+    2,
+    95,
+    64
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "death": [
+  {
+   "frame": 0,
+   "bbox": [
+    34,
+    2,
+    95,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    33,
+    2,
+    92,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    43,
+    20,
+    115,
+    64
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    0,
+    26,
+    76,
+    64
+   ],
+   "feetBelowGround": 0
+  }
+ ]
+}

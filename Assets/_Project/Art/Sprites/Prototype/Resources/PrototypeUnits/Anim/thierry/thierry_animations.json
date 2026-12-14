@@ -1,0 +1,289 @@
+{
+  "character": "thierry",
+  "canvas": [
+    116,
+    64
+  ],
+  "anchor": [
+    57,
+    64
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/thierry_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "thierry_idle_sheet.png",
+      "frameSize": [
+        116,
+        64
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "master",
+          "ms": 260,
+          "bbox": [
+            28,
+            2,
+            87,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            27,
+            2,
+            87,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            28,
+            2,
+            90,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            27,
+            2,
+            87,
+            64
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "thierry_attack_sheet.png",
+      "frameSize": [
+        116,
+        64
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_1",
+          "ms": 120,
+          "bbox": [
+            27,
+            10,
+            79,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_2",
+          "ms": 100,
+          "bbox": [
+            29,
+            7,
+            107,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_3",
+          "ms": 90,
+          "bbox": [
+            34,
+            11,
+            116,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_4",
+          "ms": 150,
+          "bbox": [
+            36,
+            9,
+            115,
+            64
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_5",
+          "ms": 160,
+          "bbox": [
+            31,
+            2,
+            81,
+            64
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "thierry_ultimate_sheet.png",
+      "frameSize": [
+        116,
+        64
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ult_1",
+          "ms": 160,
+          "bbox": [
+            30,
+            2,
+            80,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ult_2",
+          "ms": 140,
+          "bbox": [
+            27,
+            0,
+            92,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ult_3",
+          "ms": 160,
+          "bbox": [
+            18,
+            0,
+            98,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ult_4",
+          "ms": 280,
+          "bbox": [
+            14,
+            3,
+            91,
+            64
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "thierry_hit_sheet.png",
+      "frameSize": [
+        116,
+        64
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_1",
+          "ms": 90,
+          "bbox": [
+            22,
+            2,
+            83,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_2",
+          "ms": 150,
+          "bbox": [
+            34,
+            2,
+            95,
+            64
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "thierry_death_sheet.png",
+      "frameSize": [
+        116,
+        64
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_2",
+          "ms": 120,
+          "bbox": [
+            34,
+            2,
+            95,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            33,
+            2,
+            92,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            43,
+            20,
+            115,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            0,
+            26,
+            76,
+            64
+          ]
+        }
+      ]
+    }
+  }
+}

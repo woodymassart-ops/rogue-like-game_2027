@@ -1,0 +1,7 @@
+{"animations": {
+ "idle": {"loop": true, "ms": [260,240,260,240], "frames": [{"src":"master"},{"src":"idle_1","take":1},{"src":"idle_2","take":1},{"src":"idle_1","take":1}]},
+ "attack": {"loop": false, "ms": [120,100,90,150,160], "events": {"release": 220}, "frames": [{"src":"attack_1","take":1},{"src":"attack_2","take":1},{"src":"attack_3","take":1},{"src":"attack_4","take":1},{"src":"attack_5","take":1}]},
+ "ultimate": {"loop": false, "ms": [160,140,160,280], "events": {"burst": 460}, "frames": [{"src":"ult_1","take":1},{"src":"ult_2","take":1},{"src":"ult_3","take":1},{"src":"ult_4","take":1}]},
+ "hit": {"loop": false, "ms": [90,150], "frames": [{"src":"hit_1","take":1},{"src":"hit_2","take":1}]},
+ "death": {"loop": false, "ms": [120,140,160,700], "frames": [{"src":"hit_2","take":1},{"src":"death_1","take":1},{"src":"death_2","take":1},{"src":"death_3","take":1}]}
+}}

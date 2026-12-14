@@ -1,0 +1,202 @@
+{
+ "idle": [
+  {
+   "frame": 0,
+   "bbox": [
+    6,
+    3,
+    69,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    6,
+    3,
+    69,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    6,
+    3,
+    69,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    6,
+    3,
+    69,
+    63
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "attack": [
+  {
+   "frame": 0,
+   "bbox": [
+    6,
+    4,
+    59,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    5,
+    3,
+    66,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    9,
+    3,
+    87,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    6,
+    3,
+    69,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 4,
+   "bbox": [
+    11,
+    3,
+    57,
+    63
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "ultimate": [
+  {
+   "frame": 0,
+   "bbox": [
+    8,
+    4,
+    52,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    11,
+    2,
+    54,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    0,
+    2,
+    71,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    0,
+    0,
+    74,
+    63
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "hit": [
+  {
+   "frame": 0,
+   "bbox": [
+    2,
+    3,
+    65,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    10,
+    6,
+    71,
+    63
+   ],
+   "feetBelowGround": 0
+  }
+ ],
+ "death": [
+  {
+   "frame": 0,
+   "bbox": [
+    10,
+    6,
+    71,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 1,
+   "bbox": [
+    18,
+    8,
+    78,
+    63
+   ],
+   "feetBelowGround": 0
+  },
+  {
+   "frame": 2,
+   "bbox": [
+    1,
+    4,
+    73,
+    64
+   ],
+   "feetBelowGround": 1
+  },
+  {
+   "frame": 3,
+   "bbox": [
+    0,
+    30,
+    76,
+    65
+   ],
+   "feetBelowGround": 2
+  }
+ ]
+}

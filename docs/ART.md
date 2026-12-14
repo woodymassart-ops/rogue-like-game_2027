@@ -272,3 +272,7 @@ L'intégration technique des visuels relève de l'agent **`technical-artist`** (
 - les animations par transformations (rebond, écrasement, flash blanc) et les effets visuels.
 
 L'art-director lui fournit les valeurs du « Guide de style retenu » ; les demandes passent par `TASKS.md`.
+
+## Animations de Thierry et Dagslys (14/12/2026)
+
+Pour chacun : 16 poses générées par IA (route locale Codex CLI, image), avec la méthode du pilote d'Aurun (`docs/sources/art/animations/gen_hero.py` puis `build_hero.py`). Soit 32 générations, sans coût d'API. Toutes doivent figurer dans la **déclaration IA de Steam**.

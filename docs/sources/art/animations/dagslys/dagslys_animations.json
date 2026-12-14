@@ -1,0 +1,289 @@
+{
+  "character": "dagslys",
+  "canvas": [
+    87,
+    65
+  ],
+  "anchor": [
+    37,
+    63
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/dagslys_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "dagslys_idle_sheet.png",
+      "frameSize": [
+        87,
+        65
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "master",
+          "ms": 260,
+          "bbox": [
+            6,
+            3,
+            69,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            6,
+            3,
+            69,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            6,
+            3,
+            69,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            6,
+            3,
+            69,
+            63
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "dagslys_attack_sheet.png",
+      "frameSize": [
+        87,
+        65
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_1",
+          "ms": 120,
+          "bbox": [
+            6,
+            4,
+            59,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_2",
+          "ms": 100,
+          "bbox": [
+            5,
+            3,
+            66,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_3",
+          "ms": 90,
+          "bbox": [
+            9,
+            3,
+            87,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_4",
+          "ms": 150,
+          "bbox": [
+            6,
+            3,
+            69,
+            63
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_5",
+          "ms": 160,
+          "bbox": [
+            11,
+            3,
+            57,
+            63
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "dagslys_ultimate_sheet.png",
+      "frameSize": [
+        87,
+        65
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ult_1",
+          "ms": 160,
+          "bbox": [
+            8,
+            4,
+            52,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ult_2",
+          "ms": 140,
+          "bbox": [
+            11,
+            2,
+            54,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ult_3",
+          "ms": 160,
+          "bbox": [
+            0,
+            2,
+            71,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ult_4",
+          "ms": 280,
+          "bbox": [
+            0,
+            0,
+            74,
+            63
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "dagslys_hit_sheet.png",
+      "frameSize": [
+        87,
+        65
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_1",
+          "ms": 90,
+          "bbox": [
+            2,
+            3,
+            65,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_2",
+          "ms": 150,
+          "bbox": [
+            10,
+            6,
+            71,
+            63
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "dagslys_death_sheet.png",
+      "frameSize": [
+        87,
+        65
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_2",
+          "ms": 120,
+          "bbox": [
+            10,
+            6,
+            71,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            18,
+            8,
+            78,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            1,
+            4,
+            73,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            0,
+            30,
+            76,
+            65
+          ]
+        }
+      ]
+    }
+  }
+}
