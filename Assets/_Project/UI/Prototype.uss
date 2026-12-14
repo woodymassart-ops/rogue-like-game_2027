@@ -900,6 +900,9 @@
 .mapRoom.action:focus .mapArt { border-color: #99ffed; border-width: 2px; }
 .mapRoom.selectedRoom .mapCaption { color: #ffe486; background-color: #321f37; }
 .mapPawn { position: absolute; width: 64px; height: 64px; }
+.mapStep { position: absolute; width: 8px; height: 6px; background-color: rgba(255, 218, 131, 0.85); border-radius: 2px; }
+.compactHud .mapStep { width: 4px; height: 3px; }
+.mapArrival { position: absolute; left: 0; right: 0; top: 46%; font-size: var(--title); color: var(--gold); -unity-font-style: bold; background-color: rgba(26, 18, 30, 0.82); padding: 10px 0; opacity: 0; }
 .doorVote { position: absolute; top: -4px; width: 20px; height: 20px; border-width: 2px; border-color: #26172e; }
 .firstVote { left: -4px; background-color: #99ffed; border-radius: 10px; }
 .secondVote { right: -4px; background-color: #ff8296; }

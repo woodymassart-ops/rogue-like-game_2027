@@ -92,6 +92,7 @@ namespace RogueLikeGame.UI
                 switcher.AddToClassList("voteSummary");
                 veto = Click(controls, "", () => { vetoes[player] = !vetoes[player]; Refresh(); }, "grow");
             }
+            VisualElement pawn = null;
             var footer = Box(panel, "row");
             Click(footer, "Retour", CloseMap, "grow");
             Click(footer, "Copier le billet", () => GUIUtility.systemCopyBuffer = State.Ticket.ToString(), "grow");
@@ -107,13 +108,39 @@ namespace RogueLikeGame.UI
                 panel.SetEnabled(false);
                 choice = votes[Mathf.Max(0, rival.WinningPlayer(votes, vetoes))];
                 Refresh();
-                for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime)
+                // Le pion marche le long du couloir : petits bonds, empreintes dorées, puis arrivée marquée.
+                const float walk = 1.25f;
+                float nextStep = 0;
+                for (float t = 0; t < walk; t += Time.unscaledDeltaTime)
                 {
-                    _positionMapPawn(Mathf.SmoothStep(0, 1, t / 0.4f));
+                    float f = Mathf.SmoothStep(0, 1, t / walk);
+                    _positionMapPawn(f);
+                    pawn.style.translate = new Translate(0, -Mathf.Abs(Mathf.Sin(t * Mathf.PI * 5)) * 5 * scale);
+                    if (t >= nextStep)
+                    {
+                        nextStep += 0.11f;
+                        var print = Box(graph, "mapStep");
+                        print.pickingMode = PickingMode.Ignore;
+                        print.style.left = pawn.resolvedStyle.left + 14 * scale;
+                        print.style.top = pawn.resolvedStyle.top + 28 * scale;
+                        pawn.BringToFront();
+                    }
                     yield return null;
                 }
                 _positionMapPawn(1);
-                yield return new WaitForSecondsRealtime(0.16f);
+                pawn.style.translate = new Translate(0, 0);
+                var room = nodes[step, choice];
+                var arrival = Text(panel, "→ " + RoomName(target.Doors[choice]), "mapArrival center");
+                arrival.pickingMode = PickingMode.Ignore;
+                for (float t = 0; t < 0.7f; t += Time.unscaledDeltaTime)
+                {
+                    float pulse = 1 + 0.18f * Mathf.Sin(Mathf.Clamp01(t / 0.35f) * Mathf.PI);
+                    room.style.scale = new Scale(new Vector3(pulse, pulse, 1));
+                    arrival.style.opacity = Mathf.Clamp01(t / 0.25f);
+                    yield return null;
+                }
+                room.style.scale = new Scale(Vector3.one);
+                yield return new WaitForSecondsRealtime(0.35f);
                 _mapMoving = false;
                 CloseMap();
                 for (int i = 0; i < votes.Length; i++)
@@ -160,7 +187,7 @@ namespace RogueLikeGame.UI
                 }
             }
 
-            var pawn = Box(graph, "mapPawn");
+            pawn = Box(graph, "mapPawn");
             pawn.pickingMode = PickingMode.Ignore;
             pawn.style.backgroundImage = Resources.Load<Texture2D>("Manor/PlanPawn");
             Vector2 Center(VisualElement room) => graph.WorldToLocal(room.worldBound.center);
