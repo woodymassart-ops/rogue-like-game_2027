@@ -1,6 +1,7 @@
 > **Où on en est (14/12, 15 h)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ et issues cachées), 0.23.0 (Campement).
 > **En cours** : Claude génère les animations de Thierry et Dagslys (méthode du pilote d'Aurun, `docs/sources/art/animations/gen_hero.py` et `build_hero.py`).
-> **À valider par Woody** : le vote commun du Pacte au round 8 en duo ; l'objet de départ du Campement à 1 lueur ; la garde à 22 PV et 3 Atq.
+> **Validé par Woody** : vote commun du Pacte au round 8, objet de départ à 1 lueur, garde à 22 PV et 3 Atq.
+> **Demandé par Woody** : un Campement-hub où l'on se déplace, avec chaque élément animé et les améliorations visibles (#097) ; une analyse de l'état du jeu (#096).
 > **Ensuite** : décor et portraits (Campement, PNJ), les 6 Pactes restants, playtests avec de vraies paires, puis un roster plus large.
 
 > **#090 · Codex · Fait (0.23.0, relu et livré par Claude)** — Cour commune, Atelier, Tente, Chapelle et Feu. Profil local `Manor.Camp` v2, migration v1, reçus par partie et préparation figée à la reprise. Défaite R9 payée une fois (8 Archives), victoire R22 (20). Une branche à deux talents, trois objets et deux variantes sous 3 points fixes. Pactes et réputation inchangés.

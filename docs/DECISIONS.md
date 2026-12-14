@@ -103,3 +103,12 @@ Woody trouve les compositions trop simples (« combiner des persos et c'est gagn
 - le Rival qui contre la synergie dominante.
 
 Cette piste passe avant le Campement. Le roster plus large viendra plus tard. Tâches Codex #091 (conception) et #092 (première implémentation).
+
+## 2026-12-14 — Réglages validés par Woody
+
+Woody valide :
+- le vote commun du Pacte au round 8 en duo ;
+- l'objet de départ du Campement à 1 lueur ;
+- la garde du Campement à 22 PV et 3 d'attaque.
+
+Il demande aussi un **Campement-hub où l'on se déplace**, dans lequel chaque élément est animé et montre les améliorations, ainsi qu'une **analyse de l'état du jeu**.
