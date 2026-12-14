@@ -9,6 +9,51 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
     /// <summary>#103 : familles Atelier (Remontage) et Chope salée (Tournée), actives à deux membres différents.</summary>
     public sealed class CombatFamiliesTests
     {
+        private static CombatResult Cast(Element partner, CombatSide side = CombatSide.Player, bool duo = false)
+        {
+            var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(0, 20));
+            var caster = Unit("caster", 400, 1, maxMana: 100, startingMana: 100, ultimate: ult);
+            UnitDefinition Mate(string id, Element element) =>
+                new UnitDefinition(id, id, Race.Human, element, 100, 1, 1, 0, 0, 0, 0);
+            var board = new List<UnitPlacement>
+            {
+                Place(caster, side, BoardRow.Front, 0),
+                Place(Mate("local", partner), side, BoardRow.Front, 1),
+                Place(Foe(), side == CombatSide.Player ? CombatSide.Enemy : CombatSide.Player, BoardRow.Front, 0)
+            };
+            if (duo) board.Add(Place(Mate("remote", Element.Gravity), side, BoardRow.Front, 5));
+            return Run(new CombatSettings(columns: duo ? 10 : 5, timeLimit: 30), board.ToArray());
+        }
+
+        [Test]
+        public void CompatiblePartnerAddsHalfTheUltimateDamage()
+        {
+            int Hit(Element partner) => OfType(Cast(partner), CombatEventType.Damage).First().Amount;
+            Assert.That(Hit(Element.Void), Is.EqualTo(20));
+            Assert.That(Hit(Element.Gravity), Is.EqualTo(30));
+        }
+
+        [Test]
+        public void EnemiesCannotCombine()
+        {
+            var result = Cast(Element.Gravity, CombatSide.Enemy);
+            Assert.That(OfType(result, CombatEventType.Combo), Is.Empty);
+            Assert.That(OfType(result, CombatEventType.Damage).First().Amount, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void OtherPlayersGravityTakesPriorityOverLocalNatureAndStunsOnce()
+        {
+            var result = Cast(Element.Nature, duo: true);
+            var combo = OfType(result, CombatEventType.Combo).Single();
+            Assert.That(combo.Actor, Is.EqualTo(Index(result, "caster")));
+            Assert.That(combo.Target, Is.EqualTo(Index(result, "remote")));
+            Assert.That(combo.Value, Is.EqualTo((int)UltimateCombo.Eboulement));
+            var stun = OfType(result, CombatEventType.Stunned).Single();
+            Assert.That(stun.Target, Is.EqualTo(Index(result, "brute")));
+            Assert.That(stun.Value, Is.EqualTo(1));
+        }
+
         private static UnitDefinition Foe() => Unit("brute", 400, 1, speed: 1);
 
         private static int Index(CombatResult result, string id)

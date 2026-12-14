@@ -76,7 +76,10 @@ namespace RogueLikeGame.Gameplay.Combat
         /// Actor = auteur du coup ou de l'Ultime, Target = unité protégée ; Status = charge consommée (HitNegation ou
         /// UltimateWard), Value3 = charges restantes. Le coup (ou les effets de l'Ultime sur la cible) n'a pas lieu.
         /// </summary>
-        EffectNegated = 18
+        EffectNegated = 18,
+
+        /// <summary>Actor lance l’Ultime, Target assiste, Value identifie la combinaison (UltimateCombo).</summary>
+        Combo = 19
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>

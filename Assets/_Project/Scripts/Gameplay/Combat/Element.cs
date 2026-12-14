@@ -1,7 +1,7 @@
 namespace RogueLikeGame.Gameplay.Combat
 {
     /// <summary>
-    /// Les dix éléments du système D100 (GDD §4.5). Au prototype, ils ne servent qu'aux synergies :
+    /// Les dix éléments du système D100 (GDD §4.5). Ils déterminent les synergies et les combinaisons d'Ultimes.
     /// le moteur de combat n'applique aucune table de forces et de faiblesses.
     /// Valeurs figées pour la sérialisation.
     /// </summary>

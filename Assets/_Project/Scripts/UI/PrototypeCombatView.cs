@@ -488,6 +488,29 @@ namespace RogueLikeGame.UI
             _log.text = T("ui.combat.tick", _replay.Time) + " · " + _replay.Message;
         }
 
+        private void ShowAssistant(VisualElement cell, Vector2 anchor, string id)
+        {
+            var sprite = Frames(id)[0];
+            if (sprite == null) return;
+            var texture = sprite.texture;
+            float scale = Mathf.Min(BoardScale / (float)_pixels, 72f / Mathf.Max(texture.width, texture.height));
+            float width = texture.width * scale;
+            var copy = new Image { image = texture, pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+            copy.style.position = Position.Absolute;
+            copy.style.width = width;
+            copy.style.height = texture.height * scale;
+            if (FacingLeft.Contains(id)) copy.style.scale = new Scale(new Vector3(-1, 1, 1));
+            cell.Add(copy);
+            _animate += () =>
+            {
+                float t = Mathf.Clamp01(_age / UltImpactTime);
+                float hop = _reduced ? 0 : Mathf.Sin(t * Mathf.PI);
+                copy.style.left = anchor.x + 32 - width / 2 + 12 * hop;
+                copy.style.top = anchor.y - (texture.height - Feet(texture)) * scale - 14 * hop;
+                copy.style.opacity = Mathf.Clamp01((1 - t) * 4);
+            };
+        }
+
         private void Impact(VisualElement cell, CombatReplay.Piece p, Vector2 anchor)
         {
             var idle = Frames(p.Unit.Id)[0];
@@ -504,6 +527,11 @@ namespace RogueLikeGame.UI
                     number.style.top = offset + top - 18 * Mathf.Sin(t * 2.4f);
                     number.style.opacity = Mathf.Clamp01((1 - t) * 3);
                 };
+            }
+            if (_replay.Assistant != null && p.Id == _replay.Caster)
+            {
+                ShowAssistant(cell, anchor, _replay.Assistant.Unit.Id);
+                Pop(_replay.ComboName, "ward", -12);
             }
             if (p.Impact != null)
                 Pop(p.Impact + (p.Critical ? " !" : ""), p.Hit ? "damage" : "heal", 0);

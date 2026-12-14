@@ -36,6 +36,7 @@ namespace RogueLikeGame.UI
                 case CombatEventType.CombatEnded: return CmbEnd;
                 case CombatEventType.StatusApplied: return e.Status == CombatStatus.Charm ? StsCharm : None;
                 case CombatEventType.EffectNegated: return StsNegated;
+                case CombatEventType.Combo: return UltCast;
                 case CombatEventType.StatChanged:
                 case CombatEventType.DefensiveFailed:
                 case CombatEventType.PositionChanged:

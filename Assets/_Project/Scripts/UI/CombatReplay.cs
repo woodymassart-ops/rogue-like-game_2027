@@ -44,6 +44,8 @@ namespace RogueLikeGame.UI
         public bool Casting { get; private set; }
         /// <summary>Lanceur de l'action en cours, conservé pendant ses impacts jusqu'au tour suivant ; -1 sinon.</summary>
         public int Caster { get; private set; } = -1;
+        public Piece Assistant { get; private set; }
+        public string ComboName { get; private set; }
         public SkillSlot CastSlot { get; private set; }
         private readonly List<int> _castTargets = new List<int>();
         /// <summary>Unités touchées par l'action en cours (dégâts, soins, boucliers, états), lues dans le journal.</summary>
@@ -80,6 +82,8 @@ namespace RogueLikeGame.UI
         {
             if (Cursor == _result.Events.Count) return false;
             Ultimate = Casting = false;
+            Assistant = null;
+            ComboName = null;
             _struck.Clear();
             foreach (var piece in Pieces)
             {
@@ -94,6 +98,9 @@ namespace RogueLikeGame.UI
                 var e = _result.Events[Cursor++];
                 Time = e.Time;
                 Apply(e, messages);
+                // L'assistance partage l'élan de l'Ultime, sans retarder les impacts.
+                if (e.Type == SkillUsed && Cursor < _result.Events.Count && _result.Events[Cursor].Type == Combo)
+                    Apply(_result.Events[Cursor++], messages);
                 // L'annonce d'une compétence forme sa propre étape : c'est l'élan, les impacts suivent.
                 if (Cursor == _result.Events.Count || e.Type == SkillUsed) break;
                 var next = _result.Events[Cursor];
@@ -167,6 +174,11 @@ namespace RogueLikeGame.UI
                         _ => unit.Offensive?.Name
                     };
                     messages.Add(T("ui.combat.log.skill", unit.Name, skill));
+                    break;
+                case Combo:
+                    Assistant = p;
+                    ComboName = T("ui.combo." + (UltimateCombo)e.Value);
+                    messages.Add(T("ui.combat.assist", p.Unit.Name, ComboName));
                     break;
                 case Damage:
                     _struck.Add(e.Target);

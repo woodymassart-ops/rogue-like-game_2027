@@ -442,6 +442,8 @@ namespace RogueLikeGame.Gameplay.Combat
             Targeting.Select(skill, caster, _units, targets, _time);
             Emit(CombatEventType.SkillUsed, caster.Id, targets.Count > 0 ? targets[0].Id : -1, (int)slot, targets.Count, 0);
 
+            var combo = slot == SkillSlot.Ultimate ? FindCombo(caster) : UltimateCombo.None;
+            long damage = 0;
             List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, targets) : null;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
@@ -496,9 +498,12 @@ namespace RogueLikeGame.Gameplay.Combat
 
                     CombatUnit target = targets[i];
                     if (target.IsAlive && (warded == null || !warded.Contains(target)))
-                        ApplyEffect(caster, target, effect, slot);
+                        damage += ApplyEffect(caster, target, effect, slot, combo != UltimateCombo.None);
                 }
             }
+
+            if (combo != UltimateCombo.None && caster.IsAlive)
+                ResolveCombo(combo, caster, targets, warded, ClampToInt(damage));
         }
 
         private static List<CombatUnit> Unwarded(List<CombatUnit> targets, List<CombatUnit> warded)
@@ -567,7 +572,7 @@ namespace RogueLikeGame.Gameplay.Combat
             return unit.GetAttack(_time, offRow ? -_settings.OffRowAttackPenalty : 0);
         }
 
-        private void ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect, SkillSlot slot)
+        private int ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect, SkillSlot slot, bool assisted = false)
         {
             switch (effect.Kind)
             {
@@ -575,13 +580,13 @@ namespace RogueLikeGame.Gameplay.Combat
                     // Seul un effet explicitement nul (0 % et 0 fixe) ne frappe pas ; tout autre coup fait au moins 1.
                     if (effect.Percent == 0 && effect.Flat == 0)
                         break;
-                    DealDamage(source, target, effect.ComputeAmount(AttackOf(source, slot)));
-                    break;
+                    return DealDamage(source, target, effect.ComputeAmount(AttackOf(source, slot)), assisted: assisted);
 
                 case EffectKind.Heal:
                 {
                     int missing = target.MaxHealth - target.Health;
-                    int healed = Math.Min(effect.ComputeAmount(AttackOf(source, slot)), missing);
+                    int amount = effect.ComputeAmount(AttackOf(source, slot));
+                    int healed = Math.Min(target.Corrupted ? amount / 2 : amount, missing);
                     target.Health += healed;
                     Emit(CombatEventType.Heal, source.Id, target.Id, healed, 0, target.Health);
                     break;
@@ -664,6 +669,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 default:
                     throw new InvalidOperationException($"Effect {effect.Kind} is not applied per target.");
             }
+            return 0;
         }
 
         /// <summary>
@@ -673,7 +679,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// (le coup annulé ne compte pas comme coup reçu, BALANCE §1.4). Sinon bouclier, puis PV ; la victime survivante
         /// gagne son mana « par coup reçu ».
         /// </summary>
-        private void DealDamage(CombatUnit source, CombatUnit target, int rawAmount, bool fixedDamage = false)
+        private int DealDamage(CombatUnit source, CombatUnit target, int rawAmount, bool fixedDamage = false, bool assisted = false)
         {
             long amount = rawAmount < 0 ? 0 : rawAmount;
             int flags = CombatEventFlags.None;
@@ -687,6 +693,7 @@ namespace RogueLikeGame.Gameplay.Combat
             amount -= target.GetArmor(_time);
             if (amount < 1)
                 amount = 1;
+            if (assisted) amount += amount / 2;
             int damage = ClampToInt(amount);
 
             SkillDefinition defensive = target.Definition.Defensive;
@@ -696,18 +703,19 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 TryImmediateDefensive(target);
                 if (!target.IsAlive)
-                    return;
+                    return 0;
             }
 
             if (target.HitNegations > 0)
             {
                 target.HitNegations--;
                 Emit(CombatEventType.EffectNegated, source.Id, target.Id, (int)CombatStatus.HitNegation, 0, target.HitNegations);
-                return;
+                return 0;
             }
 
             target.HasBeenHit = true;
             target.RearmDefensive();
+            int before = target.Health;
             ApplyDamage(source.Id, target, damage, true, flags);
             if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
             {
@@ -716,6 +724,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
             if (target.IsAlive)
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
+            return before - target.Health;
         }
 
         private void Detour(CombatUnit unit)

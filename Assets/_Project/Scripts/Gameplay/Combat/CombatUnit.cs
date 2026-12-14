@@ -49,6 +49,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public int MaxHealth { get; set; }
         public int Health { get; set; }
         public int Shield { get; set; }
+        public bool Corrupted { get; set; }
         public int Mana { get; set; }
 
         /// <summary>Offensif du combat (celui de la définition, éventuellement modifié au départ).</summary>

@@ -54,3 +54,5 @@ Conséquences pour #107, à confirmer avec Woody avant de coder :
 - **Effet** : un buff (bonus de dégâts de l'Ultime, plus l'effet de la combinaison du tableau ci-dessus).
 - **Mise en scène « Assistance »** : la recrue de l'élément compatible apparaît à côté du lanceur et joue un petit geste d'appui pendant l'Ultime.
 - Restent ouverts : la valeur du buff (+50 % proposé), et si les ennemis peuvent aussi combiner.
+
+**Décision de Woody (14/12, nuit)** : bonus de **+50 %** sur l'Ultime ; **les ennemis ne combinent pas**.
