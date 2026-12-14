@@ -39,6 +39,9 @@ Chaque PC fait donc tourner **sa propre copie** de la partie. Les joueurs s'envo
 
 ## 4. Ce qui dépend de Woody
 
+> **14/12 : c'est fait.** Le projet Unity Cloud est lié : Project ID `a7449cea-ad7c-44e2-a7a6-9ab18f4d9d5e` (dans `ProjectSettings.asset`). Lobby, Relay et Authentication (anonyme) sont activés.
+
+
 1. **Créer le compte Unity Gaming Services** (dashboard Unity, avec le même compte que l'éditeur), puis **lier le projet** et activer **Relay**, **Lobby** et **Authentication**. C'est à toi de le faire : création de compte et acceptation des conditions.
 2. Donner l'identifiant du projet. Ce n'est pas un secret, mais **aucune clé ni aucun jeton ne doit passer par le chat**.
 3. Prévoir **un second PC** et un ami pour les 10 parties de validation.
