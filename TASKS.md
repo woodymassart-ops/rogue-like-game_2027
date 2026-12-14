@@ -4,6 +4,8 @@
 > **Demandé par Woody** : un Campement-hub où l'on se déplace, avec chaque élément animé et les améliorations visibles (#097) ; une analyse de l'état du jeu (#096).
 > **Ensuite** : décor et portraits (Campement, PNJ), les 6 Pactes restants, playtests avec de vraies paires, puis un roster plus large.
 
+> **#096 · Codex · Fait (analyse relue par Claude)** — [État du jeu 0.23](docs/QA/etat-du-jeu-0.23.md). Audit documentaire et visuel 720p, dix priorités et cinq arbitrages. Aucun nouveau playtest.
+
 > **#090 · Codex · Fait (0.23.0, relu et livré par Claude)** — Cour commune, Atelier, Tente, Chapelle et Feu. Profil local `Manor.Camp` v2, migration v1, reçus par partie et préparation figée à la reprise. Défaite R9 payée une fois (8 Archives), victoire R22 (20). Une branche à deux talents, trois objets et deux variantes sous 3 points fixes. Pactes et réputation inchangés.
 >
 > Bot adaptatif #093 avec Pactes et PNJ #094, graines 1201–2200 par préparation, 24 000 runs. Profil vide 62,1 %, minimum 57,6 % (encensoir), maximum 65,0 % (garde), soit +2,9 points. Rejouer via `RunSimulation.CampPowerCeiling` (explicite). À valider par Woody après équilibrage : l’objet coûte 1 lueur au lieu de 2 (encensoir seul à 53,6 % avec 2), garde 22 PV / 3 Atq. Lien d’essence remplace les 14 dégâts d’Essence partagée uniquement avec un talent ou une variante. Un profil local, pas de synchronisation duo.
