@@ -46,7 +46,7 @@ namespace RogueLikeGame.UI
                 int owner = System.Array.FindIndex(State.Players, p => p.Units.Any(u => u.InstanceId == id));
                 var unit = State.Players[owner].Units.Find(u => u.InstanceId == id);
                 string name = unit.Id == "auron" ? "Aurun" : DataFor(unit.Id).DisplayName;
-                return owner == 0 ? name : name + " (allié)";
+                return owner == Me ? name : name + " (allié)";
             }
             void Compare(RunEngine.TeamPreview from, RunEngine.TeamPreview to, string label)
             {

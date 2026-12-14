@@ -114,7 +114,7 @@ namespace RogueLikeGame.UI
                 if (picked == null) return;
                 int next = State.NextItemId;
                 CloseRelic();
-                Send(Command.ChooseLoot(0, State.Round, picked.Value));
+                Send(Command.ChooseLoot(Me, State.Round, picked.Value));
                 var item = Player.Chest.Find(x => x.InstanceId == next);
                 if (item != null) ShowRelicBearer(item);
             };
@@ -423,7 +423,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             Equipment(_preview, unit, _held);
-            Forecast(Command.MoveItem(0, State.Round, _held.InstanceId, unit.InstanceId));
+            Forecast(Command.MoveItem(Me, State.Round, _held.InstanceId, unit.InstanceId));
         }
 
         private void DropItem(Vector2 pos)
@@ -456,7 +456,7 @@ namespace RogueLikeGame.UI
         {
             var item = _held;
             ClearItem();
-            if (!Player.Chest.Contains(item)) Send(Command.UnequipItem(0, State.Round, item.InstanceId));
+            if (!Player.Chest.Contains(item)) Send(Command.UnequipItem(Me, State.Round, item.InstanceId));
         }
 
         private void ConfirmItem(string question, string label, Action accept)
@@ -477,7 +477,7 @@ namespace RogueLikeGame.UI
             if (reason != null) { RejectItem(reason); return; }
             ClearItem();
             var old = unit.Equipped(Definition(item).Slot);
-            void Move() => Send(Command.MoveItem(0, State.Round, item.InstanceId, unit.InstanceId));
+            void Move() => Send(Command.MoveItem(Me, State.Round, item.InstanceId, unit.InstanceId));
             if (old == null) Move();
             else ConfirmItem($"Remplacer {Definition(old).Name} par {Definition(item).Name} ?\nL’objet remplacé retourne à la Malle.", "Remplacer", Move);
         }
@@ -493,18 +493,18 @@ namespace RogueLikeGame.UI
         private void FromChest(ItemInstance item, bool gift)
         {
             ClearItem();
-            if (gift && (State.Players[1].Ready || State.Players[1].Chest.Count >= RunEngine.ChestSize))
+            if (gift && (State.Players[1 - Me].Ready || State.Players[1 - Me].Chest.Count >= RunEngine.ChestSize))
             {
-                RejectItem(State.Players[1].Ready ? "Allié déjà prêt." : "Malle alliée pleine.");
+                RejectItem(State.Players[1 - Me].Ready ? "Allié déjà prêt." : "Malle alliée pleine.");
                 return;
             }
             if (!Player.Chest.Contains(item))
             {
-                Send(Command.UnequipItem(0, State.Round, item.InstanceId));
+                Send(Command.UnequipItem(Me, State.Round, item.InstanceId));
                 if (!Player.Chest.Contains(item)) return;
             }
-            Send(gift ? Command.GiveItem(0, State.Round, item.InstanceId) :
-                Command.DiscardItem(0, State.Round, item.InstanceId));
+            Send(gift ? Command.GiveItem(Me, State.Round, item.InstanceId) :
+                Command.DiscardItem(Me, State.Round, item.InstanceId));
         }
 
         private void Equipment(VisualElement parent, RunUnit unit, ItemInstance incoming = null)

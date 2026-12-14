@@ -10,7 +10,12 @@ namespace RogueLikeGame.UI
         private readonly RunEngine _engine;
         private readonly Func<int, IEnumerable<RunEnemy>> _wave;
         public RunState State { get; private set; }
-        public PlayerState Player => State.Players[0];
+        // Siège local : 0 en solo ; en duo même écran il alterne, en ligne il est fixé par la connexion (#106).
+        public int Seat { get; set; }
+        /// <summary>Partie en ligne : le siège ne change jamais et les commandes passent par le lien réseau.</summary>
+        public bool Remote => Link != null;
+        public RogueLikeGame.Network.LockstepPeer Link { get; set; }
+        public PlayerState Player => State.Players[Seat];
         public CombatResult Combat { get; private set; }
         public int VeilLost { get; private set; }
         public int Income { get; private set; }
@@ -75,7 +80,11 @@ namespace RogueLikeGame.UI
             Action<CombatSide, BoardRow, int> mark = null) =>
             _engine.ForecastTurnOrder(State, Enemies, count, move, mark);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
-        public CommandResult Send(Command command)
+        /// <summary>Une commande du joueur local : en ligne, elle passe par le lien qui la numérote (#106).</summary>
+        public CommandResult Send(Command command) => Link != null ? Link.Submit(command) : Apply(command);
+
+        /// <summary>Applique une commande déjà ordonnée (locale, ou reçue de l'hôte en ligne).</summary>
+        public CommandResult Apply(Command command)
         {
             var result = _engine.Apply(State, command);
             if (result.Success && State.Phase == RunPhase.Combat)

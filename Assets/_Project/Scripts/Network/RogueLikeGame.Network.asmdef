@@ -2,6 +2,11 @@
   "name": "RogueLikeGame.Network",
   "rootNamespace": "RogueLikeGame.Network",
   "references": [
-    "RogueLikeGame.Gameplay"
+    "RogueLikeGame.Gameplay",
+    "Unity.Services.Core",
+    "Unity.Services.Authentication",
+    "Unity.Services.Multiplayer",
+    "Unity.Networking.Transport",
+    "Unity.Collections"
   ]
 }

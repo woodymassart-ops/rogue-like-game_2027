@@ -6,7 +6,17 @@
 > **#101 · Lot A du roster JDR · Codex puis Claude · Fait (0.25.0)** — Famille **Esprits du manoir** et sa règle **Vexation**, codées par Codex : à deux Esprits différents, le premier tombé revient bouder à 1 PV et à demi-attaque, une fois par camp. Codex a été coupé par sa limite hebdomadaire ; Claude a terminé le lot : textes, sprites temporaires tintés, données régénérées et 3 tests EditMode de Vexation. Recrues : **Invité fantôme** (1 lueur, attire les coups en boudant), **Fée de Warzilate** (2, soigne et revient en luciole), **Elise** (3, Esprit et Gobelin, cocon puis petite araignée à sa mort). Brok, Thierry et Haraald restent inchangés : leurs gestes « drôles » sont reportés après une mesure.
 > Les sauvegardes de parties en cours créées avant la 0.25 sont refusées proprement, car la réserve dépend du catalogue. Le test de partie complète prend la première graine gagnante parmi 1 à 10. 391 tests EditMode réussis et 0 échec, 2 PlayMode, 62+62 captures. **Pas encore fait** : les simulations sur 1 000 graines et une capture d'un Esprit qui boude. Elles sont à faire au retour de Codex (19/12) ou par Claude.
 
-> **#106 · Coop en ligne, première tranche · Codex · À faire** — [Plan](docs/tech/coop-en-ligne.md). ICommandLink local ou en ligne (Sessions, Relay), code à 6 caractères, somme de contrôle à chaque round, reconnexion par rejeu, tests sans réseau.
+> **#106 · Coop en ligne, première tranche · Claude · Fait (0.26.0), à tester en vrai** — Écrit par Claude, car Codex est bloqué jusqu'au 19/12.
+> - `Scripts/Network/LockstepPeer.cs` : l'hôte numérote toutes les commandes ; poignée de main (version et catalogue) ; graine et journal ; somme de contrôle après chaque commande ; reconnexion par rejeu ; doublons et désordre gérés.
+> - `RelayLink.cs` : Unity Relay et Transport, code à 6 caractères, authentification anonyme.
+> - `UI/PrototypeOnline.cs` : menu « À deux · en ligne » (Créer ou Rejoindre), salle d'attente, et Prêt passé automatiquement pour un allié parti.
+> - `SoloRun.Seat` : l'interface joue le siège local. **Cela corrige aussi le duo même écran**, qui ne permettait pas au joueur 2 de jouer depuis la 0.24.1 : l'écran passe désormais au joueur 2 après « Prêt ».
+> - 6 tests LockstepPeer (8 cas) ; 399 EditMode réussis, 0 échec, 2 PlayMode ; 62+62 captures.
+>
+> **À faire ensuite** : tester une vraie connexion Relay avec deux instances du jeu (ajouter les options de lancement `-netHost` et `-netJoin <code>`), puis les 10 parties de validation entre deux PC avec Woody. Limites connues : pas de Campement en ligne ; l'invité ne peut pas continuer si l'hôte part ; pas de sauvegarde locale en ligne.
+>
+> **Sprites** : la route Gemini est configurée (clé dans l'environnement utilisateur), mais le projet est en offre gratuite (quota d'images à 0). Woody doit activer la facturation. Le script `gen_lotA.py` est dans le scratchpad ; le dossier `.forge/invite/master-run1` est un essai raté.
+> **Gemini CLI** : Woody l'installe avec `npm i -g @google/gemini-cli` et se connecte avec Google (abonnement Pro).
 
 > **#101 · Codex · En cours** — Terre et Esprits, générateur, gameplay, UI, tests et mesures.
 

@@ -262,7 +262,11 @@ namespace RogueLikeGame.UI
         private void FocusFirst() => _session.Page.schedule.Execute(() =>
             _session.Page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy).First()?.Focus());
 
-        private void Title() => TitleScreen.Show(this);
+        private void Title()
+        {
+            CloseOnline();
+            TitleScreen.Show(this);
+        }
 
         private static class TitleScreen
         {
@@ -305,6 +309,7 @@ namespace RogueLikeGame.UI
                 }
                 ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
                 ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
+                ui.Click(menu, "À deux · en ligne", ui.OnlineMenu, "choice");
                 var departures = Box(menu, "row");
                 ui.Click(departures, "Campement", () => ui.Camp(), "choice grow");
                 ui.Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
@@ -381,6 +386,7 @@ namespace RogueLikeGame.UI
 
         private void SaveAndLeave(bool quit)
         {
+            if (_session.Run.Remote) { CloseOnline(); if (quit) Application.Quit(); else Title(); return; } // pas de sauvegarde locale en ligne
             try
             {
                 PlayerPrefs.SetString(SaveKey, _session.Run.Save(_replay?.Cursor ?? 0, _lesson));

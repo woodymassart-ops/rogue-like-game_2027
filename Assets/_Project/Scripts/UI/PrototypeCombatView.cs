@@ -106,6 +106,7 @@ namespace RogueLikeGame.UI
             if (_startupFrames < 10 && ++_startupFrames == 10) StartShots();
             _resizeScreen?.Invoke();
             _audio.Update();
+            PumpOnline();
             TickDecor();
             if (_replay != null && !_shooting && _relicOverlay == null) UpdateReplay();
             else if (_replay == null) _portraitTime = Time.unscaledTime;
@@ -261,7 +262,7 @@ namespace RogueLikeGame.UI
                 {
                     _audio.Play(Sound.UiClick);
                     if (State.Players.Length == 2) { OpenMap(); return; }
-                    Send(Command.ChooseDoor(0, next - 1, index));
+                    Send(Command.ChooseDoor(Me, next - 1, index));
                     if (_session.Run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
                 plate.EnableInClassList("chosen", rival.SelectedDoor == index);

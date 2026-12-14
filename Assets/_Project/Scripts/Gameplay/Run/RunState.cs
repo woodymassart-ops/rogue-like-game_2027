@@ -100,7 +100,9 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, Phase, Player, Round, AlreadyReady, NotReady, Offer, OfferChanged, Funds,
         BenchFull, Sale, AllLocked, MaxRank, Ally, Amount, Transfer, Relic, PendingRelic,
-        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState, Awakening, PendingAwakening, ChestFull, Item, ItemSlot
+        EmptyBoard, UnknownCommand, Unit, Bench, Board, Capacity, Version, Catalog, InvalidState, Awakening, PendingAwakening, ChestFull, Item, ItemSlot,
+        // Coop en ligne (#106) : la commande est partie chez l'hôte, qui la numérote ; son résultat arrivera avec l'écho.
+        Pending
     }
 
     public readonly struct Fusion
@@ -130,6 +132,9 @@ namespace RogueLikeGame.Gameplay.Run
             Fusions = fusions == null ? Array.Empty<Fusion>() : fusions;
             Error = error;
         }
+
+        /// <summary>Commande transmise à l'hôte en coop en ligne : ni réussie ni refusée pour l'instant.</summary>
+        public static CommandResult Pending() => new CommandResult(CommandError.Pending, "En attente de l’hôte…");
     }
 
     [Serializable]

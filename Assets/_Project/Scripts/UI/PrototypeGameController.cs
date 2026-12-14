@@ -31,6 +31,7 @@ namespace RogueLikeGame.UI
         private Label _notice;
         public RunState State => _session.Run?.State;
         private PlayerState Player => _session.Run.Player;
+        private int Me => _session.Run.Seat;
 
         public void Configure(GameDatabase database, StyleSheet styles)
         {
@@ -178,7 +179,7 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed, int players = 1, bool pactShot = false)
+        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1)
         {
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
@@ -197,7 +198,9 @@ namespace RogueLikeGame.UI
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round), players, _shooting && !pactShot ? 0 : 2);
-            if (!_shooting && ReadCamp() is CampProfile profile)
+            // En ligne, chaque machine a son propre Campement : on part sans préparation pour rester identiques (#106).
+            if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
+            else if (!_shooting && ReadCamp() is CampProfile profile)
                 _session.Run.Engine.PrepareCamp(State, profile.Kit);
         }
 
@@ -344,6 +347,13 @@ namespace RogueLikeGame.UI
             ClearItem(false);
             NoteFusionSources(command);
             var result = _session.Run.Send(command);
+            if (result.Code == CommandError.Pending) return; // en ligne : l'écho de l'hôte appellera AfterSend
+            AfterSend(command, result);
+        }
+
+        /// <summary>Suite d'une commande du joueur local, appliquée tout de suite ou revenue de l'hôte (#106).</summary>
+        private void AfterSend(Command command, CommandResult result)
+        {
             if (!result.Success)
             {
                 _audio.Play(Sound.ShopDenied);
@@ -363,6 +373,18 @@ namespace RogueLikeGame.UI
                 _retry = false;
             }
             if (command.Kind == CommandKind.SellUnit && Current == Step.Buy) _retry = true;
+            // Duo même écran : après « Prêt », l'écran passe à l'autre joueur ; le combat revient au joueur 1 (#106).
+            bool handover = false;
+            if (command.Kind == CommandKind.Ready && !_session.Run.Remote)
+            {
+                if (State.Phase == RunPhase.Combat) _session.Run.Seat = 0;
+                else if (State.Players.Length == 2 && !State.Players[1 - Me].Ready)
+                {
+                    _session.Run.Seat = 1 - Me;
+                    handover = true;
+                }
+            }
+            if (command.Kind == CommandKind.Ready && _session.Run.Remote) CoverAbsentPartner();
             if (State.Phase == RunPhase.Combat) BeginReplay();
             else
             {
@@ -373,6 +395,7 @@ namespace RogueLikeGame.UI
                 }
                 RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
                 if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
+                if (handover) _notice.text = $"Joueur {Me + 1}, à toi ! Ton allié est prêt.";
             }
         }
 
@@ -542,7 +565,7 @@ namespace RogueLikeGame.UI
             if (guiding && !_mobile)
                 Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             if (State.Players.Length == 2)
-                Add(side, HudControls.ActionButton("Relais", () => Relay(0)), "relayOpen");
+                Add(side, HudControls.ActionButton("Relais", () => Relay(Me)), "relayOpen");
             TeamLine(side);
             RefreshRival();
             _reserve.Clear();
@@ -582,7 +605,7 @@ namespace RogueLikeGame.UI
         {
             int owner = bench ? 0 : column / RunEngine.ColumnsPerPlayer;
             var unit = State.Players[owner].Units.Find(u => u.OnBench == bench && u.Column == column && (bench || u.Row == rank));
-            Command Placement(RunUnit source) => Command.Move(0, State.Round, source.InstanceId, column, rank, bench);
+            Command Placement(RunUnit source) => Command.Move(Me, State.Round, source.InstanceId, column, rank, bench);
             void Move(RunUnit source) => PreviewMove(Placement(source));
             void Select()
             {
@@ -683,11 +706,11 @@ namespace RogueLikeGame.UI
                 Guard(button, error);
                 if (error == CommandError.None) Tooltip(button, false, false, () => Text(_tip, help, "detail"));
             }
-            ActionPrice("dice", "Relancer", Player.FreeRoll ? 0 : 1, () => Send(Command.Reroll(0, State.Round)),
+            ActionPrice("dice", "Relancer", Player.FreeRoll ? 0 : 1, () => Send(Command.Reroll(Me, State.Round)),
                 Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.FreeRoll ? 0 : 1));
             bool max = Player.Rank >= _session.Run.Engine.MaxRank;
             ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
-                () => Send(Command.LevelUpOutpost(0, State.Round)),
+                () => Send(Command.LevelUpOutpost(Me, State.Round)),
                 Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _session.Run.Engine.MaxRank),
                 "Agrandir l’avant-poste");
             var row = Box(_shop, "row marketCards");
@@ -707,7 +730,7 @@ namespace RogueLikeGame.UI
                     Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1));
                 void Purchase()
                 {
-                    if (error == CommandError.None) Send(Command.Buy(0, State.Round, slot, id));
+                    if (error == CommandError.None) Send(Command.Buy(Me, State.Round, slot, id));
                     else { _notice.text = Preparation.Error(error); _audio.Play(Sound.ShopDenied); }
                 }
                 void Preview()
@@ -723,7 +746,7 @@ namespace RogueLikeGame.UI
                     var actions = Box(_purchase, "row");
                     Click(actions, $"Acheter {data.Cost}", Purchase, "primary grow").SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
-                        () => Send(Command.ToggleLock(0, State.Round, slot)), "grow").SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
+                        () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow").SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     OnSizeChanged(_purchase, size =>
                     {
                         if (_raisedOffer != card) return;
@@ -752,7 +775,7 @@ namespace RogueLikeGame.UI
                 buy.EnableInClassList("expensive", !credit && Player.Lueurs < data.Cost);
                 if (!_mobile)
                 {
-                    var padlock = Click(card, "", () => Send(Command.ToggleLock(0, State.Round, slot)), "padlock");
+                    var padlock = Click(card, "", () => Send(Command.ToggleLock(Me, State.Round, slot)), "padlock");
                     Glyph(padlock, Player.Locked[i] ? PrototypeGlyphs.Lock : "unlock", 2);
                     padlock.SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     padlock.tooltip = T(Player.Locked[i] ? "ui.shop.unlock" : "ui.shop.lock");

@@ -189,7 +189,7 @@ namespace RogueLikeGame.UI
                 {
                     _audio.Play(Sound.UiClick);
                     CloseAwakening();
-                    Send(Command.ChooseAwakening(0, State.Round, unit.InstanceId, slot));
+                    Send(Command.ChooseAwakening(Me, State.Round, unit.InstanceId, slot));
                 }), "action awakeningCard");
                 if (!Application.isMobilePlatform) card.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
                 if (unit.Awakening == i + 1) card.AddToClassList("selected");

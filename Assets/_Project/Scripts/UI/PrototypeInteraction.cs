@@ -171,7 +171,7 @@ namespace RogueLikeGame.UI
                 Open(next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
             }
 
-            Text(modal, owner == 0 ? "Relais · votre banc" : "Relais · banc allié", "title");
+            Text(modal, owner == Me ? "Relais · votre banc" : "Relais · banc allié", "title");
             string Name(string id) => DataFor(id).DisplayName;
             var gift = ally.Units.Find(u => u.InstanceId == ally.OfferedUnitId);
             if (gift != null)
@@ -258,7 +258,7 @@ namespace RogueLikeGame.UI
             Text(words, value == 1 ? T("ui.sell.value.one") : T("ui.sell.value", value), "gold");
             if (unit.Items.Count > 0)
                 Text(modal, "Retour à la Malle · " + string.Join(", ", unit.Items.Select(x => Definition(x).Name)), "detail");
-            var changes = TeamChanges(Command.Sell(0, State.Round, unit.InstanceId));
+            var changes = TeamChanges(Command.Sell(Me, State.Round, unit.InstanceId));
             if (changes.Count > 0)
             {
                 modal.AddToClassList("teamPreview");
@@ -291,7 +291,7 @@ namespace RogueLikeGame.UI
                         return;
                     }
                     Close();
-                    Send(Command.Sell(0, State.Round, unit.InstanceId));
+                    Send(Command.Sell(Me, State.Round, unit.InstanceId));
                 }
                 Tick();
                 ScheduleGuarded(modal, Tick).Every(100);

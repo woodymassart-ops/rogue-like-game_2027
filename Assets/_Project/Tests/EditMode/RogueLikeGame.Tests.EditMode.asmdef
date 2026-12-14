@@ -6,6 +6,7 @@
     "RogueLikeGame.UI",
     "RogueLikeGame.Data",
     "RogueLikeGame.EditorTools",
+    "RogueLikeGame.Network",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

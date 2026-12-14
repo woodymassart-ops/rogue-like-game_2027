@@ -3,6 +3,7 @@
   "rootNamespace": "RogueLikeGame.UI",
   "references": [
     "RogueLikeGame.Gameplay",
-    "RogueLikeGame.Data"
+    "RogueLikeGame.Data",
+    "RogueLikeGame.Network"
   ]
 }

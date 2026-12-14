@@ -201,7 +201,7 @@ namespace RogueLikeGame.UI
                 _notice.text = T("ui.relic.unworn_reminder");
                 return;
             }
-            Send(Command.Ready(0, State.Round));
+            Send(Command.Ready(Me, State.Round));
         }
     }
 }
