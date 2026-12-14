@@ -93,3 +93,13 @@ Woody valide le jalon complet de docs/design/campement-carte-duo.md : les tâche
 ## 2026-12-14 — Entretien des ★★★ en duo
 
 Woody garde la règle de #086 : en duo contre le Rival, chaque joueur paie 5 lueurs de son revenu par unité ★★★ déployée. Le revenu ne descend pas sous 4 lueurs, et le banc et l'épargne ne sont pas touchés. Le Rival reçoit aussi +2 lueurs par dotation. Résultat : solo 60,6 %, duo 58,2 %, duo coordonné 75,3 %. L'entretien doit être affiché clairement dans le détail du revenu.
+
+
+## 2026-12-14 — Profondeur des compositions : Contres et Pactes
+
+Woody trouve les compositions trop simples (« combiner des persos et c'est gagné »). Il choisit la piste **Contres et Pactes** :
+- des traits de contre annoncés sur les élites et les boss ;
+- 1 pacte au choix parmi 3 à chaque acte ;
+- le Rival qui contre la synergie dominante.
+
+Cette piste passe avant le Campement. Le roster plus large viendra plus tard. Tâches Codex #091 (conception) et #092 (première implémentation).
