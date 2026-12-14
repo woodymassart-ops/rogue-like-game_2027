@@ -103,7 +103,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         private int _size;
         private readonly int _capacity;
-        private readonly int[] _offers = new int[5];
+        private readonly int[] _offers = new int[PlayerState.ShopSlots];
         public int Choose(PlayerState army, bool random, Random.Pcg32 choice)
         {
             Array.Clear(_copies, 0, _copies.Length);

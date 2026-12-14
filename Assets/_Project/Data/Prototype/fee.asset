@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: fee
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
   <Id>k__BackingField: fee
-  <DisplayName>k__BackingField: "F\xE9e de Warzilate"
+  <DisplayName>k__BackingField: "F\xE9e"
   <Race>k__BackingField: 22
   <Element>k__BackingField: 9
   <Cost>k__BackingField: 2

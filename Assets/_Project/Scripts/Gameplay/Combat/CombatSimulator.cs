@@ -52,6 +52,19 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Tournée (Chope salée, 2 membres) : au premier Offensif d'un membre, ses voisins boivent un coup.</summary>
         private readonly bool[] _tournee = new bool[2];
 
+        /// <summary>Bis (Reflets, 2 membres) : une fois par combat, après un Ultime allié, un autre Reflet gagne la moitié de sa jauge.</summary>
+        private readonly bool[] _bis = new bool[2];
+
+        /// <summary>Relève (Ordre, 2 membres) : une fois par combat, le premier membre frappé abrite ses voisins.</summary>
+        private readonly bool[] _releve = new bool[2];
+
+        private void ShieldNeighbours(CombatUnit source, int amount)
+        {
+            foreach (var ally in new List<CombatUnit>(_units))
+                if (ally.Side == source.Side && ally.IsAlive && Targeting.AreOrthogonalNeighbours(ally, source))
+                    ApplyEffect(source, ally, SkillEffect.Shield(0, amount), SkillSlot.Defensive);
+        }
+
         /// <summary>Au moins deux membres différents (hors invocations) de la famille dans ce camp.</summary>
         private bool FamilyActive(string[] family, CombatSide side)
         {
@@ -202,6 +215,8 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatSide side in new[] { CombatSide.Player, CombatSide.Enemy })
             {
                 _tournee[(int)side] = FamilyActive(CombatFamilies.Chope, side);
+                _bis[(int)side] = FamilyActive(CombatFamilies.Reflets, side);
+                _releve[(int)side] = FamilyActive(CombatFamilies.Ordre, side);
                 if (!FamilyActive(CombatFamilies.Atelier, side)) continue;
                 foreach (var back in _units)
                     if (back.Side == side && back.Row == BoardRow.Back && !back.IsSummon && CombatFamilies.Has(CombatFamilies.Atelier, back.Definition))
@@ -363,6 +378,15 @@ namespace RogueLikeGame.Gameplay.Combat
                 actor.NextActionTime = _time + Delay(actor.NormalUltimate
                     ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed);
                 CastSkill(actor, definition.Ultimate, SkillSlot.Ultimate);
+                if (_bis[(int)actor.Side])
+                    foreach (var echo in _units)
+                        if (echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
+                            CombatFamilies.Has(CombatFamilies.Reflets, echo.Definition))
+                        {
+                            _bis[(int)actor.Side] = false;
+                            ChangeMana(actor, echo, echo.Definition.MaxMana / 2);
+                            break;
+                        }
                 return;
             }
 
@@ -681,6 +705,11 @@ namespace RogueLikeGame.Gameplay.Combat
             target.HasBeenHit = true;
             target.RearmDefensive();
             ApplyDamage(source.Id, target, damage, true, flags);
+            if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
+            {
+                _releve[(int)target.Side] = false;
+                ShieldNeighbours(target, CombatFamilies.ReleveShield);
+            }
             if (target.IsAlive)
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
         }

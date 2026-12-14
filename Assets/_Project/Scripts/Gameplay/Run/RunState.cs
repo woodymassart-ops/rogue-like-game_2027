@@ -223,8 +223,10 @@ namespace RogueLikeGame.Gameplay.Run
         public Pact[] Choices = Array.Empty<Pact>();
         public string FirstPurchase = "";
         public int Debt, PactVote; // 0 en attente, sinon indice + 1
-        public string[] Offers = new string[5]; // chaîne vide si indisponible
-        public bool[] Locked = new bool[5];
+        /// <summary>Offres de l'étal : 6 depuis le lot D (#104), pour que le roster agrandi reste atteignable.</summary>
+        public const int ShopSlots = 6;
+        public string[] Offers = new string[ShopSlots]; // chaîne vide si indisponible
+        public bool[] Locked = new bool[ShopSlots];
         public List<RunUnit> Units = new List<RunUnit>();
         public List<Relic> Relics = new List<Relic>();
         public bool RelicPending;

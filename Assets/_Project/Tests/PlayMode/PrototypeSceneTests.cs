@@ -56,8 +56,8 @@ namespace RogueLikeGame.Tests.PlayMode
                 Assert.That(letters.HasCharacter(c, false, true), Is.True, c.ToString());
             }
             Assert.That(ribbon.resolvedStyle.unityFontDefinition.fontAsset, Is.SameAs(font));
-            Assert.That(ribbon.resolvedStyle.paddingLeft, Is.EqualTo(14f));
-            Assert.That(ribbon.resolvedStyle.paddingRight, Is.EqualTo(14f));
+            Assert.That(ribbon.resolvedStyle.paddingLeft, Is.EqualTo(10f)); // 6 offres depuis #104 : cartes plus étroites
+            Assert.That(ribbon.resolvedStyle.paddingRight, Is.EqualTo(10f));
             Assert.That(ribbon.resolvedStyle.textOverflow, Is.EqualTo(TextOverflow.Ellipsis));
             Assert.That(ribbon.resolvedStyle.unityTextOverflowPosition, Is.EqualTo(TextOverflowPosition.End));
             market.RemoveFromHierarchy();

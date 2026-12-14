@@ -40,6 +40,15 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>La Chope salée · Tournée.</summary>
         public static readonly string[] Chope = { "brok", "miguel", "tavernier", "ricksack" };
 
+        /// <summary>Reflets · Bis.</summary>
+        public static readonly string[] Reflets = { "dorchadas", "dagslys", "miguel", "idole", "simplepaul" };
+
+        /// <summary>Ordre du Dernier Rempart · Relève.</summary>
+        public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul" };
+
+        /// <summary>Relève : bouclier donné aux voisins du premier membre de l'Ordre frappé.</summary>
+        public const int ReleveShield = 10;
+
         /// <summary>Remontage : mana donnée à l'allié placé devant un membre de l'Atelier.</summary>
         public const int RemontageMana = 25;
 

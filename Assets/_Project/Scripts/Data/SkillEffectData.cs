@@ -59,6 +59,7 @@ namespace RogueLikeGame.Data
             EffectKind.Heal => SkillEffect.Heal(Percent, Flat, Scope),
             EffectKind.Shield => SkillEffect.Shield(Percent, Flat, Scope),
             EffectKind.Taunt => SkillEffect.Taunt(Flat, Scope),
+            EffectKind.Charm => SkillEffect.Charm(Flat, Scope),
             EffectKind.Stun => SkillEffect.Stun(Flat, Scope),
             EffectKind.ManaGain => SkillEffect.ManaGain(Flat, Scope),
             EffectKind.ManaSteal => SkillEffect.ManaSteal(Flat),

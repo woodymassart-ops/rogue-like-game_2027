@@ -69,5 +69,39 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Assert.That(healed, Does.Not.Contain("loin"));
             Assert.That(healed.FindAll(id => id == "voisin").Count, Is.EqualTo(1), "Une seule tournée par membre.");
         }
+
+        [Test]
+        public void ReleveShieldsTheNeighboursOfTheFirstOrderMemberHit()
+        {
+            UnitPlacement[] board =
+            {
+                Place(Unit("haraald", 80, 1), CombatSide.Player, BoardRow.Front, 0),
+                Place(Unit("elena", 80, 1), CombatSide.Player, BoardRow.Back, 2),
+                Place(Unit("voisin", 80, 1), CombatSide.Player, BoardRow.Front, 1),
+                Place(Unit("brute", 400, 5, speed: 9), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            CombatResult result = Run(Rules(timeLimit: 300), board);
+            var shields = OfType(result, CombatEventType.ShieldGained).FindAll(e => e.Actor == Index(result, "haraald"));
+            Assert.That(shields.Count, Is.EqualTo(1), "Une seule relève par combat.");
+            Assert.That(shields[0].Target, Is.EqualTo(Index(result, "voisin")));
+            Assert.That(shields[0].Value, Is.EqualTo(CombatFamilies.ReleveShield));
+        }
+
+        [Test]
+        public void BisGivesHalfAGaugeToAnotherReflectAfterAnAllyUltimate()
+        {
+            var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(0, 1));
+            UnitPlacement[] board =
+            {
+                Place(Unit("dagslys", 80, 1, speed: 9, maxMana: 10, startingMana: 10, ultimate: ult), CombatSide.Player, BoardRow.Front, 0),
+                Place(Unit("miguel", 80, 1, speed: 1, maxMana: 100), CombatSide.Player, BoardRow.Back, 2),
+                Place(Unit("brute", 400, 1, speed: 1), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            CombatResult result = Run(Rules(timeLimit: 300), board);
+            var gains = OfType(result, CombatEventType.ManaChanged).FindAll(e =>
+                e.Actor == Index(result, "dagslys") && e.Target == Index(result, "miguel"));
+            Assert.That(gains.Count, Is.EqualTo(1), "Un seul Bis par combat.");
+            Assert.That(gains[0].Value, Is.EqualTo(50));
+        }
     }
 }

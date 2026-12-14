@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eb17b76099642946b68437e3aac5ef7, type: 3}
+  m_Name: reflets
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SynergyData
+  <Id>k__BackingField: reflets
+  <DisplayName>k__BackingField: Reflets
+  <Element>k__BackingField: 0
+  _races: 
+  _tiers:
+  - <Count>k__BackingField: 2
+    <Description>k__BackingField: "Bis \xB7 Une fois par combat, apr\xE8s un Ultime alli\xE9, un autre Reflet gagne la moiti\xE9 de sa jauge de mana."
+  _units:
+  - dorchadas
+  - dagslys
+  - miguel
+  - idole
+  - simplepaul

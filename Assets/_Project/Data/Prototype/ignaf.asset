@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ignaf
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
   <Id>k__BackingField: ignaf
-  <DisplayName>k__BackingField: Ignaf Silarrosse
+  <DisplayName>k__BackingField: Ignaf
   <Race>k__BackingField: 6
   <Element>k__BackingField: 1
   <Cost>k__BackingField: 3

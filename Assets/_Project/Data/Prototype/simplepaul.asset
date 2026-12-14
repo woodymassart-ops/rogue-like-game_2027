@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: simplepaul
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: simplepaul
+  <DisplayName>k__BackingField: Simple Paul
+  <Race>k__BackingField: 1
+  <Element>k__BackingField: 4
+  <Cost>k__BackingField: 3
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 45
+  <Attack>k__BackingField: 4
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 3
+  <MaxMana>k__BackingField: 120
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 7c757b5f391b6a6409c775d067c3ec4f, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 3d1b780d87ebb704cb214abbab78049d, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 337265f081b688c45af8e8f819981aaf, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}

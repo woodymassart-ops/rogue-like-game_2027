@@ -117,10 +117,10 @@ namespace RogueLikeGame.EditorTools
             var thierry = Unit("thierry", "Thierry", Front, 45, 5, 0, 6, 50, "Coup de lance",
                 Defense("thierry", "Roulade", 15, note: "Annuler le prochain coup."),
                 Ult("thierry", "Charge de Razolnilas", EnemyColumn, Damage(12)), 1, Race.Wombrat, Element.Earth);
-            Unit("ignaf", "Ignaf Silarrosse", Front, 90, 10, 2, 3, 70, "Poing de roche",
+            Unit("ignaf", "Ignaf", Front, 90, 10, 2, 3, 70, "Poing de roche",
                 Defense("ignaf", "Peau de roche", 20, note: "+4 armure pendant 40 tics."),
                 Ult("ignaf", "Éboulement d’Onyxguard", EnemyFrontRow, Damage(6), second: new Effect(EffectKind.Stun, 20)), 3, Race.Giant, Element.Earth);
-            Unit("haraald", "Haraald Féfroi", Front, 55, 3, 2, 4, 50, "Coup de bouclier",
+            Unit("haraald", "Haraald", Front, 55, 3, 2, 4, 50, "Coup de bouclier",
                 Defense("haraald", "Provocation", 15, note: "Allié adjacent à mi-vie : attirer les coups uniques pendant 40 tics.",
                     trigger: AllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
@@ -128,7 +128,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("invite", "Drap épais", 15, Shield(10)),
                 Ult("invite", "Place réservée", EnemyMelee, Damage(13), second: new Effect(EffectKind.Taunt, 15, scope: EffectScope.Self)),
                 1, Race.Spirit, Element.Void, note: "En boudant, attire les coups.");
-            Unit("fee", "Fée de Warzilate", Back, 36, 5, 0, 6, 60, "Étincelle",
+            Unit("fee", "Fée", Back, 36, 5, 0, 6, 60, "Étincelle",
                 Defense("fee", "Rosée", 15, Heal(12)),
                 Ult("fee", "Floraison", AllyMostWounded, Heal(24)), 2, Race.Spirit, Element.Nature,
                 onDeath: Skill("fee-mort", "Dernière lueur", OnDeath, AllyAll, 0, 0, "Vexée, revient en luciole.", Heal(6)));
@@ -138,6 +138,27 @@ namespace RogueLikeGame.EditorTools
                 Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
+            // #104 · lot D du roster JDR : Reflets et Ordre du Dernier Rempart.
+            Unit("idole", "L’Idole", Back, 40, 5, 0, 4, 90, "Éclat de miroir",
+                Defense("idole", "Reflet poli", 20, Shield(14)),
+                Ult("idole", "Face à face", EnemyHighestAttack, new Effect(EffectKind.Charm, 40), "Le plus gros bras ennemi frappe son propre reflet."),
+                3, Race.None, Element.Crystallization);
+            Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 120, "Pichenette",
+                Defense("simplepaul", "Sieste", 20, Shield(16)),
+                Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(22), "Lent à se réveiller, puis frappe tout le monde."),
+                3, Race.Human, Element.Celestial);
+            Unit("elena", "Elena", Front, 62, 4, 2, 4, 60, "Rapport de mission",
+                Defense("elena", "Bouclier de guilde", 15, Shield(14)),
+                Ult("elena", "Ordre de mission", AllyFrontRow, Shield(15), "Tout l’avant allié se met à couvert."),
+                2, Race.Human, Element.Earth);
+            Unit("rayat", "Rayât", Back, 30, 5, 0, 6, 50, "Flèche de traque",
+                Defense("rayat", "Raccourci", 10, Shield(8)),
+                Ult("rayat", "Piste cachée", EnemyBackRowLowestHealth, Damage(12)), 1, Race.Human, Element.Nature,
+                target: EnemyBackRowFirst);
+            Unit("toltaak", "Toltaak", Front, 85, 9, 1, 4, 80, "Griffe dorée",
+                Defense("toltaak", "Écailles d’or", 20, Shield(16)),
+                Ult("toltaak", "Voix ennemie", EnemyColumn, Damage(20), "Frappe toute une colonne ennemie."),
+                3, Race.Dragon, Element.Destruction);
             // Seredon Steinhart, père d'Aurun (demande de Woody, 14/12) : chef de la garde rapprochée, lances de lumière.
             Unit("seredon", "Seredon", Front, 80, 6, 2, 4, 80, "Lance d’argent",
                 Defense("seredon", "Garde du Faucon", 20, Shield(18)),
@@ -259,6 +280,14 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(2, $"Tournée · Au premier coup d’un membre de la Chope, ses voisins récupèrent {CombatFamilies.TourneeHeal} PV.")
             }, CombatFamilies.Chope);
+            Entry<SynergyData>("reflets").Configure("reflets", "Reflets", new[]
+            {
+                new Tier(2, "Bis · Une fois par combat, après un Ultime allié, un autre Reflet gagne la moitié de sa jauge de mana.")
+            }, CombatFamilies.Reflets);
+            Entry<SynergyData>("ordre").Configure("ordre", "Ordre du Dernier Rempart", new[]
+            {
+                new Tier(2, $"Relève · Le premier membre de l’Ordre frappé donne {CombatFamilies.ReleveShield} de bouclier à ses voisins.")
+            }, CombatFamilies.Ordre);
             Entry<RelicData>("razolnilas").Configure("razolnilas", "Razolnilas", attack: 3, specialBearer: thierry, extraAttack: 2);
             Entry<RelicData>("sceau").Configure("sceau", "Sceau de contrôle", mana: 20);
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);

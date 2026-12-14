@@ -180,7 +180,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var a = side?.Army;
                 if (a?.Units == null || a.Chest == null || side.Pool?.Length != Ids.Length ||
-                    a.Lueurs < 0 || a.Lueurs > Savings || a.Rank != line.RivalRank || a.Offers?.Length != 5 ||
+                    a.Lueurs < 0 || a.Lueurs > Savings || a.Rank != line.RivalRank || a.Offers?.Length != PlayerState.ShopSlots ||
                     a.Offers.Any(id => !string.IsNullOrEmpty(id)) ||
                     a.Units.Count > line.RivalSlots + BenchSize ||
                     side.NextUnitId < 1 || side.NextUnitId > 1000 ||

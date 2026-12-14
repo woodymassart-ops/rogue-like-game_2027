@@ -694,12 +694,12 @@
 .readyGroup .prepNotice { position: absolute; bottom: 132px; left: 0; right: 0; }
 .readyGroup .steps { position: absolute; bottom: 228px; left: 0; right: 0; }
 
-.market, .saleOverlay { position: absolute; bottom: 0; left: 4px; width: 1020px; height: 96px; }
-.marketActions { width: 160px; height: 96px; justify-content: space-between; margin-right: 8px; }
+.market, .saleOverlay { position: absolute; bottom: 0; left: 4px; width: 1030px; height: 96px; }
+.marketActions { width: 160px; height: 96px; justify-content: space-between; margin-right: 6px; }
 .market .marketAction { flex-direction: row; margin: 0; padding: 0 6px; }
 .marketAction .glyph { margin-right: 4px; }
-.marketCards { width: 852px; justify-content: space-between; }
-.market .offer { width: 164px; height: 96px; flex-shrink: 0; margin: 0; padding: 0; justify-content: center; }
+.marketCards { width: 858px; justify-content: space-between; }
+.market .offer { width: 143px; height: 96px; flex-shrink: 0; margin: 0; padding: 0; justify-content: center; }
 .offer .action.buySurface {
     position: absolute; left: 0; right: 0; top: 0; bottom: 0; height: auto;
     margin: 0; padding: 0; background-image: none; flex-direction: column; align-items: stretch;
@@ -709,19 +709,19 @@
 .offer .buySurface.expensive { opacity: 0.6; }
 .expensive .price .hudValue { color: #ff8877; }
 .market .offer .ribbon {
-    max-width: 100%; height: 24px; margin: 0; padding: 0 14px;
+    max-width: 100%; height: 24px; margin: 0; padding: 0 10px; font-size: 14px;
     -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; -unity-text-overflow-position: end;
 }
 .offerBody { height: 64px; padding: 0 4px; justify-content: space-between; }
-.offerBody .portrait { width: 60px; height: 60px; }
-.offerInfo { width: 86px; }
+.offerBody .portrait { width: 52px; height: 52px; }
+.offerInfo { width: 76px; }
 .traits, .price { justify-content: flex-end; height: 30px; }
 .traits .familyBadge { padding: 0; margin: 0; }
 .traits .boostText { margin: 0; padding: 0; }
 .price { padding-right: 4px; }
 .offer .action.padlock {
-    position: absolute; left: 68px; bottom: 6px; margin: 0; padding: 0;
+    position: absolute; left: 58px; bottom: 6px; margin: 0; padding: 0;
     width: 30px; height: 28px; min-width: 28px; min-height: 28px;
 }
 .offer .padlock .glyph { opacity: 0.55; }
@@ -817,7 +817,7 @@
 .compactHud .marketActions { height: 80px; width: 68px; margin-right: 4px; }
 .compactHud .market .marketAction { height: 40px; min-height: 40px; padding: 0; }
 .compactHud .marketCards { width: auto; flex-grow: 1; flex-basis: 0; min-width: 0; }
-.compactHud .market .offer { width: 19%; height: 80px; }
+.compactHud .market .offer { width: 16%; height: 80px; }
 .compactHud .market .offer.raisedOffer { translate: 0 -8px; border-width: 2px; border-color: var(--gold); }
 .compactHud .offerBody { padding: 0; height: 72px; justify-content: center; }
 .compactHud .offerBody .portrait { width: 52%; height: 54px; }

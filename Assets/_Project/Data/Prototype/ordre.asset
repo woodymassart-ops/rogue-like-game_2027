@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eb17b76099642946b68437e3aac5ef7, type: 3}
+  m_Name: ordre
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SynergyData
+  <Id>k__BackingField: ordre
+  <DisplayName>k__BackingField: Ordre du Dernier Rempart
+  <Element>k__BackingField: 0
+  _races: 
+  _tiers:
+  - <Count>k__BackingField: 2
+    <Description>k__BackingField: "Rel\xE8ve \xB7 Le premier membre de l\u2019Ordre frapp\xE9 donne 10 de bouclier \xE0 ses voisins."
+  _units:
+  - haraald
+  - ricksack
+  - elena
+  - rayat
+  - toltaak
+  - simplepaul

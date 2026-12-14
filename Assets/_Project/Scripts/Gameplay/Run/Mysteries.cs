@@ -620,9 +620,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (n == 11 && choices[0] == 1)
                 foreach (var p in players)
                 {
-                    string id = p.Offers[4];
+                    string id = p.Offers[p.Offers.Length - 1];
                     if (!string.IsNullOrEmpty(id)) s.Reserve.First(x => x.Id == id).Remaining++;
-                    p.Offers[4] = "";
+                    p.Offers[p.Offers.Length - 1] = "";
                 }
             e.Loot = e.Bonus = 0;
             return Success();

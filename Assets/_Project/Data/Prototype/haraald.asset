@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: haraald
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
   <Id>k__BackingField: haraald
-  <DisplayName>k__BackingField: "Haraald F\xE9froi"
+  <DisplayName>k__BackingField: Haraald
   <Race>k__BackingField: 2
   <Element>k__BackingField: 1
   <Cost>k__BackingField: 1

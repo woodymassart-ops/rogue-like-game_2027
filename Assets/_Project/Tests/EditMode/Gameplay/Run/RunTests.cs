@@ -360,7 +360,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Reject(null);
             Reject(Cmd(None));
             Reject(Cmd(BuyUnit, player: -1));
-            Reject(Cmd(BuyUnit, 5));
+            Reject(Cmd(BuyUnit, PlayerState.ShopSlots));
             Reject(Cmd(ToggleLock, -1));
             Reject(Cmd(Ready));
             Reject(Cmd(GiveUnit));
@@ -569,18 +569,18 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             for (int i = 1; i <= 3; i++) Ok(Cmd(BuyUnit, i));
             Ok(Cmd(SellUnit, unit: 2));
             Assert.AreEqual(5, P.Lueurs);
-            Assert.AreEqual(9, _state.Reserve.Single().Remaining);
+            Assert.AreEqual(8, _state.Reserve.Single().Remaining); // 6 offres depuis #104
             Ok(Cmd(ToggleLock, 4));
             Ok(Cmd(Reroll));
             Assert.AreEqual(4, P.Lueurs);
             Assert.IsTrue(P.Locked[4]);
-            Assert.AreEqual(5, _state.Reserve.Single().Remaining);
+            Assert.AreEqual(4, _state.Reserve.Single().Remaining);
             Ok(Cmd(BuyUnit));
             Ok(Cmd(PlaceUnit, unit: 5));
             Resolve(Enemy("b"));
             Assert.IsFalse(P.Locked[4]);
             Assert.AreEqual("a", P.Offers[4]);
-            Assert.AreEqual(4, _state.Reserve.Single().Remaining);
+            Assert.AreEqual(3, _state.Reserve.Single().Remaining);
         }
 
         [Test]
