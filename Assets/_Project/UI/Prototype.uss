@@ -632,6 +632,7 @@
 .resources .purse { border-color: var(--gold); }
 .resources .upkeep { min-width: 0; padding-left: 8px; padding-right: 8px; border-color: rgb(192, 80, 77); }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
+.action.mapToggle { height: 48px; margin: 0 8px 0 0; padding: 0 14px; border-color: var(--gold); }
 .awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }
 .prepMenu .menuSeed { height: 50px; flex-shrink: 0; }
 .prepMenu .copySeed { width: 100px; }

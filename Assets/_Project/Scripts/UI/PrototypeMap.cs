@@ -35,8 +35,14 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
+        private int _mapPromptRound;
+
+        private bool MapChoicePending => State.Rival != null && State.Round < _run.Engine.FinalRound &&
+            _run.Engine.Map(State)[State.Round + 1].IsFork;
+
         private void OpenMap()
         {
+            if (_mapOverlay != null) return;
             HideTip();
             _page.SetEnabled(false);
             _mapOverlay = Box(_page.parent, "veil");

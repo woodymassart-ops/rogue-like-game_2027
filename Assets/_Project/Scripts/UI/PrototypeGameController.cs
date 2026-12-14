@@ -184,6 +184,7 @@ namespace RogueLikeGame.UI
             _synergyPrimed = false;
             ClearItem(false);
             _relicPromptRound = 0;
+            _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
             _run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
@@ -278,6 +279,11 @@ namespace RogueLikeGame.UI
                 const string key = "Manor.Forecast.Seen";
                 _forecastHelp = !_shooting && PlayerPrefs.GetInt(key) == 0;
                 if (_forecastHelp) PlayerPrefs.SetInt(key, 1);
+            }
+            if (preparing && State.Rival != null && State.Round < _run.Engine.FinalRound)
+            {
+                var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle");
+                mapButton.tooltip = "Carte du manoir : choisir la prochaine salle";
             }
             _menuButton = Click(hud, "", PreparationMenu, "menuToggle");
             Glyph(_menuButton, "menu", 3);
@@ -474,6 +480,12 @@ namespace RogueLikeGame.UI
             FocusFirst();
             // La récompense de l'élite s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
             if (Player.Loot.Count > 0 && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
+            // La carte s'ouvre d'elle-même une fois par round quand une bifurcation attend un choix.
+            else if (MapChoicePending && _mapPromptRound != State.Round && !_shooting)
+            {
+                _mapPromptRound = State.Round;
+                OpenMap();
+            }
         }
 
         private void RefreshPreparation(bool economy)
