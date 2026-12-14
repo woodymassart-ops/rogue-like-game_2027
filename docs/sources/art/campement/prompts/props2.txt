@@ -1,0 +1,7 @@
+Pixel art game props, same art style, palette and pixel density as the reference image (chunky crisp pixels, dark outline, night lighting with warm orange highlights). Four separate objects arranged in a 2x2 grid on a flat pure magenta #FF00FF background, each object centered in its quarter with wide empty magenta margin, nothing touching another object or the edges, no shadows on the background, no text.
+These are UPGRADED, richer versions of a camp:
+Top-left: a large roaring hearth, a wide ring of carved stones, big bright flames, a cooking pot on a tripod and a navy-and-gold banner on a pole beside it.
+Top-right: a large commander tent in navy blue canvas with gold trim, a hanging lantern and a small pennant on top, flap open with warm light inside.
+Bottom-left: a proper forge: stone furnace glowing orange, a big anvil, a weapon rack holding spears, a grindstone.
+Bottom-right: a small stone chapel alcove with a pointed arch, several lit candles, a golden bell and flowers.
+All four in side view, standing on the same ground line, same scale (as if seen from the same distance).

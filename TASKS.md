@@ -299,3 +299,9 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [À relire] #044 — Frise prévisionnelle en préparation, Gameplay, UI et tests EditMode — **Codex** — `codex/047-retours-071`
   - Six actions dans le bandeau, simulation limitée du vrai combat, glissement sur une copie du placement, halo au survol et aide au premier affichage. La vitesse est fixe et les effets sont déterministes.
   - Compilation Roslyn Gameplay, Data et UI réussie. Deux tests EditMode exécutés directement sous .NET 10 avec NUnit, dix scénarios réussis. Vérifier dans Unity le rendu à 1280×720 et 1920×1080 et la capture `-autoshot` `02h-frise-prevue.png`. Unity non lancé sur demande.
+
+### #097 · Campement explorable — À relire (Codex)
+- Branche `codex/097-campement-hub`. Déplacement d’Aurun, cinq destinations, panneaux, effets et mode réduit. Le Feu, sans achat propre, évolue au premier déblocage du camp. Les autres lieux suivent leur catégorie, même sans équipement actif.
+- PNG rangés dans `Art/Decor/Campement/Resources/Campement`. Déclaration IA dans docs/ART.md. Aucun .meta créé.
+- Compilation Roslyn Gameplay et UI réussie. Cinq cas NUnit réussis par appel direct hors Unity. Géométrie des cinq cibles vérifiée par calcul en 1280×720, 1920×1080, 640×360 et 800×360.
+- À vérifier dans Unity après import des ressources, notamment le focus manette, le tactile et les autoshots `34a-campement-base`, `34b-campement-ameliore` et `34-campement` (atelier ouvert).

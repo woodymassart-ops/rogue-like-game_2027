@@ -1,0 +1,6 @@
+Pixel art game props, same art style, palette and pixel density as the reference image (chunky crisp pixels, dark outline, night lighting with warm orange highlights). Four separate objects arranged in a 2x2 grid on a flat pure magenta #FF00FF background, each object centered in its quarter with wide empty magenta margin, nothing touching another object or the edges, no shadows on the background, no text.
+Top-left: a small humble campfire, a ring of stones with a few logs and modest flames.
+Top-right: a small simple canvas tent, slightly worn, with a closed flap.
+Bottom-left: a simple wooden workbench with a hammer, a few tools and a small anvil.
+Bottom-right: a small wayside stone shrine with a single candle and a little bell.
+All four in side view, standing on the same ground line, same scale (as if seen from the same distance).

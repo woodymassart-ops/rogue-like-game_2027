@@ -11,6 +11,31 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
 {
     public sealed class CampTests
     {
+        [TestCase(Spur, CampPlace.Workshop)]
+        [TestCase(Front, CampPlace.Tent)]
+        [TestCase(Guard, CampPlace.Chapel)]
+        public void BuildingsFollowUnlocksEvenWithEmptyKit(CampChoice choice, CampPlace place)
+        {
+            var profile = CampProfile.New();
+            profile.Archives = 8;
+            Assert.AreEqual(1, CampHub.Version(profile, CampPlace.Fire));
+            Assert.IsTrue(profile.Unlock(choice));
+            foreach (CampPlace site in System.Enum.GetValues(typeof(CampPlace)))
+                Assert.AreEqual(site == place || site == CampPlace.Fire ? 2 : 1, CampHub.Version(profile, site));
+        }
+
+        [Test]
+        public void CircuitWrapsAndReverses()
+        {
+            var current = CampPlace.Gate;
+            foreach (var next in new[] { CampPlace.Chapel, CampPlace.Tent, CampPlace.Fire, CampPlace.Workshop, CampPlace.Gate })
+            {
+                Assert.AreEqual(next, CampHub.Step(current, true));
+                Assert.AreEqual(current, CampHub.Step(next, false));
+                current = next;
+            }
+        }
+
         [Test]
         public void CheckpointRestoresKitAndReceiptAcrossTwoLoads()
         {

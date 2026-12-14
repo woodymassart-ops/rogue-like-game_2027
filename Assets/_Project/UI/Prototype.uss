@@ -932,14 +932,31 @@
 .compactHud .manorMap .pressure { height: 22px; }
 .compactHud .manorMap .row .action { margin-top: 1px; margin-bottom: 1px; }
 
-.summary.camp { width: 680px; min-height: 490px; }
-.campTabs { margin: 8px 0; min-height: 44px; }
-.campTabs .hudButton { flex-grow: 1; flex-basis: 0; margin: 0 2px; font-size: var(--body); }
-.campTabs .hudButton.selected { color: var(--gold); background-color: #55314b; }
-.camp .campOffer { white-space: normal; height: auto; min-height: 46px; padding: 6px; }
-.compactHud .summary.camp { width: 94%; min-height: 0; }
-.compactHud .camp .title { font-size: var(--value); white-space: normal; }
-.compactHud .campTabs .hudButton { min-height: 44px; padding: 0; }
+.page.clearing { width: 100%; height: 100%; background-color: #180e27; }
+.campBar, .campDrawer {
+    position: absolute; background-color: rgba(25,15,44,0.94);
+    border-color: #bf8957; border-width: 1px; border-radius: 6px;
+}
+.campBar { top: 4px; left: 18%; right: 18%; padding: 4px; }
+.campBar Label { font-size: 18px; white-space: normal; }
+.campDrawer { top: 17%; bottom: 13%; left: 3%; width: 44%; padding: 16px; }
+.campDrawer.east { left: 53%; }
+.campDrawer Label { margin: 4px 0; }
+.campDrawer .gold { font-size: 24px; }
+.campDrawer .action { white-space: normal; height: auto; min-height: 46px; padding: 6px; flex-shrink: 0; }
+.campExit { position: absolute; bottom: 4px; right: 6px; width: 166px; }
+.compactHud .campBar Label { font-size: 13px; }
+.compactHud .campDrawer { bottom: 3%; padding: 6px; }
+.clearing .destination {
+    padding: 0; margin: 0; border-radius: 8px; border-width: 1px; border-color: transparent;
+    background-image: none; background-color: transparent; align-items: center; justify-content: flex-end;
+}
+.destination .placeName {
+    visibility: hidden; color: var(--gold); background-color: #21132f; font-size: 10px;
+    padding: 1px 4px; -unity-text-align: middle-center; margin-bottom: -14px;
+}
+.destination:hover, .destination:focus { border-color: rgba(0,0,0,0); border-bottom-color: var(--gold); background-color: rgba(0,0,0,0); -unity-background-image-tint-color: rgb(255, 236, 190); }
+.destination:hover .placeName, .destination:focus .placeName { visibility: visible; }
 
 /* #092 · Les contours suivent la simulation de préparation. */
 .camp .tile.threatened { border-width: 3px; border-color: var(--enemy); }

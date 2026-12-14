@@ -255,6 +255,7 @@ namespace RogueLikeGame.UI
             _page.RemoveFromClassList("salon");
             _page.Clear();
             _page.RemoveFromClassList("home");
+            _page.RemoveFromClassList("clearing");
         }
 
         // Premier bouton utile : jamais « Recommencer », qui efface la partie.

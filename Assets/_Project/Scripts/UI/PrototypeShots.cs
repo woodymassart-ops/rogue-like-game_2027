@@ -158,13 +158,20 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (name is "34a-campement-base" or "34b-campement-ameliore")
+                    {
+                        var destinations = _page.Query<Button>(className: "destination").ToList();
+                        if (destinations.Count != 5 || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
+                            throw new InvalidOperationException("Destination absente ou trop petite");
+                        CheckZones(destinations.ToArray());
+                    }
                     if (name is "06-fin" or "34-campement")
                     {
-                        var panel = _page.Q(className: name == "06-fin" ? "ending" : "camp");
+                        var panel = _page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
                             panel.Q<Label>("campReceipt")?.text.Contains("+18 Archives") != true)
                             throw new InvalidOperationException("Bilan du Domaine absent");
-                        var buttons = panel.Query<Button>().ToList();
+                        var buttons = panel.contentContainer.Query<Button>().ToList();
                         // Sur mobile, la fenêtre défile verticalement.
                         if (!_mobile) { CheckZones(panel); CheckZones(buttons.ToArray()); }
                         if (buttons.Any(b => b.isElided || b.worldBound.height < 43.9f ||
@@ -685,11 +692,17 @@ namespace RogueLikeGame.UI
             if (State.Phase != RunPhase.Lost) { Fail("fin de partie absente"); yield break; }
             yield return capture("06-fin");
             var demo = CampProfile.New();
+            Camp(demo);
+            yield return capture("34a-campement-base");
             demo.Settle("demo", State);
+            demo.Archives = 32;
+            demo.Unlock(CampChoice.Guard);
             demo.Unlock(CampChoice.Spur);
             demo.Unlock(CampChoice.Front);
             demo.Select(new CampKit { Tool = CampChoice.Spur, Talent = CampChoice.Front });
-            Camp(0, demo);
+            Camp(demo);
+            yield return capture("34b-campement-ameliore");
+            Camp(demo, CampPlace.Workshop);
             yield return capture("34-campement");
         }
 

@@ -3,6 +3,32 @@ using RogueLikeGame.Gameplay.Combat;
 
 namespace RogueLikeGame.Gameplay.Run
 {
+    // Circuit horaire depuis la grille.
+    public enum CampPlace { Gate, Chapel, Tent, Fire, Workshop }
+
+    public static class CampHub
+    {
+        public static CampPlace Step(CampPlace place, bool forward)
+        {
+            const int count = (int)CampPlace.Workshop + 1;
+            return (CampPlace)(((int)place + (forward ? 1 : count - 1)) % count);
+        }
+
+        public static int Version(CampProfile profile, CampPlace place)
+        {
+            // Le feu est commun à tout le camp, sans achat propre.
+            bool upgraded = place switch
+            {
+                CampPlace.Workshop => profile.Owns(CampChoice.Spur) || profile.Owns(CampChoice.Incense) || profile.Owns(CampChoice.Hourglass),
+                CampPlace.Tent => profile.Owns(CampChoice.Front) || profile.Owns(CampChoice.Back),
+                CampPlace.Chapel => profile.Owns(CampChoice.Guard) || profile.Owns(CampChoice.Assault),
+                CampPlace.Fire => profile.Unlocked.Count > 0,
+                _ => false
+            };
+            return upgraded ? 2 : 1;
+        }
+    }
+
     public enum CampChoice { None, Front, Back, Guard, Assault, Spur, Incense, Hourglass }
 
     [Serializable]

@@ -276,3 +276,7 @@ L'art-director lui fournit les valeurs du « Guide de style retenu » ; les dema
 ## Animations de Thierry et Dagslys (14/12/2026)
 
 Pour chacun : 16 poses générées par IA (route locale Codex CLI, image), avec la méthode du pilote d'Aurun (`docs/sources/art/animations/gen_hero.py` puis `build_hero.py`). Soit 32 générations, sans coût d'API. Toutes doivent figurer dans la **déclaration IA de Steam**.
+
+## Campement (#097) — déclaration Steam
+
+Le fond de la clairière et les huit sprites des deux niveaux de l’atelier, de la tente, de la chapelle et du feu sont des images pré-générées par IA. Les neuf PNG sont dans Assets/_Project/Art/Decor/Campement/Resources/Campement/. Le jeu anime ces images par code sans génération par IA en temps réel.
