@@ -102,6 +102,9 @@ namespace RogueLikeGame.Data
             ["elise.1"] = ("Fil tendu", "Une place de plus.", "Frappe aussi un voisin de la cible."),
             ["elise.2"] = ("Double nœud", "Encore un tour.", "Une charge défensive supplémentaire."),
             ["elise.3"] = ("Toile royale", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
+            ["seredon.1"] = ("Double lance", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+            ["seredon.2"] = ("Garde royale", "Encore un tour.", "Une charge défensive supplémentaire."),
+            ["seredon.3"] = ("Château de lances", "Personne ne passe.", "L’Ultime protège toute l’équipe deux fois plus."),
             ["herdoick.1"] = ("Double plan", "Une place de plus.", "Frappe aussi un voisin de la cible."),
             ["herdoick.2"] = ("Atelier rangé", "Encore un tour.", "Une charge défensive supplémentaire."),
             ["herdoick.3"] = ("Plan général", "Tout le monde y a droit.", "L’Ultime touche tout le monde."),
@@ -193,6 +196,10 @@ namespace RogueLikeGame.Data
                 Make("elise.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("elise.2", SkillSlot.Defensive, extraCharges: 1),
                 Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
+            ["seredon"] = new Set(
+                Make("seredon.1", SkillSlot.Offensive, extraTargets: 1),
+                Make("seredon.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("seredon.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
             ["herdoick"] = new Set(
                 Make("herdoick.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("herdoick.2", SkillSlot.Defensive, extraCharges: 1),

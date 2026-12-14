@@ -167,6 +167,9 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
             bool auron = deployed.Any(x => x.Hero && x.Id == "auron");
+            // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 3, 20 et 20.
+            int celestial = board.Select(x => x.Definition).Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count();
+            int halo = celestial >= 3 ? 20 : celestial >= 2 ? 10 : 0;
             var bonuses = new List<CombatStartModifier>();
             for (int i = 0; i < board.Count; i++)
             {
@@ -182,6 +185,11 @@ namespace RogueLikeGame.Gameplay.Run
                 if (auron && unit.Items.Count != 0) mana += 20;
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
+                if (cell.Definition.Element == Element.Celestial)
+                {
+                    shield += halo;
+                    mana += halo;
+                }
                 bool steal = abyss >= 2 && cell.Definition.Element == Element.Void;
                 if (steal && abyss >= 3) attack += 2;
                 SkillDefinition death = null;

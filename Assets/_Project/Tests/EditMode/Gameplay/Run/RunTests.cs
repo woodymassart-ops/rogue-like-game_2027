@@ -271,6 +271,25 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void CelestialHaloNeedsTwoDistinctCelestials()
+        {
+            CatalogUnit Entry(string id) =>
+                new CatalogUnit(new UnitDefinition(id, id, Race.Human, Element.Celestial, 20, 5, 5, maxMana: 60), 1, 10);
+            var engine = new RunEngine(new[] { Entry("a"), Entry("b"), Entry("c") });
+            var state = engine.Create(1, 1);
+            void Add(string id, int col, BoardRow row = BoardRow.Back) =>
+                state.Players[0].Units.Add(new RunUnit { Id = id, Column = col, Row = row, InstanceId = state.NextUnitId++ });
+            CombatSetup Setup() => engine.BuildCombatSetup(state, new[] { Enemy("enemy") });
+            Add("a", 0);
+            Add("a", 1);
+            Assert.IsEmpty(Setup().StartModifiers, "Deux exemplaires de la même unité ne font pas une famille.");
+            Add("b", 2);
+            Assert.AreEqual(10, Setup().StartModifiers.Single(x => x.Column == 2).Shield);
+            Add("c", 0, BoardRow.Front);
+            Assert.AreEqual(20, Setup().StartModifiers.Single(x => x.Column == 0 && x.Row == BoardRow.Front).Shield);
+        }
+
+        [Test]
         public void SharedBoardUsesDistinctSynergyTiers()
         {
             CatalogUnit Entry(string id, Element element, Race race = Race.None) =>

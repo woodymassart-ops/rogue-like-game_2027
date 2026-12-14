@@ -234,6 +234,8 @@ namespace RogueLikeGame.UI
             { "unit.elise.bio", "Araignée mage, bien plus petite qu’autrefois. Son cocon immobilise ; à sa mort, une petite araignée éclot." },
             { "unit.araignee.line", "« Tic-tic-tic ! »" },
             { "unit.araignee.bio", "Elle sort du cocon d’Elise et mord la première cheville venue." },
+            { "unit.seredon.line", "« Un Steinhart ne recule pas. Il anime le mur. »" },
+            { "unit.seredon.bio", "Seredon Steinhart, père d’Aurun et chef de la garde rapprochée du roi, au sein de l’Ordre du Faucon doré. Comme tous les Steinhart, il lie son essence aux objets : ses lances de lumière entourent l’équipe comme le blason de la famille entoure son château." },
             { "unit.herdoick.line", "« Chaque boulon a sa place. Toi aussi. »" },
             { "unit.herdoick.bio", "Grand ingénieur nain de Mistnébak. Son plan de bataille donne du mana aux machines placées devant lui." },
             { "unit.peikko.line", "« Elle tire ! … Elle tire trop. Couchez-vous. »" },

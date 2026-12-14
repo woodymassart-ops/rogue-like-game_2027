@@ -138,6 +138,11 @@ namespace RogueLikeGame.EditorTools
                 Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
+            // Seredon Steinhart, père d'Aurun (demande de Woody, 14/12) : chef de la garde rapprochée, lances de lumière.
+            Unit("seredon", "Seredon", Front, 80, 6, 2, 4, 80, "Lance d’argent",
+                Defense("seredon", "Garde du Faucon", 20, Shield(18)),
+                Ult("seredon", "Phalange illuminée", AllyAll, Shield(12), "Des lances de lumière entourent l’équipe."),
+                3, Race.Human, Element.Celestial);
             // #103 · lot C du roster JDR : l'Atelier de Gromvir et la Chope salée.
             Unit("herdoick", "Herdoick", Back, 42, 4, 1, 4, 60, "Clé de serrage",
                 Defense("herdoick", "Plan de repli", 15, Shield(10)),
@@ -241,6 +246,11 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(2, "Vexation · Le premier Esprit tombé revient bouder à 1 PV et demi-attaque.")
             }, Race.Spirit, Race.GoblinSpirit);
+            Entry<SynergyData>("celeste").Configure("celeste", "Céleste", Element.Celestial, new[]
+            {
+                new Tier(2, "Halo · Chaque Céleste commence avec 10 de bouclier et 10 mana."),
+                new Tier(3, "Halo · Chaque Céleste commence avec 20 de bouclier et 20 mana.")
+            });
             Entry<SynergyData>("atelier").Configure("atelier", "Atelier de Gromvir", new[]
             {
                 new Tier(2, $"Remontage · L’allié placé devant un membre de l’Atelier commence avec {CombatFamilies.RemontageMana} mana.")

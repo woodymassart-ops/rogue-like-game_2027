@@ -6,6 +6,12 @@
 > **#101 · Lot A du roster JDR · Codex puis Claude · Fait (0.25.0)** — Famille **Esprits du manoir** et sa règle **Vexation**, codées par Codex : à deux Esprits différents, le premier tombé revient bouder à 1 PV et à demi-attaque, une fois par camp. Codex a été coupé par sa limite hebdomadaire ; Claude a terminé le lot : textes, sprites temporaires tintés, données régénérées et 3 tests EditMode de Vexation. Recrues : **Invité fantôme** (1 lueur, attire les coups en boudant), **Fée de Warzilate** (2, soigne et revient en luciole), **Elise** (3, Esprit et Gobelin, cocon puis petite araignée à sa mort). Brok, Thierry et Haraald restent inchangés : leurs gestes « drôles » sont reportés après une mesure.
 > Les sauvegardes de parties en cours créées avant la 0.25 sont refusées proprement, car la réserve dépend du catalogue. Le test de partie complète prend la première graine gagnante parmi 1 à 10. 391 tests EditMode réussis et 0 échec, 2 PlayMode, 62+62 captures. **Pas encore fait** : les simulations sur 1 000 graines et une capture d'un Esprit qui boude. Elles sont à faire au retour de Codex (19/12) ou par Claude.
 
+> **Familles et Seredon · Claude · Fait (0.29.0 et 0.30.0)** — Demandes de Woody.
+> - **0.29.0** : règles Remontage (Atelier, 2 membres : l'allié devant un membre commence avec +25 mana) et Tournée (Chope, 2 membres : au premier coup d'un membre, ses voisins orthogonaux récupèrent 6 PV). Les familles sont définies par identifiants dans `CombatFamilies` ; une unité peut appartenir à plusieurs familles.
+> - **0.30.0** : famille **Céleste**, avec l'effet Halo (2 Céleste : 10 de bouclier et 10 mana ; 3 Céleste : 20 et 20), et **Seredon Steinhart**, père d'Aurun (Humain · Céleste, 3 lueurs, avant ; Ultime « Phalange illuminée » : bouclier de 12 à toute l'équipe). Le nom ne figure pas dans les documents de JDR ; le personnage est bâti sur la description de la famille.
+> - Reste à faire : la Tournée « dernière recrue achetée » (version complète), l'équilibrage sur 1000 graines, les vrais sprites.
+> - Vérifications : 403 EditMode réussis, 0 échec + 2 PlayMode ; 62+62 captures.
+
 > **#103 · Lot C du roster (Atelier de Gromvir et Chope salée) · Claude · Fait (0.28.0)** — 6 nouvelles recrues :
 > - **Herdoick** (Nain · Terre, 2 lueurs) : son Ultime donne +25 mana à l'avant allié.
 > - **Peikko** (Hobgobelin · Destruction, 2 lueurs) : sa tourelle explose sur la cible et ses voisins.
