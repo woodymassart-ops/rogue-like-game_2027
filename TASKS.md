@@ -1,10 +1,13 @@
-> **#098 · Codex · Fait (conception relue par Claude)** — [Roster élargi](docs/design/roster-elargi.md). 26 recrues, 8 familles et 4 lots jouables proposés. Documentation seule, simulations à venir.
+> **Où on en est (14/12, 16 h 30)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ), 0.23.0 (Campement), 0.23.1 (animations de Thierry et Dagslys), 0.24.0 (Campement-hub), 0.24.1 (bouton « À deux · même écran », graine aléatoire). Codex est à sa limite d'usage jusqu'à 17 h 18.
+> **File de Codex (départ à 17 h 23)** : #099 dette technique (0.24.2), puis #101 lot A, #106 coop en ligne, puis #102 à #105 (lots B à E). Les consignes sont prêtes.
+> **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
+> **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
-> **Où on en est (14/12, 15 h)** — Livrées aujourd'hui : 0.21.0 (Contres et Pactes), 0.22.0 (PNJ et issues cachées), 0.23.0 (Campement).
-> **En cours** : Claude génère les animations de Thierry et Dagslys (méthode du pilote d'Aurun, `docs/sources/art/animations/gen_hero.py` et `build_hero.py`).
-> **Validé par Woody** : vote commun du Pacte au round 8, objet de départ à 1 lueur, garde à 22 PV et 3 Atq.
-> **Demandé par Woody** : un Campement-hub où l'on se déplace, avec chaque élément animé et les améliorations visibles (#097) ; une analyse de l'état du jeu (#096).
-> **Ensuite** : décor et portraits (Campement, PNJ), les 6 Pactes restants, playtests avec de vraies paires, puis un roster plus large.
+> **#106 · Coop en ligne, première tranche · Codex · À faire** — [Plan](docs/tech/coop-en-ligne.md). ICommandLink local ou en ligne (Sessions, Relay), code à 6 caractères, somme de contrôle à chaque round, reconnexion par rejeu, tests sans réseau.
+
+> **#101 à #105 · Roster JDR, lots A à E · Codex · À faire** — A Terre et Esprits du manoir ; B Néant et Gobelins (culte de Gabou) ; C Atelier de Gromvir et Chope salée ; D Reflets et Ordre du Dernier Rempart ; E Gardiens du Labyrinthe. Pour chaque lot : tests, 1 000 graines, sprite fixe.
+
+> **#098 · Codex · Fait (conception relue par Claude)** — [Roster élargi](docs/design/roster-elargi.md). 26 recrues, 8 familles et 4 lots jouables proposés. Documentation seule, simulations à venir.
 
 > **#096 · Codex · Fait (analyse relue par Claude)** — [État du jeu 0.23](docs/QA/etat-du-jeu-0.23.md). Audit documentaire et visuel 720p, dix priorités et cinq arbitrages. Aucun nouveau playtest.
 
