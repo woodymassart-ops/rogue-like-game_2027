@@ -156,7 +156,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 state.Round = round;
                 return CombatSimulator.Run(engine.BuildCombatSetup(state, PrototypeManor.Enemies(_db, round))).Fingerprint;
             }
-            for (int r = 1; r <= 7; r++) Assert.AreEqual(Fight(demo, r), Fight(_engine, r));
+            // Les cases de terrain dépendent du type de round : on ne compare que les rounds de même type.
+            for (int r = 1; r <= 7; r++)
+                if (demo.Plan[r].Kind == _engine.Plan[r].Kind) Assert.AreEqual(Fight(demo, r), Fight(_engine, r));
         }
 
         // Empreinte produite par le catalogue v3 avant l'ajout de la Plume et du Linceul.

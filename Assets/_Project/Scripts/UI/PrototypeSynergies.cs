@@ -24,13 +24,21 @@ namespace RogueLikeGame.UI
             State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench)
                 .Select(u => _session.Run.Engine.DefinitionOf(u, owner))).ToList();
 
+        private List<UnitDefinition> RuneMembers()
+        {
+            var cells = _session.Run.Engine.TerrainFor(State);
+            return State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench &&
+                cells.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
+                    t.Row == u.Row && t.Column == u.Column)).Select(u => _session.Run.Engine.DefinitionOf(u, owner))).ToList();
+        }
+
         private List<string> TeamChanges(Command command)
         {
             var changes = new List<string>();
             if (State.Players.Length != 2 || !_session.Run.Engine.PreviewTeam(State, command, out var before, out var after))
                 return changes;
-            var oldLines = SynergyView.Lines(Synergies, before.Deployed);
-            var newLines = SynergyView.Lines(Synergies, after.Deployed);
+            var oldLines = SynergyView.Lines(Synergies, before.Deployed, before.RuneMembers);
+            var newLines = SynergyView.Lines(Synergies, after.Deployed, after.RuneMembers);
             foreach (var family in Synergies)
             {
                 int previous = oldLines.Find(l => l.Data == family)?.Reached ?? 0;
@@ -108,7 +116,7 @@ namespace RogueLikeGame.UI
             _synergyList.Clear();
             _familyRows.Clear();
             _familyTips.Clear();
-            var lines = SynergyView.Lines(Synergies, DeployedDefinitions());
+            var lines = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers());
             foreach (var line in lines) Family(line);
             // Palier qui s'allume : petite animation et son (pas au premier affichage d'une partie).
             foreach (var synergy in Synergies)
@@ -196,11 +204,12 @@ namespace RogueLikeGame.UI
         private void FamilyBadges(VisualElement parent, UnitDefinition unit)
         {
             var deployed = DeployedDefinitions();
+            var runes = RuneMembers();
             // Une seule icône sur la carte, priorité au palier qui s'active.
             var families = Synergies.Where(s => SynergyView.Belongs(s, unit)).ToList();
             var boost = families.FirstOrDefault(s => SynergyView.Progresses(s, deployed, unit) &&
                 s.Tiers.Any(t => t.Count == 1 + deployed.Where(u => SynergyView.Belongs(s, u))
-                    .Select(u => u.Id).Distinct().Count()));
+                    .Select(u => u.Id).Distinct().Count() + runes.Count(u => SynergyView.Belongs(s, u))));
             var family = boost ?? families.FirstOrDefault();
             var badge = Box(parent, boost != null ? "row familyBadge boost" : "row familyBadge");
             Icon(badge, family == null ? unit.Element.ToString() : FamilyIcon(family));

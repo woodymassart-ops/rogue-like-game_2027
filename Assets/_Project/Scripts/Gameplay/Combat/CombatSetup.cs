@@ -11,7 +11,7 @@ namespace RogueLikeGame.Gameplay.Combat
     /// </summary>
     public sealed class CombatSetup
     {
-        internal Run.Counter[] Counters = Array.Empty<Run.Counter>();
+        public IReadOnlyList<TerrainCell> Terrain { get; }
         internal Run.Pact[][] Pacts = Array.Empty<Run.Pact[]>();
         /// <summary>Crée la source d'aléatoire avec new Pcg32(seed, 0).</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, ulong seed, CombatSettings settings = null)
@@ -30,14 +30,14 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Avec des modificateurs de départ (voir CombatStartModifier) ; null = aucun.</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, ulong seed, CombatSettings settings,
-            IEnumerable<CombatStartModifier> startModifiers)
-            : this(placements, new Pcg32(seed, 0), settings, startModifiers)
+            IEnumerable<CombatStartModifier> startModifiers, IEnumerable<TerrainCell> terrain = null)
+            : this(placements, new Pcg32(seed, 0), settings, startModifiers, terrain)
         {
         }
 
         /// <summary>Avec des modificateurs de départ (voir CombatStartModifier) ; null = aucun.</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, Pcg32 random, CombatSettings settings,
-            IEnumerable<CombatStartModifier> startModifiers)
+            IEnumerable<CombatStartModifier> startModifiers, IEnumerable<TerrainCell> terrain = null)
         {
             if (placements == null)
                 throw new ArgumentNullException(nameof(placements));
@@ -46,6 +46,17 @@ namespace RogueLikeGame.Gameplay.Combat
 
             Settings = settings ?? CombatSettings.Default;
             RandomState = random.GetState();
+            var cells = new List<TerrainCell>();
+            if (terrain != null)
+                foreach (var cell in terrain)
+                {
+                    if ((uint)cell.Column >= Settings.Columns || (uint)cell.Side > 1 || (uint)cell.Row > 1 ||
+                        cell.Kind <= TerrainKind.None || cell.Kind > TerrainKind.Rune ||
+                        cells.Exists(t => t.Side == cell.Side && t.Row == cell.Row && t.Column == cell.Column))
+                        throw new ArgumentException("Case de terrain invalide ou en double.", nameof(terrain));
+                    cells.Add(cell);
+                }
+            Terrain = cells.AsReadOnly();
 
             var copy = new List<UnitPlacement>(placements);
             var occupied = new bool[2, 2, Settings.Columns];

@@ -28,6 +28,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         public sealed class TeamPreview
         {
+            public readonly List<UnitDefinition> RuneMembers = new List<UnitDefinition>();
             public readonly List<UnitDefinition> Deployed = new List<UnitDefinition>();
             public readonly List<(int source, int target, string skill, EffectKind effect, int flat, bool conditional)> Coverage =
                 new List<(int, int, string, EffectKind, int, bool)>();
@@ -37,11 +38,14 @@ namespace RogueLikeGame.Gameplay.Run
         private TeamPreview ReadTeam(RunState state)
         {
             var result = new TeamPreview();
+            var terrain = TerrainFor(state);
             for (int owner = 0; owner < state.Players.Length; owner++)
             foreach (var source in state.Players[owner].Units.Where(u => !u.OnBench))
             {
                 var def = DefinitionOf(source, owner);
                 result.Deployed.Add(def);
+                if (terrain.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
+                    t.Row == source.Row && t.Column == source.Column)) result.RuneMembers.Add(def);
                 if (state.Players.Length != 2) continue;
                 foreach (var skill in new[] { def.Offensive, def.Defensive, def.Ultimate, def.Periodic, def.OnDeath, def.PhaseTwo })
                 {

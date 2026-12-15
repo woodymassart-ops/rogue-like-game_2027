@@ -31,8 +31,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         /// <summary>Ordre exact à graine fixée. Une pose refusée ne produit aucun aperçu.</summary>
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> ForecastTurnOrder(
-            RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null,
-            Action<CombatSide, BoardRow, int> mark = null)
+            RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null)
         {
             var turns = new List<(int, long, UnitPlacement)>();
             if (count <= 0 || state.Phase != RunPhase.Preparation) return turns;
@@ -42,7 +41,6 @@ namespace RogueLikeGame.Gameplay.Run
                 return turns;
             if (!preview.Players.Any(p => p.Units.Any(u => !u.OnBench))) return turns;
             var simulation = new CombatRun(BuildCombatSetup(preview, enemies));
-            if (state.Counters.Length > 0) simulation.Mark = mark;
             simulation.Play(count, turns);
             return turns;
         }
@@ -56,9 +54,9 @@ namespace RogueLikeGame.Gameplay.Run
             var copy = state.ForForecast(move);
             if (move != null && !Apply(copy, move).Success) return null;
             var current = BuildCombatSetup(copy);
-            return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers)
+            return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers, current.Terrain)
             {
-                Counters = current.Counters, Pacts = current.Pacts
+                Pacts = current.Pacts
             });
         }
         private void ResolveRevenant(RunState state, bool won)
@@ -87,6 +85,20 @@ namespace RogueLikeGame.Gameplay.Run
             state.Reserve.First(x => x.Id == ghost.Id).Remaining += RivalTables.Copies(ghost.Stars);
         }
 
+        public TerrainCell[] TerrainFor(RunState state)
+        {
+            var room = state.Rival != null ? Map(state)[state.Round].Doors[state.CurrentRoom] :
+                Plan[state.Round].Kind switch
+                {
+                    RoundKind.FinalBoss => RoomKind.FinalBoss,
+                    RoundKind.MiniBoss => RoomKind.MiniBoss,
+                    RoundKind.Elite => RoomKind.Elite,
+                    _ => RoomKind.Combat
+                };
+            return TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
+                ColumnsPerPlayer * state.Players.Length, state.Counters);
+        }
+
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {
             var placements = new List<UnitPlacement>();
@@ -102,7 +114,10 @@ namespace RogueLikeGame.Gameplay.Run
                     placements.Add(new UnitPlacement(definition, CombatSide.Player, unit.Row, unit.Column));
                 }
             }
-            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players);
+            var terrain = TerrainFor(state);
+            var runeMembers = placements.Where(p => terrain.Any(t => t.Kind == TerrainKind.Rune && t.Matches(p)))
+                .Select(p => p.Definition).ToArray();
+            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeMembers);
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -121,12 +136,16 @@ namespace RogueLikeGame.Gameplay.Run
                 weights.Add(new EnemyWeight { Row = cell.Row, Column = cell.Column,
                     Weight = enemy.Weight, GrantsLoot = enemy.GrantsLoot });
             }
+            var enemyRunes = placements.Where(p => p.Side == CombatSide.Enemy &&
+                terrain.Any(t => t.Kind == TerrainKind.Rune && t.Matches(p))).Select(p => p.Definition).ToArray();
+            if (enemyRunes.Length != 0)
+                modifiers.AddRange(StartBonuses(placements.Where(p => p.Side == CombatSide.Enemy).ToList(),
+                    null, null, null, enemyRunes));
             var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
-                line.SettingsFor(state.Players.Length), modifiers);
+                line.SettingsFor(state.Players.Length), modifiers, terrain);
             if (state.ChallengeMode > 0)
             {
-                setup.Counters = state.Counters;
                 setup.Pacts = state.Players.Select(p => p.Pacts.ToArray()).ToArray();
             }
             state.EnemyWeights = weights.ToArray();
@@ -154,35 +173,50 @@ namespace RogueLikeGame.Gameplay.Run
 
         private static bool Goblin(UnitDefinition u) => u.Race == Race.Goblin || u.Race == Race.Hobgoblin || u.Race == Race.GoblinSpirit;
 
-        public static (int earth, int abyss, int goblins) SynergyTiers(IEnumerable<UnitDefinition> deployed)
+        public static (int earth, int abyss, int goblins) SynergyTiers(IEnumerable<UnitDefinition> deployed, IEnumerable<UnitDefinition> runeMembers = null)
         {
             var distinct = deployed.GroupBy(x => x.Id).Select(x => x.First()).ToList();
+            if (runeMembers != null) distinct.AddRange(runeMembers);
             int Tier(int count, int top) => count >= top ? top : count >= 2 ? 2 : 0;
             return (Tier(distinct.Count(x => x.Element == Element.Earth), 4),
                 Tier(distinct.Count(x => x.Element == Element.Void), 3), Tier(distinct.Count(Goblin), 3));
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
-            List<RunUnit> deployed, MysteryState events, PlayerState[] players)
+            List<RunUnit> deployed, MysteryState events, PlayerState[] players, UnitDefinition[] runeMembers)
         {
-            var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition));
-            bool auron = deployed.Any(x => x.Hero && x.Id == "auron");
+            var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition), runeMembers);
+            bool enemy = deployed == null;
+            bool auron = !enemy && deployed.Any(x => x.Hero && x.Id == "auron");
             // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 3, 20 et 20.
-            int celestial = board.Select(x => x.Definition).Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count();
+            int celestial = board.Select(x => x.Definition).Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
+                + runeMembers.Count(x => x.Element == Element.Celestial);
             int halo = celestial >= 3 ? 20 : celestial >= 2 ? 10 : 0;
+            // Chez le Rival, seuls les paliers des familles portées par une pierre sont ouverts.
+            if (enemy)
+            {
+                if (!runeMembers.Any(x => x.Element == Element.Earth)) earth = 0;
+                if (!runeMembers.Any(x => x.Element == Element.Void)) abyss = 0;
+                if (!runeMembers.Any(x => x.Element == Element.Celestial)) halo = 0;
+                if (!runeMembers.Any(Goblin)) goblins = 0;
+            }
             var bonuses = new List<CombatStartModifier>();
             for (int i = 0; i < board.Count; i++)
             {
                 var cell = board[i];
-                var unit = deployed[i];
-                var sources = unit.Items.OrderBy(x => x.Definition.Slot)
-                    .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray();
-                var (attack, health, armor, mana) = Equipment(unit.Id, sources);
+                var unit = deployed?[i];
+                var sources = unit?.Items.OrderBy(x => x.Definition.Slot)
+                    .Select(x => (x.InstanceId, effects: ItemById(x.Id).Effects)).ToArray()
+                    ?? Array.Empty<(int InstanceId, ItemEffects effects)>();
+                var (attack, health, armor, mana) = Equipment(cell.Definition.Id, sources);
                 int side = cell.Column / ColumnsPerPlayer;
-                if (players[side].Pacts.Contains(Pact.Legacy)) mana = 0;
-                mana += events.Mana[side];
-                if (events.Bearer[side] == unit.InstanceId) mana += 20;
-                if (auron && unit.Items.Count != 0) mana += 20;
+                if (!enemy)
+                {
+                    if (players[side].Pacts.Contains(Pact.Legacy)) mana = 0;
+                    mana += events.Mana[side];
+                    if (events.Bearer[side] == unit.InstanceId) mana += 20;
+                    if (auron && unit.Items.Count != 0) mana += 20;
+                }
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
                 if (cell.Definition.Element == Element.Celestial)
@@ -199,12 +233,12 @@ namespace RogueLikeGame.Gameplay.Run
                     death = new SkillDefinition("Peuple gobelin", SkillTrigger.OnDeath, TargetRule.AllyAll,
                         new[] { SkillEffect.ManaGain(goblins >= 3 ? 30 : 15) });
                 }
-                if (unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10)
+                if ((enemy || unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10))
                     && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null) continue;
                 bonuses.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, shield, mana, attack,
                     armor: armor, maxHealth: health, onDeath: death, equipment: sources, capStartingMana: true,
                     offensiveTargeting: steal ? TargetRule.EnemyBackRowFirst : (TargetRule?)null,
-                    offensiveExtraEffects: steal && !players[side].Pacts.Contains(Pact.Breath) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
+                    offensiveExtraEffects: steal && (enemy || !players[side].Pacts.Contains(Pact.Breath)) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
             }
             return bonuses;
         }

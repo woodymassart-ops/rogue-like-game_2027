@@ -79,7 +79,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     .Select(u => u.Definition).ToArray();
                 foreach (var recruit in recruits)
                     if (board.Any(u => u.Id == recruit.Id)) stats[recruit.Id].Record(won);
-                foreach (var line in SynergyView.Lines(families, board))
+                var runeMembers = last.Units.Where(u => u.Side == CombatSide.Player && !u.IsSummon &&
+                    last.Terrain.Any(t => t.Kind == TerrainKind.Rune && t.Side == u.Side &&
+                        t.Row == u.StartRow && t.Column == u.StartColumn)).Select(u => u.Definition).ToArray();
+                foreach (var line in SynergyView.Lines(families, board, runeMembers))
                     if (line.Active) stats[line.Data.Id].Record(won);
             }
 

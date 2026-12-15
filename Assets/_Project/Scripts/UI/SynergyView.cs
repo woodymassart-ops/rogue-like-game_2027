@@ -18,11 +18,11 @@ namespace RogueLikeGame.UI
         /// <summary>Palier visé : le prochain, ou le dernier quand tout est atteint.</summary>
         public int Goal => Data.Tiers[Maxed ? Data.Tiers.Count - 1 : Reached].Count;
 
-        public SynergyLine(SynergyData data, IReadOnlyList<UnitDefinition> members)
+        public SynergyLine(SynergyData data, IReadOnlyList<UnitDefinition> members, int extra = 0)
         {
             Data = data;
             Members = members;
-            Count = members.Count;
+            Count = members.Count + extra;
             Reached = data.Tiers.Count(t => Count >= t.Count);
         }
     }
@@ -41,10 +41,12 @@ namespace RogueLikeGame.UI
             units.GroupBy(u => u.Id).Select(g => g.First()).ToList();
 
         /// <summary>Familles entamées (au moins une unité), les actives d'abord, puis par nombre d'unités.</summary>
-        public static List<SynergyLine> Lines(IEnumerable<SynergyData> synergies, IEnumerable<UnitDefinition> deployed)
+        public static List<SynergyLine> Lines(IEnumerable<SynergyData> synergies, IEnumerable<UnitDefinition> deployed,
+            IEnumerable<UnitDefinition> runeMembers = null)
         {
             var units = Distinct(deployed);
-            return synergies.Select((s, i) => (line: new SynergyLine(s, units.Where(u => Belongs(s, u)).ToList()), i))
+            return synergies.Select((s, i) => (line: new SynergyLine(s, units.Where(u => Belongs(s, u)).ToList(),
+                runeMembers?.Count(u => Belongs(s, u)) ?? 0), i))
                 .Where(x => x.line.Count > 0)
                 .OrderByDescending(x => x.line.Reached).ThenByDescending(x => x.line.Count).ThenBy(x => x.i)
                 .Select(x => x.line).ToList();

@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#117 · Cases de terrain · Codex, relu par Claude · Fait (0.41.0)** — 2 ou 3 cases déterministes par combat, des deux côtés. Les 13 Contres nomment les lots visibles. Déclenchements invisibles supprimés, Pactes conservés.
+> - **Règles** — [Sept effets, conversion des lots et courbe](docs/BALANCE.md#117--cases-de-terrain--15-décembre-2026--codex). L’effet suit l’occupant initial. Préparation et replay avec glyphes, infobulles et paliers de famille actualisés.
+> - **Courbe** — 424 victoires sur 1 000 (42,4 %), deux BalanceReport hors Unity identiques. Défaites continues du R5 au R22, 120 au R14 et 116 sur R15–21. Adversaires de #116 inchangés.
+> - **Vérifications** — Compilation Gameplay, Data et UI contre les références Unity. 190 cas ciblés réussis sous .NET avec substituts. Claude doit relancer EditMode et BalanceReport dans Unity, vérifier le survol, l’appui long et les captures 1280×720 (03-placement, 04-combat, 31a-frise-contres, 31b-terrain), puis actualiser les empreintes laissées intactes.
+
 > **#116 · Bestiaire élargi · Codex, relu par Claude · Fait (0.40.0)** — 13 adversaires et imports, formations fixes, chefs du Rival et sélection Élite. Chandelier-mère au round 7 et Dame Orélie au 14. À mi-vie, changement d’Ultime et bandeau dans le replay.
 > - **Courbe** — Escortes réduites aux rounds 10–13, araignée ★2 aux rounds fixes 12–13, PV et ATQ de 140 à 164 % aux rounds 15–21. Le pourcentage entre dans l’empreinte du Rival.
 > - **Règles** — [Statistiques et adaptations](docs/BALANCE.md). Nuée sur une case, golem ralentisseur, chevalier protégé contre un Ultime, soin fixe de la sorcière et fanfare persistante. L’empreinte du catalogue du Rival change.

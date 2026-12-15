@@ -69,13 +69,14 @@ namespace RogueLikeGame.Gameplay.Combat
                     ApplyEffect(source, ally, SkillEffect.Shield(0, amount), SkillSlot.Defensive);
         }
 
-        /// <summary>Au moins deux membres différents (hors invocations) de la famille dans ce camp.</summary>
+        /// <summary>Deux membres distincts hors invocations ou un membre sur une pierre runique.</summary>
         private bool FamilyActive(string[] family, CombatSide side)
         {
             string first = null;
             foreach (var unit in _units)
                 if (unit.Side == side && !unit.IsSummon && CombatFamilies.Has(family, unit.Definition))
                 {
+                    if (unit.Terrain == TerrainKind.Rune) return true;
                     if (first == null) first = unit.Definition.Id;
                     else if (unit.Definition.Id != first) return true;
                 }
@@ -134,6 +135,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit unit in _units)
                 Emit(CombatEventType.UnitPlaced, unit.Id, -1, (int)unit.Side, (int)unit.Row, unit.Column);
             ApplyStartModifiers();
+            ApplyTerrain();
             ApplyFamilies();
             OpenEncounter();
 
@@ -175,7 +177,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     forecast.Add((actor.Id, _time, new UnitPlacement(actor.Definition, actor.Side,
                         actor.StartRow, actor.StartColumn)));
-                    if (forecast.Count >= limit && Mark == null) return;
+                    if (forecast.Count >= limit) return;
                 }
                 actor.SpeedRemainder = 0;
                 TickEffects(actor);
@@ -185,13 +187,6 @@ namespace RogueLikeGame.Gameplay.Combat
                     CheckEnd();
                     ResolveReactions();
                     continue;
-                }
-                if (actor == _carrier)
-                {
-                    Trigger(actor.ActionCount + 1);
-                    ResolveDeaths();
-                    CheckEnd();
-                    if (_isOver) break;
                 }
                 TakeTurn(actor);
                 ResolveDeaths();
@@ -741,6 +736,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 flags |= CombatEventFlags.Critical;
             }
 
+            if (source.Terrain == TerrainKind.Altar) amount = amount * 120 / 100;
             amount -= target.GetArmor(_time);
             if (amount < 1)
                 amount = 1;
@@ -768,6 +764,8 @@ namespace RogueLikeGame.Gameplay.Combat
             target.RearmDefensive();
             int before = target.Health;
             ApplyDamage(source.Id, target, damage, true, flags);
+            if (target.IsAlive && target.Terrain == TerrainKind.Embers)
+                ApplyEffect(source, target, SkillEffect.Lasting(EffectKind.Burn, 1, 2), SkillSlot.Offensive);
             if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
             {
                 _releve[(int)target.Side] = false;
@@ -871,11 +869,7 @@ namespace RogueLikeGame.Gameplay.Combat
                             _board.Remove(_pendingDeaths[j]);
                 }
                 foreach (SkillDefinition skill in dead.DeathSkills)
-                {
                     CastSkill(dead, skill, SkillSlot.OnDeath);
-                    if (dead.Side == CombatSide.Player && skill.Name == "Peuple gobelin" && Consume(Counter.Toll))
-                        foreach (var ally in Allies()) { MarkCell(ally); ChangeMana(_carrier, ally, -15); }
-                }
                 if (returnHere)
                 {
                     _board.Remove(dead);
@@ -936,11 +930,6 @@ namespace RogueLikeGame.Gameplay.Combat
                 Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
                 if (definition.Id == "bouderie-invite")
                     ApplyEffect(summoned, summoned, SkillEffect.Taunt(_settings.TimeLimit), SkillSlot.Offensive);
-                if (caster.Side == CombatSide.Player && Consume(Counter.Devour))
-                {
-                    DealDamage(_carrier, summoned, 18, true);
-                    if (!summoned.IsAlive) ApplyEffect(_carrier, _carrier, SkillEffect.Heal(0, 10), SkillSlot.Offensive);
-                }
         }
 
         /// <summary>Le lanceur vivant échange sa case avec la première cible vivante de son camp (Roque, BALANCE §6.4).</summary>
@@ -1163,7 +1152,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             return new CombatResult(_outcome, _endReason, _actionIndex, _time,
-                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos), _playerTriggers);
+                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos), _playerTriggers, _rules.Terrain);
         }
     }
 }

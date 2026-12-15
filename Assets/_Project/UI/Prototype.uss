@@ -967,8 +967,6 @@
 .compactHud .domainHelp { font-size: 12px; }
 
 /* #092 · Les contours suivent la simulation de préparation. */
-.camp .tile.threatened { border-width: 3px; border-color: var(--enemy); }
-.camp .tile.carrier { border-width: 3px; border-color: var(--gold); }
 .action.counterAlert {
     margin: 0;
     padding: 0 2px;

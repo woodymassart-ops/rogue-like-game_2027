@@ -64,7 +64,7 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         internal CombatResult(CombatOutcome outcome, CombatEndReason endReason, int actionCount, long endTime,
             IReadOnlyList<CombatEvent> events, IReadOnlyList<CombatUnitInfo> units,
-            (bool Detour, bool Bis, bool Releve) playerTriggers)
+            (bool Detour, bool Bis, bool Releve) playerTriggers, IReadOnlyList<TerrainCell> terrain)
         {
             Outcome = outcome;
             EndReason = endReason;
@@ -73,6 +73,7 @@ namespace RogueLikeGame.Gameplay.Combat
             Events = events;
             Units = units;
             PlayerTriggers = playerTriggers;
+            Terrain = terrain;
             Fingerprint = CombatFingerprint.Compute(events);
         }
 
@@ -88,6 +89,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Charges de famille consommées côté joueur, même sans déplacement ou voisin.</summary>
         public (bool Detour, bool Bis, bool Releve) PlayerTriggers { get; }
 
+        public IReadOnlyList<TerrainCell> Terrain { get; }
         public IReadOnlyList<CombatEvent> Events { get; }
 
         /// <summary>Unités du combat, invocations comprises, indexées par identifiant.</summary>

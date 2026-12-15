@@ -1209,20 +1209,23 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    1765886696813377087UL, 14938293316009299887UL, 6771096155010456864UL,
-                    4173895924771431431UL, 9806042172099014653UL, 1810550846557209945UL, 4173895924771431431UL
+                    1765886696813377087UL, 12116563193159073163UL, 11400008115255695036UL,
+                    4173895924771431431UL, 9806042172099014653UL, 1810550846557209945UL,
+                    rounds == 7 ? 9283108334329806369UL : 4173895924771431431UL // round 7 : boss final ou mini-boss, terrain différent
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);
                 Assert.IsNull(s.Rival);
                 Assert.AreEqual(RunEngine.CurrentVersion, s.Version);
                 if (rounds == 7) Assert.IsNull(active.Create(9).Rival);
+                var actual = new ulong[7];
                 for (int k = 1; k <= 7; k++)
                 {
                     s.Round = k;
-                    Assert.AreEqual(fingerprints[k-1],
-                        CombatFingerprint.Compute(CombatSimulator.Run(active.BuildCombatSetup(s)).Events));
+                    actual[k-1] = CombatFingerprint.Compute(CombatSimulator.Run(active.BuildCombatSetup(s)).Events);
                 }
+                string got = string.Join(", ", actual);
+                Assert.AreEqual(string.Join(", ", fingerprints), got, "mode " + rounds + " rounds : " + got);
             }
         }
 

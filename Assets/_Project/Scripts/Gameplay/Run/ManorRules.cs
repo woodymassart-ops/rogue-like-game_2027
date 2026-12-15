@@ -10,24 +10,21 @@ namespace RogueLikeGame.Gameplay.Run
 
     public static class ManorRules
     {
-        public static int ShieldLoss(Counter[] counters) =>
-            counters.Length == 2 && (counters.Contains(Counter.Guard) || counters.Contains(Counter.Pillory)) ? 7 : 12;
-
         public static string Describe(Counter c) => c switch
         {
-            Counter.Break => "Brise-bouclier · départ −12 devant (−7 en paire avec Guet ou Pilori) · reculez une Terre",
-            Counter.Drain => "Étouffe-mana · action 2 −25 au plus chargé · diversifiez",
-            Counter.Reap => "Faucheur · départ 12 dégâts au plus fragile derrière · avancez-le",
-            Counter.Devour => "Dévoreur · 18 à la première invocation, soin 10 si tuée · leurre",
-            Counter.Earth => "Pare-feu Terre · départ −2 ATQ 48 tics · diversifiez",
-            Counter.Void => "Pare-feu Néant · départ −2 ATQ 48 tics · diversifiez",
-            Counter.Assassin => "Assassin · départ étourdit 24 tics le mieux équipé (2+) · répartissez",
-            Counter.Guard => "Guet · arrière ennemi ignore le premier coup · tir rapide",
-            Counter.Toll => "Péage · −15 mana après le premier don gobelin · abritez Brikk",
-            Counter.Column => "Tenaille · action 2, 10 dégâts en colonne · décalez",
-            Counter.Pillory => "Pilori · action 3, étourdit la plus forte ATQ 30 tics · second tireur",
-            Counter.Tide => "Marée · action 2, 7 dégâts devant · reculez",
-            _ => "Crochet · action 1, inverse un arrière · placez un tank derrière"
+            Counter.Break => "Brise-bouclier · Ronces devant",
+            Counter.Drain => "Étouffe-mana · Givre",
+            Counter.Reap => "Faucheur · Ronces derrière",
+            Counter.Devour => "Dévoreur · Source",
+            Counter.Earth => "Pare-feu Terre · Braises",
+            Counter.Void => "Pare-feu Néant · Braises",
+            Counter.Assassin => "Assassin · Givre",
+            Counter.Guard => "Guet · Brume derrière",
+            Counter.Toll => "Péage · Givre",
+            Counter.Column => "Tenaille · Braises en vis-à-vis",
+            Counter.Pillory => "Pilori · Givre",
+            Counter.Tide => "Marée · Ronces devant",
+            _ => "Crochet · Givre derrière"
         };
 
         public static (string title, string price, string gain, string example) Card(Pact p) => p switch

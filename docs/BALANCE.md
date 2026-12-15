@@ -258,6 +258,50 @@ Défaite contre le gardien : nouvelle tentative au round suivant, gardien intact
 
 ## 6. Le Manoir des Haukke : les ennemis
 
+### #117 · Cases de terrain · 15 décembre 2026 · Codex
+
+Chaque combat de campagne reçoit **2 ou 3 cases distinctes au total**, au moins une par camp, y compris sans défi. Le flux PCG32 indépendant `terrain/{round}/{porte}/{type de salle}` part de la graine de partie. Le placement, les achats, les prévisions et les nouvelles tentatives ne relancent pas le tirage. Solo et duo utilisent respectivement 5 et 10 colonnes par rang. Une case peut rester vide.
+
+Le plateau et la frise utilisent le même tirage que le combat. Les marques du replay viennent du résultat. **Seul l’occupant initial bénéficie ou pâtit de la case**. Il garde cet effet après Détour, Roque ou recul. Une invocation ou une unité qui arrive ensuite ne prend rien. Les couleurs et les glyphes restent aux positions de départ.
+
+| Case | Règle de combat |
+|---|---|
+| Autel | Dégâts directs × 120 / 100, division entière après critique et avant armure. Les effets périodiques gardent leur puissance. |
+| Ronces | −2 PV au début de chaque action avant les effets périodiques. Ignore armure et bouclier, peut tuer avant la compétence. |
+| Brume | Une charge d’annulation du prochain coup. Le ciblage ne comporte aucune portée numérique. |
+| Source | Régénération de 2 PV au début de chaque action. La plus forte Régénération prévaut. La Brûlure divise le soin par deux. |
+| Givre | Ralentissement de 25 % pour les trois premières actions, dès le premier délai. Interaction normale avec Hâte. |
+| Braises | Un coup non annulé, même absorbé par un bouclier, pose Brûlure de puissance 1 pendant deux actions si la cible survit. Rafraîchissement sans cumul. |
+| Pierre runique | +1 après décompte des identifiants distincts dans chaque famille de l’occupant. Chez le Rival, les bonus de départ de Terre, Néant, Céleste et Peuple gobelin ne sont ouverts que pour les familles sur pierre. |
+
+Les anciens Contres donnent leur nom aux lots aux rounds déjà annoncés par le mode de défi. Le calendrier, les exclusions, la réservation du Duc et les Pactes restent en place. Chaque nom occupe un emplacement. Aucun effet de salle supplémentaire ne vise une unité, un don ou une invocation. Guet et Dévoreur privilégient le camp ennemi, les autres le camp joueur. La dernière marque garantit les deux camps.
+
+| Lot | Case imposée |
+|---|---|
+| Brise-bouclier | Ronces devant, perte de PV à travers le bouclier |
+| Étouffe-mana | Givre, actions et charge de mana espacées |
+| Faucheur | Ronces derrière |
+| Dévoreur | Source, soin de l’occupant |
+| Pare-feu Terre | Braises |
+| Pare-feu Néant | Braises |
+| Assassin | Givre, retard de la première frappe |
+| Guet | Brume derrière |
+| Péage | Givre, charge de mana espacée |
+| Tenaille | Braises dans la colonne d’une marque adverse |
+| Pilori | Givre, retard des actions |
+| Marée | Ronces devant |
+| Crochet | Givre derrière |
+
+Pour chaque emplacement libre, une chance sur deux de tirer uniformément parmi les sept types, sinon la salle donne le thème. Autel au Salon, en Élite et chez le Duc, Brume à la Bibliothèque, Givre ou Ronces dans la Crypte, Source en Mystère ou au repos, Braises au R7 et Brume au R14. Les lots nommés peuvent occuper les trois emplacements.
+
+**BalanceReport hors Unity** · Solo, bot raisonnable, Rival 1, sans défi, graines 1 à 1 000, données générées en mémoire avec substituts Unity. Deux rapports identiques, SHA-256 `4377E5D6F189A43819FDA07FC85D1E1099A2C2680DF8CE476AAB1D219C7B887B`. **424 victoires (42,4 %), 576 défaites, round moyen 16,59**. Aucun ajustement des adversaires de #116. Les quatre premiers rounds restent sans élimination. Les défaites sont continues du R5 au R22. Maximum sur trois rounds consécutifs hors boss au R10–12 avec 142 défaites (24,7 %). R15–21 totalise 116 défaites (20,1 %). Le R14 reste le pic à surveiller avec 120 défaites.
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Défaites | 0 | 0 | 0 | 0 | 4 | 80 | 9 | 13 | 33 | 60 | 31 |
+| **Round** | **12** | **13** | **14** | **15** | **16** | **17** | **18** | **19** | **20** | **21** | **22** |
+| Défaites | 51 | 43 | 120 | 8 | 7 | 22 | 16 | 21 | 24 | 18 | 16 |
+
 ### #116 · Adversaires de la campagne à 22 rounds
 
 Valeurs à une étoile. A désigne l’avant, R l’arrière. La colonne Mana donne le départ et le maximum. Les doses et les durées des effets de #115 restent fixes avec les étoiles. Les dégâts directs fixes, soins directs, boucliers, PV et attaque doublent par étoile supplémentaire.

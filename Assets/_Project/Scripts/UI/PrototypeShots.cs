@@ -206,6 +206,21 @@ namespace RogueLikeGame.UI
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
                     }
+                    if (name is "03-placement" or "04-combat" or "31a-frise-contres")
+                    {
+                        var bands = _highlights.Query<VisualElement>(className: "terrainBand").ToList();
+                        CheckZones(bands.ToArray());
+                        if (bands.Count < 2 || bands.Count > 3 ||
+                            bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
+                            bands.Any(b => b.worldBound.width <= 0 || b.Q<Image>()?.image == null))
+                            throw new InvalidOperationException("Marques de terrain absentes ou incomplètes");
+                    }
+                    if (name == "31b-terrain")
+                    {
+                        CheckZones(_tip);
+                        if (_tip.worldBound.width <= 0 || _tip.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Infobulle de terrain absente ou tronquée");
+                    }
                     if (name == "31a-frise-contres")
                     {
                         var warning = _forecast.Q<Button>(className: "counterAlert");
@@ -415,6 +430,10 @@ namespace RogueLikeGame.UI
                 State.Counters = ManorRules.ForRoom(State);
                 PrepareAt(CurrentScene);
                 yield return Capture("31a-frise-contres");
+                var marked = _terrain.First(t => t.Side == CombatSide.Enemy);
+                Tooltip(_enemyTiles[(marked.Row, marked.Column)], false, false, () => Text(_tip, "Effet sur l’occupant au départ.", "detail"))();
+                yield return Capture("31b-terrain");
+                HideTip();
                 ShowCounters(State.Counters, State.Round, false);
                 yield return Capture("31-contres");
                 CloseRelic();
@@ -576,7 +595,7 @@ namespace RogueLikeGame.UI
             yield return capture("02h-frise-prevue");
             yield return new WaitForSecondsRealtime(.55f);
             yield return capture("02l-idle");
-            var lines = SynergyView.Lines(Synergies, DeployedDefinitions());
+            var lines = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers());
             if (lines.Count == 0 || !_familyTips.TryGetValue(lines[0].Data, out var open)) { Fail("synergies absentes"); yield break; }
             open();
             LightFamily(lines[0].Data, true);

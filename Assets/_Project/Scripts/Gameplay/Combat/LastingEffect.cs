@@ -116,6 +116,13 @@ namespace RogueLikeGame.Gameplay.Combat
         // le dernier soin simultané. On décompte ensuite les durées, avant le nouveau délai.
         private void TickEffects(CombatUnit unit)
         {
+            if (unit.Terrain == TerrainKind.Thorns)
+            {
+                ApplyDamage(-1, unit, 2, false, CombatEventFlags.None);
+                if (!unit.IsAlive) return;
+            }
+            if (unit.Terrain == TerrainKind.Spring && !unit.Effects.Exists(e => e.Kind == EffectKind.Regeneration && e.Power >= 2))
+                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Regeneration, 2, 1), SkillSlot.Offensive);
             if (unit.Effects.Count == 0) return;
             for (int i = 0; i < unit.Effects.Count; i++)
             {

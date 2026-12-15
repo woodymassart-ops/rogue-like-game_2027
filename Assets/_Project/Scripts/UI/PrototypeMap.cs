@@ -351,7 +351,7 @@ namespace RogueLikeGame.UI
                         ? " · +1 cran · +2 si gagné" : " · sans surcoût";
                     var counters = RunEngine.PreviewCounters(ui.State, choice);
                     alert.style.display = counters.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                    alert.text = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0] : $"{counters.Length} contres";
+                    alert.text = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0] : $"{counters.Length} lots";
                     alert.tooltip = string.Join("\n", counters.Select(ManorRules.Describe));
                     detail.text = $"R{next} · {RoomName(room)} · {plan}{gain}\n{effect}";
                 }

@@ -49,19 +49,6 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }
         }
         [Test]
-        public void ShieldReductionOnlySoftensTheTwoPairs()
-        {
-            foreach (var partner in new[] { Counter.Guard, Counter.Pillory })
-            {
-                Assert.AreEqual(7, ManorRules.ShieldLoss(new[] { partner, Counter.Break }));
-                Assert.AreEqual(7, ManorRules.ShieldLoss(new[] { Counter.Break, partner }));
-                Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break, partner, Counter.Toll }));
-            }
-            Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break }));
-            Assert.AreEqual(12, ManorRules.ShieldLoss(new[] { Counter.Break, Counter.Tide }));
-        }
-
-        [Test]
         public void ForecastIsRepeatableAndLeavesPreparationIntact()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
@@ -75,7 +62,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var before = JsonUtility.ToJson(state);
             Assert.IsNull(engine.ForecastEncounter(state, 0, Command.Ready(0, state.Round)));
             var first = engine.ForecastEncounter(state, 0, move);
-            Assert.IsTrue(first.Events.Any(e => e.Time == 0 && e.Type == CombatEventType.Damage));
+            Assert.IsFalse(first.Events.Any(e => e.Time == 0 && e.Type == CombatEventType.Damage));
             Assert.AreEqual(first.Fingerprint, engine.ForecastEncounter(state, 0, move).Fingerprint);
             Assert.AreEqual(before, JsonUtility.ToJson(state));
         }
@@ -127,7 +114,25 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
-        public void ReaperRequiresBackRowAndFiresOnlyOnce()
+        public void AllCountersProduceOnlyTheVisibleTerrain()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var engine = PrototypeManor.CreateEngine(db, 22, null);
+            var state = engine.Create(7, 1, 1);
+            foreach (Counter counter in Enum.GetValues(typeof(Counter)))
+            {
+                state.Counters = new[] { counter };
+                var setup = engine.BuildCombatSetup(state, PrototypeManor.Enemies(db, 1, 1));
+                CollectionAssert.AreEqual(engine.TerrainFor(state), setup.Terrain);
+                Assert.AreEqual(TerrainCell.Convert(counter), setup.Terrain[0].Kind);
+                var visible = new CombatSetup(setup.Placements, new RogueLikeGame.Gameplay.Random.Pcg32(setup.RandomState),
+                    setup.Settings, setup.StartModifiers, setup.Terrain);
+                CollectionAssert.AreEqual(CombatSimulator.Run(visible).Events, CombatSimulator.Run(setup).Events, counter.ToString());
+            }
+        }
+
+        [Test]
+        public void ReaperOnlyMarksAStartingCell()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var engine = PrototypeManor.CreateEngine(db, 22, null);
@@ -142,8 +147,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }
             Assert.AreEqual(0, Hits());
             hero.Row = BoardRow.Back;
-            Assert.AreEqual(1, Hits());
-            Assert.AreEqual(1, Hits());
+            Assert.AreEqual(0, Hits());
+            var thorns = engine.TerrainFor(state)[0];
+            Assert.AreEqual(TerrainKind.Thorns, thorns.Kind);
+            Assert.AreEqual(BoardRow.Back, thorns.Row);
+            hero.Column = thorns.Column;
+            Assert.AreEqual(0, Hits());
         }
 
         [Test]

@@ -296,16 +296,9 @@ namespace RogueLikeGame.UI
             if (State.Phase != RunPhase.Preparation) return;
             var counters = State.Counters;
             int count = counters.Length > 0 ? 4 : 6;
-            foreach (var tile in _allyTiles) tile.Cell.RemoveFromClassList("threatened");
-            foreach (var tile in _enemyTiles.Values) tile.RemoveFromClassList("carrier");
-            void Mark(CombatSide side, BoardRow rank, int column)
-            {
-                if (side == CombatSide.Enemy) _enemyTiles[(rank, column)].AddToClassList("carrier");
-                else _allyTiles.First(x => x.Row == rank && x.Column == column).Cell.AddToClassList("threatened");
-            }
-            var turns = _session.Run.Forecast(count, move, Mark);
+            var turns = _session.Run.Forecast(count, move);
             bool ghost = move != null && turns.Count > 0;
-            if (move != null && !ghost) turns = _session.Run.Forecast(count, null, Mark);
+            if (move != null && !ghost) turns = _session.Run.Forecast(count, null);
             _forecast.Clear();
             string hint = ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help");
             if (!ghost && (State.Round == 2 || State.Round == 3)) hint = T("ui.fusion.onboarding");
@@ -335,7 +328,7 @@ namespace RogueLikeGame.UI
             }
             if (counters.Length > 0)
             {
-                var label = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0].Trim() : $"{counters.Length} contres";
+                var label = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0].Trim() : $"{counters.Length} lots";
                 if (_mobile) label = label.Replace("Brise-bouclier", "Brise-\nbouclier")
                     .Replace("Étouffe-mana", "Étouffe-\nmana").Replace("Pare-feu Terre", "Pare-feu\nTerre")
                     .Replace("Pare-feu Néant", "Pare-feu\nNéant");

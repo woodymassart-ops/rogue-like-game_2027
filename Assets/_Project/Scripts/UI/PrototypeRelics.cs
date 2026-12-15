@@ -73,7 +73,7 @@ namespace RogueLikeGame.UI
         {
             OpenModal("relicModal");
             var modal = RelicModal;
-            Text(modal, $"Round {round} · Contres", "title");
+            Text(modal, $"Round {round} · Terrain", "title");
             for (int i = 0; i < counters.Length; i++)
                 Text(modal, (i == 0 && reserved ? "Le Duc a reconnu votre formation · " : "") +
                     ManorRules.Describe(counters[i]), "gold wrap center");
@@ -530,8 +530,7 @@ namespace RogueLikeGame.UI
 
             // Même ordre que RunCombat.StartBonuses, sans toucher à la liste du porteur.
             var deployed = State.Players.SelectMany(p => p.Units).Where(u => !u.OnBench);
-            var tiers = RunEngine.SynergyTiers(State.Players.SelectMany((p, index) =>
-                p.Units.Where(u => !u.OnBench).Select(u => _session.Run.Engine.DefinitionOf(u, index))));
+            var tiers = RunEngine.SynergyTiers(DeployedDefinitions(), RuneMembers());
             bool auron = deployed.Any(u => u.Hero && u.Id == "auron");
             var settings = new CombatSettings(minimumDelay: 8);
             int[] Values(List<ItemInstance> loadout)

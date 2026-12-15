@@ -36,6 +36,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public int Id { get; }
         public UnitDefinition Definition { get; }
         public CombatSide Side { get; }
+        public TerrainKind Terrain;
         public BoardRow StartRow { get; }
         public int StartColumn { get; }
         public bool IsSummon { get; }

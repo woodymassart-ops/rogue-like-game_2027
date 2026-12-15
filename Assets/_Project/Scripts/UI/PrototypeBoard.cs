@@ -266,6 +266,8 @@ namespace RogueLikeGame.UI
             _stageStart = Time.unscaledTime;
             _runeFloor = Camp(board, "marks");
             _highlights = Camp(board, "lights");
+            _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
+            foreach (var cell in _terrain) DrawTerrain(cell);
             board.Add(_foreground);
             if (_duo && preparation) Text(board, "<color=#3ddcdc>◆ J1</color>    <color=#ff8c42>◆ J2</color>", "laneKey");
             return board;
@@ -284,8 +286,42 @@ namespace RogueLikeGame.UI
             return camp;
         }
 
+        private System.Collections.Generic.IReadOnlyList<TerrainCell> _terrain;
+
+        private static (string glyph, Color color, string help) TerrainStyle(TerrainKind kind) => kind switch
+        {
+            TerrainKind.Altar => ("lame", new Color32(255, 195, 66, 255), "Autel · +20 % de dégâts directs avant armure."),
+            TerrainKind.Thorns => ("eperon", new Color32(241, 85, 111, 255), "Ronces · −2 PV par action, même sous bouclier."),
+            TerrainKind.Mist => ("mantille", new Color32(207, 204, 255, 255), "Brume · Ignore le premier coup reçu."),
+            TerrainKind.Spring => ("orbe", new Color32(75, 235, 155, 255), "Source · Régénération de 2 PV par action."),
+            TerrainKind.Frost => ("sablier", new Color32(88, 209, 255, 255), "Givre · Ralentissement de 25 % pendant 3 actions."),
+            TerrainKind.Embers => ("encensoir", new Color32(255, 121, 51, 255), "Braises · Chaque coup reçu pose Brûlure (1 PV sur chacune des 2 prochaines actions)."),
+            _ => ("sceau", new Color32(220, 121, 255, 255), "Pierre runique · +1 membre dans chaque famille de l’occupant.")
+        };
+
+        // La couche des runes de repos disparaît en combat. Le terrain reste au-dessus des sprites.
+        private void DrawTerrain(TerrainCell cell)
+        {
+            bool enemy = cell.Side == CombatSide.Enemy;
+            var feet = CaseFeet(enemy, cell.Row, cell.Column);
+            var (glyph, color, _) = TerrainStyle(cell.Kind);
+            int half = _duo ? 35 : 50;
+            var band = Box(_highlights, "terrainBand");
+            band.pickingMode = PickingMode.Ignore;
+            band.userData = cell;
+            SetBounds(band, feet.x * Logical - half, feet.y * Logical + 9, 2 * half, 5);
+            band.style.position = Position.Absolute;
+            band.style.backgroundColor = color;
+            var icon = Glyph(band, glyph);
+            icon.style.position = Position.Absolute;
+            icon.style.left = enemy ? 2 * half - 18 : 0;
+            icon.style.top = -7;
+            icon.style.backgroundColor = color;
+        }
+
         private sealed class RuneSlot : VisualElement
         {
+            public TerrainKind Terrain;
             public Image Light;
             public Texture2D Hover, Valid, Target;
             public bool Edge;
@@ -346,6 +382,9 @@ namespace RogueLikeGame.UI
         private RuneSlot Tile(VisualElement camp, bool enemy, BoardRow row, int column, string classes)
         {
             var tile = Add(camp, new RuneSlot(), "tile onboard " + (enemy ? "foe " : "") + classes);
+            foreach (var cell in _terrain)
+                if ((cell.Side == CombatSide.Enemy) == enemy && cell.Row == row && cell.Column == column)
+                    tile.Terrain = cell.Kind;
             var point = CaseFeet(enemy, row, column);
             int x = point.x, y = point.y;
             bool front = row == BoardRow.Front;

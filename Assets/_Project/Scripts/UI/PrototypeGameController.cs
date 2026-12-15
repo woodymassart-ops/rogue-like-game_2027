@@ -484,7 +484,11 @@ namespace RogueLikeGame.UI
                         var enemy = ui.EnemyAt(rank, i);
                         var cell = ui.Tile(ui._enemies, true, rank, i, "watch");
                         ui._enemyTiles[(rank, i)] = cell;
-                        if (enemy.Placement == null) continue;
+                        if (enemy.Placement == null)
+                        {
+                            ui.EmptyTerrainTip(cell);
+                            continue;
+                        }
                         var unit = enemy.Placement.Definition;
                         Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
                         ui.Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
@@ -512,6 +516,12 @@ namespace RogueLikeGame.UI
                 ui.RefreshPreparation(true);
                 if (!deferPrompt) ui.FocusPreparation();
             }
+        }
+
+        private void EmptyTerrainTip(VisualElement cell)
+        {
+            if (cell is RuneSlot tile && tile.Terrain != TerrainKind.None)
+                Tooltip(cell, false, false, () => Text(_tip, "Effet sur l’occupant au départ.", "detail"));
         }
 
         private void FocusPreparation()
@@ -629,6 +639,7 @@ namespace RogueLikeGame.UI
             cell.focusable = true;
             if (!bench)
             {
+                if (unit == null) EmptyTerrainTip(cell);
                 _allyTiles.Add(new AllyTile { Cell = cell, Row = rank, Column = column, Unit = unit });
                 Box(cell, SocleClass(unit?.Stars ?? 1) + (unit == null ? " empty" : "")).pickingMode = PickingMode.Ignore;
             }

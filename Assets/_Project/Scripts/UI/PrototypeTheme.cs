@@ -712,6 +712,8 @@ namespace RogueLikeGame.UI
                 _tip.RemoveFromClassList("recruitTip");
                 _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
                 _tip.Clear();
+                if (source is RuneSlot tile && tile.Terrain != TerrainKind.None)
+                    Text(_tip, TerrainStyle(tile.Terrain).help, "gold wrap detail");
                 fill();
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
                 else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;

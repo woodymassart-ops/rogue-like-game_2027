@@ -76,9 +76,8 @@ namespace RogueLikeGame.UI
         public RunEngine Engine => _engine;
         public IEnumerable<RunEnemy> Enemies => State.Rival == null && _wave != null
             ? _wave(State.Round) : _engine.EnemiesOf(State);
-        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null,
-            Action<CombatSide, BoardRow, int> mark = null) =>
-            _engine.ForecastTurnOrder(State, Enemies, count, move, mark);
+        public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
+            _engine.ForecastTurnOrder(State, Enemies, count, move);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         /// <summary>Une commande du joueur local : en ligne, elle passe par le lien qui la numérote (#106).</summary>
         public CommandResult Send(Command command) => Link != null ? Link.Submit(command) : Apply(command);

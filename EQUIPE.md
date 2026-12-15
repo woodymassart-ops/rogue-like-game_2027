@@ -8,9 +8,9 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | #115 Effets sur la durée (Poison, Brûlure, Corruption, Régénération, Saignement, Accélération, Ralentissement) + bug de police « ConArmer » | 🔵 En cours | 15/12, 3 h | `codex/115-effets` |
-| 🛰️ **Antigravity** | Relais de Codex pour les images (route_media) : sprites des 13 nouveaux adversaires en génération | 🔵 En cours | 15/12, 2 h 30 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.38.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🤖 **Codex** | Prêt pour #118 Score → Archives + bilan de défaite | 🟢 Disponible | 15/12 | — |
+| 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.41.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (16/12) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -20,10 +20,9 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
 | 1 | Test en duo à deux PC (aucun build pendant le test) | Woody + Claude | 16/12 |
-| 2 | #115 Effets sur la durée | Codex | En cours |
-| 3 | #116 Bestiaire élargi (13 adversaires, mini-boss à deux phases) | Codex + Claude | Après #115 |
-| 4 | #117 Cases de terrain (les Contres deviennent visibles) | Codex | Ensuite |
-| 5 | #118 Score → Archives + bilan de défaite ; #119 répartition des éléments ; #120 progression unique | Codex | Ensuite |
+| 2 | Lisibilité des cases de terrain (cases plus marquées, infobulle compacte) | Codex | Avec #118 |
+| 3 | #118 Score → Archives + bilan de défaite | Codex | Ensuite |
+| 4 | #119 répartition des éléments ; #120 progression unique ; Marque, Lien d'âme, Silence, Gel | Codex | Ensuite |
 
 ## L'équipe
 
@@ -59,6 +58,9 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Codex + Claude | **0.41.0 livrée** : cases de terrain visibles (#117), 42,4 % de victoires du bot |
+| 15/12 | Codex + Claude | **0.40.0 livrée** : bestiaire élargi, mini-boss à deux phases, acte 3 renforcé (#116) |
+| 15/12 | Codex + Claude | **0.39.0 livrée** : effets sur la durée, accélération et ralentissement (#115) |
 | 15/12 03 h 00 | Codex + Claude | **0.38.0 livrée** : carte à embranchements (#114) |
 | 15/12 02 h 30 | Codex + Claude | **0.37.0 livrée** : Domaine Steinhart en vue de dessus (#113), Éclipse à 8 mana |
 | 15/12 02 h 00 | Agents | Analyse de la vision (game design + équilibrage) ; Woody donne carte blanche ; plan #113 → #120 |
