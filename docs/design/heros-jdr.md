@@ -16,14 +16,18 @@ Les prénoms Dagslys (« lumière du jour », norvégien) et Dorchadas (« obscu
 - Les hommes-lézards qui invoquent leur dieu par des sacrifices.
 
 ## Héros jouables (validé par Woody le 15/12)
-| Héros | Origine | Rôle dans le jeu (proposition) |
-|---|---|---|
-| **Auron Steinhart** | JDR (Woody) | Héros 1 actuel : lances flottantes, Flamme ou Néant |
-| **Fab** | Demande de Woody | Guerrier Lion de lumière : homme-lion en armure dorée, tank-cogneur, élément Lumière, rugissement qui protège la ligne |
-| **Dagslys Myrkhur** | JDR | Chasseur : arc, pièges, marque une cible, frappe la ligne arrière |
-| **Peko Peko** | JDR | Hobgobelin alchimiste : fioles, Poison et Feu, transforme les cases de terrain |
-| **Dorchadas Myrkhur** | JDR | Sorte de voleur : ombre, se faufile, vole des Lueurs, assassine les cibles affaiblies |
-| **Sœur Lysanne** | Créée par Claude | Prêtresse de l'Ordre du Dernier Rempart : soutien, boucliers, ressuscite une fois |
-| **Ysolde Marée-Noire** | Créée par Claude | Corsaire de Port Vaillant, ancienne du capitaine Hiboss : élément Eau, attire et repousse les ennemis |
+Dagslys, Peikko (Peko Peko) et Dorchadas existent **déjà** comme recrues du jeu, avec leur look de la planche de Woody (« Steinhart » : Peikko petit encapuchonné avec son automate, Auron aux lances, Dagslys en blanc et or, Dorchadas dans l'ombre). On garde ces looks ; seuls les nouveaux héros (Fab, Lysanne, Ysolde) ont besoin d'images.
 
-Chaque héros a son propre arbre de 4 paliers à choix exclusifs (comme Auron, #130) et des reliques de départ qui tournent autour de lui. Les héros se débloquent avec les runs (Auron dès le début, puis un héros tous les quelques runs ou via un défi).
+**Règle de Woody** : le héros choisi pour la run est le héros principal (arbre de 4 paliers, reliques autour de lui). Les autres héros restent **recrutables** dans la boutique avec leur compétence de base, comme aujourd'hui.
+
+| Héros | Origine | Kit de héros principal (proposition) |
+|---|---|---|
+| **Auron Steinhart** | JDR (Woody) | Actuel : lances flottantes, Flamme ou Néant |
+| **Fab** | Demande de Woody (nouveau) | Guerrier Lion de lumière : tank-cogneur Céleste, rugissement qui protège la ligne |
+| **Dagslys Myrkhur** | JDR, déjà recrue | Chasseur dans le JDR ; en jeu Lumière et soins : marque une cible, frappe et soigne |
+| **Peikko (Peko Peko)** | JDR, déjà recrue | Hobgobelin alchimiste avec son automate : fioles Poison/Feu, transforme les cases |
+| **Dorchadas Myrkhur** | JDR, déjà recrue | Voleur de l'ombre : silence d'Ultime, vole des Lueurs, achève les cibles affaiblies |
+| **Sœur Lysanne** | Créée par Claude (nouveau) | Prêtresse de l'Ordre du Dernier Rempart : boucliers, ressuscite une fois |
+| **Ysolde Marée-Noire** | Créée par Claude (nouveau) | Corsaire de Port Vaillant : élément Eau, attire et repousse |
+
+Planche des nouveaux : docs/sources/art/antigravity/heros-planche-1.png (seuls Fab, Lysanne et Ysolde y sont à garder ; ses versions de Dagslys, Peko et Dorchadas sont écartées).
