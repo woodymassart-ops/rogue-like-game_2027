@@ -177,6 +177,15 @@ namespace RogueLikeGame.Gameplay.Combat
                         actor.StartRow, actor.StartColumn)));
                     if (forecast.Count >= limit && Mark == null) return;
                 }
+                actor.SpeedRemainder = 0;
+                TickEffects(actor);
+                if (!actor.IsAlive)
+                {
+                    ResolveDeaths();
+                    CheckEnd();
+                    ResolveReactions();
+                    continue;
+                }
                 if (actor == _carrier)
                 {
                     Trigger(actor.ActionCount + 1);
@@ -326,9 +335,11 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Délai = coût × ReferenceSpeed / vitesse, division entière (arrondi vers le bas), minimum 1 tic.</summary>
-        private long Delay(int cost, int speed)
+        private long Delay(int cost, int speed, long percent = 100)
         {
-            long delay = (long)cost * _settings.ReferenceSpeed / speed;
+            long work = (long)cost * _settings.ReferenceSpeed;
+            long rate = speed * percent;
+            long delay = percent == 100 ? work / speed : work * 100 / rate;
             return Math.Max(_settings.MinimumDelay, delay);
         }
 
@@ -381,9 +392,9 @@ namespace RogueLikeGame.Gameplay.Combat
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
                 actor.NextActionTime = _time + Delay(actor.NormalUltimate
-                    ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed);
+                    ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed, SpeedPercent(actor));
                 CastSkill(actor, definition.Ultimate, SkillSlot.Ultimate);
-                if (_bis[(int)actor.Side])
+                if (actor.IsAlive && _bis[(int)actor.Side])
                     foreach (var echo in _units)
                         if (echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
                             CombatFamilies.Has(CombatFamilies.Reflets, echo.Definition))
@@ -397,7 +408,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             // Le délai est posé avant les effets : un étourdissement de soi-même s'ajoute à la prochaine action.
-            actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
+            actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed, SpeedPercent(actor));
             if (!charmed && actor.PeriodicPending)
             {
                 // Action périodique à la place de l'Offensif : même délai, même gain de mana (BALANCE §6.4).
@@ -442,12 +453,39 @@ namespace RogueLikeGame.Gameplay.Combat
                 skill = skill.With(TargetRule.EnemyHighestMana);
             }
             Targeting.Select(skill, caster, _units, targets, _time);
-            Emit(CombatEventType.SkillUsed, caster.Id, targets.Count > 0 ? targets[0].Id : -1, (int)slot, targets.Count, 0);
+            // Une compétence de soutien peut aussi viser un ennemi (Soupe brûlante).
+            // Le ciblage allié reste séparé des cibles de l'annonce et des protections.
+            var allTargets = targets;
+            CombatUnit melee = null;
+            foreach (var effect in skill.Effects)
+                if (effect.Scope == EffectScope.MeleeEnemy)
+                {
+                    var enemies = new List<CombatUnit>();
+                    Targeting.Select(skill.With(TargetRule.EnemyMelee, extraTargets: 0), caster, _units, enemies, _time);
+                    if (enemies.Count != 0)
+                    {
+                        melee = enemies[0];
+                        if (!targets.Contains(melee)) allTargets = new List<CombatUnit>(targets) { melee };
+                    }
+                    break;
+                }
+            Emit(CombatEventType.SkillUsed, caster.Id, allTargets.Count > 0 ? allTargets[0].Id : -1, (int)slot, allTargets.Count, 0);
 
             int announcement = _events.Count;
+            if (caster.Definition.Awakening?.Slot == slot)
+                Purify(caster);
+            if (caster.Effects.Count > 0 && slot != SkillSlot.OnDeath && allTargets.Count > 0)
+                foreach (var hit in skill.Effects)
+                    if (hit.Kind == EffectKind.Damage && (hit.Flat > 0 || hit.Percent > 0))
+                    {
+                        TickBleed(caster);
+                        if (!caster.IsAlive) return;
+                        break;
+                    }
+
             long damage = 0;
-            List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, targets) : null;
-            var combo = slot == SkillSlot.Ultimate && targets.Exists(u =>
+            List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, allTargets) : null;
+            var combo = slot == SkillSlot.Ultimate && allTargets.Exists(u =>
                 u.IsAlive && u.Side != caster.Side && warded?.Contains(u) != true)
                 ? FindCombo(caster, announcement) : UltimateCombo.None;
             bool fromTheDead = slot == SkillSlot.OnDeath;
@@ -456,6 +494,13 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 if (!fromTheDead && !caster.IsAlive)
                     break;
+
+                if (effect.Scope == EffectScope.MeleeEnemy)
+                {
+                    if (melee != null && melee.IsAlive && warded?.Contains(melee) != true)
+                        damage += ApplyEffect(caster, melee, effect, slot, combo != UltimateCombo.None);
+                    continue;
+                }
 
                 if (effect.Kind == EffectKind.Summon)
                 {
@@ -508,7 +553,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             if (combo != UltimateCombo.None && caster.IsAlive)
-                ResolveCombo(combo, caster, targets, warded, ClampToInt(damage));
+                ResolveCombo(combo, caster, allTargets, warded, ClampToInt(damage));
         }
 
         private static List<CombatUnit> Unwarded(List<CombatUnit> targets, List<CombatUnit> warded)
@@ -589,11 +634,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 case EffectKind.Heal:
                 {
-                    int missing = target.MaxHealth - target.Health;
-                    int amount = effect.ComputeAmount(AttackOf(source, slot));
-                    int healed = Math.Min(target.Corrupted ? amount / 2 : amount, missing);
-                    target.Health += healed;
-                    Emit(CombatEventType.Heal, source.Id, target.Id, healed, 0, target.Health);
+                    Heal(source, target, effect.ComputeAmount(AttackOf(source, slot)), false);
                     break;
                 }
 
@@ -607,6 +648,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 case EffectKind.Stun:
                     int stun = target.HalfStun ? effect.Flat / 2 : effect.Flat;
+                    target.StunnedUntil = Math.Max(_time, target.StunnedUntil) + stun;
                     target.NextActionTime += stun;
                     Emit(CombatEventType.Stunned, source.Id, target.Id, stun, 0, ClampToInt(target.NextActionTime));
                     break;
@@ -669,6 +711,10 @@ namespace RogueLikeGame.Gameplay.Combat
                     target.UltimateWards = ClampToInt((long)target.UltimateWards + effect.Flat);
                     Emit(CombatEventType.StatusApplied, source.Id, target.Id, (int)CombatStatus.UltimateWard, effect.Flat,
                         target.UltimateWards);
+                    break;
+
+                case >= EffectKind.Poison and <= EffectKind.Slow:
+                    ApplyLasting(source, target, effect);
                     break;
 
                 default:
@@ -751,7 +797,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
-        private void ApplyDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags)
+        private void ApplyDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags, LastingEffect tick = null)
         {
             int absorbed = shieldAbsorbs ? Math.Min(target.Shield, damage) : 0;
             target.Shield -= absorbed;
@@ -764,7 +810,13 @@ namespace RogueLikeGame.Gameplay.Combat
                 lost--;
             }
             target.Health -= lost;
-            Emit(CombatEventType.Damage, sourceId, target.Id, lost, absorbed, target.Health, flags);
+            if (tick == null)
+                Emit(CombatEventType.Damage, sourceId, target.Id, lost, absorbed, target.Health, flags);
+            else
+            {
+                if (tick.Kind == EffectKind.Corruption) tick.Stolen = ClampToInt((long)tick.Stolen + lost);
+                Emit(CombatEventType.EffectTick, sourceId, target.Id, (int)tick.Kind, -lost, absorbed);
+            }
             if (detour) Detour(target);
             if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)
             {
@@ -777,6 +829,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 // Le corps réserve sa case jusqu'au choix canonique parmi les morts simultanées.
                 bool reserve = Spirit(target) && _vexation[(int)target.Side];
                 target.Shield = 0;
+                while (target.Effects.Count > 0) EndEffect(target, target.Effects[0]);
                 if (!reserve) _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
                 if (reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)

@@ -76,6 +76,14 @@ namespace RogueLikeGame.EditorTools
                         log.AppendLine($"{a} lance {skill}" + (e.Target < 0 ? "" : $" sur {t}") +
                             (e.TargetCount > 1 ? $" et {e.TargetCount - 1} autre(s)" : ""));
                         break;
+                    case CombatEventType.EffectApplied:
+                    case CombatEventType.EffectEnded:
+                        string phase = e.Type == CombatEventType.EffectApplied ? "application" : "fin";
+                        log.AppendLine($"{t} · {UI.CombatReplay.EffectName(e.Effect)} ({phase})");
+                        break;
+                    case CombatEventType.EffectTick:
+                        log.AppendLine($"{t} · {UI.CombatReplay.EffectName(e.Effect)} {e.Value2:+0;-0;0} PV, {e.Value3} absorbés");
+                        break;
                     case CombatEventType.Damage:
                         string crit = (e.Flags & CombatEventFlags.Critical) != 0 ? " (critique)" : "";
                         log.AppendLine($"{a} frappe {t}{crit} — {e.Amount} dégâts, {e.Absorbed} absorbés, {e.After} PV restants");

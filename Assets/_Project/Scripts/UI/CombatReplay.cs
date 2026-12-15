@@ -9,6 +9,18 @@ namespace RogueLikeGame.UI
     // Projection du journal. Les valeurs finales de CombatUnitInfo ne sont jamais affichées en avance.
     public sealed class CombatReplay
     {
+        public static string EffectName(EffectKind kind) => kind switch
+        {
+            EffectKind.Poison => "Poison",
+            EffectKind.Burn => "Brûlure",
+            EffectKind.Corruption => "Corruption",
+            EffectKind.Regeneration => "Régénération",
+            EffectKind.Bleed => "Saignement",
+            EffectKind.Haste => "Accélération",
+            EffectKind.Slow => "Ralentissement",
+            _ => ""
+        };
+
         public sealed class Piece
         {
             public UnitDefinition Unit { get; }
@@ -20,6 +32,9 @@ namespace RogueLikeGame.UI
             public bool Dead;
             public bool Dying, Critical, Heavy;
             public int ShieldDelta;
+            internal readonly int[] Counters = new int[(int)EffectKind.Slow + 1];
+            internal int Revision;
+            internal EffectKind? Tick;
             public bool Acting { get; internal set; }
             public bool Hit { get; internal set; }
             public string Impact { get; internal set; }
@@ -89,6 +104,7 @@ namespace RogueLikeGame.UI
             foreach (var piece in Pieces)
             {
                 piece.Impact = null;
+                piece.Tick = null;
                 piece.Dying = piece.Critical = piece.Heavy = false;
                 piece.ShieldDelta = 0;
                 piece.Acting = piece.Hit = false;
@@ -109,7 +125,7 @@ namespace RogueLikeGame.UI
                 bool volley = _volley && next.ActionIndex == e.ActionIndex && next.Actor == Caster &&
                     (next.Type == Damage || next.Type == Heal) && !_struck.Contains(next.Target);
                 if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
-                    (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == Damage || next.Type == Heal))) break;
+                    (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == EffectTick || next.Type == Damage || next.Type == Heal))) break;
             } while (Cursor < _result.Events.Count);
             Message = string.Join("   /   ", messages);
             return true;
@@ -133,7 +149,7 @@ namespace RogueLikeGame.UI
             {
                 var e = _result.Events[i];
                 if (e.Type == TurnStarted || e.Type == SilenceTick || e.Type == SkillUsed || e.ActionIndex != cast.ActionIndex) break;
-                bool touch = e.Type == Damage || e.Type == Heal || e.Type == ShieldGained || e.Type == Stunned ||
+                bool touch = e.Type == EffectApplied || e.Type == Damage || e.Type == Heal || e.Type == ShieldGained || e.Type == Stunned ||
                     e.Type == StatusApplied || e.Type == StatChanged || e.Type == EffectNegated;
                 if (touch && e.Actor == cast.Actor && e.Target >= 0 && !_castTargets.Contains(e.Target)) _castTargets.Add(e.Target);
             }
@@ -180,6 +196,23 @@ namespace RogueLikeGame.UI
                     Assistant = p;
                     ComboName = T("ui.combo." + (UltimateCombo)e.Value);
                     messages.Add(AssistanceText);
+                    break;
+                case EffectApplied:
+                case EffectUpdated:
+                case EffectEnded:
+                    p.Counters[e.Value] = e.Value2;
+                    p.Revision++;
+                    if (e.Type == EffectApplied) messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)}");
+                    if (e.Type == EffectEnded) messages.Add($"{p.Unit.Name} · fin de {EffectName(e.Effect)}");
+                    break;
+                case EffectTick:
+                    p.Tick = e.Effect;
+                    p.Health += e.Value2;
+                    p.Shield -= e.Value3;
+                    p.ShieldDelta -= e.Value3;
+                    p.Hit = e.Effect != EffectKind.Regeneration;
+                    p.Impact = (p.Hit ? "−" : "+") + System.Math.Abs(e.Value2);
+                    messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)} {p.Impact}");
                     break;
                 case Damage:
                     _struck.Add(e.Target);

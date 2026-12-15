@@ -410,7 +410,7 @@ namespace RogueLikeGame.UI
             public readonly CombatSide Side;
             public readonly BoardRow Row;
             public readonly int Column;
-            private (CombatReplay.Piece, int, int, int, int, bool, string) _last;
+            private (CombatReplay.Piece, int, int, int, int, bool, string, int) _last;
             private bool _animated;
 
             public CombatSlot(RuneSlot cell, CombatSide side, BoardRow row, int column)
@@ -424,7 +424,7 @@ namespace RogueLikeGame.UI
             public bool Changed(CombatReplay.Piece piece, string status)
             {
                 var state = (piece, piece?.Health ?? 0, piece?.Maximum ?? 0, piece?.Mana ?? 0,
-                    piece?.Shield ?? 0, piece?.Dead == true, status);
+                    piece?.Shield ?? 0, piece?.Dead == true, status, piece?.Revision ?? 0);
                 bool animated = piece != null && (piece.Acting || piece.Hit || piece.Dying ||
                     piece.Impact != null || piece.ShieldDelta != 0);
                 bool changed = animated || _animated || !_last.Equals(state);
@@ -470,6 +470,7 @@ namespace RogueLikeGame.UI
                 Fill(life, p.Health, p.Maximum, "health");
                 if (p.Shield > 0) Fill(life, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
                 if (p.Unit.MaxMana > 0) Fill(Box(overhead, "track pip thin"), p.Mana, p.Unit.MaxMana, "mana");
+                DrawEffects(overhead, p);
                 if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
                 foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 overhead.RemoveFromHierarchy();
@@ -486,6 +487,49 @@ namespace RogueLikeGame.UI
                 Impact(content, p, cell.LocalFeet);
             }
             _log.text = T("ui.combat.tick", _replay.Time) + " · " + _replay.Message;
+        }
+
+        private static Color EffectColor(EffectKind kind) => kind switch
+        {
+            EffectKind.Poison => new Color32(135, 235, 88, 255),
+            EffectKind.Burn => new Color32(255, 154, 54, 255),
+            EffectKind.Corruption => new Color32(201, 140, 255, 255),
+            EffectKind.Regeneration => new Color32(255, 151, 213, 255),
+            EffectKind.Bleed => new Color32(255, 87, 90, 255),
+            EffectKind.Haste => new Color32(255, 230, 78, 255),
+            _ => new Color32(96, 182, 255, 255)
+        };
+
+        private void DrawEffects(VisualElement overhead, CombatReplay.Piece piece)
+        {
+            VisualElement row = null;
+            int width = 0;
+            for (var kind = EffectKind.Poison; kind <= EffectKind.Slow; kind++)
+            {
+                int count = piece.Counters[(int)kind];
+                if (count == 0) continue;
+                int size = count >= 10 ? 24 : 18;
+                if (row == null || width + size > 56)
+                {
+                    row = Box(overhead, "effectRow");
+                    row.style.flexDirection = FlexDirection.Row;
+                    row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
+                    width = 0;
+                }
+                string icon = kind switch
+                {
+                    EffectKind.Haste => "▲", EffectKind.Slow => "▼",
+                    EffectKind.Regeneration => "+", _ => CombatReplay.EffectName(kind).Substring(0, 1)
+                };
+                var badge = Text(row, icon + count, "count");
+                badge.style.width = size;
+                badge.style.height = 14;
+                badge.style.fontSize = 12;
+                badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
+                badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
+                badge.style.color = EffectColor(kind);
+                width += size;
+            }
         }
 
         private void ShowAssistant(VisualElement cell, Vector2 anchor, string id)
@@ -518,6 +562,7 @@ namespace RogueLikeGame.UI
             void Pop(string value, string kind, int offset)
             {
                 var number = Text(cell, value, "impact " + kind);
+                if (offset == 0 && p.Tick.HasValue) number.style.color = EffectColor(p.Tick.Value);
                 number.pickingMode = PickingMode.Ignore;
                 _animate += () =>
                 {

@@ -19,14 +19,14 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: "Les machines devant lui jouent plus t\xF4t."
+  <Limitations>k__BackingField: 
   _effects:
-  - <Kind>k__BackingField: 4
+  - <Kind>k__BackingField: 22
     <Scope>k__BackingField: 0
     <Percent>k__BackingField: 0
-    <Flat>k__BackingField: 25
+    <Flat>k__BackingField: 30
     <SummonUnit>k__BackingField: {fileID: 0}
-    _count: 1
+    _count: 3
     _stars: 1
     _durationTicks: 0
     _placement: 0

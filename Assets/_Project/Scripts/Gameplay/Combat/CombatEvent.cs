@@ -79,7 +79,15 @@ namespace RogueLikeGame.Gameplay.Combat
         EffectNegated = 18,
 
         /// <summary>Actor lance l’Ultime, Target assiste, Value identifie la combinaison (UltimateCombo).</summary>
-        Combo = 19
+        Combo = 19,
+
+        // Value = EffectKind. Application, changement de compteur et fin indiquent
+        // en Value2 le compteur visible (maximum des durées pour les Corruptions).
+        EffectApplied = 20,
+        EffectUpdated = 21,
+        // Value2 = variation signée de PV, Value3 = bouclier consommé.
+        EffectTick = 22,
+        EffectEnded = 23
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>
@@ -130,6 +138,8 @@ namespace RogueLikeGame.Gameplay.Combat
         // --- Accesseurs nommés (voir CombatEventType pour les types concernés) ---
 
         /// <summary>Damage, Heal, ShieldGained, ManaChanged, Stunned, SilenceTick, DefensiveFailed, CombatStarted, StatChanged.</summary>
+        public EffectKind Effect => (EffectKind)Value;
+
         public int Amount { get { return Value; } }
 
         /// <summary>Damage : part absorbée par le bouclier.</summary>

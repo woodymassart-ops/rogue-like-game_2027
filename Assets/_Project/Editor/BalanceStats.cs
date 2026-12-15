@@ -72,6 +72,11 @@ namespace RogueLikeGame.EditorTools
             {
                 if (e.Type == CombatEventType.UnitDied) slots[e.Target].Deaths++;
                 if (e.Actor < 0) continue; // Le Silence n'inflige aucun dégât au crédit d'une unité.
+                if (e.Type == CombatEventType.EffectTick)
+                {
+                    if (e.Value2 < 0) slots[e.Actor].Damage -= e.Value2;
+                    else slots[e.Actor].Healing += e.Value2;
+                }
                 if (e.Type == CombatEventType.Damage) slots[e.Actor].Damage += e.Amount;
                 if (e.Type == CombatEventType.Heal) slots[e.Actor].Healing += e.Amount;
             }

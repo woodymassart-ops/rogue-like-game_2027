@@ -54,6 +54,8 @@ namespace RogueLikeGame.UI
                 {
                     string effect = link.effect switch
                     {
+                        EffectKind.Haste => $"+{link.flat} % VIT",
+                        EffectKind.Regeneration => $"+{link.flat} PV par action",
                         EffectKind.Heal => $"soin {link.flat} PV",
                         EffectKind.Shield => $"bouclier {link.flat}",
                         EffectKind.NegateNextUltimate => "protection ultime",
@@ -61,7 +63,8 @@ namespace RogueLikeGame.UI
                     };
                     string verb = link.effect switch
                     {
-                        EffectKind.Heal => "soigne",
+                        EffectKind.Haste => "accélère",
+                        EffectKind.Heal or EffectKind.Regeneration => "soigne",
                         EffectKind.Shield or EffectKind.NegateNextUltimate => "protège",
                         _ => "couvre"
                     };

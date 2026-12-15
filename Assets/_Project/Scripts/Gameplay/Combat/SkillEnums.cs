@@ -214,7 +214,15 @@ namespace RogueLikeGame.Gameplay.Combat
         NegateNextUltimate = 15,
 
         /// <summary>Le lanceur échange sa case avec la première cible du même camp (Roque).</summary>
-        SwapWithCaster = 16
+        SwapWithCaster = 16,
+
+        Poison = 17,
+        Burn = 18,
+        Corruption = 19,
+        Regeneration = 20,
+        Bleed = 21,
+        Haste = 22,
+        Slow = 23
     }
 
     /// <summary>À qui s'applique un effet d'une compétence.</summary>
@@ -236,7 +244,10 @@ namespace RogueLikeGame.Gameplay.Combat
         /// Aux alliés vivants et non charmés orthogonalement adjacents au lanceur (même rang ±1 colonne, autre rang même
         /// colonne), lanceur exclu, quel que soit le ciblage (Éveil « bouclier au voisin »).
         /// </summary>
-        AdjacentAllies = 4
+        AdjacentAllies = 4,
+
+        /// <summary>Cible ennemie de mêlée indépendante du ciblage allié de la compétence.</summary>
+        MeleeEnemy = 5
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

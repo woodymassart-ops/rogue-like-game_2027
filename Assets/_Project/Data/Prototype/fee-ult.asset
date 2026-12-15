@@ -21,12 +21,12 @@ MonoBehaviour:
   <ThresholdDenominator>k__BackingField: 0
   <Limitations>k__BackingField: 
   _effects:
-  - <Kind>k__BackingField: 1
+  - <Kind>k__BackingField: 20
     <Scope>k__BackingField: 0
     <Percent>k__BackingField: 0
-    <Flat>k__BackingField: 24
+    <Flat>k__BackingField: 8
     <SummonUnit>k__BackingField: {fileID: 0}
-    _count: 1
+    _count: 3
     _stars: 1
     _durationTicks: 0
     _placement: 0

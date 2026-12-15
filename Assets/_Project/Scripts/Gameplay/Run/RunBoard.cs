@@ -48,7 +48,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (skill == null) continue;
                     foreach (var effect in skill.Effects)
                     {
-                        if (effect.Scope == EffectScope.Self || effect.Kind == EffectKind.Summon) continue;
+                        if (effect.Scope == EffectScope.Self || effect.Scope == EffectScope.MeleeEnemy || effect.Kind == EffectKind.Summon) continue;
                         foreach (var ally in state.Players[1 - owner].Units.Where(u => !u.OnBench))
                         {
                             bool adjacent = source.Row == ally.Row && System.Math.Abs(source.Column - ally.Column) == 1;

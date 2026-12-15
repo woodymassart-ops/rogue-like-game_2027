@@ -30,8 +30,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         {
             var pairs = new[]
             {
-                (Element.Flame, Element.Nature, UltimateCombo.Brasier),
-                (Element.Flame, Element.Poison, UltimateCombo.Vapeurs),
+                (Element.Flame, Element.Poison, UltimateCombo.Brasier),
+                (Element.Flame, Element.Abyssal, UltimateCombo.Vapeurs),
                 (Element.Earth, Element.Gravity, UltimateCombo.Eboulement),
                 (Element.Void, Element.Celestial, UltimateCombo.Eclipse),
                 (Element.Void, Element.Abyssal, UltimateCombo.Gouffre),
@@ -39,7 +39,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
                 (Element.Crystallization, Element.Flame, UltimateCombo.Fonte),
                 (Element.Nature, Element.Earth, UltimateCombo.Racines),
                 (Element.Celestial, Element.Flame, UltimateCombo.Aurore),
-                (Element.Poison, Element.Abyssal, UltimateCombo.Corruption)
+                (Element.Poison, Element.Void, UltimateCombo.Corruption)
             };
             var expected = pairs.Concat(pairs.Select(p => (p.Item2, p.Item1, p.Item3)));
             var actual = System.Enum.GetValues(typeof(Element)).Cast<Element>()

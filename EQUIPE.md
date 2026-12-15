@@ -8,19 +8,22 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Crédits remis par Woody ; a fait #105 (lot E) et #107 (combinaisons). Unity refuse sa licence dans son bac à sable : Claude lance Unity | 🟢 Disponible | 14/12, 21 h 30 | — |
-| 🛰️ **Antigravity** | Génération d'images de secours (relais de Codex dans route_media), gratuite avec quota | 🟢 Disponible | 14/12 | — |
-| 🧭 **Claude** | A livré 0.29.0 → 0.33.0 (familles, Seredon, lots D et E, boutique à 6 offres, roster tournant, vrais sprites de toutes les recrues, combinaisons d'Ultimes) | 🟢 Disponible | 15/12, 0 h 30 | `main` |
-| 🎮 **Woody** | À tester : l'Assistance des combinaisons en jeu ; partie en ligne à deux PC ; accès Discord ; démo coop locale ou en ligne | ⏳ À toi | 15/12 | — |
+| 🤖 **Codex** | #115 Effets sur la durée (Poison, Brûlure, Corruption, Régénération, Saignement, Accélération, Ralentissement) + bug de police « ConArmer » | 🔵 En cours | 15/12, 3 h | `codex/115-effets` |
+| 🛰️ **Antigravity** | Relais de Codex pour les images (route_media) : sprites des 13 nouveaux adversaires en génération | 🔵 En cours | 15/12, 2 h 30 | — |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.38.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🎮 **Woody** | Test en duo à deux PC (16/12) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
+Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
+
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
-| 1 | Retour de Woody sur l'Assistance et le roster tournant | Woody | Quand il joue |
-| 2 | Partie en ligne de test à deux PC | Woody + Claude | Quand Woody est dispo |
-| 3 | Simulations d'équilibrage sur 1 000 graines (lots A à E) | Codex | Prochaine tâche |
-| 4 | Versions complètes de Bis, Relève, Tournée et des combinaisons simplifiées (brûlure, Racines) | Codex | Après l'équilibrage |
+| 1 | Test en duo à deux PC (aucun build pendant le test) | Woody + Claude | 16/12 |
+| 2 | #115 Effets sur la durée | Codex | En cours |
+| 3 | #116 Bestiaire élargi (13 adversaires, mini-boss à deux phases) | Codex + Claude | Après #115 |
+| 4 | #117 Cases de terrain (les Contres deviennent visibles) | Codex | Ensuite |
+| 5 | #118 Score → Archives + bilan de défaite ; #119 répartition des éléments ; #120 progression unique | Codex | Ensuite |
 
 ## L'équipe
 
@@ -56,6 +59,11 @@
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 03 h 00 | Codex + Claude | **0.38.0 livrée** : carte à embranchements (#114) |
+| 15/12 02 h 30 | Codex + Claude | **0.37.0 livrée** : Domaine Steinhart en vue de dessus (#113), Éclipse à 8 mana |
+| 15/12 02 h 00 | Agents | Analyse de la vision (game design + équilibrage) ; Woody donne carte blanche ; plan #113 → #120 |
+| 15/12 01 h 30 | Codex + Claude | **0.34.0 → 0.36.0** : coop en ligne prête (#109), combinaisons visibles (#110), équilibrage et simulation 1 000 parties (#111) |
+| 15/12 01 h 00 | 10 agents | Analyse globale 0.33 (docs/QA/etat-du-jeu-0.33.md) |
 | 15/12 00 h 30 | Codex + Claude | **0.33.0 livrée** : combinaisons d'Ultimes (+50 %) et Assistance (#107) |
 | 15/12 00 h 00 | Claude | **0.32.1** : vrais sprites des 7 Gardiens du Labyrinthe |
 | 14/12 23 h 15 | Codex + Claude | **0.32.0 livrée** : lot E (#105), roster tournant à 6 recrues par coût, vrais sprites des lots A à D |

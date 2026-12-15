@@ -42,6 +42,8 @@ namespace RogueLikeGame.Data
             if ((Flat < 0 && Kind != EffectKind.ArmorBuff) || Percent < 0) errors.Add($"{id} : valeur d’effet négative.");
             if (_durationTicks < 0 || (_durationTicks != 0 && Kind != EffectKind.ArmorBuff))
                 errors.Add($"{id} : durée de bonus d’armure invalide.");
+            if (Kind >= EffectKind.Poison && Kind <= EffectKind.Slow && (Flat <= 0 || _count <= 0))
+                errors.Add($"{id} : montant et durée en actions doivent être positifs.");
             if (Kind == EffectKind.Stun && Flat <= 0) errors.Add($"{id} : durée d’étourdissement non positive.");
             if (Kind == EffectKind.ManaSteal && Scope != EffectScope.Targets)
                 errors.Add($"{id} : le vol de mana doit viser les cibles.");
@@ -76,6 +78,7 @@ namespace RogueLikeGame.Data
                 SummonUnit.ToDefinition(), Math.Max(1, _stars)), Math.Max(1, _count), _placement, _countsForVictory),
             EffectKind.ArmorBuff => SkillEffect.ArmorBuff(Flat, _durationTicks, Scope),
             EffectKind.AttackBuff => SkillEffect.AttackBuff(Flat, scope: Scope),
+            >= EffectKind.Poison and <= EffectKind.Slow => SkillEffect.Lasting(Kind, Flat, _count, Scope),
             _ => throw new InvalidOperationException("Effet inconnu.")
         };
     }

@@ -37,6 +37,11 @@ namespace RogueLikeGame.UI
                 case CombatEventType.StatusApplied: return e.Status == CombatStatus.Charm ? StsCharm : None;
                 case CombatEventType.EffectNegated: return StsNegated;
                 case CombatEventType.Combo: return Assistance;
+                case CombatEventType.EffectApplied:
+                    return e.Effect == EffectKind.Regeneration || e.Effect == EffectKind.Haste ? CmbHeal : StsCharm;
+                case CombatEventType.EffectUpdated:
+                case CombatEventType.EffectTick:
+                case CombatEventType.EffectEnded:
                 case CombatEventType.StatChanged:
                 case CombatEventType.DefensiveFailed:
                 case CombatEventType.PositionChanged:

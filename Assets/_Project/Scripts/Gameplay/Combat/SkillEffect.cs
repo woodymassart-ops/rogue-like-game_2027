@@ -54,7 +54,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>AttackBuff, ArmorBuff : non cumulable, seul le plus fort bonus et le plus fort malus comptent.</summary>
         public bool StrongestOnly { get; }
 
-        /// <summary>Summon : nombre d'unités invoquées (1 par défaut).</summary>
+        /// <summary>Nombre d’invocations ou durée d’un effet en actions.</summary>
         public int Count { get; }
 
         /// <summary>Summon : choix de la case.</summary>
@@ -66,6 +66,16 @@ namespace RogueLikeGame.Gameplay.Combat
         public static SkillEffect Damage(int attackPercent, int flat = 0, EffectScope scope = EffectScope.Targets)
         {
             return new SkillEffect(EffectKind.Damage, scope, attackPercent, flat, null);
+        }
+
+        /// <summary>Flat = doses, points par action ou pourcentage de vitesse. Count = actions (attaques pour Saignement).</summary>
+        public static SkillEffect Lasting(EffectKind kind, int amount, int actions, EffectScope scope = EffectScope.Targets)
+        {
+            if (kind < EffectKind.Poison || kind > EffectKind.Slow)
+                throw new ArgumentOutOfRangeException(nameof(kind));
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (actions <= 0) throw new ArgumentOutOfRangeException(nameof(actions));
+            return new SkillEffect(kind, scope, 0, amount, null, 0, false, actions, SummonPlacement.NearCaster, false);
         }
 
         public static SkillEffect Heal(int attackPercent, int flat = 0, EffectScope scope = EffectScope.Targets)

@@ -538,6 +538,13 @@ namespace RogueLikeGame.UI
                 string signed(int value) => (value >= 0 ? "+" : "") + value;
                 string part = effect.Kind switch
                 {
+                    EffectKind.Poison => $"Poison ({effect.Flat} doses, 1 dégât par dose et par action, ignore l’armure, {effect.Count} actions)",
+                    EffectKind.Burn => $"Brûlure ({amount} dégâts par action, soins divisés par 2, {effect.Count} actions)",
+                    EffectKind.Corruption => $"Corruption ({amount} dégâts par action pendant {effect.Count} actions, PV perdus rendus au lanceur en mana à la fin)",
+                    EffectKind.Regeneration => $"Régénération (+{amount} PV par action pendant {effect.Count} actions)",
+                    EffectKind.Bleed => $"Saignement ({amount} doses, 1 dégât par dose à chacune des {effect.Count} prochaines attaques)",
+                    EffectKind.Haste => $"Accélération (+{amount} % VIT pendant {effect.Count} actions)",
+                    EffectKind.Slow => $"Ralentissement (−{Mathf.Min(amount, 50)} % VIT pendant {effect.Count} actions)",
                     EffectKind.Damage => amount + " dégâts",
                     EffectKind.Heal => "soigne " + amount + " PV",
                     EffectKind.Shield => "bouclier de " + amount,
@@ -561,6 +568,7 @@ namespace RogueLikeGame.UI
                 {
                     if (effect.Kind != EffectKind.Summon) part += " sur soi";
                 }
+                else if (effect.Scope == EffectScope.MeleeEnemy) part += " sur l’ennemi à portée de mêlée";
                 else if (effect.Scope == EffectScope.PrimaryTarget) part += " à la cible principale";
                 else if (effect.Scope == EffectScope.SecondaryTargets) part += " aux voisins";
                 else lastTarget = parts.Count;

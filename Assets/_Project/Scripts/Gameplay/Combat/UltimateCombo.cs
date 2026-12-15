@@ -34,8 +34,8 @@ namespace RogueLikeGame.Gameplay.Combat
             if ((int)a > (int)b) (a, b) = (b, a);
             return (a, b) switch
             {
-                (Element.Nature, Element.Flame) => UltimateCombo.Brasier,
-                (Element.Poison, Element.Flame) => UltimateCombo.Vapeurs,
+                (Element.Poison, Element.Flame) => UltimateCombo.Brasier,
+                (Element.Abyssal, Element.Flame) => UltimateCombo.Vapeurs,
                 (Element.Earth, Element.Gravity) => UltimateCombo.Eboulement,
                 (Element.Void, Element.Celestial) => UltimateCombo.Eclipse,
                 (Element.Void, Element.Abyssal) => UltimateCombo.Gouffre,
@@ -43,7 +43,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 (Element.Crystallization, Element.Flame) => UltimateCombo.Fonte,
                 (Element.Earth, Element.Nature) => UltimateCombo.Racines,
                 (Element.Celestial, Element.Flame) => UltimateCombo.Aurore,
-                (Element.Abyssal, Element.Poison) => UltimateCombo.Corruption,
+                (Element.Void, Element.Poison) => UltimateCombo.Corruption,
                 _ => UltimateCombo.None
             };
         }
@@ -54,7 +54,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Éclipse : 1,5 action de mana (BALANCE §1.4 : +10 par action), volée à la cible et rendue au lanceur.</summary>
         internal const int EclipseMana = 8;
 
-        /// <summary>Éboulement et Racines : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
+        /// <summary>Éboulement : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
         internal const int ComboStunTicks = 20;
 
         private UltimateCombo FindCombo(CombatUnit caster, int announcement)
@@ -95,30 +95,40 @@ namespace RogueLikeGame.Gameplay.Combat
                 return;
             }
 
-            // Un seul effet secondaire, sur la première cible adverse non protégée.
+            // Zone centrée sur la première cible adverse non protégée.
             var target = targets.Find(u => u.Side != caster.Side && warded?.Contains(u) != true);
             if (target == null) return;
-            if (combo == UltimateCombo.Vapeurs || combo == UltimateCombo.Eclats)
+            if (combo == UltimateCombo.Vapeurs || combo == UltimateCombo.Racines)
             {
-                int splash = combo == UltimateCombo.Vapeurs ? 6 : (int)(damage * 30L / 100);
+                var area = combo == UltimateCombo.Vapeurs
+                    ? SkillEffect.Lasting(EffectKind.Burn, 2, 3)
+                    : SkillEffect.Lasting(EffectKind.Slow, 30, 2);
+                foreach (var unit in _units)
+                    if (unit.IsAlive && unit.Side == target.Side && warded?.Contains(unit) != true &&
+                        (unit == target || Targeting.AreOrthogonalNeighbours(target, unit)))
+                        ApplyLasting(caster, unit, area);
+                return;
+            }
+            if (combo == UltimateCombo.Eclats)
+            {
+                int splash = (int)(damage * 30L / 100);
                 if (splash > 0)
                     foreach (var neighbour in _units)
                     {
                         if (!neighbour.IsAlive || neighbour.Side != target.Side || warded?.Contains(neighbour) == true ||
                             !Targeting.AreOrthogonalNeighbours(target, neighbour)) continue;
                         DealDamage(caster, neighbour, splash, true);
-                        if (combo == UltimateCombo.Eclats) break;
+                        break;
                     }
             }
             if (!target.IsAlive) return;
             switch (combo)
             {
                 case UltimateCombo.Brasier:
-                case UltimateCombo.Vapeurs:
-                    DealDamage(caster, target, 6, true);
+                    ApplyLasting(caster, target, SkillEffect.Lasting(EffectKind.Burn, 2, 3));
+                    ApplyLasting(caster, target, SkillEffect.Lasting(EffectKind.Poison, 1, 3));
                     break;
                 case UltimateCombo.Eboulement:
-                case UltimateCombo.Racines:
                     ApplyEffect(caster, target, SkillEffect.Stun(ComboStunTicks), SkillSlot.Ultimate);
                     break;
                 case UltimateCombo.Eclipse:
@@ -131,7 +141,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     ApplyEffect(caster, target, SkillEffect.ArmorBuff(-2), SkillSlot.Ultimate);
                     break;
                 case UltimateCombo.Corruption:
-                    target.Corrupted = true;
+                    ApplyLasting(caster, target, SkillEffect.Lasting(EffectKind.Corruption, 3, 3));
                     break;
             }
         }

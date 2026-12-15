@@ -129,12 +129,12 @@ namespace RogueLikeGame.EditorTools
                 1, Race.Spirit, Element.Void, note: "En boudant, attire les coups.");
             Unit("fee", "Fée", Back, 36, 5, 0, 6, 60, "Étincelle",
                 Defense("fee", "Rosée", 15, Heal(12)),
-                Ult("fee", "Floraison", AllyMostWounded, Heal(24)), 2, Race.Spirit, Element.Nature,
+                Ult("fee", "Floraison", AllyMostWounded, new Effect(EffectKind.Regeneration, 8, count: 3)), 2, Race.Spirit, Element.Nature,
                 onDeath: Skill("fee-mort", "Dernière lueur", OnDeath, AllyAll, 0, 0, "Vexée, revient en luciole.", Heal(6)));
             var spider = Unit("araignee", "Petite araignée", Front, 8, 2, 0, 5);
             Unit("elise", "Elise", Back, 48, 7, 0, 6, 60, "Fil de soie",
                 Defense("elise", "Mue", 15, Shield(14)),
-                Ult("elise", "Cocon", EnemyRanged, Damage(16), second: new Effect(EffectKind.Stun, 20)),
+                Ult("elise", "Cocon", EnemyRanged, new Effect(EffectKind.Poison, 5, count: 3), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
             // #104 · lot D du roster JDR : Reflets et Ordre du Dernier Rempart.
@@ -181,7 +181,8 @@ namespace RogueLikeGame.EditorTools
                 2, Race.Human, Element.Flame);
             Unit("bibliothecaire", "Bibliothécaire", Back, 42, 5, 0, 5, 65, "Gros volume",
                 Defense("bibliothecaire", "Reliure cuir", 15, Shield(12)),
-                Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40)),
+                Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40),
+                    second: new Effect(EffectKind.Corruption, 4, count: 3)),
                 3, Race.None, Element.Void);
             Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 90, "Étincelle",
                 Defense("canon", "Blindage", 15, Shield(14)),
@@ -195,7 +196,7 @@ namespace RogueLikeGame.EditorTools
             // #103 · lot C du roster JDR : l'Atelier de Gromvir et la Chope salée.
             Unit("herdoick", "Herdoick", Back, 42, 4, 1, 4, 60, "Clé de serrage",
                 Defense("herdoick", "Plan de repli", 15, Shield(10)),
-                Ult("herdoick", "Plan de bataille", AllyFrontRow, new Effect(EffectKind.ManaGain, 25), "Les machines devant lui jouent plus tôt."),
+                Ult("herdoick", "Plan de bataille", AllyFrontRow, new Effect(EffectKind.Haste, 30, count: 3)),
                 2, Race.Dwarf, Element.Earth);
             Unit("peikko", "Peikko", Back, 38, 6, 0, 5, 70, "Boulon lancé",
                 Defense("peikko", "Bricolage", 15, Shield(8)),
@@ -211,7 +212,8 @@ namespace RogueLikeGame.EditorTools
                 3, Race.None, Element.Gravity);
             Unit("tavernier", "Tavernier", Front, 50, 4, 1, 4, 60, "Coup de louche",
                 Defense("tavernier", "Tablier épais", 15, Shield(10)),
-                Ult("tavernier", "Soupe brûlante", SelfAndAdjacentAllies, Heal(14)),
+                Ult("tavernier", "Soupe brûlante", SelfAndAdjacentAllies, Heal(14),
+                    second: new Effect(EffectKind.Burn, 3, scope: EffectScope.MeleeEnemy, count: 3)),
                 1, Race.Human, Element.Flame);
             Unit("ricksack", "Ricksack", Back, 40, 4, 0, 5, 60, "Coup de canne",
                 Defense("ricksack", "Garde du régent", 15, Shield(10)),
