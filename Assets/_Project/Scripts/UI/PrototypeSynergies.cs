@@ -163,7 +163,7 @@ namespace RogueLikeGame.UI
             if (line.Data.Races.Count > 0)
                 Text(_tip, T("ui.synergy.races", string.Join(", ", line.Data.Races.Select(r => UiText.Name("race." + r, r.ToString())))), "detail");
             Text(_tip, T("ui.synergy.members", string.Join(", ", line.Members.Select(m => m.Name))), "detail");
-            var waiting = Player.Units.Where(u => u.OnBench).Select(u => _session.Run.Engine.DefinitionOf(u, 0))
+            var waiting = Player.Units.Where(u => u.OnBench).Select(u => _session.Run.Engine.DefinitionOf(u, Me))
                 .Where(d => SynergyView.Progresses(line.Data, line.Members, d)).Select(d => d.Name).Distinct().ToList();
             if (waiting.Count > 0) Text(_tip, T("ui.synergy.bench", string.Join(", ", waiting)), "detail muted");
             Text(_tip, T("ui.synergy.distinct"), "detail muted");
@@ -173,9 +173,9 @@ namespace RogueLikeGame.UI
         private void LightFamily(SynergyData synergy, bool on)
         {
             foreach (var (unit, cell) in _unitCells)
-                cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(unit, 0)));
-            foreach (var tile in _allyTiles.Where(t => t.Unit != null && t.Column >= RunEngine.ColumnsPerPlayer))
-                tile.Cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(tile.Unit, 1)));
+                cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(unit, Me)));
+            foreach (var tile in _allyTiles.Where(t => t.Unit != null && !_session.Run.OwnsSlot(t.Column)))
+                tile.Cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(tile.Unit, _session.Run.SlotOwner(tile.Column))));
         }
 
         private void Celebrate(SynergyLine line)

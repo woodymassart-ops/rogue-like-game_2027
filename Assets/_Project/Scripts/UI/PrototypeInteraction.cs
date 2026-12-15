@@ -164,11 +164,12 @@ namespace RogueLikeGame.UI
             void Act(Command command, int next, string feedback)
             {
                 var result = _session.Run.Send(command);
+                if (result.Code == CommandError.Pending) { Close(); return; }
                 if (!result.Success) { Open(owner, index, result.Error); return; }
                 _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
                 _session.Selected = null;
                 RefreshPreparation(true);
-                Open(next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
+                Open(_session.Run.Remote ? Me : next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
             }
 
             Text(modal, owner == Me ? "Relais · votre banc" : "Relais · banc allié", "title");
@@ -215,7 +216,7 @@ namespace RogueLikeGame.UI
             else Text(modal, "Aucune recrue disponible", "detail center");
             var footer = Box(modal, "row");
             Click(footer, "Fermer", Close, "grow choice").Focus();
-            Click(footer, "Passer la main", () => Open(1 - owner));
+            if (!_session.Run.Remote) Click(footer, "Passer la main", () => Open(1 - owner));
         }
 
         private void PreviewMove(Command command)

@@ -684,7 +684,7 @@ namespace RogueLikeGame.Gameplay.Run
                     break;
                 case CommandKind.PlaceUnit:
                 case CommandKind.MoveUnit:
-                    return Move(p, unit, command);
+                    return Move(state, p, unit, command);
                 case CommandKind.GiveLueurs:
                 case CommandKind.RequestCopy:
                 case CommandKind.AcceptRelay:

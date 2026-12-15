@@ -7,7 +7,7 @@ namespace RogueLikeGame.Gameplay.Run
 {
     public static class RivalTables
     {
-        public const int RecruitmentBonus = 2, DuoUpkeep = 5, ProtectedIncome = 4;
+        public const int RecruitmentBonus = 2, DuoUpkeep = 3, ProtectedIncome = 4;
         public const int AudacityReward = 2;
 
         public const int Savings = 6, Rerolls = 6, Threshold = 1, MaxErrors = 2;

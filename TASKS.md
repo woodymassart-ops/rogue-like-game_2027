@@ -3,6 +3,8 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#122 · Retours du duo en ligne · Codex + Claude · Fait (0.46.0)** — Le siège 2 voit le combat (PumpOnline lance le replay dès la phase Combat, quel que soit le joueur qui déclenche) et agit sur ses unités (commandes en attente de l’hôte acceptées, « Passer la main » masqué en ligne) ; duo limité à 6 unités par joueur (5 recrues + héros), entretien duo 3 ; champ du code lisible (fond sombre, majuscules). Reste à vérifier sur deux PC.
+
 > **#121 · Marque, Lien d'âme, Mutisme, Gel · Codex, relu par Claude · Fait (0.45.0)** — Quatre Ultimes, moteur, fiches, journal, glyphes et sons existants. Générateur et quatre assets synchronisés.
 > - **Règles** — [Effets](docs/design/effets-durables-et-bestiaire.md), [mesures](docs/BALANCE.md). Peikko marque, Ipapip gèle, le Golem partage les dégâts avec sa cible et le Chevalier noir inflige Mutisme.
 > - **Courbe** — 423, 416, 287, 173, 50 et 34 victoires sur les mêmes 1 000 graines par Menace. Pic de 100 défaites au round 14.

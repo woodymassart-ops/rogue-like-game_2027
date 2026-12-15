@@ -351,6 +351,9 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            OnlineMenu();
+            _session.Page.Q<TextField>(className: "codeField").value = "ab3k9z";
+            yield return Capture("01a-jonction");
             CreateRun(ReferenceSeed, pactShot: true);
             Prepare();
             yield return Capture("30-pactes");

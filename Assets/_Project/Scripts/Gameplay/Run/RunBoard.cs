@@ -77,7 +77,11 @@ namespace RogueLikeGame.Gameplay.Run
             return result;
         }
 
-        private static CommandResult Move(PlayerState player, RunUnit unit, Command c)
+        // Duo : 6 unités par joueur au maximum (5 recrues + le héros), demande de Woody après le test du 15/12.
+        public static int RecruitCapacity(int players, int rank) =>
+            players == 2 ? System.Math.Min(5, rank + 1) : rank + 1;
+
+        private static CommandResult Move(RunState state, PlayerState player, RunUnit unit, Command c)
         {
             if (unit == null) return new CommandResult(CommandError.Unit, "Unité inconnue.");
             var other = player.Units.Find(x => x.OnBench == c.ToBench && x.Column == c.Column &&
@@ -93,7 +97,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (c.Column < first || c.Column >= first + width ||
                     (c.Row != BoardRow.Front && c.Row != BoardRow.Back)) return new CommandResult(CommandError.Board, "Case hors plateau.");
                 if (unit.OnBench && other?.Hero == true) return new CommandResult(CommandError.Bench, "Le héros reste sur le plateau.");
-                if (unit.OnBench && other == null && player.Units.Count(x => !x.OnBench && !x.Hero) >= player.Rank + 1)
+                if (unit.OnBench && other == null && player.Units.Count(x => !x.OnBench && !x.Hero) >= RecruitCapacity(state.Players.Length, player.Rank))
                     return new CommandResult(CommandError.Capacity, "Limite du plateau atteinte.");
             }
             if (other != null)

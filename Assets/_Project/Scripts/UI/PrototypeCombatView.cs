@@ -26,7 +26,15 @@ namespace RogueLikeGame.UI
         private bool _flash;
         private int _nextTurn;
 
-        private void BeginReplay(int cursor = 0) => CombatScreen.Show(this, cursor);
+        private void BeginReplay(int cursor = 0)
+        {
+            // Les fenêtres survivent à ClearPage et suspendent UpdateReplay.
+            CloseRelic();
+            if (_mapOverlay != null) CloseMap();
+            _session.Page.SetEnabled(true);
+            _session.Selected = null;
+            CombatScreen.Show(this, cursor);
+        }
 
         private static class CombatScreen
         {

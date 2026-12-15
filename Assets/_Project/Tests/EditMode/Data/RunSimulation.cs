@@ -726,7 +726,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             int savings = r < 8 ? 10 : r < 15 ? 20 : 0;
             while (bot != Bot.Idiot && p.Lueurs > 0)
             {
-                bool fill = p.Units.Count(u => !u.Hero) < p.Rank + 1;
+                bool fill = p.Units.Count(u => !u.Hero) < RunEngine.RecruitCapacity(state.Players.Length, p.Rank);
                 int budget = fill || !smart ? p.Lueurs : p.Lueurs - savings;
                 if (budget <= 0) break;
                 var slots = Enumerable.Range(0, p.Offers.Length)
@@ -805,7 +805,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 foreach (var u in p.Units.Where(x => x.OnBench).OrderByDescending(x => x.Stars).ToArray())
                 {
                     var board = p.Units.Where(x => !x.OnBench && !x.Hero).ToArray();
-                    if (board.Length >= p.Rank + 1)
+                    if (board.Length >= RunEngine.RecruitCapacity(state.Players.Length, p.Rank))
                     {
                         var weak = board.OrderBy(x => x.Stars).ThenBy(x => Data(x.Id).Cost).First();
                         if (!frozen && weak.Stars < u.Stars) Send(Command.Move(player, r, u.InstanceId, weak.Column, weak.Row));

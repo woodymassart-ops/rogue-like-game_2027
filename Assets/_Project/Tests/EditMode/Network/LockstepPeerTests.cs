@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.UI;
 using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.EditorTools;
@@ -23,6 +25,85 @@ namespace RogueLikeGame.Tests.EditMode.Network
         {
             foreach (var asset in _assets) Object.DestroyImmediate(asset);
             _assets.Clear();
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlineSeatsPlayAndReplayTheSameRound(bool guestReadyFirst)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var (server, client) = MemoryLink.Pair();
+            SoloRun Session(int seat) => new SoloRun(PrototypeManor.CreateEngine(db, 22), 42,
+                round => PrototypeManor.Enemies(db, round, 2), 2) { Seat = seat };
+            var host = Session(0);
+            var guest = Session(1);
+            LockstepPeer Connect(SoloRun run, IMessageLink link)
+            {
+                var peer = new LockstepPeer(run.Seat == 0, link, "v", run.State.CatalogFingerprint,
+                    run.State.Seed, run.Apply, () => run.State.Phase != RunPhase.Combat,
+                    () => LockstepPeer.Checksum(run.State));
+                peer.Desynced += reason => Assert.Fail(reason);
+                run.Link = peer;
+                return peer;
+            }
+            var h = Connect(host, server);
+            var g = Connect(guest, client);
+            g.Welcomed += (seed, log) => g.Resume(log.Count);
+            void Pump() { h.Pump(); g.Pump(); h.Pump(); g.Pump(); }
+            Pump();
+            void Submit(SoloRun run, Command command)
+            {
+                int count = h.Log.Count;
+                var result = run.Send(command);
+                if (run == guest) Assert.AreEqual(CommandError.Pending, result.Code);
+                else Assert.IsTrue(result.Success, result.Error);
+                Pump();
+                Assert.AreEqual(count + 1, h.Log.Count, command.Kind.ToString());
+                Assert.AreEqual(h.Log.Count, g.Log.Count);
+                Assert.AreEqual(run.Seat, g.Log[count].PlayerId);
+                Assert.AreEqual(LockstepPeer.Checksum(host.State), LockstepPeer.Checksum(guest.State));
+            }
+
+            int first = RunEngine.ColumnsPerPlayer;
+            for (int col = 0; col < first * 2; col++)
+            {
+                Assert.AreEqual(col >= first, guest.OwnsSlot(col));
+                Assert.AreEqual(col < first, host.OwnsSlot(col));
+            }
+            Submit(guest, BuyFirst(guest.State, 1));
+            var unit = guest.Player.Units.Single(u => u.OnBench);
+            Assert.AreEqual(1, guest.SlotOwner(unit.Column, true));
+            Assert.IsTrue(guest.OwnsSlot(unit.Column, true));
+            Submit(guest, Command.Place(1, 1, unit.InstanceId, first + 1));
+            Assert.IsFalse(unit.OnBench);
+            Submit(guest, Command.Move(1, 1, unit.InstanceId, first + 2, BoardRow.Back));
+            Assert.AreEqual(first + 2, unit.Column);
+            Assert.AreEqual(BoardRow.Back, unit.Row);
+            Submit(guest, Command.Sell(1, 1, unit.InstanceId));
+            Assert.IsFalse(guest.Player.Units.Contains(unit));
+            Submit(guest, BuyFirst(guest.State, 1));
+            Submit(guest, Command.Place(1, 1, guest.Player.Units.Single(u => u.OnBench).InstanceId, first + 1));
+
+            foreach (var run in guestReadyFirst ? new[] { guest, host } : new[] { host, guest })
+                Submit(run, Command.Ready(run.Seat, 1));
+            Assert.AreEqual(RunPhase.Combat, host.State.Phase);
+            Assert.AreEqual(RunPhase.Combat, guest.State.Phase);
+            Assert.AreEqual(host.Combat.Fingerprint, guest.Combat.Fingerprint);
+            var a = new CombatReplay(host.Combat);
+            var b = new CombatReplay(guest.Combat);
+            while (a.Step()) { Assert.IsTrue(b.Step()); Assert.AreEqual(a.Cursor, b.Cursor); }
+            Assert.IsFalse(b.Step());
+            Assert.IsTrue(host.Finish().Success);
+            Assert.IsTrue(guest.Finish().Success);
+            Assert.AreEqual(LockstepPeer.Checksum(host.State), LockstepPeer.Checksum(guest.State));
+        }
+
+        [Test]
+        public void DuoLimitsRecruitsAndPreservesSoloProgression()
+        {
+            Assert.AreEqual(2, RunEngine.RecruitCapacity(2, 1));
+            Assert.AreEqual(5, RunEngine.RecruitCapacity(2, 6)); // 5 recrues + le héros = 6 unités
+            Assert.AreEqual(7, RunEngine.RecruitCapacity(1, 6));
         }
 
         private sealed class Duo

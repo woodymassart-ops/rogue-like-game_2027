@@ -30,7 +30,8 @@ namespace RogueLikeGame.UI
         private bool _aiming;
         private int _remindedRound, _relicRemindedRound;
 
-        private int Capacity => Player.Rank + 1;
+        private int MaxCapacity => RunEngine.RecruitCapacity(State.Players.Length, _session.Run.Engine.MaxRank);
+        private int Capacity => RunEngine.RecruitCapacity(State.Players.Length, Player.Rank);
         private int FreePlaces => Mathf.Max(0, Capacity - Deployed);
         private static int Penalty => CombatSettings.Default.OffRowAttackPenalty;
         private BoardRow Preferred(RunUnit unit) => DataFor(unit.Id).RecommendedRow;
@@ -78,7 +79,7 @@ namespace RogueLikeGame.UI
             if (_aim == null) return;
             UnitPlacement target = null;
             if (unit != null && _wave.Count > 0)
-                target = Targeting.FirstTarget(new UnitPlacement(_session.Run.Engine.DefinitionOf(unit, 0), CombatSide.Player, row, column), _wave);
+                target = Targeting.FirstTarget(new UnitPlacement(_session.Run.Engine.DefinitionOf(unit, Me), CombatSide.Player, row, column), _wave);
             _aiming = target != null && _enemyTiles.TryGetValue((target.Row, target.Column), out var cell) && from != null;
             if (_aiming)
             {
@@ -107,9 +108,9 @@ namespace RogueLikeGame.UI
             var preferred = Preferred(unit);
             foreach (var tile in _allyTiles)
             {
-                if (tile.Column < RunEngine.ColumnsPerPlayer && (!unit.OnBench || (tile.Unit != null ? !tile.Unit.Hero : Deployed < Capacity)))
+                if (_session.Run.OwnsSlot(tile.Column) && (!unit.OnBench || (tile.Unit != null ? !tile.Unit.Hero : Deployed < Capacity)))
                     tile.Cell.AddToClassList("dropValid");
-                if (tile.Unit != null || tile.Column >= RunEngine.ColumnsPerPlayer) continue;
+                if (tile.Unit != null || !_session.Run.OwnsSlot(tile.Column)) continue;
                 bool good = tile.Row == preferred;
                 tile.Cell.AddToClassList(good ? "good" : "bad");
                 var mark = Box(tile.Cell, "roleMark");
@@ -155,7 +156,7 @@ namespace RogueLikeGame.UI
             Tooltip(cell, true, false, () => Text(_tip, LockText(), "detail"));
         }
 
-        private string LockText() => Player.Rank >= _session.Run.Engine.MaxRank
+        private string LockText() => Capacity >= MaxCapacity
             ? T("ui.lock.max", Player.Rank)
             : T("ui.lock.next", Player.Rank, Player.UpgradeCost);
 
@@ -174,7 +175,7 @@ namespace RogueLikeGame.UI
             Text(line, "Équipe", "muted teamLabel");
             line.Add(HudControls.Number($"{Deployed}/{Capacity}", "hudBody"));
             var pips = Box(line, "row teamDots");
-            for (int i = 0; i < _session.Run.Engine.MaxRank + 1; i++)
+            for (int i = 0; i < MaxCapacity; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
             Tooltip(line, true, false, () =>
             {

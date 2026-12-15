@@ -15,6 +15,8 @@ namespace RogueLikeGame.UI
         /// <summary>Partie en ligne : le siège ne change jamais et les commandes passent par le lien réseau.</summary>
         public bool Remote => Link != null;
         public RogueLikeGame.Network.LockstepPeer Link { get; set; }
+        public int SlotOwner(int column, bool bench = false) => bench ? Seat : column / RunEngine.ColumnsPerPlayer;
+        public bool OwnsSlot(int column, bool bench = false) => SlotOwner(column, bench) == Seat;
         public PlayerState Player => State.Players[Seat];
         public CombatResult Combat { get; private set; }
         public int VeilLost { get; private set; }

@@ -36,12 +36,13 @@ namespace RogueLikeGame.UI
             ClearPage();
             SelectDecor(ManorScene.Salon);
             _session.Page.AddToClassList("home");
-            var panel = KitWindow(_session.Page, "menu");
+            var panel = KitWindow(_session.Page, "menu onlineMenu");
             Text(panel, "Coop en ligne", "title");
             Text(panel, "Créez une partie et donnez le code à votre allié, ou entrez le sien.", "copy");
             Click(panel, "Créer une partie", HostOnline, "primary");
             var code = Add(panel, new TextField { maxLength = 6, value = "" }, "codeField");
             code.label = "Code";
+            code.RegisterValueChangedCallback(e => code.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             Click(panel, "Rejoindre", () => JoinOnline(code.value), "choice");
             _netStatus = Text(panel, "", "copy");
             Click(panel, "Retour", () => { CloseOnline(); Title(); }, "choice");
@@ -64,10 +65,10 @@ namespace RogueLikeGame.UI
                 ulong seed = TitleSeed();
                 StartOnlineRun(seed, host: true);
                 ClearPage();
-                var panel = KitWindow(_session.Page, "menu");
+                var panel = KitWindow(_session.Page, "menu onlineMenu");
                 Text(panel, "Partie créée", "title");
                 Text(panel, "Code à donner à votre allié :", "copy");
-                Text(panel, link.JoinCode, "title gold");
+                Text(panel, link.JoinCode.ToUpperInvariant(), "title hostCode");
                 _netStatus = Text(panel, "En attente de l’allié…", "copy");
                 Click(panel, "Annuler", () => { CloseOnline(); Title(); }, "choice");
             }
@@ -109,9 +110,10 @@ namespace RogueLikeGame.UI
                         if (State.Phase == RunPhase.Combat) _session.Run.Finish();
                         _session.Run.Apply(command);
                     }
-                    _peer.Resume(log.Count);
-                    Prepare();
+                    // Resume peut vider les commandes en attente et déclencher le combat.
                     if (State.Phase == RunPhase.Combat) BeginReplay();
+                    else Prepare();
+                    _peer.Resume(log.Count);
                 };
             }
             catch (Exception e)
@@ -195,6 +197,7 @@ namespace RogueLikeGame.UI
             };
             peer.Disconnected += () =>
             {
+                _session.Page.SetEnabled(true);
                 _partnerGone = peer.IsHost;
                 _coveredRound = -1;
                 Notice(peer.IsHost
@@ -208,12 +211,26 @@ namespace RogueLikeGame.UI
         /// <summary>Une commande ordonnée par l'hôte : la mienne (écho) ou celle de mon allié.</summary>
         private void OnNetApplied(Command command, CommandResult result)
         {
-            if (command == null) { Notice("L’hôte a refusé cette action."); RefreshPreparation(true); return; }
+            if (State.Phase == RunPhase.Combat)
+            {
+                if (_replay == null) BeginReplay();
+                return;
+            }
+            if (command == null)
+            {
+                _session.Page.SetEnabled(true);
+                RefreshPreparation(true);
+                Notice("L’hôte a refusé cette action.");
+                return;
+            }
             if (command.Kind == CommandKind.ResolveMystery) { Prepare(); return; }
             if (command.Kind == CommandKind.ObserveMystery) { OpenMystery(); return; }
-            if (command.PlayerId == Me) { AfterSend(command, result); return; }
-            if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
-            else if (State.Phase == RunPhase.Preparation && _replay == null) RefreshPreparation(true);
+            if (command.PlayerId == Me)
+            {
+                AfterSend(command, result);
+                if (command.Kind == CommandKind.ChoosePact) FocusPreparation();
+            }
+            else if (State.Phase == RunPhase.Preparation && _guide?.panel != null) RefreshPreparation(true);
         }
 
         private void CoverAbsentPartner()
@@ -247,7 +264,7 @@ namespace RogueLikeGame.UI
         private void PumpOnline()
         {
             _peer?.Pump();
-            if (!_partnerGone || State.Phase != RunPhase.Preparation) return;
+            if (_peer == null) return;
             CoverAbsentPartner();
             if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
         }

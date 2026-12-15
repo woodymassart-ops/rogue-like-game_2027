@@ -418,7 +418,7 @@ namespace RogueLikeGame.UI
             Click(menu, "Options", () =>
             {
                 var options = MenuPanel(PreparationMenu);
-                if (_replay == null && _session.Run.Engine.PreviewLoot(State, 0)?.Count > 0)
+                if (_replay == null && _session.Run.Engine.PreviewLoot(State, Me)?.Count > 0)
                     Text(options, _session.Run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
                         ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail center");
                 foreach (var pact in Player.Pacts)

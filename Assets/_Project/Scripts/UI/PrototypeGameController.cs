@@ -312,7 +312,7 @@ namespace RogueLikeGame.UI
         private VisualElement _banner, _allies, _shop, _enemies, _guide, _reserve;
         private int Bench => Player.Units.Count(x => x.OnBench);
         private int Deployed => Player.Units.Count(x => !x.OnBench && !x.Hero);
-        private Step Current => Preparation.Guide(Bench, Deployed, _session.Selected?.OnBench == true, Player.Rank + 1);
+        private Step Current => Preparation.Guide(Bench, Deployed, _session.Selected?.OnBench == true, Capacity);
 
         private void Banner()
         {
@@ -351,7 +351,11 @@ namespace RogueLikeGame.UI
             ClearItem(false);
             NoteFusionSources(command);
             var result = _session.Run.Send(command);
-            if (result.Code == CommandError.Pending) return; // en ligne : l'écho de l'hôte appellera AfterSend
+            if (result.Code == CommandError.Pending)
+            {
+                if (command.Kind == CommandKind.Ready) _session.Page.SetEnabled(false);
+                return;
+            }
             AfterSend(command, result);
         }
 
@@ -399,6 +403,7 @@ namespace RogueLikeGame.UI
                 }
                 RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
                 if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
+                if (_session.Run.Remote && Player.Ready) _session.Page.SetEnabled(false);
                 if (handover) _notice.text = $"Joueur {Me + 1}, à toi ! Ton allié est prêt.";
             }
         }
@@ -603,11 +608,11 @@ namespace RogueLikeGame.UI
             _notice = Text(side, _coverError != null ? "Votre allié absent ne peut pas se préparer. " + _coverError :
                 Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
             var ready = Click(side, "", PressReady, "primary readyButton");
-            Text(ready, T("ui.ready.button"), "readyCaption");
+            Text(ready, Player.Ready ? "En attente…" : T("ui.ready.button"), "readyCaption");
             if (FreePlaces > 0)
                 Text(ready, _mobile ? (FreePlaces == 1 ? "1 libre" : $"{FreePlaces} libres") :
                     FreePlaces == 1 ? "1 place libre" : $"{FreePlaces} places libres", "freePlaces");
-            ready.SetEnabled(!Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
+            ready.SetEnabled(!Player.Ready && !Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
             if (!guiding && ready.enabledSelf && active == Step.Ready && !_reduced)
                 ScheduleGuarded(ready, () => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
             if (economy) { _shop.Clear(); Shop(); }
@@ -619,7 +624,7 @@ namespace RogueLikeGame.UI
 
         private void Slot(VisualElement row, BoardRow rank, int column, bool bench)
         {
-            int owner = bench ? 0 : column / RunEngine.ColumnsPerPlayer;
+            int owner = _session.Run.SlotOwner(column, bench);
             var unit = State.Players[owner].Units.Find(u => u.OnBench == bench && u.Column == column && (bench || u.Row == rank));
             Command Placement(RunUnit source) => Command.Move(Me, State.Round, source.InstanceId, column, rank, bench);
             void Move(RunUnit source) => PreviewMove(Placement(source));
@@ -646,7 +651,7 @@ namespace RogueLikeGame.UI
                 _allyTiles.Add(new AllyTile { Cell = cell, Row = rank, Column = column, Unit = unit });
                 Box(cell, SocleClass(unit?.Stars ?? 1) + (unit == null ? " empty" : "")).pickingMode = PickingMode.Ignore;
             }
-            if (owner != 0)
+            if (!_session.Run.OwnsSlot(column, bench))
             {
                 if (unit != null)
                 {
@@ -666,7 +671,7 @@ namespace RogueLikeGame.UI
             {
                 if (bench) cell.AddToClassList("vacant");
                 if (!bench && rank == BoardRow.Front && Current == Step.Place &&
-                    column == Enumerable.Range(0, Columns).FirstOrDefault(c =>
+                    column == Enumerable.Range(Me * RunEngine.ColumnsPerPlayer, RunEngine.ColumnsPerPlayer).FirstOrDefault(c =>
                         !Player.Units.Any(x => !x.OnBench && x.Row == rank && x.Column == c)))
                     cell.AddToClassList("target");
                 else if (!bench && Deployed >= Capacity) Locked(cell);

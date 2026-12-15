@@ -130,7 +130,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Step(engine, state);
             int gross = state.Players[1].Lueurs - savings;
             Assert.Greater(gross, 4);
-            Assert.AreEqual(bench ? gross : Math.Max(4, gross - 5), owner.Lueurs - savings);
+            Assert.AreEqual(bench ? gross : Math.Max(4, gross - 3), owner.Lueurs - savings);
         }
 
         [Test]

@@ -118,6 +118,17 @@
 .ward { color: #70cbff; }
 .spark { position: absolute; width: 4px; height: 4px; background-color: #ffdc72; }
 .summary, .menu { width: 610px; min-height: 390px; margin: auto; padding: 32px; justify-content: space-around; }
+.onlineMenu .copy, .onlineMenu .codeField .unity-label { color: #fff3da; white-space: normal; font-size: var(--body); }
+.onlineMenu .hostCode { color: #ffda83; font-size: 36px; -unity-text-align: middle-center; }
+.onlineMenu .codeField { min-height: 52px; margin-top: 8px; margin-bottom: 8px; }
+.onlineMenu .codeField .unity-base-field__label { min-width: 76px; width: 76px; }
+.onlineMenu .codeField .unity-text-field__input {
+    background-image: none; background-color: #19152d; color: #fff3da;
+    border-width: 2px; border-radius: 6px; border-color: #b89a71;
+    padding-left: 12px; font-size: 26px; --unity-cursor-color: #ffda83;
+}
+.onlineMenu .codeField .unity-text-field__input .unity-text-element { color: #fff3da; font-size: 26px; }
+.onlineMenu .codeField .unity-text-field__input:focus { border-color: #ffda83; }
 .menu { width: 508px; height: 620px; padding: 24px 42px; }
 .crest, .logo { -unity-text-align: middle-center; }
 .logo { font-size: var(--title); margin-bottom: 12px; }

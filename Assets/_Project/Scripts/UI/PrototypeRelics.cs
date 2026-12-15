@@ -48,6 +48,8 @@ namespace RogueLikeGame.UI
                 {
                     CloseRelic();
                     Send(new Command { Kind = CommandKind.ChoosePact, PlayerId = player, Round = State.Round, Slot = slot });
+                    // Attendre l'écho avant de chercher le prochain pacte.
+                    if (_session.Run.Remote && !_session.Run.Link.IsHost) return;
                     if (vote && Player.Pacts.Count == 2)
                     {
                         OpenModal("relicModal");
@@ -144,7 +146,7 @@ namespace RogueLikeGame.UI
             {
                 var card = Click(row, "", () => { CloseRelic(); Equip(item, unit); }, "bearer");
                 Portrait(card, unit.Id);
-                Text(card, _session.Run.Engine.DefinitionOf(unit, 0).Name, "name count");
+                Text(card, _session.Run.Engine.DefinitionOf(unit, Me).Name, "name count");
                 Text(card, (unit.OnBench ? "Banc " : RowName(unit.Row) + " ") + (unit.Column + 1), "gold");
             }
             var footer = Box(modal, "row relicFooter");
