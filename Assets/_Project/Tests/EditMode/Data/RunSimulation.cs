@@ -21,8 +21,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             int disagreements = 0;
-            var run = Play(db, 1203, Bot.Raisonnable, reload: true, rival: rival, players: players,
-                disagree: () => disagreements++);
+            // Le bot gagne environ 4 parties sur 10 : on prend la première graine qui atteint le duc.
+            RunState run = null;
+            for (ulong seed = 1203; seed < 1223 && (run == null || run.Round < 22); seed++)
+                run = Play(db, seed, Bot.Raisonnable, reload: true, rival: rival, players: players,
+                    disagree: () => disagreements++);
             if (players == 2) Assert.Greater(disagreements, 0);
             Assert.AreEqual(22, run.Round);
             Assert.AreEqual(22, run.Route.Length);

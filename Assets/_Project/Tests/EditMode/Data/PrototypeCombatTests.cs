@@ -124,10 +124,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [TestCase(1, CombatOutcome.Victory, 96, "AFDA6E74048FA034")]
         [TestCase(2, CombatOutcome.Victory, 130, "78DAA507C6F92738")]
         [TestCase(3, CombatOutcome.Victory, 120, "0EF8852C9756F4A0")]
-        [TestCase(4, CombatOutcome.Victory, 180, "05E91D934E9DC593")]
-        [TestCase(5, CombatOutcome.Defeat, 240, "14060535D7EC1A21")]
-        [TestCase(6, CombatOutcome.Defeat, 340, "68C6447C6F31C133")]
-        [TestCase(7, CombatOutcome.Defeat, 380, "5745AA9203D17200")]
+        [TestCase(4, CombatOutcome.Victory, 180, "92316FE2F2338CD8")]
+        [TestCase(5, CombatOutcome.Defeat, 240, "F8E9136D71EF6D5B")]
+        [TestCase(6, CombatOutcome.Defeat, 380, "250BD1640EF5F010")]
+        [TestCase(7, CombatOutcome.Defeat, 380, "F067CAB8E581FC14")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

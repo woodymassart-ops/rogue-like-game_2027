@@ -146,7 +146,7 @@ namespace RogueLikeGame.EditorTools
             Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
                 Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(22), "Lent à se réveiller, puis frappe tout le monde."),
-                3, Race.Human, Element.Celestial);
+                3, Race.Human, Element.Abyssal);
             Unit("elena", "Elena", Front, 62, 4, 2, 4, 60, "Rapport de mission",
                 Defense("elena", "Bouclier de guilde", 15, Shield(14)),
                 Ult("elena", "Ordre de mission", AllyFrontRow, Shield(15), "Tout l’avant allié se met à couvert."),
@@ -175,7 +175,7 @@ namespace RogueLikeGame.EditorTools
             Unit("faconneur", "Façonneur ailé", Back, 44, 5, 0, 4, 85, "Trait de lumière",
                 Defense("faconneur", "Ailes repliées", 15, Shield(14)),
                 Ult("faconneur", "Modelage express", EnemyHighestAttack, new Effect(EffectKind.Stun, 35)),
-                3, Race.None, Element.Celestial);
+                3, Race.None, Element.Gravity);
             Unit("taverniere", "Tavernière", Back, 46, 4, 1, 4, 65, "Coup de louche",
                 Defense("taverniere", "Tablier doublé", 15, Shield(12)),
                 Ult("taverniere", "Ragoût maison", AllyMostWounded, Heal(26)),
@@ -184,7 +184,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("bibliothecaire", "Reliure cuir", 15, Shield(12)),
                 Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40),
                     second: new Effect(EffectKind.Corruption, 4, count: 3)),
-                3, Race.None, Element.Void);
+                3, Race.None, Element.Poison);
             Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 90, "Étincelle",
                 Defense("canon", "Blindage", 15, Shield(14)),
                 Ult("canon", "Rayon d’éther", EnemyColumn, Damage(34)),
@@ -198,7 +198,7 @@ namespace RogueLikeGame.EditorTools
             Unit("herdoick", "Herdoick", Back, 42, 4, 1, 4, 60, "Clé de serrage",
                 Defense("herdoick", "Plan de repli", 15, Shield(10)),
                 Ult("herdoick", "Plan de bataille", AllyFrontRow, new Effect(EffectKind.Haste, 30, count: 3)),
-                2, Race.Dwarf, Element.Earth);
+                2, Race.Dwarf, Element.Gravity);
             Unit("peikko", "Peikko", Back, 38, 6, 0, 5, 70, "Boulon lancé",
                 Defense("peikko", "Bricolage", 15, Shield(8)),
                 Ult("peikko", "Tourelle instable", EnemySplash, Damage(16), "La tourelle tire puis explose sur la cible et ses voisins."),
@@ -219,11 +219,11 @@ namespace RogueLikeGame.EditorTools
             Unit("ricksack", "Ricksack", Back, 40, 4, 0, 5, 60, "Coup de canne",
                 Defense("ricksack", "Garde du régent", 15, Shield(10)),
                 Ult("ricksack", "À la vôtre !", AllyFrontRow, new Effect(EffectKind.AttackBuff, 3), "Pour tout le combat."),
-                2, Race.Human, Element.Celestial);
+                2, Race.Human, Element.Poison);
             // #102 · lot B du roster JDR : le culte de Gabou et ses kobolds.
             Unit("kobold", "Kobold mineur", Front, 36, 3, 1, 4, 50, "Coup de pioche",
                 Defense("kobold", "Tête dure", 15, Shield(8)),
-                Ult("kobold", "Coup de grisou", EnemyMelee, Damage(10)), 1, Race.Goblin, Element.Earth,
+                Ult("kobold", "Coup de grisou", EnemyMelee, Damage(10)), 1, Race.Goblin, Element.Flame,
                 onDeath: Skill("kobold-mort", "Trou de mine", OnDeath, EnemyMelee, 0, 0, "L’ennemi d’en face trébuche.",
                     new Effect(EffectKind.Stun, 25)));
             Unit("cultiste", "Frère repenti", Back, 34, 5, 0, 5, 60, "Dague émoussée",
@@ -242,11 +242,11 @@ namespace RogueLikeGame.EditorTools
                 Defense("crocs", "Fumigène", 15, new Effect(EffectKind.Stealth, 24)),
                 Ult("crocs", "Grand pétard", EnemySplash, new Effect(EffectKind.Damage, 10, scope: EffectScope.PrimaryTarget),
                     second: new Effect(EffectKind.Damage, 5, scope: EffectScope.SecondaryTargets)),
-                1, Race.Goblin, Element.Void);
+                1, Race.Goblin, Element.Flame);
             Unit("brikk", "Brikk la Clé", Back, 40, 5, 0, 5, 60, "Clé à molette lancée",
                 Defense("brikk", "Réparation", 20, Heal(15), "Sans restriction de voisinage.", AllyHealthAtOrBelow, AllyMostWounded),
                 Ult("brikk", "Piège à ressort", EnemyMelee, Damage(8), second: new Effect(EffectKind.Stun, 30)),
-                2, Race.Hobgoblin, Element.Earth);
+                2, Race.Hobgoblin, Element.Gravity);
             Unit("dagslys", "Dagslys", Back, 35, 4, 0, 5, 60, "Rayon de lumière",
                 Defense("dagslys", "Prière", 20, Heal(20), "Cible la plus blessée.", AllyHealthAtOrBelow, AllyMostWounded, 3),
                 Ult("dagslys", "Aube", AllyAll, Heal(12)), 2, Race.Human, Element.Celestial);

@@ -81,7 +81,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var sold = Place("brok", 4);
             Place("thierry", 1);
             Place("haraald", 6);
-            Place("brikk", 7);
+            Place("elena", 7);
             if (duplicate) Place("brok", 8);
             var command = Command.Sell(0, state.Round, sold.InstanceId);
             string original = JsonUtility.ToJson(state);

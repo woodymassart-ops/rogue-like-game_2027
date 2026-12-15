@@ -9,12 +9,48 @@ using RogueLikeGame.EditorTools;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
 using RogueLikeGame.UI;
+using static RogueLikeGame.Tests.EditMode.Gameplay.Combat.CombatTestKit;
 
 namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
         private const int BalanceSeeds = 1000;
+
+        private static readonly Element[] Elements = Enum.GetValues(typeof(Element)).Cast<Element>()
+            .Where(e => e != Element.None).ToArray();
+
+        [Test]
+        public void EachElementHasThreeRecruitsAcrossSeveralCosts()
+        {
+            var units = PrototypeGenerator.GenerateInMemory(_assets).Entries.OfType<UnitData>();
+            foreach (var element in Elements)
+            {
+                var group = units.Where(u => u.Cost > 0 && u.Element == element).ToArray();
+                Assert.That(group.Select(u => u.Id).Distinct().Count(), Is.AtLeast(3), element.ToString());
+                Assert.That(group.Select(u => u.Cost).Distinct().Count(), Is.AtLeast(2), element.ToString());
+            }
+        }
+
+        [Test]
+        public void EveryComboTriggersWithTwoShopRecruits()
+        {
+            var units = PrototypeGenerator.GenerateInMemory(_assets).Entries.OfType<UnitData>()
+                .Where(u => u.Cost > 0).Select(u => u.ToDefinition()).ToArray();
+            var seen = new HashSet<UltimateCombo> { UltimateCombo.None };
+            foreach (var a in units)
+            foreach (var b in units)
+            {
+                var combo = UltimateCombos.Pair(a.Element, b.Element);
+                if (a.Id == b.Id || seen.Contains(combo)) continue;
+                var fight = Run(Rules(600), Place(a, CombatSide.Player, BoardRow.Front, 0),
+                    Place(b, CombatSide.Player, BoardRow.Front, 1),
+                    Place(Dummy("cible", 10000), CombatSide.Enemy, BoardRow.Front, 0));
+                if (fight.Events.Any(e => e.Type == CombatEventType.Combo && e.Value == (int)combo))
+                    seen.Add(combo);
+            }
+            Assert.That(seen, Is.EquivalentTo(Enum.GetValues(typeof(UltimateCombo))));
+        }
 
         private sealed class Participation
         {
@@ -48,6 +84,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var combos = Enum.GetValues(typeof(UltimateCombo)).Cast<UltimateCombo>()
                 .Where(x => x != UltimateCombo.None).ToArray();
             var counts = combos.ToDictionary(x => x, x => 0);
+            var elements = Elements.ToDictionary(e => e, e => new Participation());
+            var dominant = families.ToDictionary(f => f.Id, f => new Participation());
+            var none = new Participation();
+            var possible = combos.ToDictionary(x => x, x => 0);
+            var triggered = combos.ToDictionary(x => x, x => 0);
+            var pairs = new HashSet<UltimateCombo>();
+            var used = new HashSet<UltimateCombo>();
             var overall = new Participation();
             long rounds = 0;
             var losses = new int[RunPlan.Long22.Rounds.Count + 1];
@@ -57,8 +100,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
             void Observe(CombatResult combat)
             {
                 last = combat;
+                var team = combat.Units.Where(u => u.Side == CombatSide.Player && !u.IsSummon)
+                    .Select(u => u.Definition.Element).Distinct().ToArray();
+                for (int i = 0; i < team.Length; i++)
+                    for (int j = 0; j < i; j++)
+                        pairs.Add(UltimateCombos.Pair(team[i], team[j]));
                 foreach (var entry in combat.Events)
-                    if (entry.Type == CombatEventType.Combo) counts[(UltimateCombo)entry.Value]++;
+                    if (entry.Type == CombatEventType.Combo)
+                    {
+                        var combo = (UltimateCombo)entry.Value;
+                        counts[combo]++;
+                        used.Add(combo);
+                    }
                 if (combat.PlayerTriggers.Detour) detour++;
                 if (combat.PlayerTriggers.Bis) bis++;
                 if (combat.PlayerTriggers.Releve) releve++;
@@ -68,9 +121,17 @@ namespace RogueLikeGame.Tests.EditMode.Data
             {
                 _samples.Clear();
                 _ratios.Clear();
+                pairs.Clear();
+                used.Clear();
                 last = null;
                 var state = Play(db, (ulong)seed, Bot.Raisonnable, rival: rival, observeCombat: Observe);
                 Assert.IsNotNull(last);
+                Assert.That(used.IsSubsetOf(pairs), Is.True);
+                foreach (var combo in combos)
+                {
+                    if (pairs.Contains(combo)) possible[combo]++;
+                    if (used.Contains(combo)) triggered[combo]++;
+                }
                 bool won = state.Phase == RunPhase.Won;
                 rounds += state.Round;
                 overall.Record(won);
@@ -82,8 +143,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 var runeMembers = last.Units.Where(u => u.Side == CombatSide.Player && !u.IsSummon &&
                     last.Terrain.Any(t => t.Kind == TerrainKind.Rune && t.Side == u.Side &&
                         t.Row == u.StartRow && t.Column == u.StartColumn)).Select(u => u.Definition).ToArray();
-                foreach (var line in SynergyView.Lines(families, board, runeMembers))
-                    if (line.Active) stats[line.Data.Id].Record(won);
+                foreach (var element in Elements)
+                    if (board.Any(u => u.Element == element)) elements[element].Record(won);
+                var active = SynergyView.Lines(families, board, runeMembers).Where(l => l.Active).ToArray();
+                foreach (var line in active) stats[line.Data.Id].Record(won);
+                // Ordre de l'interface : paliers, effectif puis identifiant ordinal.
+                (active.Length == 0 ? none : dominant[active[0].Data.Id]).Record(won);
             }
 
             long mean = (100 * rounds + BalanceSeeds / 2) / BalanceSeeds;
@@ -97,6 +162,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
             foreach (var unit in recruits) report.AppendLine($"{unit.DisplayName} · {stats[unit.Id]}");
             report.AppendLine("\nFamilles actives au dernier combat");
             foreach (var family in families) report.AppendLine($"{family.DisplayName} · {stats[family.Id]}");
+            report.AppendLine("\nÉléments au dernier combat (héros inclus)");
+            foreach (var element in Elements)
+                report.AppendLine($"{UiText.T("element." + element)} · {elements[element]}");
+            report.AppendLine("\nFamille dominante au dernier combat");
+            foreach (var family in families) report.AppendLine($"{family.DisplayName} · {dominant[family.Id]}");
+            report.AppendLine($"Aucune · {none}");
             report.AppendLine("\nDéclenchements alliés sur tous les combats");
             foreach (var combo in combos)
             {
@@ -107,7 +178,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     UltimateCombo.Eclats => "Éclats",
                     _ => combo.ToString()
                 };
-                report.AppendLine($"{name} · {counts[combo]}");
+                int n = possible[combo];
+                int rate = n == 0 ? 0 : (10000 * triggered[combo] + n / 2) / n;
+                string percent = n == 0 ? "—" : $"{rate / 100},{rate % 100:00} %";
+                report.AppendLine($"{name} · {counts[combo]} · parties avec effet / paire déployée " +
+                    $"{triggered[combo]}/{n} · {percent}");
             }
             report.AppendLine($"Détour · {detour}\nBis · {bis}\nRelève · {releve}");
             Directory.CreateDirectory("Builds");

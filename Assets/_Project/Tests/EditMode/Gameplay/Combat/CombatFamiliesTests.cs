@@ -86,6 +86,29 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         }
 
         [Test]
+        public void AurunOnlyCombinesEclipseOnceAndYieldsToARecruit()
+        {
+            var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(0, 10));
+            var caster = new UnitDefinition("mage", "Mage", Race.Human, Element.Void, 100, 1, 5, 0,
+                10, 10, 0, ultimate: ult);
+            UnitPlacement Ally(string id, int column) => Place(
+                new UnitDefinition(id, id, Race.Human, Element.Celestial, 100, 1, 1, 0, 0, 0, 0),
+                CombatSide.Player, BoardRow.Front, column);
+            var board = new List<UnitPlacement>
+            {
+                Ally("auron", 0), Place(caster, CombatSide.Player, BoardRow.Front, 1),
+                Place(Dummy("cible", 10000), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            var solo = Run(Rules(300), board.ToArray());
+            Assert.That(OfType(solo, CombatEventType.Combo).Single().Value, Is.EqualTo((int)UltimateCombo.Eclipse));
+            board.Add(Ally("recrue", 2));
+            var team = Run(Rules(300), board.ToArray());
+            var assists = OfType(team, CombatEventType.Combo).ToArray();
+            Assert.That(assists.Length, Is.GreaterThan(1));
+            Assert.That(assists.All(e => e.Target == Index(team, "recrue")), Is.True);
+        }
+
+        [Test]
         public void EnemiesCannotCombine()
         {
             var result = Cast(Element.Gravity, CombatSide.Enemy);

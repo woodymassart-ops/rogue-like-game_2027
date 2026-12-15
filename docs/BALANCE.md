@@ -725,3 +725,65 @@ Les combats spéciaux comptent uniquement en cas de victoire. Les tentatives rat
 - **Victoire R22** avec deux mini-boss, le boss final, trois élites, dix lueurs et une unité trois étoiles. 440 + 80 + 60 + 30 + 10 + 10 + 70 = 700 points, soit **20 Archives**.
 
 Le rapport de 40 % repose sur ces parties de référence. La moyenne réelle reste à mesurer en playtest.
+
+## #119 · Répartition des éléments
+
+15 décembre 2026 · Codex · À relire
+
+### Boutique et présence élémentaire
+
+34 identifiants achetables (coût positif), sans ajout ni changement de prix. La dernière colonne compte les parties sur 1 000 où au moins un porteur est déployé au dernier combat. Aurun, hors boutique, explique les 1 000 présences Céleste.
+
+| Élément | 0.42.0 → #119 | Rang 1 | Rang 2 | Rang 3 | Présence |
+|---|---:|---|---|---|---:|
+| Terre | 8 → 5 | Thierry, Haraald | Raider Brok, Elena | Ignaf | 798 |
+| Néant | 5 → 3 | L’Invité | Dorchadas | Nox | 609 |
+| Abyssal | 2 → 3 | — | Frère repenti | Miguel Karolos, Simple Paul | 453 |
+| Céleste | 6 → 3 | Harpie | Dagslys | Seredon | 1 000 |
+| Cristallisation | 3 → 3 | — | Porte parlante | L’Idole, Ipapip | 435 |
+| Destruction | 3 → 3 | — | Peikko | Toltaak, Canon à éther | 435 |
+| Gravité | 1 → 4 | — | Herdoick, Brikk la Clé | Le Nalthevos, Façonneur ailé | 557 |
+| Poison | 1 → 3 | — | Ricksack | Elise, Bibliothécaire | 438 |
+| Nature | 3 → 3 | Rayât, Tronc vivant | Fée | — | 273 |
+| Flamme | 2 → 4 | Tavernier, Kobold mineur, Crocs-de-Suie | Tavernière | — | 274 |
+
+- Terre → Flamme pour le grisou du Kobold, Néant → Flamme pour les explosifs de Crocs-de-Suie. Ces deux Ultimes visent des ennemis dès le rang 1.
+- Terre → Gravité pour Herdoick (accélération) et Brikk (ressort), Céleste → Gravité pour le Façonneur (immobilisation).
+- Céleste → Abyssal pour le réveil de l’Ancien de Simple Paul. Néant → Poison pour la corruption de la Bibliothécaire et Céleste → Poison pour le verre de Ricksack (ivresse, interprétation à valider). Aucun effet de compétence modifié.
+
+### Familles au dernier combat
+
+Les appartenances se recoupent. Une famille compte une fois si son premier palier est atteint, pierres runiques comprises. Le banc et les invocations sont exclus, les morts restent comptés. La dominante suit les paliers atteints, puis l’effectif avec pierres, puis l’identifiant ordinal croissant. Les victoires par dominante décrivent le bot, avec parfois très peu de parties.
+
+| Famille | Recrues achetables #119 | Actives sur 1 000 avant → après | Victoires si dominante |
+|---|---|---:|---:|
+| Atelier de Gromvir | Herdoick, Peikko, Ipapip, Le Nalthevos, Porte, Canon | 304 → 283 | 101/208 · 48,56 % |
+| Céleste | Harpie, Dagslys, Seredon | 636 → 379 | 78/197 · 39,59 % |
+| Chope salée | Brok, Miguel, Tavernier, Ricksack, Tavernière | 164 → 191 | 33/76 · 43,42 % |
+| Esprits du manoir | L’Invité, Fée, Elise | 81 → 90 | 11/30 · 36,67 % |
+| Peuple gobelin | Elise, Peikko, Kobold, Frère repenti, Nox, Crocs-de-Suie, Brikk | 415 → 292 | 71/118 · 60,17 % |
+| Gardiens du Labyrinthe | Porte, Tronc, Harpie, Façonneur, Tavernière, Bibliothécaire, Canon | 207 → 226 | 15/56 · 26,79 % |
+| Néant | L’Invité, Dorchadas, Nox | 251 → 129 | 10/28 · 35,71 % |
+| Ordre du Dernier Rempart | Haraald, Ricksack, Elena, Rayât, Toltaak, Simple Paul | 239 → 295 | 29/87 · 33,33 % |
+| Reflets | Dorchadas, Dagslys, Miguel, L’Idole, Simple Paul, Façonneur | 292 → 320 | 28/62 · 45,16 % |
+| Terre | Thierry, Haraald, Brok, Elena, Ignaf | 640 → 384 | 49/87 · 56,32 % |
+| Aucune | — | — | 1/51 · 1,96 % |
+
+### Combinaisons et courbe
+
+Comparaison appariée avec 0.42.0, distincte du relevé 0.36. BalanceReport hors Unity, générateur en mémoire, bot raisonnable solo, Rival 1, graines 1 à 1 000. Deux sorties #119 identiques. Une possibilité signifie que les deux éléments ont été déployés ensemble au moins une fois, héros inclus, même si la mort, les protections ou le ciblage empêchent l’Ultime. Le numérateur compte les parties avec au moins une assistance annoncée, tous rounds confondus. Voir les [règles de priorité et la limite d’Aurun](design/combos-elementaires.md).
+
+| Combinaison | Déclenchements avant → après | Parties avec assistance / possibles | Taux |
+|---|---:|---:|---:|
+| Brasier | 214 → 1 129 | 74/108 | 68,52 % |
+| Vapeurs | 363 → 944 | 68/111 | 61,26 % |
+| Éboulement | 2 413 → 8 322 | 370/433 | 85,45 % |
+| Éclipse | 30 587 → 11 078 | 596/612 | 97,39 % |
+| Gouffre | 2 386 → 4 637 | 195/254 | 76,77 % |
+| Éclats | 1 685 → 1 704 | 153/170 | 90,00 % |
+| Fonte | 220 → 554 | 59/106 | 55,66 % |
+| Racines | 3 663 → 3 633 | 136/199 | 68,34 % |
+| Aurore | 2 908 → 5 330 | 272/275 | 98,91 % |
+| Corruption | 1 443 → 4 410 | 232/253 | 91,70 % |
+
+**426 victoires contre 424**, round moyen 16,75 contre 16,59. Aucune défaite R1–4. Défaites R5–14 dans l’ordre : 3, 73, 8, 13, 36, 61, 35, 50, 38, 107. R15–22 : 7, 14, 20, 21, 22, 20, 22, 24. Le pic R14 persiste. Éclipse reste première et Éboulement progresse nettement. Le duo et les choix humains restent à mesurer.

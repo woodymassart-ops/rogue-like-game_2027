@@ -1,17 +1,16 @@
 # Attaques élémentaires et combinaisons (#107)
 
-Claude, 14 décembre 2026. Idée de Woody, à valider.
+## 1. Règle jouée · #119 · 15 décembre 2026 · Codex
 
-## 1. Le principe
-- **Chaque recrue attaque avec son élément**, celui indiqué dans le [roster JDR](roster-jdr.md) : Terre, Néant, Abyssal, Céleste, Cristallisation, Destruction, Gravité, Poison, Nature ou Flamme.
-- Une attaque laisse une **marque d'élément** sur sa cible jusqu'à la fin de la prochaine action alliée.
-- Quand un **autre allié** frappe une cible marquée avec un élément **compatible**, il déclenche une **combinaison**. L'attaque fait **+50 % de dégâts** et un petit effet s'ajoute. La marque est consommée.
-- **En duo**, une combinaison entre les recrues **des deux joueurs** fait **+75 %**. Cela rend l'effet du partenaire visible, priorité de l'analyse 0.23.
-- Les **ennemis** ont eux aussi un élément. Les Esitnaéens frappent avec le Néant, et leurs combinaisons contre nous servent d'avertissement.
+Une combinaison se déclenche sur un **Ultime allié** qui vise au moins un ennemi vivant sans protection contre cet Ultime. Une attaque ordinaire ne pose aucune marque. Le lanceur et le partenaire doivent être distincts et hors invocation. Un allié mort ou charmé ne peut pas assister. Les ennemis ne combinent pas.
 
-Le principe est repris de jeux à réactions élémentaires. Nos noms et nos règles sont originaux.
+Le partenaire compatible de l’autre joueur garde la priorité. À propriétaire égal, les recrues passent avant Aurun, puis le premier partenaire dans l’ordre de parcours du plateau l’emporte. Une seule assistance par Ultime, **+50 %** de dégâts en solo comme en duo.
 
-## 2. Les 10 combinaisons proposées
+**Éclipse avec Aurun** est disponible une fois par combat pour toute l’équipe, qu’il lance ou assiste. Ensuite la recherche continue avec les autres partenaires. Deux recrues peuvent toujours répéter Éclipse. Le Halo et le vol de 8 mana sont inchangés.
+
+**Exemples en boutique** — Crocs-de-Suie peut lancer Grand pétard avec Ricksack pour Brasier ou avec la Porte parlante pour Fonte. Un partenaire de soutien suffit. Un Ultime de soin seul ne déclenche rien. Voir [l’inventaire et les fréquences](../BALANCE.md#119--répartition-des-éléments).
+
+## 2. Les 10 combinaisons
 
 | Éléments | Combinaison | Effet ajouté (en plus du bonus de dégâts) |
 |---|---|---|
@@ -38,19 +37,18 @@ Le tableau suit le §2 du [design des effets durables](effets-durables-et-bestia
 
 **Vitesse.** Accélération et Ralentissement changent de 30 % la vitesse du temps d’attente restant puis des intervalles suivants, sans modifier les tics d’étourdissement. Plancher de 50 % de la VIT de base. La plus forte variation du même signe reste, deux effets opposés s’annulent. L’action qui termine l’effet reprend ensuite son délai normal.
 
-## 3. Lisibilité
-- Un petit **symbole d'élément** apparaît sur la cible marquée.
+## 3. Lisibilité envisagée
+- Un symbole identifie l’élément de chaque recrue.
 - Au déclenchement, le **nom de la combinaison** s'affiche en grand une fois, avec un flash coloré et un son.
 - Dans la frise, une **icône de chaîne** relie les deux attaquants.
 - Une page « Combinaisons » est ajoutée au codex, avec celles déjà découvertes.
 - À la boutique, une info-bulle signale qu'une recrue « combine avec » telle autre de ton plateau ou de celui de ton allié.
 
 ## 4. Règles techniques
-- Le calcul reste en C# pur et déterministe. La marque fait partie de l'état du combat et compte dans l'empreinte.
-- Les combinaisons sont décrites dans une table de données, ce qui permet d'en ajouter sans toucher au moteur.
-- L'équilibrage se fait sur 1 000 graines appariées. Le bot adaptatif doit rester entre 55 et 65 %, en solo comme en duo. On cherche aussi plus de diversité, et pas une combinaison unique qui domine les autres.
 
-## 5. À valider par Woody
+La table symétrique `UltimateCombos.Pair` et la sélection du partenaire sont en C# pur. Le compteur d’Éclipse avec Aurun appartient au combat. Le rapport #119 suit les graines 1 à 1 000 en solo, avec une cible de 35 à 45 % de victoires.
+
+## 5. Historique des questions du 14 décembre
 1. Bonus de **+50 %**, et **+75 %** entre les deux joueurs ?
 2. La liste des 10 combinaisons ?
 3. Les ennemis peuvent-ils combiner contre nous ?

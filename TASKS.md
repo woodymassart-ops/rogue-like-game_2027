@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#119 · Répartition des éléments · Codex, relu par Claude · Fait (0.43.0)** — 34 recrues, huit changements d’élément, aucun ajout. Au moins trois recrues et deux rangs par élément.
+> - **Règles** — [Inventaire et mesures](docs/BALANCE.md#119--répartition-des-éléments). Priorité au partenaire distant puis aux recrues. Une Éclipse avec Aurun par combat, sans limite entre recrues. À valider avec Woody, notamment le thème Poison de Ricksack.
+> - **Courbe** — 426 victoires sur 1 000, défaites continues R5–22. Terre culmine à 38,4 %, Néant à 12,9 %. Brasier 74/108 parties possibles, Fonte 59/106, Éclipse 11 078 déclenchements contre 30 587 en 0.42.0.
+> - **Vérifications** — Six cas ciblés réussis sous .NET avec substituts, deux rapports identiques. Claude doit régénérer les données de PrototypeGenerator, relancer EditMode et BalanceReport sous Unity, vérifier le duo et actualiser les empreintes laissées intactes.
+
 > **#118 · Score, Archives et bilan · Codex, relu par Claude · Fait (0.42.0)** — Bilan de victoire et de défaite, paiement commun au duo et conseils déterministes.
 > - **Règles** — [Barème et exemples](docs/BALANCE.md#118--score-et-archives--15-décembre-2026--codex). 8 Archives au R10 contre 20 pour la victoire de référence. Les anciennes sauvegardes ne comptent que les victoires spéciales enregistrées après la mise à jour.
 > - **Interface** — Sept lignes, total, reçu du Domaine et un à trois conseils. Cases teintées, contour coloré, icône de 28 px et infobulle ajustée au texte.
