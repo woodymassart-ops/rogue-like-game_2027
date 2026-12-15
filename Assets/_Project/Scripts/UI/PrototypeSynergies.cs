@@ -22,14 +22,14 @@ namespace RogueLikeGame.UI
 
         private List<UnitDefinition> DeployedDefinitions() =>
             State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench)
-                .Select(u => _session.Run.Engine.DefinitionOf(u, owner))).ToList();
+                .Select(u => _session.Run.Engine.PreparedDefinition(State, u, owner))).ToList();
 
         private List<UnitDefinition> RuneMembers()
         {
             var cells = _session.Run.Engine.TerrainFor(State);
             return State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench &&
                 cells.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
-                    t.Row == u.Row && t.Column == u.Column)).Select(u => _session.Run.Engine.DefinitionOf(u, owner))).ToList();
+                    t.Row == u.Row && t.Column == u.Column)).Select(u => _session.Run.Engine.PreparedDefinition(State, u, owner))).ToList();
         }
 
         private List<string> TeamChanges(Command command)
@@ -163,7 +163,7 @@ namespace RogueLikeGame.UI
             if (line.Data.Races.Count > 0)
                 Text(_tip, T("ui.synergy.races", string.Join(", ", line.Data.Races.Select(r => UiText.Name("race." + r, r.ToString())))), "detail");
             Text(_tip, T("ui.synergy.members", string.Join(", ", line.Members.Select(m => m.Name))), "detail");
-            var waiting = Player.Units.Where(u => u.OnBench).Select(u => _session.Run.Engine.DefinitionOf(u, Me))
+            var waiting = Player.Units.Where(u => u.OnBench).Select(u => _session.Run.Engine.PreparedDefinition(State, u, Me))
                 .Where(d => SynergyView.Progresses(line.Data, line.Members, d)).Select(d => d.Name).Distinct().ToList();
             if (waiting.Count > 0) Text(_tip, T("ui.synergy.bench", string.Join(", ", waiting)), "detail muted");
             Text(_tip, T("ui.synergy.distinct"), "detail muted");
@@ -173,9 +173,9 @@ namespace RogueLikeGame.UI
         private void LightFamily(SynergyData synergy, bool on)
         {
             foreach (var (unit, cell) in _unitCells)
-                cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(unit, Me)));
+                cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.PreparedDefinition(State, unit, Me)));
             foreach (var tile in _allyTiles.Where(t => t.Unit != null && !_session.Run.OwnsSlot(t.Column)))
-                tile.Cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.DefinitionOf(tile.Unit, _session.Run.SlotOwner(tile.Column))));
+                tile.Cell.EnableInClassList("family", on && SynergyView.Belongs(synergy, _session.Run.Engine.PreparedDefinition(State, tile.Unit, _session.Run.SlotOwner(tile.Column))));
         }
 
         private void Celebrate(SynergyLine line)

@@ -61,23 +61,146 @@ namespace RogueLikeGame.Gameplay.Run
         }
     }
 
+    public readonly struct HeroTreeOption
+    {
+        public readonly int Option;
+        public readonly string Name;
+        public readonly string Description;
+
+        public HeroTreeOption(int option, string name, string description)
+        {
+            Option = option;
+            Name = name;
+            Description = description;
+        }
+    }
+
+    public readonly struct HeroTreeTier
+    {
+        public readonly int Tier;
+        public readonly string Title;
+        public readonly string BaseSummary;
+        public readonly HeroTreeOption First;
+        public readonly HeroTreeOption Second;
+        public int Cost => HeroTree.Cost(Tier);
+
+        public HeroTreeTier(int tier, string title, string baseSummary, HeroTreeOption first, HeroTreeOption second)
+        {
+            Tier = tier;
+            Title = title;
+            BaseSummary = baseSummary;
+            First = first;
+            Second = second;
+        }
+
+        public HeroTreeOption GetOption(int option) => option == 1 ? First : Second;
+    }
+
+    /// <summary>Catalogue des 4 paliers de choix exclusifs d'Auron (#130), partagé par le moteur, l'UI et les tests.</summary>
+    public static class HeroTreeCatalog
+    {
+        public static readonly HeroTreeTier[] Tiers =
+        {
+            new HeroTreeTier(
+                1, "Élément", "Céleste",
+                new HeroTreeOption(1, "Flamme", "Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) au lieu de Céleste."),
+                new HeroTreeOption(2, "Néant", "Auron devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
+            new HeroTreeTier(
+                2, "Lances", "Mêlée (6 ATQ)",
+                new HeroTreeOption(1, "Lances de portée", "Rang arrière conseillé · ses lances visent l’arrière ennemi en priorité."),
+                new HeroTreeOption(2, "Lances de braise", "Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ).")),
+            new HeroTreeTier(
+                3, "Garde", "Garde du Faucon",
+                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (12 bouclier) et provoque 20 tics."),
+                new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier.")),
+            new HeroTreeTier(
+                4, "Ultime", "Essence partagée",
+                new HeroTreeOption(1, "Jugement en ligne", "Ultime sur une colonne : 12 dégâts et Marque (2 actions), sans soin."),
+                new HeroTreeOption(2, "Lien d’essence", "Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ)."))
+        };
+
+        public static string Summary(HeroTree tree)
+        {
+            if (tree.Unlocked == 0) return "0/4 paliers";
+            var active = new System.Collections.Generic.List<string>(HeroTree.TierCount);
+            foreach (var tier in Tiers)
+            {
+                int choice = tree.Choice(tier.Tier);
+                if (choice is 1 or 2) active.Add(tier.GetOption(choice).Name);
+            }
+            string detail = active.Count > 0 ? string.Join(" · ", active) : "Base";
+            return $"{tree.Unlocked}/4 paliers · {detail}";
+        }
+    }
+
     public sealed partial class RunEngine
     {
         // Les données et les textes conservent la race. Seule la copie de combat est neutre.
+        // L'arbre #130 ouvre 4 paliers de choix exclusifs (élément, lances, garde, Ultime), sans bonus cumulables.
         private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
         {
-            if (u == null || u.Race == Race.None && tree.Refund == 0) return u;
-            var attack = u.Offensive;
-            if (tree.Blade == 4 && attack != null)
-                attack = attack.With(effects: attack.Effects.Concat(new[] { SkillEffect.Lasting(EffectKind.Burn, 1, 2) }));
-            return new UnitDefinition(u.Id, u.Name, Race.None, u.Element,
-                u.MaxHealth + (tree.Guard >= 1 ? 5 : 0) + (tree.Guard >= 3 ? 8 : 0),
-                u.Attack + (tree.Blade >= 1 ? 1 : 0) + (tree.Blade >= 3 ? 1 : 0),
-                u.Speed, u.Armor + (tree.Guard >= 2 ? 1 : 0), u.MaxMana,
-                Math.Min(u.MaxMana, u.StartingMana + (tree.Veil >= 2 ? 10 : 0)),
-                Math.Min(100, u.CritChancePercent + (tree.Blade >= 2 ? 5 : 0)),
-                attack, u.Defensive, u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
-                u.PreferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+            if (u == null || u.Race == Race.None && tree.ActiveCount == 0) return u;
+
+            var element = tree.Choice1 switch
+            {
+                1 => Element.Flame,
+                2 => Element.Void,
+                _ => u.Element
+            };
+
+            int attack = u.Attack;
+            var preferredRow = u.PreferredRow;
+            var offensive = u.Offensive;
+            if (tree.Choice2 == 1)
+            {
+                preferredRow = BoardRow.Back;
+                offensive = new SkillDefinition("Lances de portée", SkillTrigger.EveryTurn,
+                    TargetRule.EnemyBackRowFirst, new[] { SkillEffect.Damage(100) });
+            }
+            else if (tree.Choice2 == 2)
+            {
+                attack = Math.Max(1, u.Attack - 1);
+                offensive = new SkillDefinition("Lances de braise", SkillTrigger.EveryTurn,
+                    TargetRule.EnemyMelee, new[] { SkillEffect.Damage(100), SkillEffect.Lasting(EffectKind.Burn, 1, 2) });
+            }
+
+            int startingMana = u.StartingMana;
+            var defensive = u.Defensive;
+            if (tree.Choice3 == 1)
+            {
+                defensive = new SkillDefinition("Rempart du Domaine", SkillTrigger.SelfHealthAtOrBelow,
+                    TargetRule.SelfAndAdjacentAllies,
+                    new[] { SkillEffect.Shield(0, 12), SkillEffect.Taunt(20, EffectScope.Self) },
+                    manaCost: 20, thresholdNumerator: 1, thresholdDenominator: 2);
+            }
+            else if (tree.Choice3 == 2)
+            {
+                startingMana = Math.Min(u.MaxMana, u.StartingMana + 15);
+                defensive = new SkillDefinition("Garde légère", SkillTrigger.SelfHealthAtOrBelow,
+                    TargetRule.Self, new[] { SkillEffect.Shield(0, 10) },
+                    manaCost: 20, thresholdNumerator: 1, thresholdDenominator: 2);
+            }
+
+            var ultimate = u.Ultimate;
+            if (tree.Choice4 == 1)
+            {
+                ultimate = new SkillDefinition("Jugement en ligne", SkillTrigger.ManaFull,
+                    TargetRule.EnemyColumn,
+                    new[] { SkillEffect.Damage(0, 12), SkillEffect.Lasting(EffectKind.Mark, 25, 2) });
+            }
+            else if (tree.Choice4 == 2)
+            {
+                var construct = new UnitDefinition("objet-anime", "Objet animé", Race.None, Element.None,
+                    18, 4, 4, armor: 1, preferredRow: BoardRow.Front);
+                ultimate = new SkillDefinition("Lien d’essence", SkillTrigger.ManaFull,
+                    TargetRule.EnemyMelee,
+                    new[] { SkillEffect.Damage(0, 6), SkillEffect.Summon(construct) });
+            }
+
+            return new UnitDefinition(u.Id, u.Name, Race.None, element,
+                u.MaxHealth, attack, u.Speed, u.Armor, u.MaxMana, startingMana,
+                u.CritChancePercent, offensive, defensive, ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
+                preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
         }
 
         public static void ApplyTree(RunState state, int seat, HeroTree tree)
@@ -86,9 +209,13 @@ namespace RogueLikeGame.Gameplay.Run
             if (!tree.Valid || state.Round != 1 || player.Tree.Refund != 0 || player.Ready)
                 throw new InvalidOperationException("Préparation invalide.");
             player.Tree = tree;
-            if (tree.Veil >= 1) player.Lueurs++;
-            if (tree.Veil >= 3) player.FreeRoll = true;
-            if (tree.Veil == 4) player.Lueurs += 2;
+            if (tree.Choice2 == 1)
+            {
+                var hero = player.Units.Find(u => u.Hero && u.Id == "auron");
+                if (hero != null && !hero.OnBench && hero.Row == BoardRow.Front &&
+                    !player.Units.Any(u => !u.OnBench && u.Row == BoardRow.Back && u.Column == hero.Column))
+                    hero.Row = BoardRow.Back;
+            }
         }
 
         public bool PrepareCamp(RunState state, CampKit kit, int index = 0)

@@ -260,6 +260,27 @@ namespace RogueLikeGame.UI
                                 b.worldBound.xMax > panel.worldBound.xMax + 1) ||
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
+                        if (name == "34c-arbre")
+                        {
+                            var tiers = panel.Query<VisualElement>(className: "treeTier").ToList();
+                            if (tiers.Count != HeroTree.TierCount)
+                                throw new InvalidOperationException("Quatre paliers attendus dans la Salle d’armes");
+                            int activeTotal = 0;
+                            foreach (var tierRow in tiers)
+                            {
+                                var opts = tierRow.Query<Button>(className: "treeOption").ToList();
+                                if (opts.Count != HeroTree.OptionsPerTier)
+                                    throw new InvalidOperationException("Deux options attendues par palier");
+                                if (!_mobile && opts[0].worldBound.xMax > opts[1].worldBound.xMin + 1)
+                                    throw new InvalidOperationException("Options de palier non disposées côte à côte");
+                                int activeInTier = opts.Count(b => b.ClassListContains("treeActive"));
+                                if (activeInTier > 1)
+                                    throw new InvalidOperationException("Plusieurs options actives sur un même palier");
+                                activeTotal += activeInTier;
+                            }
+                            if (activeTotal == 0)
+                                throw new InvalidOperationException("Aucune option active surlignée dans la Salle d’armes");
+                        }
                     }
                     if (name is "03-placement" or "04-combat" or "31a-frise-contres")
                     {
@@ -913,9 +934,9 @@ namespace RogueLikeGame.UI
             yield return capture("34a-campement-base");
             demo.Settle("demo", State);
             demo.Archives = 32;
-            demo.Buy(0);
-            demo.Buy(0);
-            demo.Buy(1);
+            demo.UnlockTier(1, 1);
+            demo.UnlockTier(2, 2);
+            demo.UnlockTier(3, 1);
             demo.MaxThreat = 4;
             demo.ChooseThreat(3);
             Camp(demo);

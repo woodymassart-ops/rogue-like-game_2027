@@ -17,25 +17,120 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
         public void TreeCostsPersistAndResetExactlyOnce()
         {
             var p = CampProfile.New();
-            Assert.IsFalse(p.Buy(0));
-            p.Archives = 120;
-            for (int b = 0; b < 3; b++)
+            Assert.IsFalse(p.UnlockTier(1));
+            Assert.IsFalse(p.UnlockTier(2));
+            p.Archives = HeroTree.MaxCost; // 40 Archives (4 + 8 + 12 + 16)
+            for (int tier = 1; tier <= HeroTree.TierCount; tier++)
             {
-                for (int n = 1; n <= 4; n++)
-                {
-                    int before = p.Archives;
-                    Assert.IsTrue(p.Buy(b));
-                    Assert.AreEqual(before - 4 * n, p.Archives);
-                }
-                Assert.IsFalse(p.Buy(b));
+                int before = p.Archives;
+                Assert.AreEqual(4 * tier, HeroTree.Cost(tier));
+                Assert.IsTrue(p.UnlockTier(tier));
+                Assert.AreEqual(before - 4 * tier, p.Archives);
+                Assert.AreEqual(1, p.Tree.Choice(tier), "Option 1 active par défaut au déblocage.");
             }
+            Assert.IsFalse(p.UnlockTier(HeroTree.TierCount + 1));
+            Assert.AreEqual(0, p.Archives);
             p = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(p));
             Assert.IsTrue(p.Migrate());
-            Assert.AreEqual(120, p.Tree.Refund);
+            Assert.IsTrue(p.Validate());
+            Assert.AreEqual(HeroTree.MaxCost, p.Tree.Refund);
             p.ResetTree();
             p.ResetTree();
-            Assert.AreEqual(120, p.Archives);
+            Assert.AreEqual(HeroTree.MaxCost, p.Archives);
             Assert.AreEqual(0, p.Tree.Refund);
+            Assert.AreEqual(0, p.Tree.Unlocked);
+            Assert.AreEqual(0, p.Tree.ActiveCount);
+        }
+
+        [Test]
+        public void TreeChoicesAreMutuallyExclusiveAndFreeToSwitch()
+        {
+            Assert.AreEqual(HeroTree.TierCount, HeroTreeCatalog.Tiers.Length);
+            foreach (var tier in HeroTreeCatalog.Tiers)
+            {
+                Assert.AreEqual(HeroTree.Cost(tier.Tier), tier.Cost);
+                Assert.IsNotEmpty(tier.First.Name);
+                Assert.IsNotEmpty(tier.First.Description);
+                Assert.IsNotEmpty(tier.Second.Name);
+                Assert.IsNotEmpty(tier.Second.Description);
+            }
+
+            var p = CampProfile.New();
+            p.Archives = 24; // Débloque paliers 1 (4), 2 (8), 3 (12) ; palier 4 (16) reste verrouillé.
+            Assert.IsTrue(p.UnlockNextTier(1));
+            Assert.IsTrue(p.UnlockNextTier(2));
+            Assert.IsTrue(p.UnlockNextTier(1));
+            Assert.AreEqual(0, p.Archives);
+            Assert.IsFalse(p.UnlockTier(4));
+            Assert.IsFalse(p.SelectOption(4, 1), "Palier verrouillé non sélectionnable.");
+            Assert.IsFalse(p.SelectOption(1, 3), "Option hors bornes refusée.");
+            Assert.IsFalse(p.SelectOption(1, -1), "Option négative refusée.");
+
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                Assert.IsTrue(p.SelectOption(tier, 1));
+                Assert.IsTrue(p.Tree.IsActive(tier, 1));
+                Assert.IsFalse(p.Tree.IsActive(tier, 2));
+
+                // Changement gratuit vers l'option 2 : désactive l'option 1.
+                Assert.IsTrue(p.SelectOption(tier, 2));
+                Assert.IsFalse(p.Tree.IsActive(tier, 1));
+                Assert.IsTrue(p.Tree.IsActive(tier, 2));
+                Assert.AreEqual(0, p.Archives);
+
+                // Retour gratuit au trait de base (0) puis réactivation de l'option 1.
+                Assert.IsTrue(p.SelectOption(tier, 0));
+                Assert.IsFalse(p.Tree.IsActive(tier, 1));
+                Assert.IsFalse(p.Tree.IsActive(tier, 2));
+                Assert.IsTrue(p.SelectOption(tier, 1));
+            }
+
+            p = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(p));
+            Assert.IsTrue(p.Validate());
+            Assert.AreEqual(3, p.Tree.Unlocked);
+            Assert.AreEqual(1, p.Tree.Choice1);
+            Assert.AreEqual(1, p.Tree.Choice2);
+            Assert.AreEqual(1, p.Tree.Choice3);
+            Assert.AreEqual(0, p.Tree.Choice4);
+
+            // Invariant : un choix sur un palier verrouillé invalide le profil.
+            p.Tree.Choice4 = 1;
+            Assert.IsFalse(p.Tree.Valid);
+            Assert.IsFalse(p.Validate());
+        }
+
+        [TestCase(2, 0, 0, 5, 2, 5, 12)]
+        [TestCase(2, 1, 0, 16, 2, 20, 12)]
+        [TestCase(1, 1, 1, 0, 2, 0, 12)]
+        [TestCase(4, 4, 4, 3, 4, 83, 40)]
+        [TestCase(0, 0, 0, 10, 0, 10, 0)]
+        public void LegacyV3TreeMigratesWithoutLosingArchivesOrProgress(
+            int blade, int guard, int veil, int wallet,
+            int expectedUnlocked, int expectedWallet, int expectedRefund)
+        {
+            string json = $@"{{""Version"":3,""Archives"":{wallet},""Paid"":[""r1""],""Unlocked"":[],""Tree"":{{""Blade"":{blade},""Guard"":{guard},""Veil"":{veil}}}}}";
+            var p = JsonUtility.FromJson<CampProfile>(json);
+            int totalBefore = wallet + p.Tree.LegacyRefund;
+            Assert.IsTrue(p.Migrate());
+            Assert.IsTrue(p.Validate());
+            Assert.AreEqual(CampProfile.CurrentVersion, p.Version);
+            Assert.AreEqual(expectedUnlocked, p.Tree.Unlocked);
+            Assert.AreEqual(expectedWallet, p.Archives);
+            Assert.AreEqual(expectedRefund, p.Tree.Refund);
+            Assert.AreEqual(totalBefore, p.Archives + p.Tree.Refund, "Aucune Archive perdue ni créée.");
+            Assert.AreEqual(0, p.Tree.Blade);
+            Assert.AreEqual(0, p.Tree.Guard);
+            Assert.AreEqual(0, p.Tree.Veil);
+            for (int t = 1; t <= HeroTree.TierCount; t++)
+                Assert.AreEqual(t <= expectedUnlocked ? 1 : 0, p.Tree.Choice(t), $"Palier {t}");
+
+            // Idempotence et résistance aux profils v3 corrompus.
+            Assert.IsTrue(p.Migrate());
+            Assert.IsTrue(p.Validate());
+            var bad = JsonUtility.FromJson<CampProfile>(
+                @"{""Version"":3,""Archives"":10,""Paid"":[],""Unlocked"":[],""Tree"":{""Blade"":5,""Guard"":0,""Veil"":0}}");
+            Assert.IsFalse(bad.Migrate());
+            Assert.IsFalse(bad.Validate());
         }
 
         [Test]
@@ -94,28 +189,105 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 var db = PrototypeGenerator.GenerateInMemory(assets);
                 var engine = PrototypeManor.CreateEngine(db, 22);
                 var baseline = engine.Create(17);
+                var baselineHero = engine.PreparedDefinition(baseline, baseline.Players[0].Units.Single(u => u.Hero), 0);
                 var foe = new UnitDefinition("test", "Cible", Race.None, Element.None, 100, 4, 5);
                 var enemies = new[] { new RunEnemy(new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 0), 1) };
+                var chosen = HeroTree.WithChoices(4, 1, 2, 1, 1); // Flamme, Lances de braise, Rempart, Jugement en ligne
                 for (int i = 0; i <= 5; i++)
                 {
                     var s = engine.Create(17, threat: i);
                     Assert.AreEqual(baseline.Veil - (i > 0 ? 2 : 0), s.Veil);
                     Assert.AreEqual(baseline.Players[0].Lueurs - (i >= 4 ? 1 : 0), s.Players[0].Lueurs);
                     Assert.AreEqual(i == 5 ? 2 : i >= 3 ? 1 : 0, s.ChallengeMode);
-                    RunEngine.ApplyTree(s, 0, new HeroTree { Blade = 4, Guard = 4, Veil = 4 });
-                    Assert.IsTrue(s.Players[0].FreeRoll);
+                    int lueursBefore = s.Players[0].Lueurs;
+                    RunEngine.ApplyTree(s, 0, chosen);
+                    Assert.AreEqual(lueursBefore, s.Players[0].Lueurs, "Aucun bonus de Lueurs gratuit.");
+                    Assert.IsFalse(s.Players[0].FreeRoll, "Aucune relance gratuite.");
                     Assert.IsTrue(engine.ValidateLoad(s).Success);
                     s.Round = 7;
                     var setup = engine.BuildCombatSetup(s, enemies);
                     var hero = setup.Placements.First(x => x.Side == CombatSide.Player).Definition;
                     Assert.AreEqual(Race.None, hero.Race);
-                    Assert.AreEqual(83, hero.MaxHealth);
-                    Assert.AreEqual(8, hero.Attack);
+                    Assert.AreEqual(Element.Flame, hero.Element);
+                    Assert.AreEqual(baselineHero.MaxHealth, hero.MaxHealth);
+                    Assert.AreEqual(baselineHero.Attack - 1, hero.Attack);
+                    Assert.AreEqual(baselineHero.Armor, hero.Armor);
+                    Assert.AreEqual(0, hero.CritChancePercent);
                     Assert.IsTrue(hero.Offensive.Effects.Any(e => e.Kind == EffectKind.Burn));
+                    Assert.AreEqual(TargetRule.SelfAndAdjacentAllies, hero.Defensive.Targeting);
+                    Assert.AreEqual(TargetRule.EnemyColumn, hero.Ultimate.Targeting);
                     var mods = setup.StartModifiers.Where(x => x.Side == CombatSide.Enemy);
                     Assert.AreEqual(i == 5 ? 20 : i >= 2 ? 10 : 0, mods.Sum(x => x.MaxHealth));
                     Assert.AreEqual(i == 5 ? 2 : i >= 3 ? 1 : 0, mods.Sum(x => x.Attack));
                 }
+            }
+            finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
+        }
+
+        [Test]
+        public void ExclusiveChoicesStayWithinPowerBoundsAndPreserveBaseFingerprint()
+        {
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var db = PrototypeGenerator.GenerateInMemory(assets);
+                var engine = PrototypeManor.CreateEngine(db, 22);
+                var baseState = engine.Create(17);
+                var baseHero = engine.PreparedDefinition(baseState, baseState.Players[0].Units.Single(u => u.Hero), 0);
+
+                // Empreinte sans arbre strictement déterministe et identique à la base.
+                var baseFight1 = CombatSimulator.Run(engine.BuildCombatSetup(baseState, PrototypeManor.Enemies(db, 1, 1)));
+                var baseFight2 = CombatSimulator.Run(engine.BuildCombatSetup(engine.Create(17), PrototypeManor.Enemies(db, 1, 1)));
+                Assert.AreEqual(baseFight1.Fingerprint, baseFight2.Fingerprint);
+
+                // Toutes les 81 combinaisons valides restent bornées en stats et sans bonus économiques.
+                for (int c1 = 0; c1 <= 2; c1++)
+                for (int c2 = 0; c2 <= 2; c2++)
+                for (int c3 = 0; c3 <= 2; c3++)
+                for (int c4 = 0; c4 <= 2; c4++)
+                {
+                    var tree = HeroTree.WithChoices(4, c1, c2, c3, c4);
+                    var s = engine.Create(17);
+                    RunEngine.ApplyTree(s, 0, tree);
+                    Assert.AreEqual(baseState.Players[0].Lueurs, s.Players[0].Lueurs);
+                    Assert.IsFalse(s.Players[0].FreeRoll);
+                    var unit = s.Players[0].Units.Single(u => u.Hero);
+                    Assert.AreEqual(c2 == 1 ? BoardRow.Back : BoardRow.Front, unit.Row);
+                    var def = engine.PreparedDefinition(s, unit, 0);
+                    Assert.AreEqual(Race.None, def.Race);
+                    Assert.AreEqual(baseHero.MaxHealth, def.MaxHealth);
+                    Assert.LessOrEqual(def.Attack, baseHero.Attack);
+                    Assert.AreEqual(baseHero.Armor, def.Armor);
+                    Assert.AreEqual(baseHero.Speed, def.Speed);
+                    Assert.AreEqual(0, def.CritChancePercent);
+                    Assert.LessOrEqual(def.StartingMana, baseHero.StartingMana + 15);
+                    if (c3 == 2)
+                        Assert.Less(def.Defensive.Effects[0].Flat, baseHero.Defensive.Effects[0].Flat);
+                }
+
+                // Vérifier les options 2 de chaque palier (Néant, Lances de portée, Élan tactique, Lien d'essence).
+                var alt = engine.Create(17);
+                RunEngine.ApplyTree(alt, 0, HeroTree.WithChoices(4, 2, 1, 2, 2));
+                var altHeroUnit = alt.Players[0].Units.Single(u => u.Hero);
+                var altDef = engine.PreparedDefinition(alt, altHeroUnit, 0);
+                Assert.AreEqual(Element.Void, altDef.Element);
+                Assert.AreEqual(BoardRow.Back, altDef.PreferredRow);
+                Assert.AreEqual(TargetRule.EnemyBackRowFirst, altDef.Offensive.Targeting);
+                Assert.AreEqual(15, altDef.StartingMana);
+                Assert.IsTrue(altDef.Ultimate.Effects.Any(e => e.Kind == EffectKind.Summon));
+
+                // Aucun bouclier cumulable caché dans StartBonuses (même à 4 paliers débloqués).
+                var altSetup = engine.BuildCombatSetup(alt, PrototypeManor.Enemies(db, 1, 1));
+                var heroMod = altSetup.StartModifiers.FirstOrDefault(m =>
+                    m.Side == CombatSide.Player && m.Row == altHeroUnit.Row && m.Column == altHeroUnit.Column);
+                Assert.AreEqual(0, heroMod?.Shield ?? 0);
+
+                // Déterminisme en combat pour deux builds exclusifs complets.
+                var runA = CombatSimulator.Run(altSetup);
+                var altCopy = engine.Create(17);
+                RunEngine.ApplyTree(altCopy, 0, HeroTree.WithChoices(4, 2, 1, 2, 2));
+                var runB = CombatSimulator.Run(engine.BuildCombatSetup(altCopy, PrototypeManor.Enemies(db, 1, 1)));
+                Assert.AreEqual(runA.Fingerprint, runB.Fingerprint);
             }
             finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
         }
@@ -129,16 +301,25 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 var db = PrototypeGenerator.GenerateInMemory(assets);
                 var engine = PrototypeManor.CreateEngine(db, 22);
                 var old = new SoloRun(engine, 77, null, challengeMode: 2);
+                string emptyTree = JsonUtility.ToJson(default(HeroTree));
                 string json = old.Save().Replace("\"Threat\":0,", "")
-                    .Replace("\"Tree\":{\"Blade\":0,\"Guard\":0,\"Veil\":0},", "");
+                    .Replace("\"Tree\":" + emptyTree + ",", "");
                 var resumed = new SoloRun(engine, 1, null);
                 Assert.IsTrue(resumed.TryLoad(json, out _));
                 Assert.AreEqual(2, resumed.State.ChallengeMode);
                 Assert.AreEqual(0, resumed.State.Threat);
                 Assert.AreEqual(0, resumed.Player.Tree.Refund);
 
+                // Reprise d'une sauvegarde de partie v3 avec anciens rangs Blade/Guard/Veil.
+                string legacyRunJson = old.Save().Replace("\"Tree\":" + emptyTree, "\"Tree\":{\"Blade\":2,\"Guard\":1,\"Veil\":0}");
+                Assert.IsTrue(resumed.TryLoad(legacyRunJson, out _));
+                Assert.AreEqual(2, resumed.Player.Tree.Unlocked);
+                Assert.AreEqual(1, resumed.Player.Tree.Choice1);
+                Assert.AreEqual(1, resumed.Player.Tree.Choice2);
+                Assert.AreEqual(0, resumed.Player.Tree.Blade);
+
                 var current = new SoloRun(engine, 88, null, threat: 4);
-                RunEngine.ApplyTree(current.State, 0, new HeroTree { Veil = 4, Blade = 3 });
+                RunEngine.ApplyTree(current.State, 0, HeroTree.WithChoices(4, 2, 1, 2, 1));
                 Assert.IsTrue(resumed.TryLoad(current.Save(), out _));
                 Assert.AreEqual(current.Player.Tree, resumed.Player.Tree);
                 Assert.AreEqual(current.Player.Lueurs, resumed.Player.Lueurs);

@@ -236,7 +236,6 @@ namespace RogueLikeGame.Gameplay.Run
                 }
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
-                if (!enemy && unit.Hero && players[side].Tree.Guard == 4) shield += 12;
                 if (cell.Definition.Element == Element.Celestial)
                 {
                     shield += halo;
@@ -338,7 +337,7 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var units = state.Players[i].Units.Where(u => !u.OnBench).GroupBy(u => u.Id)
-                    .Select(g => DefinitionOf(g.First(), i)).ToArray();
+                    .Select(g => PreparedDefinition(state, g.First(), i)).ToArray();
                 void Score(int n, int high, Counter counter)
                 {
                     if (n >= 2) scores.Add((Math.Min(12, n * 12 / high), n, (int)counter + 1, i));

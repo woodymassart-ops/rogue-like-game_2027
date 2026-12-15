@@ -525,10 +525,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
-            Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0)
+            Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
+            HeroTree tree = default)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
             var state = engine.Create(seed, players, challengeMode, threat);
+            if (tree.Unlocked > 0)
+                for (int i = 0; i < players; i++) RunEngine.ApplyTree(state, i, tree);
             if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
             int Gold() => state.Players.Sum(p => p.Lueurs);
             int income = Gold();

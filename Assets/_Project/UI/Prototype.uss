@@ -1016,13 +1016,74 @@
     -unity-text-align: middle-center;
 }
 .campDrawer.progression {
-    left: 12%; width: 76%; top: 15%; bottom: 10%;
-    padding: 10px;
+    left: 8%; width: 84%; top: 11%; bottom: 4%;
+    padding: 8px 14px;
 }
 .progression .row { flex-shrink: 0; }
-.campDrawer.progression Label { font-size: 18px; margin: 3px 0; white-space: normal; }
-.campDrawer.progression .action { margin: 3px; font-size: 17px; min-height: 46px; }
+.campDrawer.progression Label { font-size: 16px; margin: 2px 0; white-space: normal; }
+.campDrawer.progression .gold { font-size: 22px; }
+.campDrawer.progression .action { margin: 2px 3px; font-size: 16px; min-height: 44px; }
 .progression .unavailable { opacity: 0.65; }
+
+/* #130 · Salle d'armes : 4 paliers de choix exclusifs côte à côte. */
+.progression .treeLead, .progression .treeHint { font-size: 15px; color: #dcd6ec; }
+.treeTier {
+    align-items: stretch;
+    margin: 2px 0;
+    padding: 3px 4px;
+    border-radius: 6px;
+    background-color: rgba(15, 9, 28, 0.55);
+}
+.treeTierHead {
+    width: 176px;
+    flex-shrink: 0;
+    justify-content: center;
+    padding: 2px 6px;
+}
+.campDrawer.progression .treeTierTitle { font-size: 16px; -unity-font-style: bold; margin: 0; }
+.campDrawer.progression .treeTierStatus { font-size: 13px; margin: 1px 0 0 0; }
+.treeOptions { align-items: stretch; }
+.campDrawer.progression .action.treeOption {
+    flex-basis: 0;
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 66px;
+    height: auto;
+    margin: 2px 4px;
+    padding: 6px 10px;
+    -unity-text-align: upper-left;
+}
+.campDrawer.progression .treeOptionTitle {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #ffda83;
+    margin: 0 0 2px 0;
+    white-space: normal;
+}
+.campDrawer.progression .treeOptionDesc {
+    font-size: 14px;
+    color: #f4eeff;
+    margin: 0;
+    white-space: normal;
+}
+.campDrawer.progression .action.treeOption.treeActive {
+    border-width: 3px;
+    border-color: #fff2b8;
+}
+.campDrawer.progression .action.treeOption.treeActive .treeOptionTitle,
+.campDrawer.progression .action.treeOption.treeActive .treeOptionDesc {
+    color: #2a1a33;
+    text-shadow: 0 0 0 rgba(0,0,0,0);
+}
+.campDrawer.progression .action.treeOption.treeUnlockable {
+    border-width: 2px;
+    border-color: #bf8957;
+}
+.compactHud .campDrawer.progression { left: 4%; width: 92%; top: 12%; bottom: 3%; }
+.compactHud .treeTier { flex-direction: column; }
+.compactHud .treeTierHead { width: auto; }
 
 /* #125 · Dévoilement progressif : case à cocher et bandeau « Nouveau ». */
 .discoveryToggle {

@@ -57,15 +57,103 @@ namespace RogueLikeGame.Gameplay.Run
         }
     }
 
+    /// <summary>
+    /// Arbre de choix exclusifs d'Auron (#130) : 4 paliers (4, 8, 12, 16 Archives),
+    /// 2 options exclusives par palier (0 = trait de base, 1 = option 1, 2 = option 2),
+    /// modifiables gratuitement au Domaine entre deux runs.
+    /// Les champs Blade/Guard/Veil ne servent qu'à lire et migrer les sauvegardes v3 (#120).
+    /// </summary>
     [Serializable]
     public struct HeroTree
     {
+        public const int TierCount = 4;
+        public const int OptionsPerTier = 2;
+
+        // Anciens rangs #120, conservés uniquement pour la désérialisation et la migration v3 → v4.
         public int Blade, Guard, Veil;
-        public bool Valid => (uint)Blade <= 4 && (uint)Guard <= 4 && (uint)Veil <= 4;
-        public int Rank(int branch) => branch switch { 0 => Blade, 1 => Guard, 2 => Veil, _ => -1 };
-        public static int Cost(int rank) => rank >= 1 && rank <= 4 ? rank * 4 : 0;
-        private static int Spent(int rank) => 2 * rank * (rank + 1);
-        public int Refund => Spent(Blade) + Spent(Guard) + Spent(Veil);
+
+        // Paliers débloqués (0 à 4) et option active par palier (0 = base, 1 ou 2).
+        public int Unlocked;
+        public int Choice1, Choice2, Choice3, Choice4;
+
+        public bool HasLegacy => Blade != 0 || Guard != 0 || Veil != 0;
+        public bool LegacyValid => (uint)Blade <= TierCount && (uint)Guard <= TierCount && (uint)Veil <= TierCount;
+
+        public bool Valid =>
+            !HasLegacy &&
+            (uint)Unlocked <= TierCount &&
+            ValidChoice(1, Choice1) &&
+            ValidChoice(2, Choice2) &&
+            ValidChoice(3, Choice3) &&
+            ValidChoice(4, Choice4);
+
+        private bool ValidChoice(int tier, int choice) =>
+            tier <= Unlocked ? (uint)choice <= OptionsPerTier : choice == 0;
+
+        public int Choice(int tier) => tier switch
+        {
+            1 => Choice1,
+            2 => Choice2,
+            3 => Choice3,
+            4 => Choice4,
+            _ => -1
+        };
+
+        public bool IsUnlocked(int tier) => tier >= 1 && tier <= Unlocked;
+
+        public bool IsActive(int tier, int option) =>
+            option >= 1 && option <= OptionsPerTier && IsUnlocked(tier) && Choice(tier) == option;
+
+        public int ActiveCount =>
+            (Choice1 > 0 ? 1 : 0) + (Choice2 > 0 ? 1 : 0) + (Choice3 > 0 ? 1 : 0) + (Choice4 > 0 ? 1 : 0);
+
+        public static int Cost(int tier) => tier >= 1 && tier <= TierCount ? tier * 4 : 0;
+        private static int Spent(int tiers) => 2 * tiers * (tiers + 1);
+        public int LegacyRefund => Spent(Blade) + Spent(Guard) + Spent(Veil);
+        public int Refund => Spent(Unlocked);
+        public static int MaxCost => Spent(TierCount);
+
+        public bool SetChoice(int tier, int option)
+        {
+            if (!IsUnlocked(tier) || (uint)option > OptionsPerTier) return false;
+            switch (tier)
+            {
+                case 1: Choice1 = option; return true;
+                case 2: Choice2 = option; return true;
+                case 3: Choice3 = option; return true;
+                case 4: Choice4 = option; return true;
+                default: return false;
+            }
+        }
+
+        public bool MigrateLegacy(out int surplus)
+        {
+            surplus = 0;
+            if (!LegacyValid || Unlocked != 0 || Choice1 != 0 || Choice2 != 0 || Choice3 != 0 || Choice4 != 0)
+                return false;
+            int spent = LegacyRefund;
+            int tiers = 0;
+            for (int t = 1; t <= TierCount; t++)
+                if (Spent(t) <= spent) tiers = t;
+            surplus = spent - Spent(tiers);
+            Unlocked = tiers;
+            Choice1 = tiers >= 1 ? 1 : 0;
+            Choice2 = tiers >= 2 ? 1 : 0;
+            Choice3 = tiers >= 3 ? 1 : 0;
+            Choice4 = tiers >= 4 ? 1 : 0;
+            Blade = Guard = Veil = 0;
+            return true;
+        }
+
+        public static HeroTree WithChoices(int unlocked, int c1 = 0, int c2 = 0, int c3 = 0, int c4 = 0)
+        {
+            var tree = new HeroTree
+            {
+                Unlocked = unlocked, Choice1 = c1, Choice2 = c2, Choice3 = c3, Choice4 = c4
+            };
+            if (!tree.Valid) throw new ArgumentException("Arbre de talents invalide.");
+            return tree;
+        }
     }
 
     public enum DiscoveryTopic
@@ -79,7 +167,7 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
         public const int DiscoveryRuns = 2;
         public HeroTree Tree;
         public int MaxThreat, Threat;
@@ -103,16 +191,23 @@ namespace RogueLikeGame.Gameplay.Run
             return true;
         }
 
-        public bool Buy(int branch)
+        /// <summary>Débloque le palier suivant (coûts 4, 8, 12, 16 Archives) et active l'option choisie (1 par défaut).</summary>
+        public bool UnlockTier(int tier, int option = 1)
         {
-            int cost = HeroTree.Cost(Tree.Rank(branch) + 1);
+            if (tier != Tree.Unlocked + 1 || tier > HeroTree.TierCount ||
+                option < 1 || option > HeroTree.OptionsPerTier) return false;
+            int cost = HeroTree.Cost(tier);
             if (cost == 0 || Archives < cost) return false;
             Archives -= cost;
-            if (branch == 0) Tree.Blade++;
-            else if (branch == 1) Tree.Guard++;
-            else Tree.Veil++;
+            Tree.Unlocked = tier;
+            Tree.SetChoice(tier, option);
             return true;
         }
+
+        public bool UnlockNextTier(int option = 1) => UnlockTier(Tree.Unlocked + 1, option);
+
+        /// <summary>Bascule gratuitement l'option active d'un palier débloqué (0 = base, 1 ou 2 = choix exclusif).</summary>
+        public bool SelectOption(int tier, int option) => Tree.SetChoice(tier, option);
 
         public void ResetTree()
         {
@@ -139,7 +234,14 @@ namespace RogueLikeGame.Gameplay.Run
             Version = CurrentVersion, Paid = new List<string>(), Unlocked = new List<CampChoice>()
         };
 
-        // La v1 ne conservait que le portefeuille et les reçus.
+        public bool Validate() =>
+            Version == CurrentVersion && Archives >= 0 && Paid != null && Unlocked != null &&
+            Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
+            Unlocked.TrueForAll(c => Price(c) >= 0) && Tree.Valid &&
+            (uint)MaxThreat <= 5 && (uint)Threat <= MaxThreat && SeenTopicsMask >= 0;
+
+        // La v1 ne conservait que le portefeuille et les reçus ; la v2 remboursait l'ancien campement ;
+        // la v3 convertit les anciens rangs cumulables (#120) en paliers exclusifs (#130) sans perdre d'Archives.
         public bool Migrate()
         {
             if (Version == 1)
@@ -149,21 +251,34 @@ namespace RogueLikeGame.Gameplay.Run
                 Kit = default;
                 Version = 2;
             }
-            if (Version is not (2 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+            if (Version is not (2 or 3 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
-                !Unlocked.TrueForAll(c => Price(c) >= 0) || !Tree.Valid ||
+                !Unlocked.TrueForAll(c => Price(c) >= 0) ||
                 (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
             if (Version == 2)
             {
+                if (!Tree.Valid) return false;
                 long refund = Archives;
                 foreach (var choice in new HashSet<CampChoice>(Unlocked)) refund += Price(choice);
                 if (refund > int.MaxValue) return false;
                 Archives = (int)refund;
                 Unlocked.Clear();
                 Kit = default;
+                Version = 3;
+            }
+            if (Version == 3)
+            {
+                if (Tree.HasLegacy)
+                {
+                    if (!Tree.MigrateLegacy(out int surplus)) return false;
+                    long total = (long)Archives + surplus;
+                    if (total > int.MaxValue) return false;
+                    Archives = (int)total;
+                }
+                else if (!Tree.Valid) return false;
                 Version = CurrentVersion;
             }
-            return true;
+            return Validate();
         }
 
         public bool Settle(string id, RunState run)

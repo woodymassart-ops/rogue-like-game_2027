@@ -238,7 +238,7 @@ namespace RogueLikeGame.UI
                 void Refresh(string message = "")
                 {
                     balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Menace {p.Threat}";
-                    loadout.text = $"Lame {p.Tree.Blade}/4     Égide {p.Tree.Guard}/4     Voile {p.Tree.Veil}/4";
+                    loadout.text = $"Arbre d’Auron · {HeroTreeCatalog.Summary(p.Tree)}";
                     if (!open.HasValue) return;
                     var selected = open.Value;
                     Draw(false);
@@ -467,13 +467,6 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private static readonly string[] Branches = { "Lame", "Égide", "Voile" };
-        private static readonly string[,] Talents =
-        {
-            { "+1 ATQ", "+5 % critique", "+1 ATQ", "Brûlure" },
-            { "+5 PV", "+1 armure", "+8 PV", "+12 bouclier" },
-            { "+1 Lueur", "+10 mana", "Relance", "+2 Lueurs" }
-        };
         private static readonly string[] Constraints =
         {
             "Aucune contrainte",
@@ -490,51 +483,81 @@ namespace RogueLikeGame.UI
             if (message.Length > 0) Text(panel, message, "error");
             if (tab == CampPlace.Tent)
             {
-                var titles = Box(panel, "row");
-                foreach (string branch in Branches) Text(titles, branch, "gold center grow");
-                var hint = new Label("Auron Steinhart · Acheter de haut en bas · Coûts en Archives");
-                for (int n = 1; n <= 4; n++)
+                Text(panel, "Auron Steinhart · 1 choix actif par palier, modifiable gratuitement entre deux runs", "center wrap treeLead");
+                var hint = new Label("Débloquez les paliers dans l’ordre (4, 8, 12, 16 Archives), puis changez d’option gratuitement.");
+                foreach (var tier in HeroTreeCatalog.Tiers)
                 {
-                    var row = Box(panel, "row");
-                    for (int b = 0; b < 3; b++)
+                    int tierIndex = tier.Tier;
+                    bool unlocked = p.Tree.IsUnlocked(tierIndex);
+                    bool nextTier = !unlocked && tierIndex == p.Tree.Unlocked + 1;
+                    bool canAfford = nextTier && p.Archives >= tier.Cost;
+                    int activeChoice = p.Tree.Choice(tierIndex);
+
+                    var row = Box(panel, "row treeTier");
+                    var head = Box(row, "treeTierHead");
+                    Text(head, $"Palier {tierIndex} · {tier.Title}", "gold treeTierTitle");
+                    string headStatus = unlocked
+                        ? (activeChoice == 0 ? $"Base · {tier.BaseSummary}" : "Débloqué · gratuit")
+                        : nextTier ? $"{tier.Cost} Archives" : $"Verrouillé · {tier.Cost} A";
+                    Text(head, headStatus, unlocked ? "detail treeTierStatus" : "muted treeTierStatus");
+
+                    var optionsBox = Box(row, "row treeOptions grow");
+                    for (int optIndex = 1; optIndex <= HeroTree.OptionsPerTier; optIndex++)
                     {
-                        int branch = b, rank = n, current = p.Tree.Rank(b);
-                        int cost = HeroTree.Cost(rank);
-                        string effect = Talents[b, n - 1];
-                        string status = current >= rank ? "Acquis" : $"{cost} A";
-                        string detail = (b, n) switch
+                        int chosenOption = optIndex;
+                        var option = tier.GetOption(optIndex);
+                        bool active = p.Tree.IsActive(tierIndex, optIndex);
+                        var button = Click(optionsBox, "", () =>
                         {
-                            (0, 4) => "Chaque attaque inflige Brûlure 1 pendant 2 actions.",
-                            (2, 3) => "Une relance gratuite au premier tour.",
-                            (2, 1) or (2, 4) => effect + " au départ.",
-                            _ => effect + " pour Auron à chaque combat."
-                        };
-                        var button = Click(row, $"{effect} · {status}", () =>
-                        {
-                            if (rank == current + 1 && p.Buy(branch))
+                            if (unlocked)
+                            {
+                                int target = active ? 0 : chosenOption;
+                                if (p.SelectOption(tierIndex, target))
+                                {
+                                    _audio.Play(Sound.ItemEquip, pitch: target == 0 ? .92f : 1.06f, gainDb: 1f);
+                                    save(false);
+                                }
+                            }
+                            else if (canAfford && p.UnlockTier(tierIndex, chosenOption))
                             {
                                 _audio.Play(Sound.ItemEquip, gainDb: 2f);
                                 _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
                                 save(true);
                             }
-                        }, "choice grow", quiet: true);
-                        bool available = current + 1 == rank && cost <= p.Archives;
-                        button.EnableInClassList("primary", available);
-                        button.EnableInClassList("unavailable", !available && current < rank);
-                        void Explain() => hint.text = detail + (current >= rank ? " Acquis." :
-                            current + 1 < rank ? " Rang précédent requis." : !available ? " Archives insuffisantes." : "");
+                        }, "choice grow treeOption", quiet: true);
+
+                        string badge = active ? " · Actif" : unlocked ? "" : $" · {tier.Cost} A";
+                        var title = Text(button, option.Name + badge, "treeOptionTitle");
+                        title.pickingMode = PickingMode.Ignore;
+                        var desc = Text(button, option.Description, "treeOptionDesc");
+                        desc.pickingMode = PickingMode.Ignore;
+
+                        button.EnableInClassList("primary", active);
+                        button.EnableInClassList("treeActive", active);
+                        button.EnableInClassList("treeUnlockable", canAfford);
+                        button.EnableInClassList("unavailable", !unlocked && !canAfford);
+
+                        void Explain() => hint.text = active
+                            ? $"{option.Name} (actif) · Cliquer pour revenir au trait de base ({tier.BaseSummary})."
+                            : unlocked
+                                ? $"{option.Name} · Changement gratuit (remplace l’autre option du palier {tierIndex})."
+                                : canAfford
+                                    ? $"Débloquer le palier {tierIndex} pour {tier.Cost} Archives avec {option.Name}."
+                                    : nextTier
+                                        ? $"Archives insuffisantes ({tier.Cost} nécessaires) pour le palier {tierIndex}."
+                                        : $"Débloquez d’abord le palier {tierIndex - 1} ({tier.Cost} Archives).";
                         button.RegisterCallback<PointerEnterEvent>(_ => Explain());
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
-                Add(panel, hint, "center wrap");
+                Add(panel, hint, "center wrap treeHint");
                 Click(panel, $"Réinitialiser gratuitement · +{p.Tree.Refund} Archives",
                     () =>
                     {
-                        int ranks = p.Tree.Blade + p.Tree.Guard + p.Tree.Veil;
+                        int tiers = p.Tree.Unlocked;
                         p.ResetTree();
                         _audio.Play(Sound.MetaPage, forcedTake: 1);
-                        int chimes = Math.Min(6, ranks);
+                        int chimes = Math.Min(4, tiers);
                         for (int k = 0; k < chimes; k++)
                         {
                             float pitch = chimes == 1 ? 1f : Mathf.Lerp(1.3f, .85f, k / (float)(chimes - 1));

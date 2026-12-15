@@ -676,7 +676,7 @@ namespace RogueLikeGame.UI
             Text(_tip, T("ui.inspect.combos", string.Join(", ", options)), "detail wrap");
             if (_session.Run == null) return;
             var partner = State.Players.SelectMany((player, owner) => player.Units
-                    .Select(u => (u.OnBench, Unit: _session.Run.Engine.DefinitionOf(u, owner))))
+                    .Select(u => (u.OnBench, Unit: _session.Run.Engine.PreparedDefinition(State, u, owner))))
                 .OrderBy(x => x.OnBench).Select(x => x.Unit)
                 .FirstOrDefault(ally => pairs.Any(pair => pair.Element == ally.Element));
             if (partner != null) Text(_tip, T("ui.inspect.partner", partner.Name), "detail wrap gold");

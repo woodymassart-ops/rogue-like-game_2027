@@ -34,7 +34,8 @@ namespace RogueLikeGame.UI
         private int Capacity => RunEngine.RecruitCapacity(State.Players.Length, Player.Rank);
         private int FreePlaces => Mathf.Max(0, Capacity - Deployed);
         private static int Penalty => CombatSettings.Default.OffRowAttackPenalty;
-        private BoardRow Preferred(RunUnit unit) => DataFor(unit.Id).RecommendedRow;
+        private BoardRow Preferred(RunUnit unit) =>
+            _session.Run?.Engine.PreparedDefinition(State, unit, Me).PreferredRow ?? DataFor(unit.Id).RecommendedRow;
         private static string RowName(BoardRow row) => T(row == BoardRow.Front ? "ui.board.front" : "ui.board.back");
 
         /// <summary>Ligne de mire : couche transparente au-dessus du plateau, dessinée au Painter2D.</summary>
@@ -79,7 +80,7 @@ namespace RogueLikeGame.UI
             if (_aim == null) return;
             UnitPlacement target = null;
             if (unit != null && _wave.Count > 0)
-                target = Targeting.FirstTarget(new UnitPlacement(_session.Run.Engine.DefinitionOf(unit, Me), CombatSide.Player, row, column), _wave);
+                target = Targeting.FirstTarget(new UnitPlacement(_session.Run.Engine.PreparedDefinition(State, unit, Me), CombatSide.Player, row, column), _wave);
             _aiming = target != null && _enemyTiles.TryGetValue((target.Row, target.Column), out var cell) && from != null;
             if (_aiming)
             {

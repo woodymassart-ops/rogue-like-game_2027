@@ -260,6 +260,9 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
                 id == (int)Counter.Guard + 1 || id == (int)Counter.Toll + 1;
+            foreach (var player in state.Players)
+                if (player != null && player.Tree.HasLegacy && !player.Tree.MigrateLegacy(out _))
+                    return invalid;
             if ((uint)state.Threat > 5 || state.Threat > 0 && state.ChallengeMode != ChallengeFor(state.Threat) ||
                 state.Discovery && (state.Players.Length != 1 || state.Threat != 0 || state.ChallengeMode != 0) ||
                 state.Players.Any(p => p == null || !p.Tree.Valid) ||

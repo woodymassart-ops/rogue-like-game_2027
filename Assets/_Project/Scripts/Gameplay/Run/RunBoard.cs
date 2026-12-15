@@ -42,7 +42,7 @@ namespace RogueLikeGame.Gameplay.Run
             for (int owner = 0; owner < state.Players.Length; owner++)
             foreach (var source in state.Players[owner].Units.Where(u => !u.OnBench))
             {
-                var def = DefinitionOf(source, owner);
+                var def = PreparedDefinition(state, source, owner);
                 result.Deployed.Add(def);
                 if (terrain.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
                     t.Row == source.Row && t.Column == source.Column)) result.RuneMembers.Add(def);

@@ -2,7 +2,7 @@
 
 Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([#076](campement-carte-duo.md)) et les combinaisons ([#107](combos-elementaires.md)).
 
-> **État #120 · 15 décembre 2026 · Codex** — Les §4 et §10 décrivent la version jouable. Le score de #118 paie directement des Archives. Les propositions de points d’expérience et de personnages supplémentaires restent au stade de conception.
+> **État #130 · 15 décembre 2026 · Antigravity** — Le §4 décrit l’arbre d’Auron refondu en 4 paliers de choix exclusifs (2 options par palier, changement gratuit au Domaine, profil v4 avec migration v3 → v4). Le §10 décrit la Menace (#120). Les propositions de points d’expérience et de personnages supplémentaires restent au stade de conception.
 
 ## 1. L'idée de Woody
 
@@ -29,19 +29,20 @@ Premier lot proposé : **3 héros**, chacun avec un élément, un rôle et une U
 
 Le héros reste **toujours posé** sur le plateau, comme Aurun aujourd'hui. Les autres héros se débloquent au Campement (par exemple au premier boss vaincu, puis avec des Archives).
 
-## 4. Salle d’armes · réalisé dans #120
+## 4. Salle d’armes · choix exclusifs (#130, refonte de #120)
 
-Auron Steinhart (identifiant **auron**, affiché « Aurun » dans le catalogue existant) dispose de douze nœuds. Chaque colonne du panneau se lit du haut vers le bas. Il faut le rang précédent dans la même branche. Les trois branches peuvent être complétées ensemble. Le survol ou le focus détaille chaque effet.
+Auron Steinhart (identifiant **auron**, affiché « Aurun » dans le catalogue existant) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Auron sans empiler de bonus bruts cumulables. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Auron. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
 
-| Branche | 4 Archives | 8 Archives | 12 Archives | 16 Archives |
-|---|---|---|---|---|
-| Lame | +1 ATQ | +5 points de critique | +1 ATQ | Chaque attaque applique Brûlure 1 pendant deux actions de la cible |
-| Égide | +5 PV | +1 armure | +8 PV | 12 de bouclier au début de chaque combat |
-| Voile | +1 Lueur au départ | +10 mana initial en combat | Une relance gratuite au premier tour | +2 Lueurs au départ |
+| Palier | Coût | Thème | Option 1 | Option 2 | Trait de base (si inactif) |
+|---:|---:|---|---|---|---|
+| **1** | 4 Archives | **Élément** | **Flamme** — Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) au lieu de Céleste. | **Néant** — Auron devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
+| **2** | 8 Archives | **Lances** | **Lances de portée** — Rang arrière conseillé · ses lances visent l’arrière ennemi en priorité. | **Lances de braise** — Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ). | Avant · mêlée (6 ATQ) |
+| **3** | 12 Archives | **Garde** | **Rempart du Domaine** — Son Défensif protège ses voisins (12 bouclier) et provoque 20 tics. | **Élan tactique** — Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier. | Garde du Faucon (20 bouclier sur soi, 0 mana) |
+| **4** | 16 Archives | **Ultime** | **Jugement en ligne** — Ultime sur une colonne : 12 dégâts et Marque (2 actions), sans soin. | **Lien d’essence** — Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ). | Essence partagée (14 dégâts + 10 soin sur soi) |
 
-Une branche coûte 40 Archives, l’ensemble 120. Réinitialiser rembourse tout, sans frais. La partie conserve les rangs du départ. Le dernier rang de Lame ajoute des dégâts sur la durée et conserve l’élément Céleste. La race du héros reste dans les textes et le catalogue. Le moteur l’ignore pour les familles raciales. Les recrues gardent leurs synergies.
+La partie conserve les choix actifs au départ. Aucun bonus économique gratuit (Lueurs ou relance) ni statistique brute cumulable n’est accordé par l’arbre : la puissance totale reste bornée autour de la base (34 à 52 % de victoires selon les combinaisons sur 200 graines solo Menace 0 contre 42,5 % sans arbre). La race du héros reste dans les textes et le catalogue ; le moteur l’ignore pour les familles raciales.
 
-Le profil v3 rembourse une seule fois les achats v2 de placement, d’Ultime et d’objet. Lame et Égide reprennent les orientations offensive et défensive, Voile les avantages de départ. Le placement de l’objet animé et les variantes d’Ultime restent disponibles uniquement dans les anciennes parties. La Salle d’armes concentre tous les achats.
+**Migration des sauvegardes (profil v4)** : un profil v3 (#120) contenant d’anciens rangs `Lame / Égide / Voile` conserve toutes ses Archives dépensées : les rangs achetés deviennent autant de paliers débloqués (4, 8, 12, 16 Archives) avec l’option 1 sélectionnée par défaut, et tout surplus d’Archives dépensées sur les autres anciennes branches est reversé au portefeuille. Les sauvegardes de partie en cours avec un ancien arbre v3 migrent également proprement à la lecture (`ValidateLoad`). Le profil v2 continue de rembourser une seule fois les anciens achats du campement. La Salle d’armes concentre tous les achats.
 
 ## 5. Score de fin de partie et expérience (proposition initiale, remplacée par #118 et #120)
 
@@ -77,7 +78,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
-3. Arbre d’Auron réalisé dans #120 (12 nœuds).
+3. Arbre d’Auron réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
 4. Héros 2 et 3 (sprites, Ultimes, arbres), puis le choix du héros au Campement.
 5. Tenues.
 
