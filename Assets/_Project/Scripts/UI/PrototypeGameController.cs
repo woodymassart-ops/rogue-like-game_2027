@@ -474,6 +474,7 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui, ManorScene scene, bool deferPrompt)
             {
+                ui._audio.Act = ui.CurrentAct;
                 ui._audio.Theme(Sound.Preparation);
                 ui.Header(true);
                 ui.SelectDecor(scene);

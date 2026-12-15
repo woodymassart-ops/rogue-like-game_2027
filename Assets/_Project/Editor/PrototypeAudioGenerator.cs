@@ -49,12 +49,13 @@ namespace RogueLikeGame.EditorTools
             var paths = new string[((int)Sound.Defeat + 1) * PrototypeSoundBank.Takes];
             for (var sound = Sound.CmbStart; sound <= Sound.Defeat; sound++)
             {
-                int count = sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
+                // Préparation et combat ont une prise par acte (1 à 3) ; les autres musiques n'en ont qu'une.
+                int count = ActMusic(sound) ? PrototypeSoundBank.Takes : sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
                 for (int i = 0; i < count; i++)
                 {
                     string path = PrototypeSynth.PathFor(sound, i + 1);
                     paths[(int)sound * PrototypeSoundBank.Takes + i] = ClipPath(sound, i + 1);
-                    if (render)
+                    if (render && !ActMusic(sound) || render && i == 0)
                         File.WriteAllBytes(path, PrototypeSynth.Render(sound, PrototypeSynth.Seed(sound, i + 1)));
                 }
             }
@@ -91,8 +92,11 @@ namespace RogueLikeGame.EditorTools
             // Musiques ACE-Step 1.5 (MIT) : Music/<nom>.ogg prime sur la boucle de synthé.
             if (sound >= Sound.Preparation && sound < Sound.Victory)
             {
-                string music = Root + "Music/" + Path.GetFileNameWithoutExtension(PrototypeSynth.PathFor(sound, 1)) + ".ogg";
-                if (File.Exists(music)) return music;
+                string name = Root + "Music/" + Path.GetFileNameWithoutExtension(PrototypeSynth.PathFor(sound, 1));
+                // Musique de l'acte (mus_combat_acte2.ogg) ; à défaut, celle de l'acte 1.
+                if (ActMusic(sound) && take > 1 && File.Exists(name + "_acte" + take + ".ogg")) return name + "_acte" + take + ".ogg";
+                if (File.Exists(name + ".ogg")) return name + ".ogg";
+                take = 1;
             }
             int count = sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
             for (int i = 0; i < count; i++)
@@ -103,12 +107,15 @@ namespace RogueLikeGame.EditorTools
             return PrototypeSynth.PathFor(sound, take);
         }
 
+        internal static bool ActMusic(Sound sound) => sound == Sound.Preparation || sound == Sound.Combat;
+
         private static bool Stale()
         {
             var bank = AssetDatabase.LoadAssetAtPath<PrototypeSoundBank>(BankPath);
             for (var sound = Sound.CmbStart; bank && sound <= Sound.Defeat; sound++)
-                if (AssetDatabase.GetAssetPath(bank.Clip(sound)) != ClipPath(sound, 1))
-                    return true;
+                for (int take = 1; take <= (ActMusic(sound) ? PrototypeSoundBank.Takes : 1); take++)
+                    if (AssetDatabase.GetAssetPath(bank.Clip(sound, take - 1)) != ClipPath(sound, take))
+                        return true;
             return false;
         }
 

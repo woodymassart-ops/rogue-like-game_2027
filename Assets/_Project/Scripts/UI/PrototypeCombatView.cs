@@ -26,6 +26,8 @@ namespace RogueLikeGame.UI
         private bool _flash;
         private int _nextTurn;
 
+        private int CurrentAct => _session.Run.Engine.Plan[System.Math.Max(1, State.Round)].Act;
+
         private void BeginReplay(int cursor = 0)
         {
             // Les fenêtres survivent à ClearPage et suspendent UpdateReplay.
@@ -40,6 +42,7 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui, int cursor)
             {
+                ui._audio.Act = ui.CurrentAct;
                 ui._audio.Theme(PrototypeAudio.CombatTheme(ui.State.Round, ui._session.Run.Engine.FinalRound));
                 ui.Header();
                 ui._actorHud = Box(ui._session.Page, "actorHud actorPlate");

@@ -143,6 +143,9 @@ namespace RogueLikeGame.UI
             round >= finalRound || (round > 0 && finalRound == RunPlan.Long22.Rounds.Count && RunPlan.Long22[round].Boss)
                 ? Sound.Boss : Sound.Combat;
 
+        /// <summary>Acte en cours (1 à 3) : choisit la musique de préparation et de combat de l'acte.</summary>
+        public int Act { get; set; } = 1;
+
         public void Theme(Sound theme)
         {
             if (!_bank) return;
@@ -155,7 +158,9 @@ namespace RogueLikeGame.UI
             _jingle.Stop();
             _result = false;
             _cutoff = 22000;
-            var clip = _bank.Clip(theme);
+            int take = theme == Sound.Preparation || theme == Sound.Combat ? Math.Max(0, Math.Min(Act, PrototypeSoundBank.Takes) - 1) : 0;
+            var clip = _bank.Clip(theme, take);
+            if (!clip) clip = _bank.Clip(theme);
             if (_music.isPlaying && _music.clip == clip) return;
             // Une transition interrompue conserve la piste la plus audible.
             bool reverse = _outgoing.isPlaying && _outgoing.clip == clip;

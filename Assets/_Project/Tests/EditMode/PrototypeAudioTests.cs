@@ -21,6 +21,9 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.AreEqual(Sound.Boss, PrototypeAudio.CombatTheme(7, 7));
             Assert.AreEqual("Assets/_Project/Audio/Music/mus_boss.ogg", PrototypeAudioGenerator.ClipPath(Sound.Boss, 1));
             Assert.AreEqual("Assets/_Project/Audio/Music/mus_titre.ogg", PrototypeAudioGenerator.ClipPath(Sound.Titre, 1));
+            Assert.AreEqual("Assets/_Project/Audio/Music/mus_combat_acte2.ogg", PrototypeAudioGenerator.ClipPath(Sound.Combat, 2));
+            Assert.AreEqual("Assets/_Project/Audio/Music/mus_preparation_acte3.ogg", PrototypeAudioGenerator.ClipPath(Sound.Preparation, 3));
+            Assert.AreEqual("Assets/_Project/Audio/Music/mus_boss.ogg", PrototypeAudioGenerator.ClipPath(Sound.Boss, 2));
         }
 
         [Test]

@@ -40,11 +40,53 @@ TRACKS_8BIT = {
 }
 
 
+# 3e passe (retours des testeurs, 0.45.0) : la 8-bit est jugée monotone. Style visé : bande-son de plateformer
+# indé moderne, mélodique et émouvante (piano + synthés chiptune, nappes, batterie dynamique qui monte), sans copier
+# aucune œuvre : on décrit seulement des instruments et une ambiance.
+TRACKS_LUMINEUX = {
+    "titre": dict(bpm=90, duration=90, keyscale="D minor",
+        caption="emotional indie game title theme, gentle felt piano melody, warm analog synth pads, soft chiptune arpeggios, "
+                "bittersweet and hopeful, gothic manor at night, slowly building, instrumental, no vocals"),
+    "preparation": dict(bpm=100, duration=110, keyscale="F major",
+        caption="cozy reflective indie game hub music, lo-fi piano, plucked synth arpeggios, soft sub bass, light brushed drums, "
+                "warm and curious, calm strategy planning, evolving melody with variations, loopable, instrumental, no vocals"),
+    "combat": dict(bpm=140, duration=120, keyscale="D minor",
+        caption="energetic emotional indie platformer battle music, driving breakbeat drums, punchy synth bass, fast piano arpeggios, "
+                "soaring chiptune lead melody, dramatic builds and drops, sections that change every 16 bars, determined and uplifting "
+                "with gothic darkness, loopable, instrumental, no vocals"),
+    "boss": dict(bpm=150, duration=120, keyscale="C minor",
+        caption="intense climactic indie game boss music, distorted synth bass, aggressive breakbeat, urgent piano ostinato, "
+                "dark choir pads, chiptune lead with heroic counter-melody, key changes and rising tension, epic finale, "
+                "loopable, instrumental, no vocals"),
+}
+
+
+# 4e passe (Woody, 15/12) : une musique par acte, dans l'esprit des bandes-son orchestrales romantiques modernes
+# (piano, cordes, valse, Belle Époque mélancolique) mêlées au style « lumineux » retenu (versions B). Sans copier.
+TRACKS_ACTES = {
+    "preparation_acte2": dict(bpm=92, duration=110, keyscale="G minor", timesignature="3",
+        caption="melancholic romantic waltz for an underground crypt, solo piano and cello, music box, soft analog synth pads, "
+                "distant church bells, belle epoque elegance, bittersweet and intimate, calm strategy planning, loopable, "
+                "instrumental, no vocals"),
+    "combat_acte2": dict(bpm=144, duration=120, keyscale="G minor",
+        caption="sweeping orchestral battle music in a crypt, urgent string ostinato, dramatic piano, breakbeat drums, "
+                "synth bass, soaring violin melody, romantic and tragic, rising tension with key change, loopable, "
+                "instrumental, no vocals"),
+    "preparation_acte3": dict(bpm=96, duration=110, keyscale="E-flat major", timesignature="3",
+        caption="grand bittersweet waltz in a duke's palace at dusk, lush strings, piano, harp, accordion, warm synth pads, "
+                "nostalgic belle epoque Paris atmosphere, hopeful before the final battle, loopable, instrumental, no vocals"),
+    "combat_acte3": dict(bpm=152, duration=120, keyscale="C minor",
+        caption="epic emotional orchestral final act battle music, full strings and brass, choir pads, heroic piano runs, "
+                "driving breakbeat and timpani, chiptune lead counter-melody, triumphant and desperate, building to a climax, "
+                "loopable, instrumental, no vocals"),
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="")
-    ap.add_argument("--set", default="v1", choices=["v1", "8bit"])
+    ap.add_argument("--set", default="v1", choices=["v1", "8bit", "lumineux", "actes"])
     a = ap.parse_args()
     from acestep.handler import AceStepHandler
     from acestep.llm_inference import LLMHandler
@@ -58,7 +100,7 @@ def main():
                    backend="pt", device="cuda")
     only = [x for x in a.only.split(",") if x]
     log = {}
-    tracks = TRACKS_8BIT if a.set == "8bit" else TRACKS
+    tracks = {"8bit": TRACKS_8BIT, "lumineux": TRACKS_LUMINEUX, "actes": TRACKS_ACTES}.get(a.set, TRACKS)
     for name, t in tracks.items():
         if only and name not in only:
             continue
