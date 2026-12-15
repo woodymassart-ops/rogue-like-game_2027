@@ -3,7 +3,7 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
-> **#115 · Effets sur la durée · Codex · À relire** — Sept effets, journal, replay, compteurs sous les PV, sons existants et rapports de combat. Floraison régénère, Cocon empoisonne, Soupe brûlante brûle aussi un ennemi, Prêt prolongé corrompt et Plan de bataille accélère.
+> **#115 · Effets sur la durée · Codex, relu par Claude · Fait (0.39.0)** — Sept effets, journal, replay, compteurs sous les PV, sons existants et rapports de combat. Floraison régénère, Cocon empoisonne, Soupe brûlante brûle aussi un ennemi, Prêt prolongé corrompt et Plan de bataille accélère.
 > - **Règles** — [Combinaisons et ordre des effets](docs/design/combos-elementaires.md). Brasier (Flamme + Poison), Vapeurs (Flamme + Abyssal), Corruption (Néant + Poison) et Racines (ralentissement de zone). La compétence éveillée purifie son lanceur. La Corruption rembourse les PV réellement perdus. Les cinq assets et le générateur sont synchronisés.
 > - **Vérifications** — Compilation C# hors Unity, 118 cas combat/replay dont 200 plateaux supplémentaires et 2 tests audio réussis sous .NET. Claude doit lancer EditMode, la simulation et les captures en 1280×720, vérifier le son et les issues avant de renouveler les empreintes laissées intactes. Police inchangée. Dans Pixelify Sans, la ligature fi (glyphe 263) ressemble à un A et le C ne s’ouvre que sur 80 unités sur 1 000.
 

@@ -897,7 +897,7 @@
 .mapLane { flex-grow: 1; flex-basis: 0; min-height: 66px; }
 .mapRound { margin: 0 0 0 6px; background-color: #321f37; padding: 0 8px; border-radius: 4px; font-size: var(--value); }
 .manorMap.routePanel .mapGraph .mapRoom {
-    position: absolute; top: 50%; width: 56px; height: 44px; margin: -22px 0 0 -28px; padding: 0;
+    position: absolute; top: 50%; width: 58px; height: 46px; margin: -23px 0 0 -29px; padding: 0;
     background-image: none; background-color: transparent; border-width: 0; overflow: visible;
     align-items: center; justify-content: center;
 }

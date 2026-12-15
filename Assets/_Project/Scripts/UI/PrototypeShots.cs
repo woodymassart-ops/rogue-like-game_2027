@@ -284,10 +284,13 @@ namespace RogueLikeGame.UI
                     if (name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
-                        if (rooms.Count == 0 || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
-                            b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f) ||
-                            _mapOverlay.Query<Label>().ToList().Any(l => l.isElided))
-                            throw new InvalidOperationException("Carte tronquée");
+                        var cut = _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Where(b =>
+                                b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f)
+                            .Select(b => $"bouton « {b.text} » {b.worldBound}")
+                            .Concat(_mapOverlay.Query<Label>().ToList().Where(l => l.isElided).Select(l => $"texte « {l.text} » {l.worldBound}"))
+                            .ToList();
+                        if (rooms.Count == 0 || cut.Count > 0)
+                            throw new InvalidOperationException($"Carte tronquée ({name}) : {string.Join(" ; ", cut)}");
                         CheckZones(rooms.ToArray());
                         var pawn = _mapOverlay.Q(className: "mapPawn");
                         if (pawn.resolvedStyle.backgroundImage.texture == null ||
