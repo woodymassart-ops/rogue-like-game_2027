@@ -1153,7 +1153,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 foreach (var enemy in e.EnemiesOf(s))
                 {
                     var d = enemy.Placement.Definition;
-                    Assert.AreEqual(AtStars(Unit(d.Id),d.Stars).MaxHealth,d.MaxHealth);
+                    Assert.AreEqual(RunPlan.Long22[s.Round].EnemyDefinition(Unit(d.Id),d.Stars).MaxHealth,d.MaxHealth);
                 }
             }
         }
@@ -1210,7 +1210,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 ulong[] fingerprints =
                 {
                     1765886696813377087UL, 14938293316009299887UL, 6771096155010456864UL,
-                    4173895924771431431UL, 9806042172099014653UL, 5809088675921301280UL, 4173895924771431431UL
+                    4173895924771431431UL, 9806042172099014653UL, 1810550846557209945UL, 4173895924771431431UL
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);

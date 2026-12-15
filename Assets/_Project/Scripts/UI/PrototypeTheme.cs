@@ -632,7 +632,7 @@ namespace RogueLikeGame.UI
             {
                 var heading = Box(_tip, "row");
                 Icon(heading, unit.Element.ToString());
-                Text(heading, (enemy.Ghost ? T("revenant.name", unit.Name) + Stars(unit.Stars) : unit.Name) + " / " + ElementName(unit.Element), "gold");
+                Text(heading, (enemy.Ghost ? T("revenant.name", unit.Name) + Stars(unit.Stars) : unit.Name) + (unit.Element == Element.None ? "" : " / " + ElementName(unit.Element)), "gold wrap");
                 if (unit.Stars > 1) StarRow(heading, unit.Stars, 2, "tipStars");
                 if (note != null) Text(_tip, note, "red detail");
                 if (unit.Awakening != null)
@@ -660,9 +660,12 @@ namespace RogueLikeGame.UI
                 Text(_tip, T("ui.offense") + "  ·  " + unit.Offensive.Name, "detail");
                 var special = unit.Periodic ?? unit.Defensive ?? unit.OnDeath;
                 if (special != null) Text(_tip, T("ui.combat.turn_special") + "  ·  " + special.Name, "detail");
-                Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (unit.Ultimate?.Name ?? T("ui.none")), "detail");
-                string ultText = SkillText(unit, unit.Ultimate);
+                var ultimate = piece?.CurrentUltimate ?? unit.Ultimate;
+                Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (ultimate?.Name ?? T("ui.none")), "detail wrap");
+                string ultText = SkillText(unit, ultimate);
                 if (ultText.Length > 0) Text(_tip, ultText, "detail wrap");
+                if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
+                    Text(_tip, $"À {unit.PhaseThreshold} % de PV · {unit.PhaseTwo.Name}", "detail wrap");
                 if (_replay == null && enemy.Placement == null)
                 {
                     if (!_mobile) _tip.AddToClassList("recruitTip");
@@ -692,7 +695,7 @@ namespace RogueLikeGame.UI
                         ItemArt(line, item, 18);
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
-                Text(_tip, Story(unit.Id, "bio"), "detail");
+                Text(_tip, Story(unit.Id, "bio"), "detail wrap");
             });
         }
 

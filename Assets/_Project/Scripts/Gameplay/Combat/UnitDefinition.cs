@@ -14,7 +14,8 @@ namespace RogueLikeGame.Gameplay.Combat
             SkillDefinition offensive = null, SkillDefinition defensive = null, SkillDefinition ultimate = null,
             int? manaPerAttack = null, int? manaPerHitTaken = null,
             BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null,
-            int stars = 1, AwakeningDefinition awakening = null)
+            int stars = 1, AwakeningDefinition awakening = null,
+            SkillDefinition phaseTwo = null, int phaseThreshold = 50)
         {
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A unit needs an id.", nameof(id));
@@ -57,6 +58,11 @@ namespace RogueLikeGame.Gameplay.Combat
             if (onDeath != null && onDeath.Trigger != SkillTrigger.OnDeath)
                 throw new ArgumentException("The death skill must use the OnDeath trigger.", nameof(onDeath));
 
+            if (phaseTwo != null && (ultimate == null || phaseTwo.Trigger != SkillTrigger.ManaFull ||
+                phaseThreshold < 1 || phaseThreshold >= 100))
+                throw new ArgumentException("Invalid second phase.", nameof(phaseTwo));
+            PhaseTwo = phaseTwo;
+            PhaseThreshold = phaseThreshold;
             Id = id;
             Name = string.IsNullOrEmpty(name) ? id : name;
             Race = race;
@@ -116,6 +122,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public SkillDefinition Offensive { get; }
         public SkillDefinition Defensive { get; }
         public SkillDefinition Ultimate { get; }
+        public SkillDefinition PhaseTwo { get; }
+        public int PhaseThreshold { get; }
 
         /// <summary>Mana gagné après chaque Offensif ; null = CombatSettings.ManaPerBasicAttack.</summary>
         public int? ManaPerAttack { get; }
@@ -141,7 +149,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, startingMana,
                 CritChancePercent, offensive, defensive, ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, Stars, Awakening);
+                Periodic, OnDeath, Stars, Awakening, PhaseTwo, PhaseThreshold);
         }
 
         /// <summary>Copie marquée pour l'affichage avec ses étoiles et son Éveil.</summary>
@@ -149,7 +157,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, StartingMana,
                 CritChancePercent, Offensive, Defensive, Ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, stars, awakening);
+                Periodic, OnDeath, stars, awakening, PhaseTwo, PhaseThreshold);
         }
     }
 }

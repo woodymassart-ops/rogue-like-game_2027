@@ -13,17 +13,17 @@ namespace RogueLikeGame.Gameplay.Run
         public const int Savings = 6, Rerolls = 6, Threshold = 1, MaxErrors = 2;
         internal static readonly (string id, int stars, BoardRow row, int column)[] Chiefs =
         {
-            ("guerrier",1,Front,2), ("guerrier",1,Front,2), ("slime",1,Front,2),
-            ("spectre",1,Front,2), ("alchimiste",1,Back,2), ("ysold",1,Back,2), default,
-            ("grimoire",2,Back,2), ("grimoire",2,Back,2), ("tour",3,Front,2),
-            ("alchimiste",2,Back,2), ("tour",3,Front,2), ("ysold",2,Back,2), default,
-            ("veilleur",3,Front,2), ("fou",3,Back,2), ("spectre",3,Front,2),
-            ("veilleur",3,Front,2), ("veilleur",3,Front,2), ("spectre",3,Front,2),
+            ("guerrier",1,Front,2), ("rats",1,Front,2), ("goule",1,Front,2),
+            ("chandelier",1,Back,2), ("majordome",1,Front,2), ("ysold",1,Back,2), default,
+            ("pretre-corrompu",2,Back,2), ("araignee-tombes",2,Front,2), ("golem-os",3,Front,2),
+            ("feu-follet",2,Back,2), ("tour",3,Front,2), ("ysold",2,Back,2), default,
+            ("gargouille",3,Front,2), ("sorciere-sang",3,Back,2), ("heraut",3,Back,2),
+            ("chevalier-noir",3,Front,2), ("veilleur",3,Front,2), ("chevalier-noir",3,Front,2),
             ("veilleur",3,Front,2), default
         };
         internal static readonly int[] Income = {4,3,3,3,4,4,3, 9,13,15,19,20,19,5, 30,28,14,12,11,10,9,0};
         internal static readonly int[] Target = {2,4,5,7,10,12,12, 20,30,42,57,74,90,92, 96,112,128,142,156,170,180,180};
-        internal static readonly int[] Slots = {2,4,4,5,6,5,5, 7,8,8,9,9,8,8, 9,9,9,9,9,9,9,9};
+        internal static readonly int[] Slots = {2,4,4,5,6,5,5, 7,8,7,8,7,6,8, 9,9,9,9,9,9,9,9};
         internal static readonly int[] Rank = {1,1,2,2,3,3,4, 4,4,5,5,5,6,6, 6,6,6,6,6,6,6,6};
         internal static readonly int[] Gifts = {4,6,9,11,13,16,18,20};
         internal static readonly int[] Columns = {2,1,3,0,4};
@@ -64,7 +64,7 @@ namespace RogueLikeGame.Gameplay.Run
             ["rival.plan.archives"]="Le Rival mise sur les Archives.",
             ["rival.plan.gardiens"]="Le Rival mise sur les Gardiens.",
             ["rival.plan.choeur"]="Le Rival mise sur le Chœur.",
-            ["rival.boss.7"]="Le duc joue sa propre partie.",
+            ["rival.boss.7"]="Le Chandelier-mère s’embrase.",
             ["rival.boss.14"]="L'archiviste range ses livres.",
             ["rival.boss.22"]="Le Gisant se lève.",
             ["rival.adapt.back"]="Il a repéré votre arrière-garde.",

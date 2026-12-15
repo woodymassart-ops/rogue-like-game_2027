@@ -164,6 +164,7 @@ namespace RogueLikeGame.UI
             if (_flash) _nextFlash = Time.unscaledTime + .34f;
             DrawFrame();
             BeginStrike();
+            if (_replay.PhaseChangedThisStep) Announce("Deuxième phase !");
         }
 
         private VisualElement _forecast;

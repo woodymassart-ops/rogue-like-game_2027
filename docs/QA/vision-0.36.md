@@ -69,7 +69,7 @@ Ce qui se renforce bien :
 | #113 | Domaine Steinhart en vue de dessus 3/4 (remplace le Campement) + Éclipse à 8 | Fait (0.37.0) |
 | #114 | Carte à embranchements : graphe de salles par acte, départ et mini-boss communs, chemin choisi qui engage (demande de Woody, [design](../design/carte-embranchements.md)) | Fait (0.38.0) |
 | #115 | Effets sur la durée : Poison, Brûlure, Corruption, Régénération, Saignement, Accélération, Ralentissement ; Brasier, Vapeurs et Corruption complets ([design](../design/effets-durables-et-bestiaire.md)) | Fait (0.39.0) |
-| #116 | Bestiaire élargi : 13 nouveaux adversaires (6 à 8 par acte) et mini-boss à deux phases | À faire |
+| #116 | Bestiaire élargi : 13 nouveaux adversaires (6 à 8 par acte) et mini-boss à deux phases | Fait (0.40.0) |
 | #117 | Les Contres de salle deviennent des cases de terrain visibles, des deux côtés, 2 ou 3 par combat | À faire |
 | #118 | Score de fin de partie converti en Archives (seule monnaie) + bilan de défaite avec le fait décisif | À faire |
 | #119 | Répartition des éléments : au moins 3 recrues par élément (conversion de recrues Terre) + simulation complétée (round de défaite, taux par combinaison) | À faire |

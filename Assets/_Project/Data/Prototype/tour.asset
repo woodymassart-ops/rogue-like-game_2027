@@ -32,3 +32,5 @@ MonoBehaviour:
   <Ultimate>k__BackingField: {fileID: 0}
   <Periodic>k__BackingField: {fileID: 0}
   <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

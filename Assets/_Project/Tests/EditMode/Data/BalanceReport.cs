@@ -50,6 +50,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var counts = combos.ToDictionary(x => x, x => 0);
             var overall = new Participation();
             long rounds = 0;
+            var losses = new int[RunPlan.Long22.Rounds.Count + 1];
             int detour = 0, bis = 0, releve = 0;
             CombatResult last = null;
 
@@ -73,6 +74,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 bool won = state.Phase == RunPhase.Won;
                 rounds += state.Round;
                 overall.Record(won);
+                if (!won) losses[state.Round]++;
                 var board = last.Units.Where(u => u.Side == CombatSide.Player && !u.IsSummon)
                     .Select(u => u.Definition).ToArray();
                 foreach (var recruit in recruits)
@@ -85,6 +87,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var report = new StringBuilder();
             report.AppendLine($"Solo · bot raisonnable · Rival 1 · graines 1 à {BalanceSeeds}");
             report.AppendLine($"Global · {overall} · round moyen atteint {mean / 100},{mean % 100:00}");
+            report.AppendLine("\nDéfaites par round");
+            for (int round = 1; round < losses.Length; round++)
+                report.AppendLine($"Round {round} · {losses[round]}");
             report.AppendLine("\nRecrues déployées au dernier combat");
             foreach (var unit in recruits) report.AppendLine($"{unit.DisplayName} · {stats[unit.Id]}");
             report.AppendLine("\nFamilles actives au dernier combat");

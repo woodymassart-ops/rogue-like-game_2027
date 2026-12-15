@@ -57,6 +57,7 @@ namespace RogueLikeGame.Data
                     CheckReference(unit, unit.Offensive);
                     CheckReference(unit, unit.Defensive);
                     CheckReference(unit, unit.Ultimate);
+                    CheckReference(unit, unit.PhaseTwo);
                     CheckReference(unit, unit.Periodic);
                     CheckReference(unit, unit.OnDeath);
                 }

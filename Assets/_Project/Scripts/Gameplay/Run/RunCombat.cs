@@ -265,7 +265,8 @@ namespace RogueLikeGame.Gameplay.Run
                 unit.MaxMana, unit.StartingMana, unit.CritChancePercent,
                 Skill(unit.Offensive), Skill(unit.Defensive), Skill(unit.Ultimate),
                 unit.ManaPerAttack, unit.ManaPerHitTaken, unit.PreferredRow,
-                Skill(unit.Periodic), Skill(unit.OnDeath));
+                Skill(unit.Periodic), Skill(unit.OnDeath), phaseTwo: Skill(unit.PhaseTwo),
+                phaseThreshold: unit.PhaseThreshold);
         }
 
         public static int VeilLoss(int round, int survivingWeight, bool attenuated)

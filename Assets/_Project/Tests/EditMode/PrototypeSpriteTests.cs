@@ -16,6 +16,11 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.IsNotNull(database);
             var units = database.Entries.OfType<UnitData>().Select(u => u.Id).ToArray();
             Assert.IsNotEmpty(units);
+            CollectionAssert.IsSubsetOf(new[]
+            {
+                "goule", "chandelier", "majordome", "rats", "araignee-tombes", "pretre-corrompu",
+                "golem-os", "feu-follet", "chevalier-noir", "sorciere-sang", "gargouille", "heraut", "chandelier-mere"
+            }, units);
             var elites = new[] { "guerrier", "archer", "slime", "petit-slime", "spectre",
                 "alchimiste", "pion", "tour", "fou" };
             foreach (string id in units.Concat(new[] { "peikko" }).Concat(elites.Select(e => e + "-elite")).Distinct())

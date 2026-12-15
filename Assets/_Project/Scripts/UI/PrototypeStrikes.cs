@@ -142,7 +142,7 @@ namespace RogueLikeGame.UI
                 {
                     _ultimateNotice?.RemoveFromHierarchy();
                     _ultimateNotice = null;
-                    if (caster.Side == CombatSide.Player) AnnounceUltimate(caster.Definition);
+                    if (caster.Side == CombatSide.Player) Announce(_replay.CastUltimate?.Name ?? T("ui.combat.turn_ult"), _replay.AssistanceText);
                     if (PresentationMath.CutInSeconds(_speed, _reduced) > 0) OpenCutIn(caster.Definition);
                 }
             }
@@ -412,13 +412,14 @@ namespace RogueLikeGame.UI
         private VisualElement _ultimateNotice;
 
         // Reste lisible après le cut-in, y compris à vitesse x4 ou sans animations.
-        private void AnnounceUltimate(UnitDefinition unit)
+        private void Announce(string title, string assistance = null)
         {
+            _ultimateNotice?.RemoveFromHierarchy();
             var notice = _ultimateNotice = Box(_session.Page, "ultimateNotice");
             notice.pickingMode = PickingMode.Ignore;
-            Text(notice, unit.Ultimate?.Name ?? T("ui.combat.turn_ult"), "gold cutUnit wrap").pickingMode = PickingMode.Ignore;
-            if (_replay.Assistant != null)
-                Text(notice, _replay.AssistanceText, "wrap").pickingMode = PickingMode.Ignore;
+            Text(notice, title, "gold cutUnit wrap").pickingMode = PickingMode.Ignore;
+            if (assistance != null)
+                Text(notice, assistance, "wrap").pickingMode = PickingMode.Ignore;
             float start = Time.unscaledTime;
             ScheduleGuarded(notice, () =>
             {
@@ -456,7 +457,7 @@ namespace RogueLikeGame.UI
             }
             var words = Box(band, "cutWords");
             Text(words, T("ui.combat.cutin"), "muted cutTag");
-            Text(words, unit.Ultimate?.Name ?? "", "title cutName");
+            Text(words, _replay.CastUltimate?.Name ?? "", "title cutName");
             Text(words, _replay.Assistant == null ? unit.Name : _replay.AssistanceText, "gold cutUnit wrap");
             DrawCutIn(0);
         }

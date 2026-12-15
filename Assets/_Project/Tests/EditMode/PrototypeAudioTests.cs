@@ -61,7 +61,8 @@ namespace RogueLikeGame.Tests.EditMode
                 [PositionChanged] = None, [Summoned] = CmbSummon, [UnitDied] = CmbDeathUnit,
                 [SilenceTick] = CmbSilenceTick, [CombatEnded] = CmbEnd, [DefensiveFailed] = None,
                 [StatChanged] = None, [StatusApplied] = None, [EffectNegated] = StsNegated, [Combo] = Assistance,
-                [EffectApplied] = StsCharm, [EffectUpdated] = None, [EffectTick] = None, [EffectEnded] = None
+                [EffectApplied] = StsCharm, [EffectUpdated] = None, [EffectTick] = None, [EffectEnded] = None,
+                [PhaseChanged] = UltCast
             };
             Assert.AreEqual(CmbHeal, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Regeneration)));
             Assert.AreEqual(CmbHeal, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Haste)));

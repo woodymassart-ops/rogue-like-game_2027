@@ -61,14 +61,48 @@ namespace RogueLikeGame.Gameplay.Run
                     string prefix = FormattableString.Invariant($"rival/s{j}/round-{line.Round}/");
                     var ghost = rival.Revenants.Find(x => x.Round == line.Round && x.Owner == j);
                     var original = rival.Sides[j];
-                    if (fork) rival.Sides[j] = CopySide(original);
+                    // Une salle Élite garde la meilleure de quatre compositions à budget égal.
+                    bool elite = map[line.Round].Doors[team.Door] == RoomKind.Elite;
+                    if (fork || elite) rival.Sides[j] = CopySide(original);
                     Compose(rival.Sides[j], line, Difficulty(team.Door), interest, modifier, team, j, plan, scout, ghost,
                         root.Fork(prefix+"shop"), root.Fork(prefix+"choice"), root.Fork(prefix+"items"));
+                    // Les variantes conservent chacune leur armée et leurs achats pour la reprise.
+                    RivalSide PickElite(RivalTeam destination, RivalSide firstSide, int strategy, Pcg32 stream)
+                    {
+                        long strongest = SquaredStrength(destination, j, settings);
+                        var winner = firstSide;
+                        for (int attempt = 1; attempt < EliteChoices; attempt++)
+                        {
+                            var roll = stream.Fork(FormattableString.Invariant($"retry-{attempt}"));
+                            var side = CopySide(original);
+                            var candidate = new RivalTeam { Signals = new RivalSignal[rival.Sides.Length] };
+                            Compose(side, line, Difficulty(destination.Door), interest, modifier, candidate, j, strategy,
+                                scout, ghost, roll.Fork("shop"), roll.Fork("choice"), roll.Fork("items"));
+                            long power = SquaredStrength(candidate, j, settings);
+                            if (power <= strongest) continue;
+                            strongest = power;
+                            winner = side;
+                            destination.Signals[j] = candidate.Signals[j];
+                            destination.Cells.RemoveAll(c => c.Column / RunEngine.ColumnsPerPlayer == j);
+                            destination.Cells.AddRange(candidate.Cells);
+                        }
+                        return winner;
+                    }
+                    if (elite) rival.Sides[j] = PickElite(team, rival.Sides[j], plan, root.Fork(prefix + "elite"));
                     for (int option = 0; option < rival.OtherTeams.Length; option++)
                     {
                         var other = rival.OtherTeams[option];
                         var alternate = Difficulty(other.Door);
                         var alt = root.Fork(prefix + (option == 0 ? "alt" : "alt2"));
+                        int index = option * rival.Sides.Length + j;
+                        if (map[line.Round].Doors[other.Door] == RoomKind.Elite)
+                        {
+                            var side = CopySide(original);
+                            Compose(side, line, alternate, interest, modifier, other, j, plan ^ 1, scout, ghost,
+                                alt.Fork("shop"), alt.Fork("choice"), alt.Fork("items"));
+                            rival.Alternative[index] = PickElite(other, side, plan ^ 1, alt);
+                            continue;
+                        }
                         double target = Strength(team, j, settings);
                         double best = -1;
                         const int attempts = 16;
@@ -90,7 +124,7 @@ namespace RogueLikeGame.Gameplay.Run
                             double score = duplicate ? ratio - .1 : ratio;
                             if (score <= best) continue;
                             best = score;
-                            rival.Alternative[option * rival.Sides.Length + j] = side;
+                            rival.Alternative[index] = side;
                             other.Signals[j] = candidate.Signals[j];
                             other.Cells.RemoveAll(c => c.Column / RunEngine.ColumnsPerPlayer == j);
                             other.Cells.AddRange(candidate.Cells);
@@ -112,18 +146,24 @@ namespace RogueLikeGame.Gameplay.Run
             };
         }
 
-        private static double Strength(RivalTeam team, int player, RivalSettings settings)
+        private const int EliteChoices = 4;
+
+        // Carré de la force du Rival, avec l’armure en centièmes, sans arrondi flottant.
+        private static long SquaredStrength(RivalTeam team, int player, RivalSettings settings)
         {
-            double health = 0, damage = 0;
+            long health = 0, damage = 0;
             foreach (var cell in team.Cells)
             {
                 if (cell.Column / RunEngine.ColumnsPerPlayer != player) continue;
                 var d = RunEngine.AtStars(settings.Lookup(cell.Id), cell.Stars);
-                health += d.MaxHealth * (1 + .12 * d.Armor);
-                damage += (double)d.Attack * d.Speed;
+                health += d.MaxHealth * (100L + 12L * d.Armor);
+                damage += (long)d.Attack * d.Speed;
             }
-            return Math.Sqrt(health * damage);
+            return health * damage;
         }
+
+        private static double Strength(RivalTeam team, int player, RivalSettings settings)
+            => Math.Sqrt(SquaredStrength(team, player, settings) / 100.0);
 
         private static void Compose(RivalSide side, RoundPlan line, RivalSettings settings, int interest, int modifier, RivalTeam team,
             int j, int plan, ScoutReport scout, Revenant ghost, Pcg32 shop, Pcg32 choice, Pcg32 items)

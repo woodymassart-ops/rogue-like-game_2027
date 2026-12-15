@@ -24,25 +24,25 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [TestCase(1, "AFDA6E74048FA034")]
-        [TestCase(2, "78DAA507C6F92738")]
-        [TestCase(3, "0EF8852C9756F4A0")]
-        [TestCase(4, "05E91D934E9DC593")]
-        [TestCase(5, "14060535D7EC1A21")]
-        [TestCase(6, "68C6447C6F31C133")]
-        [TestCase(7, "5745AA9203D17200")]
-        [TestCase(8, "BBAABE18CA638660")]
-        [TestCase(9, "6E89D1430D76F577")]
-        [TestCase(10, "4A0D8122EF7EEF93")]
+        [TestCase(2, "18FAA43F7DEF4FC6")]
+        [TestCase(3, "2E066F0A498CAEC7")]
+        [TestCase(4, "471A54E9BBF0CA99")]
+        [TestCase(5, "95A02505A34F98A0")]
+        [TestCase(6, "3A7717A604C3802D")]
+        [TestCase(7, "121F819F104FAAC0")]
+        [TestCase(8, "B1E6E7268A06C267")]
+        [TestCase(9, "2D2B4F9A6D53D452")]
+        [TestCase(10, "24E4CA2F0DADAF6E")]
         [TestCase(11, "3F41651A8C85A5D0")]
-        [TestCase(12, "C117832BE9557030")]
-        [TestCase(13, "B51E1B1428FB9167")]
+        [TestCase(12, "9465EBBC1AF7C0CF")]
+        [TestCase(13, "8A81293F88DBA116")]
         [TestCase(14, "52A172E7CDD82157")]
-        [TestCase(15, "84E0ADB38C4F0D1F")]
-        [TestCase(16, "78424365993881AF")]
-        [TestCase(17, "D20E8453ADC9C30E")]
-        [TestCase(18, "4D20C4814F02FE86")]
-        [TestCase(19, "C003EB8E62C7D503")]
-        [TestCase(20, "B35C0DA618E1AD2B")]
+        [TestCase(15, "7802FBB1EBD34C39")]
+        [TestCase(16, "399F885DA53A17FB")]
+        [TestCase(17, "D0CE1EC38FCA3A96")]
+        [TestCase(18, "6B936E3F342E6C52")]
+        [TestCase(19, "F062E1BCD6B1D510")]
+        [TestCase(20, "FB08C95F7147A243")]
         [TestCase(21, "0688D48EDFAE6C85")]
         [TestCase(22, "BFDD71DC2C824D37")]
         public void PresetMatchesPrototype(int round, string fingerprint)
@@ -73,10 +73,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(stats.MeanEnemies, Is.EqualTo(runs.Average(r => r.CountSurvivors(CombatSide.Enemy))));
             Assert.That(stats.Units.Count(), Is.GreaterThanOrEqualTo(placements.Count));
             Assert.That(stats.Units.Sum(u => u.Deaths), Is.EqualTo(events.Count(e => e.Type == CombatEventType.UnitDied)));
+            var ticks = events.Where(e => e.Type == CombatEventType.EffectTick && e.Actor >= 0).ToArray();
             Assert.That(stats.Units.Sum(u => u.Damage), Is.EqualTo(events
-                .Where(e => e.Type == CombatEventType.Damage && e.Actor >= 0).Sum(e => e.Amount)));
+                .Where(e => e.Type == CombatEventType.Damage && e.Actor >= 0).Sum(e => (long)e.Amount)
+                + ticks.Where(e => e.Value2 < 0).Sum(e => -(long)e.Value2)));
             Assert.That(stats.Units.Sum(u => u.Healing), Is.EqualTo(events
-                .Where(e => e.Type == CombatEventType.Heal).Sum(e => e.Amount)));
+                .Where(e => e.Type == CombatEventType.Heal && e.Actor >= 0).Sum(e => (long)e.Amount)
+                + ticks.Where(e => e.Value2 >= 0).Sum(e => (long)e.Value2)));
             if (round == 7) StringAssert.Contains("Silence", BalanceReport.Journal(runs[0]));
         }
 

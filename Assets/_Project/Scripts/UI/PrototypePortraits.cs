@@ -155,7 +155,7 @@ namespace RogueLikeGame.UI
             uint seed = unchecked((uint)instanceId * 2654435761u);
             float phase = (seed >> 16) * (2 * Mathf.PI / 65536);
             float frequency = 2 * Mathf.PI / (1.6f + .8f * (seed & 65535) / 65535);
-            bool floating = id is "auron" or "spectre" or "spectre-elite" or "orsolf-ombre" or "grimoire" or "objet-anime";
+            bool floating = id is "feu-follet" or "majordome" or "auron" or "spectre" or "spectre-elite" or "orsolf-ombre" or "grimoire" or "objet-anime";
             bool hover = false;
             if (onboard && piece == null)
             {

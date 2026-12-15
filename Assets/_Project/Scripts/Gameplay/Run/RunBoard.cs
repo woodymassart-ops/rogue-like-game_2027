@@ -43,7 +43,7 @@ namespace RogueLikeGame.Gameplay.Run
                 var def = DefinitionOf(source, owner);
                 result.Deployed.Add(def);
                 if (state.Players.Length != 2) continue;
-                foreach (var skill in new[] { def.Offensive, def.Defensive, def.Ultimate, def.Periodic, def.OnDeath })
+                foreach (var skill in new[] { def.Offensive, def.Defensive, def.Ultimate, def.Periodic, def.OnDeath, def.PhaseTwo })
                 {
                     if (skill == null) continue;
                     foreach (var effect in skill.Effects)

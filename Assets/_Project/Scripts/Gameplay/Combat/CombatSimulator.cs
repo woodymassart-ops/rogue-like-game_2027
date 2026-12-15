@@ -393,7 +393,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 ChangeMana(actor, actor, -actor.Mana);
                 actor.NextActionTime = _time + Delay(actor.NormalUltimate
                     ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed, SpeedPercent(actor));
-                CastSkill(actor, definition.Ultimate, SkillSlot.Ultimate);
+                CastSkill(actor, actor.InPhaseTwo ? definition.PhaseTwo : definition.Ultimate, SkillSlot.Ultimate);
                 if (actor.IsAlive && _bis[(int)actor.Side])
                     foreach (var echo in _units)
                         if (echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
@@ -816,6 +816,12 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 if (tick.Kind == EffectKind.Corruption) tick.Stolen = ClampToInt((long)tick.Stolen + lost);
                 Emit(CombatEventType.EffectTick, sourceId, target.Id, (int)tick.Kind, -lost, absorbed);
+            }
+            if (target.IsAlive && !target.InPhaseTwo && target.Definition.PhaseTwo != null &&
+                100L * target.Health <= (long)target.MaxHealth * target.Definition.PhaseThreshold)
+            {
+                target.InPhaseTwo = true;
+                Emit(CombatEventType.PhaseChanged, target.Id, target.Id, 2, 0, target.Health);
             }
             if (detour) Detour(target);
             if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)

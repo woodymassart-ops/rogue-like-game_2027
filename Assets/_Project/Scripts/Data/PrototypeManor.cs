@@ -53,7 +53,8 @@ namespace RogueLikeGame.Data
                 Ability("orelie-def", "Les rayonnages s’ouvrent", SkillTrigger.SelfHealthAtOrBelow, TargetRule.Self,
                     new SkillEffectData(EffectKind.Shield, 25), new SkillEffectData(EffectKind.Summon,
                         summonUnit: book, count: 2, placement: SummonPlacement.LeftmostFrontRow)),
-                Drain("orelie", "Index interdit", 14, int.MaxValue), 20, manaPerHitTaken: 2);
+                Drain("orelie", "Index interdit", 14, int.MaxValue), 20, manaPerHitTaken: 2,
+                phaseTwo: Drain("orelie-phase2", "Index maudit", 18, int.MaxValue));
             var shadow = unit("orsolf-ombre");
             shadow.Configure("orsolf-ombre", "Orsolf, l’Ombre libérée", Race.None, Element.None, 0, BoardRow.Front,
                 330, 12, 0, 6, 60, Basic("orsolf-ombre", "Griffe d’ombre", TargetRule.EnemyBackRowFirst),

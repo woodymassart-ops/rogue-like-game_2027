@@ -29,11 +29,15 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public SkillData Periodic { get; private set; }
         [field: SerializeField] public SkillData OnDeath { get; private set; }
 
+        [field: SerializeField] public SkillData PhaseTwo { get; private set; }
+        [field: SerializeField] public int PhaseThreshold { get; private set; } = 50;
+
         // Le coût est aussi le niveau de rareté. Zéro désigne une unité hors boutique.
         public void Configure(string id, string displayName, Race race, Element element, int cost,
             BoardRow row, int health, int attack, int armor, int speed, int maxMana, SkillData offensive,
             SkillData defensive = null, SkillData ultimate = null, int startingMana = 0, int critChancePercent = 0,
-            int manaPerAttack = -1, int manaPerHitTaken = -1, SkillData periodic = null, SkillData onDeath = null)
+            int manaPerAttack = -1, int manaPerHitTaken = -1, SkillData periodic = null, SkillData onDeath = null,
+            SkillData phaseTwo = null, int phaseThreshold = 50)
         {
             Identify(id, displayName);
             Race = race;
@@ -54,6 +58,8 @@ namespace RogueLikeGame.Data
             Ultimate = ultimate;
             Periodic = periodic;
             OnDeath = onDeath;
+            PhaseTwo = phaseTwo;
+            PhaseThreshold = phaseThreshold;
         }
 
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
@@ -76,7 +82,10 @@ namespace RogueLikeGame.Data
                 errors.Add($"{Id} : défensif incompatible ou trop coûteux.");
             if (Ultimate != null && (Ultimate.Trigger != SkillTrigger.ManaFull || MaxMana <= 0))
                 errors.Add($"{Id} : ultime incompatible ou sans jauge.");
-            foreach (var skill in new[] { Offensive, Defensive, Ultimate, Periodic, OnDeath })
+            if (PhaseTwo != null && (Ultimate == null || PhaseTwo.Trigger != SkillTrigger.ManaFull ||
+                PhaseTwo.IsDescriptionOnly || PhaseThreshold < 1 || PhaseThreshold >= 100))
+                errors.Add($"{Id} : seconde phase incompatible ou seuil hors de 1 à 99 %.");
+            foreach (var skill in new[] { Offensive, Defensive, Ultimate, Periodic, OnDeath, PhaseTwo })
                 if (skill != null) skill.Check(errors, path);
         }
 
@@ -88,7 +97,8 @@ namespace RogueLikeGame.Data
                 Defensive == null ? null : Defensive.ToDefinition(), Ultimate == null ? null : Ultimate.ToDefinition(),
                 ManaPerAttack == -1 ? null : ManaPerAttack, ManaPerHitTaken == -1 ? null : ManaPerHitTaken,
                 periodic: Periodic == null ? null : Periodic.ToDefinition(),
-                onDeath: OnDeath == null ? null : OnDeath.ToDefinition());
+                onDeath: OnDeath == null ? null : OnDeath.ToDefinition(),
+                phaseTwo: PhaseTwo == null ? null : PhaseTwo.ToDefinition(), phaseThreshold: PhaseThreshold);
         }
     }
 }

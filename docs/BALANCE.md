@@ -258,7 +258,44 @@ Défaite contre le gardien : nouvelle tentative au round suivant, gardien intact
 
 ## 6. Le Manoir des Haukke : les ennemis
 
-### 6.1 Fiches
+### #116 · Adversaires de la campagne à 22 rounds
+
+Valeurs à une étoile. A désigne l’avant, R l’arrière. La colonne Mana donne le départ et le maximum. Les doses et les durées des effets de #115 restent fixes avec les étoiles. Les dégâts directs fixes, soins directs, boucliers, PV et attaque doublent par étoile supplémentaire.
+
+| Acte | Adversaire | Rang | PV | ATQ | Arm | V | Mana | Effet |
+|---|---|---|---:|---:|---:|---:|---|---|
+| 1 | Goule | A | 27 | 4 | 0 | 4 | — | Chaque attaque ajoute 2 doses de Saignement pour 2 attaques. |
+| 1 | Chandelier hanté | R | 23 | 4 | 0 | 5 | 0/40 | Brûlure 2 sur le premier rang pendant 2 actions. |
+| 1 | Majordome spectral | A | 36 | 4 | 1 | 4 | 0/40 | Bouclier 10 au plus faible pourcentage de PV, lui compris. Provoque pendant 18 tics. |
+| 1 | Nuée de rats | A | 19 | 3 | 0 | 7 | — | Une case, morsures rapides, sans multiplication. |
+| 1 | Chandelier-mère | R | 300 | 10 | 2 | 5 | 20/60 | Brûlure 4 sur le premier rang pendant 2 actions, puis 7 sur les deux rangs pendant 3 actions. |
+| 2 | Araignée des tombes | A | 30 | 4 | 0 | 5 | — | Chaque attaque ajoute 2 doses de Poison pour 3 actions. |
+| 2 | Prêtre corrompu | R | 30 | 5 | 0 | 5 | 0/40 | Corruption 5 pendant 3 actions sur la cible au plus haut mana. |
+| 2 | Golem d’ossements | A | 78 | 6 | 3 | 3 | 0/50 | Frappe de mêlée 6 et ralentissement de 20 % pendant 2 actions. Aucun renvoi. |
+| 2 | Feu follet | R | 24 | 3 | 0 | 5 | 0/50 | Esquive le premier coup. Régénération 3 sur son camp pendant 2 actions. |
+| 3 | Chevalier noir | A | 83 | 8 | 3 | 3 | 0/60 | Annule pour lui le premier Ultime reçu. Charge à 9 sur une colonne. Reste sensible aux étourdissements. |
+| 3 | Sorcière de sang | R | 33 | 6 | 0 | 5 | 0/50 | Saignement 3 pour 2 attaques. Ultime de 9 sur la cible aux plus bas PV et soin personnel de 9, sans sacrifice. |
+| 3 | Gargouille | A | 85 | 7 | 3 | 3 | — | Annule le premier coup direct mortel. |
+| 3 | Héraut du duc | R | 34 | 5 | 1 | 5 | 30/60 | Chaque fanfare donne +2 ATQ aux alliés présents, lui compris, jusqu’à la fin du combat. |
+
+Les quatre nouveaux chefs de chaque acte arrivent aux rounds 2–5, 8–11 et 15–18. Le Rival recrute leurs escortes dans ses réserves habituelles. Pour chaque salle Élite et chaque moitié du plateau, il retient la plus forte de quatre compositions à budget égal, selon le produit des PV pondérés par l’armure et de la somme des ATQ × V. Le premier tirage gagne les égalités. Les formations fixes figurent dans RunPlan.Long22.
+
+Aux rounds 7 et 14, passer à 50 % des PV ou moins en restant en vie remplace l’Ultime pour le reste du combat. La jauge est conservée. Le Chandelier-mère remplace Varimas, y compris dans la démo. Dame Orélie conserve son bouclier et ses invocations. Son Index maudit passe de 14 à 18 dégâts et vide toujours la jauge de la cible la plus chargée. En duo, un seul mini-boss à 160 % des PV, sans poids supplémentaire sur le Voile.
+
+**Courbe du 15/12/2026** — Aux rounds 10 à 13, le Rival déploie au maximum 7, 8, 7 et 6 escortes par joueur, hors chef (auparavant 8, 9, 9 et 8). Le réglage commence au round 10 car les rounds 9–11 concentraient déjà 165 des 601 défaites. Sans Rival, l’Araignée des tombes passe de ★3 à ★2 aux rounds 12 et 13.
+
+Aux rounds 15 à 21, les ennemis déployés ont respectivement **140, 144, 148, 152, 156, 160 et 164 %** de leurs PV et de leur ATQ après étoiles. Division entière par 100, arrondie vers le bas. Même règle pour les formations fixes et le Rival, en solo et en duo. Les invocations et les rounds de boss restent inchangés.
+
+**BalanceReport hors Unity** — Solo, bot raisonnable, Rival 1, graines 1 à 1 000. Le témoin reproduit le rapport Unity à l’octet près. Après six essais, deux rapports identiques donnent 405 victoires (40,5 %), 595 défaites et un round moyen de 16,48. La pire fenêtre de trois rounds consécutifs sans boss est 10–12 (141 défaites, 23,7 %). Les rounds 15–21 passent de 1 à 126 défaites (21,2 %). Le boss du round 14 reste le pic principal (127 contre 67 auparavant). À confirmer dans Unity.
+
+| Rounds | Défaites dans l’ordre des rounds |
+|---|---|
+| 1–7 | 0, 0, 0, 0, 4, 74, 12 |
+| 8–14 | 15, 33, 57, 42, 42, 47, 127 |
+| 15–21 | 4, 16, 23, 21, 21, 19, 22 |
+| 22 | 16 |
+
+### 6.1 Fiches du prototype historique (avant #116)
 | Ennemi | Rang | PV | Atq | Arm | V (D) | Portée | Mana | DPT | Particularité |
 |---|---|---|---|---|---|---|---|---|---|
 | Squelette guerrier | A | 30 | 5 | 1 | 4 (30) | CàC | — | 20 | — |

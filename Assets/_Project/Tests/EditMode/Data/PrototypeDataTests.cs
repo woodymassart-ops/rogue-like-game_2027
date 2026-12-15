@@ -1,4 +1,7 @@
 using System;
+using System.Linq;
+using RogueLikeGame.Gameplay.Run;
+using RogueLikeGame.UI;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RogueLikeGame.Data;
@@ -151,7 +154,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
                 units.Add(unit.Id, definition);
             }
-            Assert.That(units.Count, Is.EqualTo(54)); // #105 · Lot E inclus, toutes unités du prototype confondues.
+            Assert.That(units.Count, Is.EqualTo(67)); // #116 · 13 adversaires supplémentaires.
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));
@@ -175,6 +178,59 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var result = CombatSimulator.Run(new CombatSetup(placements, 42UL, settings));
             Assert.That(result.EndReason, Is.EqualTo(CombatEndReason.Elimination));
             Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Victory));
+        }
+
+        [TestCase(1, "goule chandelier majordome rats")]
+        [TestCase(2, "araignee-tombes pretre-corrompu golem-os feu-follet")]
+        [TestCase(3, "chevalier-noir sorciere-sang gargouille heraut")]
+        public void BestiaryAppearsInFixedAndRivalWaves(int act, string roster)
+        {
+            var ids = roster.Split(' ');
+            var rounds = RunPlan.Long22.Rounds.Where(r => r.Act == act && !r.Boss).ToArray();
+            CollectionAssert.IsSubsetOf(ids, rounds.Select(r => r.Chief.id).ToArray());
+            CollectionAssert.IsSubsetOf(ids, rounds.SelectMany(r => r.Wave).Select(c => c.id).ToArray());
+        }
+
+        [TestCase(7, "chandelier-mere")]
+        [TestCase(14, "orelie")]
+        public void MiniBossChangesUltimateOnceAtHalfHealth(int round, string id)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            UnitDefinition Lookup(string key) => ((UnitData)db.FindById(key)).ToDefinition();
+            var boss = RunPlan.Long22.Enemies(Lookup, round, 2).Single(e => e.Placement.Definition.Id == id)
+                .Placement.Definition;
+            var attacker = new UnitDefinition("test", "Test", Race.None, Element.None,
+                5000, boss.MaxHealth / 16 + boss.Armor, 4);
+            CombatResult Fight() => CombatSimulator.Run(new CombatSetup(new[]
+            {
+                new UnitPlacement(attacker, CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(boss, CombatSide.Enemy, BoardRow.Back, 0)
+            }, 116UL));
+
+            var result = Fight();
+            var change = result.Events.Single(e => e.Type == CombatEventType.PhaseChanged);
+            Assert.AreEqual(boss.MaxHealth / 2, change.Value3);
+            var after = result.Events.SkipWhile(e => e.Type != CombatEventType.PhaseChanged);
+            if (round == 7)
+                Assert.IsTrue(after.Any(e => e.Type == CombatEventType.EffectApplied && e.Effect == EffectKind.Burn &&
+                    e.Value2 == 3));
+            else
+                Assert.IsTrue(after.Any(e => e.Type == CombatEventType.Damage && e.Actor == change.Actor && e.Value == 18));
+            Assert.AreEqual(CombatFingerprint.Compute(result.Events), CombatFingerprint.Compute(Fight().Events));
+            var replay = new CombatReplay(result);
+            int announcements = 0;
+            bool used = false;
+            while (replay.Step())
+            {
+                if (replay.PhaseChangedThisStep) announcements++;
+                if (announcements > 0 && replay.Ultimate)
+                {
+                    StringAssert.Contains(boss.PhaseTwo.Name, replay.Message);
+                    used = true;
+                }
+            }
+            Assert.AreEqual(1, announcements);
+            Assert.IsTrue(used);
         }
 
         [Test]

@@ -87,7 +87,8 @@ namespace RogueLikeGame.Gameplay.Combat
         EffectUpdated = 21,
         // Value2 = variation signée de PV, Value3 = bouclier consommé.
         EffectTick = 22,
-        EffectEnded = 23
+        EffectEnded = 23,
+        PhaseChanged = 24
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>

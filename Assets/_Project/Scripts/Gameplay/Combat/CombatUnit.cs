@@ -7,6 +7,8 @@ namespace RogueLikeGame.Gameplay.Combat
     /// <summary>État mutable d'une unité pendant une simulation. Interne au moteur.</summary>
     internal sealed class CombatUnit
     {
+        public bool InPhaseTwo { get; set; }
+
         private readonly List<StatModifier> _modifiers = new List<StatModifier>();
         private readonly List<SkillDefinition> _deathSkills = new List<SkillDefinition>();
 
@@ -69,7 +71,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public long NextActionTime { get; set; }
 
         /// <summary>
-        /// Le Défensif n'est pas disponible : charges épuisées, raté faute de mana (fin pour le combat), ou charge
+        /// Le Défensif n’est pas disponible : charges épuisées, raté faute de mana (fin pour le combat), ou charge
         /// suivante pas encore réarmée par un nouveau coup reçu (SkillDefinition.Charges).
         /// </summary>
         public bool DefensiveUsed

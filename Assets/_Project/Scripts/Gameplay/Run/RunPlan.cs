@@ -26,6 +26,20 @@ namespace RogueLikeGame.Gameplay.Run
                 silenceStartTime: IsOrsolfDuo(players) ? 420 : SilenceStart,
                 timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
         public bool Hand => Boss;
+        // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
+        public int EnemyPercent => Round >= 15 && Round <= 21 ? 140 + (Round - 15) * 4 : 100;
+
+        public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars)
+        {
+            var u = RunEngine.AtStars(unit, stars);
+            int percent = EnemyPercent;
+            if (percent == 100) return u;
+            int Scale(int value) => (int)Math.Min(int.MaxValue, (long)value * percent / 100);
+            return new UnitDefinition(u.Id, u.Name, u.Race, u.Element, Scale(u.MaxHealth), Scale(u.Attack),
+                u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive,
+                u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow, u.Periodic, u.OnDeath,
+                u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+        }
         public (string id, int stars, BoardRow row, int column) Chief => RivalTables.Chiefs[Round - 1];
         public int RivalIncome => RivalTables.Income[Round - 1];
         public int RivalSlots => RivalTables.Slots[Round - 1];
@@ -67,6 +81,19 @@ namespace RogueLikeGame.Gameplay.Run
                         "G" => "guerrier", "A" => "archer", "S" => "slime", "Sp" => "spectre",
                         "Al" => "alchimiste", "T" => "tour", "P" => "pion", "F" => "fou",
                         "Y" => "ysold", "V" => "varimas", "Gr" => "grimoire", "Vt" => "veilleur",
+                        "Go" => "goule",
+                        "Ch" => "chandelier",
+                        "Ma" => "majordome",
+                        "Ra" => "rats",
+                        "Ar" => "araignee-tombes",
+                        "Pr" => "pretre-corrompu",
+                        "Os" => "golem-os",
+                        "Fe" => "feu-follet",
+                        "Cn" => "chevalier-noir",
+                        "So" => "sorciere-sang",
+                        "Ga" => "gargouille",
+                        "He" => "heraut",
+                        "Cm" => "chandelier-mere",
                         "Or" => "orelie", "Gis" => "orsolf", _ => throw new ArgumentException(code)
                     };
                     cells.Add((j == 0 ? BoardRow.Front : BoardRow.Back, i, id, stars));
@@ -94,7 +121,7 @@ namespace RogueLikeGame.Gameplay.Run
             Rounds = Array.AsReadOnly(rounds);
         }
 
-        private static bool IsBoss(string id) => id == "varimas" || id == "orelie" || id == "orsolf";
+        private static bool IsBoss(string id) => id == "chandelier-mere" || id == "varimas" || id == "orelie" || id == "orsolf";
 
         public IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
         {
@@ -123,14 +150,15 @@ namespace RogueLikeGame.Gameplay.Run
                     new[] { SkillEffect.Summon(DuoBoss(death.Effects[0].SummonUnit), 1, countsForVictory: true) });
             return new UnitDefinition(u.Id, u.Name, u.Race, u.Element, u.MaxHealth * RunPlan.DuoBossPercent / 100,
                 u.Attack, u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive,
-                u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow, u.Periodic, death);
+                u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow, u.Periodic, death,
+                phaseTwo: u.PhaseTwo, phaseThreshold: u.PhaseThreshold);
         }
 
         public IEnumerable<RunEnemy> Enemies(Func<string, UnitDefinition> lookup, int round, int players = 1)
         {
             foreach (var (row, column, id, stars) in Wave(round, players))
             {
-                var definition = RunEngine.AtStars(lookup(id), stars);
+                var definition = this[round].EnemyDefinition(lookup(id), stars);
                 if (players == 2 && IsBoss(id)) definition = DuoBoss(definition);
                 int weight = IsBoss(id) ? 0 : id == "ysold" ? 2 * stars + 1 : stars;
                 yield return new RunEnemy(new UnitPlacement(definition, CombatSide.Enemy, row, column), weight);
@@ -139,30 +167,30 @@ namespace RogueLikeGame.Gameplay.Run
 
         public static RunPlan Long22 { get; } = new RunPlan(30, 6,
                 new RoundPlan(1, 1, 6, 2, 8, "G G G . . / . . . . ."),
-                new RoundPlan(2, 1, 4, 2, 8, "G G G . . / . A A . .", window: 2),
-                new RoundPlan(3, 1, 4, 2, 8, "S S S . S / . A . . .", window: 2),
-                new RoundPlan(4, 1, 5, 2, 8, "Sp G Sp . G / . A A . .", window: 2),
-                new RoundPlan(5, 1, 5, 2, 8, "Sp G2 G2 . S / A Al . . A"),
-                new RoundPlan(6, 1, 5, 4, 10, "Sp G2 G2 . Sp / . Y . . .", Elite, loot: LootKind.Relic),
-                new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . V F . .", MiniBoss, relic: "pion_duc", bonus: 5),
-                new RoundPlan(8, 2, 6, 3, 10, "P2 G2 T2 G2 P2 / . Gr F2 Gr ."),
-                new RoundPlan(9, 2, 6, 3, 10, "G2 Sp2 P2 Sp2 G2 / A2 Gr2 Al2 Gr2 A2", window: 9),
-                new RoundPlan(10, 2, 6, 3, 10, "G2 P2 T3 P2 G2 / . Gr2 Al2 Gr2 A2", window: 9),
-                new RoundPlan(11, 2, 7, 3, 10, "Sp2 G3 T2 G3 Sp2 / Gr2 Al2 F3 Al2 A2", window: 11),
-                new RoundPlan(12, 2, 7, 3, 10, "G3 P3 T3 P3 G3 / Gr2 Al2 F3 Gr2 A3", window: 11),
-                new RoundPlan(13, 2, 7, 5, 12, "Sp3 G3 T2 G3 Sp3 / Gr3 Y2 . Gr3 .", Elite, bonus: 3, loot: LootKind.Commons),
+                new RoundPlan(2, 1, 4, 2, 8, "G Ra G . . / . A A . .", window: 2),
+                new RoundPlan(3, 1, 4, 2, 8, "S Go S . S / . A . . .", window: 2),
+                new RoundPlan(4, 1, 5, 2, 8, "Sp G Sp . G / . Ch A . .", window: 2),
+                new RoundPlan(5, 1, 5, 2, 8, "Ma G2 G2 . S / A Al . . Ch"),
+                new RoundPlan(6, 1, 5, 4, 10, "Ma Go2 G2 . Sp / Ch Y . . .", Elite, loot: LootKind.Relic),
+                new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . Cm F . .", MiniBoss, relic: "pion_duc", bonus: 5),
+                new RoundPlan(8, 2, 6, 3, 10, "P2 S2 T2 G2 P2 / . Pr2 F2 Gr ."),
+                new RoundPlan(9, 2, 6, 3, 10, "G2 Ar2 P2 Sp2 G2 / A2 Gr2 Al2 Gr2 A2", window: 9),
+                new RoundPlan(10, 2, 6, 3, 10, "G2 P2 Os3 P2 G2 / . Gr2 Al2 Gr2 A2", window: 9),
+                new RoundPlan(11, 2, 7, 3, 10, "Sp2 G3 T2 G3 Sp2 / Gr2 Fe2 F3 Al2 A2", window: 11),
+                new RoundPlan(12, 2, 7, 3, 10, "G3 Ar2 T3 P3 G3 / Gr2 Pr2 F3 Gr2 A3", window: 11),
+                new RoundPlan(13, 2, 7, 5, 12, "Sp3 Ar2 Os2 G3 Sp3 / Pr3 Y2 Fe2 Gr3 .", Elite, bonus: 3, loot: LootKind.Commons),
                 new RoundPlan(14, 2, 7, 7, 12, "P3 T3 P3 T3 P3 / Gr3 Or F3 Gr3 F3", MiniBoss, relic: "plume", bonus: 8),
-                new RoundPlan(15, 3, 7, 4, 12, "G3 P3 Vt3 P3 G3 / Gr2 A3 Al2 A3 Gr2"),
-                new RoundPlan(16, 3, 8, 4, 12, "G3 P3 Vt3 P3 G3 / Gr3 Al3 F3 Gr3 A3", window: 16),
-                new RoundPlan(17, 3, 8, 4, 12, "Sp3 G3 Vt3 G3 Sp3 / Gr3 Al3 F3 Gr3 A3", window: 16),
-                new RoundPlan(18, 3, 8, 4, 12, "G3 Sp3 Vt3 Sp3 G3 / Gr3 Al3 F3 Gr3 A3", window: 18),
-                new RoundPlan(19, 3, 8, 4, 12, "P3 Vt3 Vt3 Vt3 P3 / Gr3 Al3 F3 Gr3 A3", window: 18),
-                new RoundPlan(20, 3, 9, 6, 14, "Sp3 Vt3 Vt3 Sp3 Sp3 / Al3 Al3 F3 Gr3 F3", Elite, relic: "linceul"),
+                new RoundPlan(15, 3, 7, 4, 12, "G3 P3 Ga3 P3 G3 / Gr2 A3 Al2 A3 Gr2"),
+                new RoundPlan(16, 3, 8, 4, 12, "G3 P3 Vt3 P3 G3 / Gr3 Al3 So3 Gr3 A3", window: 16),
+                new RoundPlan(17, 3, 8, 4, 12, "Sp3 G3 Vt3 G3 Sp3 / Gr3 He3 F3 Gr3 A3", window: 16),
+                new RoundPlan(18, 3, 8, 4, 12, "G3 Sp3 Cn3 Sp3 G3 / Gr3 Al3 F3 Gr3 A3", window: 18),
+                new RoundPlan(19, 3, 8, 4, 12, "P3 Vt3 Ga3 Vt3 P3 / Gr3 Al3 So3 Gr3 A3", window: 18),
+                new RoundPlan(20, 3, 9, 6, 14, "Sp3 Cn3 Ga3 Sp3 Sp3 / He3 Al3 So3 Gr3 F3", Elite, relic: "linceul"),
                 new RoundPlan(21, 3, 9, 4, 12, "G3 Sp3 Vt3 Sp3 G3 / Gr3 Al3 F3 Al3 A3"),
                 new RoundPlan(22, 3, 9, 10, 15, "Sp3 Vt3 Gis Vt3 Sp3 / Gr3 Al3 F3 Y2 F3", FinalBoss, silenceStart: 360, timeLimit: 560));
 
         public static RunPlan Prototype7 { get; } = new RunPlan(20, 5,
-            Long22.Rounds.Take(6).Append(new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . V F . .",
+            Long22.Rounds.Take(6).Append(new RoundPlan(7, 1, 6, 6, 10, "P T P . P / . Cm F . .",
                 FinalBoss, relic: "pion_duc", retryBoss: false)).ToArray());
     }
 }

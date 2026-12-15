@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: feu-follet
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: feu-follet
+  <DisplayName>k__BackingField: Feu follet
+  <Race>k__BackingField: 0
+  <Element>k__BackingField: 0
+  <Cost>k__BackingField: 0
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 24
+  <Attack>k__BackingField: 3
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 50
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 2440ec554aeb3e54faf5fb7e931f54cc, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: e1e59b137a844df4eaba44796ecd20ed, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 1a1135f7d687e184daa294d71d923a4c, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

@@ -50,7 +50,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
             if (_rules.Counters.Length == 0) return;
             _carrier = _units.Where(u => u.Side == CombatSide.Enemy)
-                .OrderByDescending(u => u.Definition.Id is "orsolf" or "varimas" or "orelie").ThenByDescending(u => u.MaxHealth)
+                .OrderByDescending(u => u.Definition.Id is "orsolf" or "chandelier-mere" or "varimas" or "orelie").ThenByDescending(u => u.MaxHealth)
                 .ThenBy(u => u.Row).ThenBy(u => u.Column).FirstOrDefault();
             MarkCell(_carrier);
             Trigger(0);

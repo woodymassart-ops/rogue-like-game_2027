@@ -142,6 +142,12 @@ namespace RogueLikeGame.Gameplay.Run
                 WriteSkill(u.Ultimate);
                 WriteSkill(u.Periodic);
                 WriteSkill(u.OnDeath);
+                if (u.PhaseTwo != null)
+                {
+                    writer.Write("phase2");
+                    writer.Write(u.PhaseThreshold);
+                    WriteSkill(u.PhaseTwo);
+                }
             }
 
             writer.Write(FinalRound);

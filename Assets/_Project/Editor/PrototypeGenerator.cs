@@ -92,15 +92,16 @@ namespace RogueLikeGame.EditorTools
                 int mana = 0, string basic = "Attaque", SkillData defense = null, SkillData ult = null,
                 int cost = 0, Race race = Race.None, Element element = Element.None,
                 int start = 0, int steal = 0, string note = "", TargetRule? target = null,
-                int manaPerHitTaken = -1, SkillData onDeath = null)
+                int manaPerHitTaken = -1, SkillData onDeath = null, Effect onHit = null, SkillData phaseTwo = null)
             {
                 var effects = new List<Effect> { new Effect(EffectKind.Damage, percent: 100) };
                 if (steal > 0) effects.Add(new Effect(EffectKind.ManaSteal, steal));
+                if (onHit != null) effects.Add(onHit);
                 var offensive = Skill(id + "-off", basic, EveryTurn,
                     target ?? (row == Front ? EnemyMelee : EnemyRanged), 0, 0, note, effects.ToArray());
                 var unit = Entry<UnitData>(id);
                 unit.Configure(id, label, race, element, cost, row, hp, attack, armor, speed,
-                    mana, offensive, defense, ult, start, manaPerHitTaken: manaPerHitTaken, onDeath: onDeath);
+                    mana, offensive, defense, ult, start, manaPerHitTaken: manaPerHitTaken, onDeath: onDeath, phaseTwo: phaseTwo);
                 return unit;
             }
 
@@ -259,6 +260,47 @@ namespace RogueLikeGame.EditorTools
                 Ult("auron", "Essence partagée", EnemyMelee, Damage(14),
                     second: new Effect(EffectKind.Heal, 10, scope: EffectScope.Self)),
                 race: Race.Human, element: Element.Celestial);
+
+            // Chefs du Rival et formations fixes, par acte.
+            Unit("goule", "Goule", Front, 27, 4, 0, 4, basic: "Griffes",
+                onHit: new Effect(EffectKind.Bleed, 2, count: 2));
+            Unit("chandelier", "Chandelier hanté", Back, 23, 4, 0, 5, 40,
+                ult: Ult("chandelier", "Cire brûlante", EnemyFrontRow, new Effect(EffectKind.Burn, 2, count: 2)));
+            Unit("majordome", "Majordome spectral", Front, 36, 4, 1, 4, 40,
+                ult: Ult("majordome", "À votre service", AllyMostWounded, Shield(10),
+                    second: new Effect(EffectKind.Taunt, 18, scope: EffectScope.Self)));
+            Unit("rats", "Nuée de rats", Front, 19, 3, 0, 7, basic: "Morsures");
+
+            Unit("araignee-tombes", "Araignée des tombes", Front, 30, 4, 0, 5, basic: "Crochets",
+                onHit: new Effect(EffectKind.Poison, 2, count: 3));
+            Unit("pretre-corrompu", "Prêtre corrompu", Back, 30, 5, 0, 5, 40,
+                ult: Ult("pretre-corrompu", "Dîme noire", EnemyHighestMana, new Effect(EffectKind.Corruption, 5, count: 3)));
+            Unit("golem-os", "Golem d’ossements", Front, 78, 6, 3, 3, 50,
+                ult: Ult("golem-os", "Éclats d’os", EnemyMelee, Damage(6),
+                    second: new Effect(EffectKind.Slow, 20, count: 2)));
+            Unit("feu-follet", "Feu follet", Back, 24, 3, 0, 5, 50,
+                defense: Defense("feu-follet", "Esquive", 0, new Effect(EffectKind.NegateNextHit),
+                    trigger: FirstHitReceived, denominator: 0),
+                ult: Ult("feu-follet", "Lueur", AllyAll, new Effect(EffectKind.Regeneration, 3, count: 2)));
+
+            Unit("chevalier-noir", "Chevalier noir", Front, 83, 8, 3, 3, 60,
+                defense: Defense("chevalier-noir", "Garde noire", 0, new Effect(EffectKind.NegateNextUltimate),
+                    trigger: FirstEnemyUltimate, denominator: 0),
+                ult: Ult("chevalier-noir", "Charge", EnemyColumn, Damage(9)));
+            Unit("sorciere-sang", "Sorcière de sang", Back, 33, 6, 0, 5, 50,
+                ult: Ult("sorciere-sang", "Bain de sang", EnemyLowestHealth, Damage(9),
+                    second: new Effect(EffectKind.Heal, 9, scope: EffectScope.Self)),
+                onHit: new Effect(EffectKind.Bleed, 3, count: 2));
+            Unit("gargouille", "Gargouille", Front, 85, 7, 3, 3,
+                defense: Defense("gargouille", "Pétrification", 0, new Effect(EffectKind.NegateNextHit),
+                    trigger: LethalHit, denominator: 0));
+            Unit("heraut", "Héraut du duc", Back, 34, 5, 1, 5, 60,
+                ult: Ult("heraut", "Fanfare", AllyAll, new Effect(EffectKind.AttackBuff, 2)), start: 30);
+
+            Unit("chandelier-mere", "Chandelier-mère", Back, 300, 10, 2, 5, 60,
+                ult: Ult("chandelier-mere", "Flammèches", EnemyFrontRow, new Effect(EffectKind.Burn, 4, count: 2)),
+                start: 20, manaPerHitTaken: 2,
+                phaseTwo: Ult("incendie", "Incendie", EnemyAll, new Effect(EffectKind.Burn, 7, count: 3)));
 
             var warrior = Unit("guerrier", "Squelette guerrier", Front, 30, 5, 1, 4);
             Unit("archer", "Squelette archer", Back, 24, 5, 0, 5);

@@ -30,6 +30,8 @@ namespace RogueLikeGame.UI
             public int Column { get; internal set; }
             public int Health, Maximum, Mana, Shield;
             public bool Dead;
+            public bool InPhaseTwo { get; internal set; }
+            public SkillDefinition CurrentUltimate => InPhaseTwo ? Unit.PhaseTwo : Unit.Ultimate;
             public bool Dying, Critical, Heavy;
             public int ShieldDelta;
             internal readonly int[] Counters = new int[(int)EffectKind.Slow + 1];
@@ -54,11 +56,13 @@ namespace RogueLikeGame.UI
         private readonly CombatResult _result;
         private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
         public IEnumerable<Piece> Pieces => _pieces.Values;
+        public bool PhaseChangedThisStep { get; private set; }
         public bool Ultimate { get; private set; }
         /// <summary>Vrai à l'étape qui contient l'annonce d'une compétence (élan de l'attaquant).</summary>
         public bool Casting { get; private set; }
         /// <summary>Lanceur de l'action en cours, conservé pendant ses impacts jusqu'au tour suivant ; -1 sinon.</summary>
         public int Caster { get; private set; } = -1;
+        public SkillDefinition CastUltimate => _pieces[Caster].CurrentUltimate;
         public Piece Assistant { get; private set; }
         public string AssistanceText => Assistant == null ? null : T("ui.combat.assist", Assistant.Unit.Name, ComboName);
         public string ComboName { get; private set; }
@@ -97,7 +101,7 @@ namespace RogueLikeGame.UI
         public bool Step()
         {
             if (Cursor == _result.Events.Count) return false;
-            Ultimate = Casting = false;
+            PhaseChangedThisStep = Ultimate = Casting = false;
             Assistant = null;
             ComboName = null;
             _struck.Clear();
@@ -177,6 +181,11 @@ namespace RogueLikeGame.UI
                     Actor = e.Actor;
                     _pieces[Actor].Until.Remove(T("ui.hidden_turn"));
                     break;
+                case PhaseChanged:
+                    p.InPhaseTwo = true;
+                    PhaseChangedThisStep = true;
+                    messages.Add($"{p.Unit.Name} · Deuxième phase !");
+                    break;
                 case SkillUsed:
                     Ultimate |= e.Slot == SkillSlot.Ultimate;
                     BeginAction(e);
@@ -184,7 +193,7 @@ namespace RogueLikeGame.UI
                     var unit = _pieces[e.Actor].Unit;
                     string skill = e.Slot switch
                     {
-                        SkillSlot.Ultimate => unit.Ultimate?.Name,
+                        SkillSlot.Ultimate => _pieces[e.Actor].CurrentUltimate?.Name,
                         SkillSlot.Defensive => unit.Defensive?.Name,
                         SkillSlot.Periodic => unit.Periodic?.Name,
                         SkillSlot.OnDeath => unit.OnDeath?.Name ?? T("ui.combat.last_breath"),
