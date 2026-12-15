@@ -139,7 +139,7 @@ namespace RogueLikeGame.Gameplay.Run
             Rounds = Array.AsReadOnly(rounds);
         }
 
-        private static bool IsBoss(string id) => id == "chandelier-mere" || id == "varimas" || id == "orelie" || id == "orsolf";
+        internal static bool IsBoss(string id) => id == "orsolf-ombre" || id == "chandelier-mere" || id == "varimas" || id == "orelie" || id == "orsolf";
 
         public IEnumerable<(BoardRow row, int column, string id, int stars)> Wave(int round, int players = 1)
         {

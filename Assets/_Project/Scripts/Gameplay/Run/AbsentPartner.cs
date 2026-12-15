@@ -12,6 +12,8 @@ namespace RogueLikeGame.Gameplay.Run
             var p = state.Players[seat];
             int round = state.Round;
             int other = 1 - seat;
+            if (p.RelicChoices.Length > 0)
+                return new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = seat, Round = round };
             if (p.Choices.Length > 0)
             {
                 if (p.PactVote != 0) return null;

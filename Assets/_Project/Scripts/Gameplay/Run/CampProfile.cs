@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 namespace RogueLikeGame.Gameplay.Run
@@ -170,7 +171,11 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
+        public int KnownRelics = 3;
+        public int RelicPool => Math.Max(KnownRelics,
+            MaxThreat >= 2 ? 6 : MaxThreat >= 1 ? 5 :
+            Paid?.Count >= 3 || (long)Archives + Tree.Refund + Unlocked.ConvertAll(Price).Sum() >= 12 ? 4 : 3);
         public const int DiscoveryRuns = 2;
         public HeroTree Tree;
         public const int DomainMax = 7;
@@ -259,7 +264,7 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public bool Validate() =>
-            Version == CurrentVersion && Archives >= 0 && Paid != null && Unlocked != null &&
+            Version == CurrentVersion && KnownRelics is >= 3 and <= 6 && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
             Tree.DomainLevel == 0 && Tree.Valid &&
@@ -276,7 +281,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Kit = default;
                 Version = 2;
             }
-            if (Version is not (2 or 3 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+            if (Version is not (2 or 3 or 4 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
                 !Unlocked.TrueForAll(c => Price(c) >= 0) ||
                 (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
@@ -301,6 +306,12 @@ namespace RogueLikeGame.Gameplay.Run
                     Archives = (int)total;
                 }
                 else if (!Tree.Valid) return false;
+                Version = 4;
+            }
+            if (Version == 4)
+            {
+                KnownRelics = 3;
+                KnownRelics = RelicPool;
                 Version = CurrentVersion;
             }
             return Validate();
@@ -315,6 +326,7 @@ namespace RogueLikeGame.Gameplay.Run
             LastGain = new RunScore(run).Archives;
             Archives += LastGain;
             Paid.Add(id);
+            KnownRelics = RelicPool;
             return true;
         }
 

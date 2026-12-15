@@ -129,11 +129,11 @@ namespace RogueLikeGame.Tests.EditMode.Network
             }
         }
 
-        private Duo Start(ulong seed, string guestVersion = "v", System.Action<RunState> guestDrift = null)
+        private Duo Start(ulong seed, string guestVersion = "v", System.Action<RunState> guestDrift = null, int relicPool = 0)
         {
             var duo = new Duo();
             (duo.HostLink, duo.GuestLink) = MemoryLink.Pair();
-            duo.Host = _engine.Create(seed, 2);
+            duo.Host = _engine.Create(seed, 2, relicPool: relicPool);
             duo.HostPeer = new LockstepPeer(true, duo.HostLink, "v", duo.Host.CatalogFingerprint, seed,
                 c => _engine.Apply(duo.Host, c, online: true), null, () => LockstepPeer.Checksum(duo.Host));
             duo.GuestPeer = new LockstepPeer(false, duo.GuestLink, guestVersion, duo.Host.CatalogFingerprint, 0,
@@ -145,7 +145,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 }, null, () => LockstepPeer.Checksum(duo.Guest));
             duo.GuestPeer.Welcomed += (s, log) =>
             {
-                duo.Guest = _engine.Create(s, 2);
+                duo.Guest = _engine.Create(s, 2, relicPool: relicPool);
                 foreach (var c in log) _engine.Apply(duo.Guest, c, online: true);
                 duo.GuestPeer.Resume(log.Count);
             };
@@ -214,6 +214,24 @@ namespace RogueLikeGame.Tests.EditMode.Network
             duo.Pump();
             Assert.AreEqual(duo.HostPeer.Log.Count, duo.GuestPeer.Log.Count);
             Assert.GreaterOrEqual(duo.HostPeer.Log.Count, 2);
+            Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest));
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [Test]
+        public void OfferingTravelsInTheCommandLog()
+        {
+            var duo = Start(135, relicPool: 6);
+            duo.Pump();
+            Command Pick(int seat) => new Command
+            {
+                Kind = CommandKind.ChooseExpeditionRelic, Round = 1, PlayerId = seat, Slot = 2
+            };
+            Assert.IsTrue(duo.HostPeer.Submit(Pick(0)).Success);
+            Assert.AreEqual(CommandError.Pending, duo.GuestPeer.Submit(Pick(1)).Code);
+            duo.Pump();
+            Assert.AreEqual(2, duo.HostPeer.Log.Count);
+            Assert.AreNotEqual(duo.Host.Players[0].ExpeditionRelics[0], duo.Host.Players[1].ExpeditionRelics[0]);
             Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest));
             Assert.IsEmpty(duo.Desyncs);
         }

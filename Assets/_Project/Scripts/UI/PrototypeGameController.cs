@@ -180,7 +180,7 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null)
+        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0)
         {
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
@@ -203,7 +203,8 @@ namespace RogueLikeGame.UI
             int threat = guest ? _peer?.Threat ?? 0 : profile?.Threat ?? 0;
             bool discovery = forceDiscovery ?? (players == 1 && !pactShot && !guest && profile != null && profile.UseDiscovery(players, threat));
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
-                round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery);
+                round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
+                _shooting ? shotRelicPool : players == 2 ? 6 : profile?.RelicPool ?? 3);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
             RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.RunTree ?? default);
             if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
@@ -304,6 +305,8 @@ namespace RogueLikeGame.UI
                 var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle", quiet: true);
                 mapButton.tooltip = "Carte du manoir : choisir la prochaine salle";
             }
+            _expeditionHud = Box(hud, "row");
+            RefreshExpedition();
             _menuButton = Click(hud, "", PreparationMenu, "menuToggle");
             Glyph(_menuButton, "menu", 3);
             _menuButton.tooltip = "Menu";
@@ -341,6 +344,7 @@ namespace RogueLikeGame.UI
 
         private void UpdateHud()
         {
+            RefreshExpedition();
             _wallet.text = Player.Lueurs.ToString();
             if (_upkeep == null) return;
             int cost = RunEngine.UpkeepCost(State, Player);
@@ -539,6 +543,13 @@ namespace RogueLikeGame.UI
 
         private void FocusPreparation()
         {
+            int offering = _session.Run.Remote ? (Player.RelicChoices.Length > 0 ? Me : -1)
+                : Array.FindIndex(State.Players, p => p.RelicChoices.Length > 0);
+            if (offering >= 0)
+            {
+                ShowExpedition(offering);
+                return;
+            }
             int pending = Array.FindIndex(State.Players, p => p.Choices.Length > 0 && p.PactVote == 0);
             if (_session.Run.Remote) pending = Player.Choices.Length > 0 && Player.PactVote == 0 ? Me : -1;
             if (pending >= 0)
@@ -739,8 +750,8 @@ namespace RogueLikeGame.UI
                 Guard(button, error);
                 if (error == CommandError.None) Tooltip(button, false, false, () => Text(_tip, help, "detail"));
             }
-            ActionPrice("dice", "Relancer", Player.FreeRoll ? 0 : 1, () => Send(Command.Reroll(Me, State.Round)),
-                Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.FreeRoll ? 0 : 1));
+            ActionPrice("dice", "Relancer", Player.RerollPrice, () => Send(Command.Reroll(Me, State.Round)),
+                Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.RerollPrice));
             bool max = Player.Rank >= _session.Run.Engine.MaxRank;
             ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
                 () => Send(Command.LevelUpOutpost(Me, State.Round)),

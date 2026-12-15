@@ -30,6 +30,77 @@ namespace RogueLikeGame.UI
 
         private VisualElement RelicModal => _relicOverlay?.Q(className: "awakening");
 
+        private VisualElement _expeditionHud;
+
+        private static (string glyph, string title, string effect, string hint) ExpeditionCard(ExpeditionRelic relic) => relic switch
+        {
+            ExpeditionRelic.SootFuse => ("encensoir", "Mèche de suie",
+                "À la mort d’un ennemi embrasé, le feu gagne ses voisins (+2, max. 15) et rend 25 mana à sa source.",
+                "Auron Flamme brûle à chaque attaque · 3 sur 2 actions"),
+            ExpeditionRelic.MadPendulum => ("cadran", "Balancier fou",
+                "Agir deux fois entre deux actions ennemies donne +2 ATQ (max. +20), avec un délai minimal de 5 tics.",
+                "Auron gagne 30 % de Hâte sur son Ultime · 2 actions"),
+            ExpeditionRelic.CollectorPurse => ("dice", "Bourse du percepteur",
+                "Gagnez 1 intérêt par tranche de 8 lueurs (max. 8), mais une relance coûte 2 dès 20 lueurs.",
+                "Épargne · Fusions"),
+            ExpeditionRelic.CrackedVial => ("orbe", "Fiole fêlée",
+                "À la mort d’un ennemi, son poison passe au plus proche et chaque dose au-delà de 10 inflige 6 dégâts.",
+                "Les lances d’Auron posent 3 doses · Poison"),
+            ExpeditionRelic.GromvirWhistle => ("eperon", "Sifflet de Gromvir",
+                "Vos trois premières invocations tuées infligent 10 dégâts au tueur et à ses voisins et activent le don gobelin acquis.",
+                "Auron · Lien d’essence · Peuple gobelin"),
+            _ => ("sceau", "Miroir fendu",
+                "Deux partenaires peuvent assister un Ultime (+75 % au total) et Bis rend 25 % de mana jusqu’à 4 fois.",
+                "Auron Flamme ou Néant · Reflets")
+        };
+
+        private void ShowExpedition(int seat)
+        {
+            OpenModal("relicModal");
+            var modal = RelicModal;
+            string title = State.Round == 1 ? "Offrande du Seuil" : "Grande Halte";
+            Text(modal, title + (State.Players.Length == 2 ? $" · J{seat + 1}" : ""), "title center");
+            Text(modal, State.Players.Length == 2 ? "Prêt du Domaine · choisissez une relique pour cette expédition."
+                : "Choisissez une relique pour toute l’expédition.", "muted wrap center");
+            var row = Box(modal, "row awakeningCards");
+            row.style.width = Length.Percent(100);
+            var choices = State.Players[seat].RelicChoices;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                int slot = i;
+                var info = ExpeditionCard(choices[i]);
+                var card = Click(row, "", () =>
+                {
+                    CloseRelic();
+                    Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = seat, Round = State.Round, Slot = slot });
+                    if (!_session.Run.Remote || _session.Run.Link.IsHost) FocusPreparation();
+                }, "awakeningCard relicCard", quiet: true);
+                Glyph(card, info.glyph, 4);
+                Text(card, info.title, "gold name wrap center");
+                Text(card, info.effect, "wrap center");
+                Text(card, info.hint, "muted wrap center");
+            }
+            modal.schedule.Execute(() => row.Q<Button>()?.Focus());
+        }
+
+        private void RefreshExpedition()
+        {
+            if (_expeditionHud == null) return;
+            _expeditionHud.Clear();
+            foreach (var relic in Player.ExpeditionRelics)
+            {
+                var info = ExpeditionCard(relic);
+                var chip = Box(_expeditionHud, "hudChip expeditionChip");
+                Glyph(chip, info.glyph, 2);
+                Tooltip(chip, true, false, () =>
+                {
+                    Text(_tip, info.title, "gold wrap");
+                    Text(_tip, info.effect, "detail wrap");
+                    Text(_tip, info.hint, "detail wrap");
+                });
+            }
+        }
+
         private void ShowPacts(int player)
         {
             OpenModal("relicModal");

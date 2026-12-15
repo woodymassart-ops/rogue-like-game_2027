@@ -56,7 +56,7 @@ namespace RogueLikeGame.Gameplay.Run
             var current = BuildCombatSetup(copy);
             return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers, current.Terrain)
             {
-                Pacts = current.Pacts
+                Pacts = current.Pacts, Relics = current.Relics, BossRound = current.BossRound
             });
         }
         private void ResolveRevenant(RunState state, bool won)
@@ -283,6 +283,11 @@ namespace RogueLikeGame.Gameplay.Run
             var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
                 line.SettingsFor(state.Players.Length), modifiers, terrain);
+            if (state.RelicPool > 0)
+            {
+                setup.Relics = state.Players.Select(p => p.ExpeditionRelics.ToArray()).ToArray();
+                setup.BossRound = line.Boss;
+            }
             if (state.ChallengeMode > 0)
             {
                 setup.Pacts = state.Players.Select(p => p.Pacts.ToArray()).ToArray();
@@ -556,6 +561,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
             int bonus = reward + (won ? line.Bonus : 0);
+            if (won && line.Halt && state.Round is 8 or 15) OfferRelics(state);
             if (state.Events.Pending != 0)
             {
                 state.Events.Loot = loot;

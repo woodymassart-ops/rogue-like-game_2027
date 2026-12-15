@@ -476,6 +476,7 @@ namespace RogueLikeGame.UI
                 CommandKind.ResolveMystery => RunVeilLoss,
                 CommandKind.ChoosePact => RunVeilLoss,
                 CommandKind.ObserveMystery => MetaPage,
+                CommandKind.ChooseExpeditionRelic => ItemEquip,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Commande inconnue.")
             };
         }

@@ -273,7 +273,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.Less(room,28);
             s.Version = 10;
             Assert.IsTrue(engine.ValidateLoad(s).Success);
-            Assert.AreEqual(11,s.Version);
+            Assert.AreEqual(RunEngine.CurrentVersion, s.Version);
             Assert.AreEqual(room,s.Events.Pending);
             ResolveOnce(engine,s);
             Assert.IsFalse(s.Events.LegacyRoom);

@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery, ChooseExpeditionRelic
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -161,6 +161,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int RevealFamily, RevealWins, RevealInterest;
         public int LastFamily, FamilyWins, ReservedFamily;
         public int Threat;
+        public int RelicPool;
         public bool Discovery;
         public int ChallengeMode; // 0 historique, 1 traits, 2 traits et pactes
         public Counter[] Counters = Array.Empty<Counter>();
@@ -225,6 +226,9 @@ namespace RogueLikeGame.Gameplay.Run
         public bool RelayUsed;
         public int OfferedUnitId;
         public List<Pact> Pacts = new List<Pact>();
+        public List<ExpeditionRelic> ExpeditionRelics = new List<ExpeditionRelic>();
+        public ExpeditionRelic[] RelicChoices = Array.Empty<ExpeditionRelic>();
+        public int RerollPrice => FreeRoll ? 0 : Lueurs >= 20 && ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 2 : 1;
         public Pact[] Choices = Array.Empty<Pact>();
         public string FirstPurchase = "";
         public int Debt, PactVote; // 0 en attente, sinon indice + 1

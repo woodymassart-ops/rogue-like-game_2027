@@ -127,7 +127,7 @@ namespace RogueLikeGame.UI
                 Time = e.Time;
                 Apply(e, messages);
                 // L'assistance partage l'élan de l'Ultime, sans retarder les impacts.
-                if (e.Type == SkillUsed && Cursor < _result.Events.Count && _result.Events[Cursor].Type == Combo)
+                while (e.Type == SkillUsed && Cursor < _result.Events.Count && _result.Events[Cursor].Type == Combo)
                     Apply(_result.Events[Cursor++], messages);
                 // L'annonce d'une compétence forme sa propre étape : c'est l'élan, les impacts suivent.
                 if (Cursor == _result.Events.Count || e.Type == SkillUsed) break;
@@ -209,8 +209,9 @@ namespace RogueLikeGame.UI
                     messages.Add(T("ui.combat.log.skill", unit.Name, skill));
                     break;
                 case Combo:
-                    Assistant = p;
-                    ComboName = T("ui.combo." + (UltimateCombo)e.Value);
+                    string name = T("ui.combo." + (UltimateCombo)e.Value);
+                    ComboName = Assistant == null ? name : ComboName + " + " + p.Unit.Name + " · " + name;
+                    Assistant ??= p;
                     messages.Add(AssistanceText);
                     break;
                 case EffectApplied:

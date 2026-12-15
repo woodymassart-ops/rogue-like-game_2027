@@ -251,7 +251,7 @@ namespace RogueLikeGame.UI
             if (command.PlayerId == Me)
             {
                 AfterSend(command, result);
-                if (command.Kind == CommandKind.ChoosePact) FocusPreparation();
+                if (command.Kind is CommandKind.ChoosePact or CommandKind.ChooseExpeditionRelic) FocusPreparation();
             }
             else if (State.Phase == RunPhase.Preparation && _guide?.panel != null)
             {

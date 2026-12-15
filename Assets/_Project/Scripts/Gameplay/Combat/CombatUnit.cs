@@ -38,6 +38,9 @@ namespace RogueLikeGame.Gameplay.Combat
         public CombatSide Side { get; }
         public TerrainKind Terrain;
         public BoardRow StartRow { get; }
+        internal int PendulumAttack, LastEnemyTurn = -1;
+        internal CombatUnit Killer;
+        internal LastingEffect DyingBurn, DyingPoison;
         public int StartColumn { get; }
         public bool IsSummon { get; }
         public int SummonerId { get; }
@@ -161,7 +164,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public int GetAttack(long now, int extraDelta)
         {
             int baseAttack = Definition.Attack;
-            long delta = StatDelta(UnitStat.Attack, now) + extraDelta;
+            long delta = StatDelta(UnitStat.Attack, now) + extraDelta + PendulumAttack;
             if (delta == 0)
                 return baseAttack;
 

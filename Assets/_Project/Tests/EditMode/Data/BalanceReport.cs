@@ -15,6 +15,37 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
+        public int RelicWins(int start, int threat, int steps = 11, int count = 1000, int players = 1)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var profile = CampProfile.New();
+            profile.Archives = 82;
+            for (int i = 0; i < steps; i++) Assert.IsTrue(Buy(profile, i));
+            var tree = profile.RunTree;
+            ExpeditionRelic? relic = start < 0 ? null : (ExpeditionRelic)start;
+            if (players == 1 && relic == ExpeditionRelic.SootFuse && threat == 0) tree.SetChoice(2, 2);
+            if (relic == ExpeditionRelic.GromvirWhistle || relic.HasValue && (threat >= 4 || players == 2)) tree.SetChoice(4, 2);
+            int wins = 0;
+            for (ulong seed = 1; seed <= (ulong)count; seed++)
+            {
+                _samples.Clear();
+                _ratios.Clear();
+                var run = Play(db, players == 2 ? seed + 1200 : seed, relic.HasValue ? Bot.Archetype : Bot.Raisonnable,
+                    rival: rival, threat: threat, tree: tree, starter: relic, players: players);
+                if (run.Phase == RunPhase.Won) wins++;
+            }
+            return wins;
+        }
+
+        [Test, Explicit("Témoins solo #134 sur 1 000 graines")]
+        public void RelicControls()
+        {
+            Assert.AreEqual(86, RelicWins(-1, 0, 0));
+            Assert.AreEqual(274, RelicWins(-1, 0, 6));
+            Assert.AreEqual(466, RelicWins(-1, 0));
+        }
+
         private const int BalanceSeeds = 1000;
 
         private static readonly Element[] Elements = Enum.GetValues(typeof(Element)).Cast<Element>()
@@ -193,6 +224,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     $"{triggered[combo]}/{n} · {percent}");
             }
             report.AppendLine($"Détour · {detour}\nBis · {bis}\nRelève · {releve}");
+            report.AppendLine("\nVictoires par relique de départ · profil complet · 1 000 graines");
+            foreach (int threat in new[] { 0, 4, 5 })
+            {
+                var (min, max) = threat == 0 ? (450, 620) : threat == 4 ? (180, 300) : (120, 220);
+                int[] results = new int[6];
+                foreach (ExpeditionRelic r in Enum.GetValues(typeof(ExpeditionRelic)))
+                {
+                    int wins = results[(int)r] = RelicWins((int)r, threat);
+                    string flag = wins < min || wins > max ? " · hors cible" : "";
+                    report.AppendLine($"M{threat} · {r} · {wins}/{BalanceSeeds}{flag}");
+                }
+                report.AppendLine($"Écart · {results.Max() - results.Min()}/{BalanceSeeds}");
+            }
+            report.AppendLine($"Duo libre M0 · graines 1201–2200 · témoin {RelicWins(-1, 0, players: 2)}" +
+                $" · première carte de chaque trio {RelicWins(0, 0, players: 2)}/{BalanceSeeds}");
             Directory.CreateDirectory("Builds");
             File.WriteAllText("Builds/balance-report.txt", report.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
         }

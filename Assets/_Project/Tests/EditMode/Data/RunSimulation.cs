@@ -12,7 +12,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
-        public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive }
+        public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive, Archetype }
 
         [TestCase(1)]
         [TestCase(2)]
@@ -635,10 +635,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
-            HeroTree tree = default, bool discovery = false)
+            HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
-            var state = engine.Create(seed, players, challengeMode, threat, discovery);
+            var state = engine.Create(seed, players, challengeMode, threat, discovery, starter.HasValue || bot == Bot.Archetype ? 6 : 0);
+            // Mesure conditionnelle sur les mêmes graines, même si la carte ne serait pas sortie.
+            if (starter.HasValue && players == 1 && !state.Discovery)
+            {
+                var cards = state.Players[0].RelicChoices;
+                int index = Math.Max(0, Array.IndexOf(cards, starter.Value));
+                cards[index] = cards[0];
+                cards[0] = starter.Value;
+            }
             if (tree.HealthBonus > 0)
                 for (int i = 0; i < players; i++) RunEngine.ApplyTree(state, i, tree);
             if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
@@ -647,6 +655,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
             while (state.Phase == RunPhase.Preparation)
             {
                 int r = state.Round;
+                for (int i = 0; i < players; i++)
+                    if (state.Players[i].RelicChoices.Length > 0)
+                        Assert.IsTrue(engine.Apply(state, new Command
+                            {
+                                Kind = CommandKind.ChooseExpeditionRelic, PlayerId = i, Round = r,
+                                Slot = r > 1 && threat >= 4 ? Math.Max(0, Array.IndexOf(state.Players[i].RelicChoices,
+                                    ExpeditionRelic.GromvirWhistle)) : 0
+                            }).Success);
                 if (reload && r == 15)
                 {
                     state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
@@ -795,7 +811,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             int fusions = 0;
             int r = state.Round;
             var p = state.Players[player];
-            bool smart = bot is Bot.Raisonnable or Bot.Frozen or Bot.Adaptive;
+            bool smart = bot is Bot.Archetype or Bot.Raisonnable or Bot.Frozen or Bot.Adaptive;
             bool frozen = r > 5 && bot is Bot.Frozen or Bot.Adaptive;
             UnitData Data(string id) => (UnitData)db.FindById(id);
             void Send(Command c)
@@ -836,6 +852,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 return false;
             }
             int savings = r < 8 ? 10 : r < 15 ? 20 : 0;
+            if (bot == Bot.Archetype && p.ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse))
+                savings = r >= 15 ? 0 : r < 8 || p.ExpeditionRelics[0] == ExpeditionRelic.CollectorPurse ? 8 : 16;
+            if (bot == Bot.Archetype && state.Threat >= 4 && r < 15)
+                savings = p.ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 8 : state.Threat == 5 ? 12 : 10;
+            bool Affinity(string id) => bot == Bot.Archetype && p.ExpeditionRelics.Count > 0 && (p.ExpeditionRelics[0] switch
+            {
+                ExpeditionRelic.SootFuse => Data(id).Element is Element.Flame or Element.Abyssal,
+                ExpeditionRelic.CrackedVial => Data(id).Element is Element.Poison or Element.Flame,
+                ExpeditionRelic.GromvirWhistle => Data(id).Race is Race.Goblin or Race.Hobgoblin or Race.GoblinSpirit,
+                ExpeditionRelic.SplitMirror => CombatFamilies.Reflets.Contains(id) ||
+                    UltimateCombos.Pair(Element.Flame, Data(id).Element) != UltimateCombo.None,
+                ExpeditionRelic.MadPendulum => Data(id).Speed >= 6,
+                _ => false
+            });
             while (bot != Bot.Idiot && p.Lueurs > 0)
             {
                 bool fill = p.Units.Count(u => !u.Hero) < RunEngine.RecruitCapacity(state.Players.Length, p.Rank);
@@ -847,6 +877,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     .Where(i => fill || p.Units.Any(u => u.Id == p.Offers[i] && u.Stars < 3))
                     .OrderByDescending(i => smart ? RunEngine.FusionStarsOnBuy(p, p.Offers[i]) : 0)
                     .ThenByDescending(i => engine.GetCost(p.Offers[i]) * (smart ? 1 : -1))
+                    .ThenByDescending(i => Affinity(p.Offers[i]))
                     .ThenByDescending(i => Data(p.Offers[i]).Element is Element.Void or Element.Earth);
                 int count = p.Units.Count;
                 if (slots.Any(i => engine.Apply(state, Command.Buy(player, r, i, p.Offers[i])).Success))
@@ -907,7 +938,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 }
                 Send(Command.ChooseDoor(player, r, door, veto));
             }
-            if (bot == Bot.Raisonnable)
+            if (bot is Bot.Raisonnable or Bot.Archetype)
             {
                 var units = p.Units.Where(x => !x.OnBench).OrderBy(x => x.InstanceId).ToArray();
                 var targets = RunEngine.Arrange(units.Select(u => new UnitPlacement(

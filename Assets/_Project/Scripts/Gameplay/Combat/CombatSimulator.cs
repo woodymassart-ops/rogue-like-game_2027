@@ -259,7 +259,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     if (effect.Priority > unit.Priority) unit.Priority = effect.Priority;
                 }
                 if (advance > 0)
-                    unit.NextActionTime = Math.Max(_settings.MinimumDelay, unit.NextActionTime - Math.Min(advance, unit.NextActionTime / 2));
+                    unit.NextActionTime = Math.Max(Floor(unit), unit.NextActionTime - Math.Min(advance, unit.NextActionTime / 2));
                 if (modifier.MaxHealth > 0)
                 {
                     unit.MaxHealth = ClampToInt((long)unit.MaxHealth + modifier.MaxHealth);
@@ -324,19 +324,19 @@ namespace RogueLikeGame.Gameplay.Combat
             bool isSummon, int summonerId, bool countsForVictory)
         {
             var unit = new CombatUnit(_units.Count, definition, side, row, column, isSummon, summonerId, countsForVictory);
-            unit.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed);
+            unit.NextActionTime = _time + Delay(unit, _settings.BasicActionCost, definition.Speed);
             _units.Add(unit);
             _board.Place(unit, row, column);
             return unit;
         }
 
         /// <summary>Délai = coût × ReferenceSpeed / vitesse, division entière (arrondi vers le bas), minimum 1 tic.</summary>
-        private long Delay(int cost, int speed, long percent = 100)
+        private long Delay(CombatUnit unit, int cost, int speed, long percent = 100)
         {
             long work = (long)cost * _settings.ReferenceSpeed;
             long rate = speed * percent;
             long delay = percent == 100 ? work / speed : work * 100 / rate;
-            return Math.Max(_settings.MinimumDelay, delay);
+            return Math.Max(Floor(unit), delay);
         }
 
         private CombatUnit NextActor()
@@ -377,6 +377,7 @@ namespace RogueLikeGame.Gameplay.Combat
             UnitDefinition definition = actor.Definition;
             actor.HiddenUntilNextAction = false;
             actor.ActionCount++;
+            Pendulum(actor);
             SkillDefinition periodic = definition.Periodic;
             if (periodic != null && actor.ActionCount % periodic.ActionInterval == 0)
                 actor.PeriodicPending = true;
@@ -387,24 +388,28 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
-                actor.NextActionTime = _time + Delay(actor.NormalUltimate
+                actor.NextActionTime = _time + Delay(actor, actor.NormalUltimate
                     ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed, SpeedPercent(actor));
                 CastSkill(actor, actor.InPhaseTwo ? definition.PhaseTwo : definition.Ultimate, SkillSlot.Ultimate);
-                if (actor.IsAlive && _bis[(int)actor.Side])
+                if (actor.IsAlive && definition.Id == "auron" && Has(actor, ExpeditionRelic.MadPendulum))
+                    ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
+                bool mirror = Has(actor, ExpeditionRelic.SplitMirror);
+                if (actor.IsAlive && (mirror ? _echoes < 4 && FamilyActive(CombatFamilies.Reflets, actor.Side) : _bis[(int)actor.Side]))
                     foreach (var echo in _units)
-                        if (echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
+                        if ((!mirror || Owner(echo) == Owner(actor)) && echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
                             CombatFamilies.Has(CombatFamilies.Reflets, echo.Definition))
                         {
+                            if (mirror) _echoes++;
                             _bis[(int)actor.Side] = false;
                             if (actor.Side == CombatSide.Player) _playerTriggers.Bis = true;
-                            ChangeMana(actor, echo, echo.Definition.MaxMana / 2);
+                            ChangeMana(actor, echo, echo.Definition.MaxMana / (mirror ? 4 : 2));
                             break;
                         }
                 return;
             }
 
             // Le délai est posé avant les effets : un étourdissement de soi-même s'ajoute à la prochaine action.
-            actor.NextActionTime = _time + Delay(_settings.BasicActionCost, definition.Speed, SpeedPercent(actor));
+            actor.NextActionTime = _time + Delay(actor, _settings.BasicActionCost, definition.Speed, SpeedPercent(actor));
             if (!charmed && actor.PeriodicPending)
             {
                 // Action périodique à la place de l'Offensif : même délai, même gain de mana (BALANCE §6.4).
@@ -414,7 +419,7 @@ namespace RogueLikeGame.Gameplay.Combat
             else
             {
                 if (actor.Recovery > 0)
-                    actor.NextActionTime = Math.Max(_time + _settings.MinimumDelay, actor.NextActionTime - actor.Recovery);
+                    actor.NextActionTime = Math.Max(_time + Floor(actor), actor.NextActionTime - actor.Recovery);
                 CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
                 if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
                     CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
@@ -484,6 +489,9 @@ namespace RogueLikeGame.Gameplay.Combat
             var combo = slot == SkillSlot.Ultimate && allTargets.Exists(u =>
                 u.IsAlive && u.Side != caster.Side && warded?.Contains(u) != true)
                 ? FindCombo(caster, announcement) : UltimateCombo.None;
+            var second = combo != UltimateCombo.None && Has(caster, ExpeditionRelic.SplitMirror)
+                ? FindCombo(caster, announcement + 1, _events[announcement].Target) : UltimateCombo.None;
+            int assistance = second != UltimateCombo.None ? 75 : combo != UltimateCombo.None ? 50 : 0;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
             foreach (SkillEffect effect in skill.Effects)
@@ -494,7 +502,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (effect.Scope == EffectScope.MeleeEnemy)
                 {
                     if (melee != null && melee.IsAlive && warded?.Contains(melee) != true)
-                        damage += ApplyEffect(caster, melee, effect, slot, combo != UltimateCombo.None);
+                        damage += ApplyEffect(caster, melee, effect, slot, assistance);
                     continue;
                 }
 
@@ -544,12 +552,14 @@ namespace RogueLikeGame.Gameplay.Combat
 
                     CombatUnit target = targets[i];
                     if (target.IsAlive && (warded == null || !warded.Contains(target)))
-                        damage += ApplyEffect(caster, target, effect, slot, combo != UltimateCombo.None);
+                        damage += ApplyEffect(caster, target, effect, slot, assistance);
                 }
             }
 
             if (combo != UltimateCombo.None && caster.IsAlive)
                 ResolveCombo(combo, caster, allTargets, warded, ClampToInt(damage));
+            if (second != UltimateCombo.None && caster.IsAlive)
+                ResolveCombo(second, caster, allTargets, warded, ClampToInt(damage));
         }
 
         private static List<CombatUnit> Unwarded(List<CombatUnit> targets, List<CombatUnit> warded)
@@ -618,7 +628,7 @@ namespace RogueLikeGame.Gameplay.Combat
             return unit.GetAttack(_time, offRow ? -_settings.OffRowAttackPenalty : 0);
         }
 
-        private int ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect, SkillSlot slot, bool assisted = false)
+        private int ApplyEffect(CombatUnit source, CombatUnit target, SkillEffect effect, SkillSlot slot, int assisted = 0)
         {
             switch (effect.Kind)
             {
@@ -626,6 +636,13 @@ namespace RogueLikeGame.Gameplay.Combat
                     // Seul un effet explicitement nul (0 % et 0 fixe) ne frappe pas ; tout autre coup fait au moins 1.
                     if (effect.Percent == 0 && effect.Flat == 0)
                         break;
+                    if (slot == SkillSlot.Offensive && source.Side != target.Side && source.Definition.Id == "auron")
+                    {
+                        if (Has(source, ExpeditionRelic.CrackedVial))
+                            ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Poison, 3, 3));
+                        if (source.Definition.Element == Element.Flame && Has(source, ExpeditionRelic.SootFuse))
+                            ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Burn, 3, 2));
+                    }
                     return DealDamage(source, target, effect.ComputeAmount(AttackOf(source, slot)), assisted: assisted);
 
                 case EffectKind.Heal:
@@ -726,7 +743,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// (le coup annulé ne compte pas comme coup reçu, BALANCE §1.4). Sinon bouclier, puis PV ; la victime survivante
         /// gagne son mana « par coup reçu ».
         /// </summary>
-        private int DealDamage(CombatUnit source, CombatUnit target, int rawAmount, bool fixedDamage = false, bool assisted = false)
+        private int DealDamage(CombatUnit source, CombatUnit target, int rawAmount, bool fixedDamage = false, int assisted = 0)
         {
             long amount = rawAmount < 0 ? 0 : rawAmount;
             int flags = CombatEventFlags.None;
@@ -741,7 +758,7 @@ namespace RogueLikeGame.Gameplay.Combat
             amount -= target.GetArmor(_time);
             if (amount < 1)
                 amount = 1;
-            if (assisted) amount += amount / 2;
+            if (assisted > 0) amount += amount * assisted / 100;
             int damage = ClampToInt(amount);
 
             SkillDefinition defensive = target.Definition.Defensive;
@@ -818,6 +835,8 @@ namespace RogueLikeGame.Gameplay.Combat
         private void ReceiveDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags, LastingEffect tick)
         {
             damage = MarkedDamage(target, damage);
+            if (_rules.BossRound && _indirect && target.Side != CombatSide.Player && RunPlan.IsBoss(target.Definition.Id))
+                damage = Math.Min(damage, (int)(target.MaxHealth * 15L / 100));
             int absorbed = shieldAbsorbs ? Math.Min(target.Shield, damage) : 0;
             target.Shield -= absorbed;
             int lost = Math.Min(target.Health, damage - absorbed);
@@ -854,10 +873,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 // Le corps réserve sa case jusqu'au choix canonique parmi les morts simultanées.
                 bool reserve = Spirit(target) && _vexation[(int)target.Side];
                 target.Shield = 0;
+                if (_rules.Relics.Length > 0) RememberDeath(target, sourceId);
                 while (target.Effects.Count > 0) EndEffect(target, target.Effects[0]);
                 if (!reserve) _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
-                if (reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
+                if (target.Killer != null || target.DyingBurn != null || target.DyingPoison != null || reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
                     _pendingDeaths.Add(target);
             }
         }
@@ -889,6 +909,7 @@ namespace RogueLikeGame.Gameplay.Combat
                         if (_pendingDeaths[j].Side == dead.Side && Spirit(_pendingDeaths[j]))
                             _board.Remove(_pendingDeaths[j]);
                 }
+                ReactToDeath(dead);
                 foreach (SkillDefinition skill in dead.DeathSkills)
                     CastSkill(dead, skill, SkillSlot.OnDeath);
                 if (returnHere)

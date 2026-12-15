@@ -653,6 +653,7 @@
 .resources .hudChip { min-width: 92px; margin-right: 8px; }
 .resources .purse { border-color: var(--gold); }
 .resources .upkeep { min-width: 0; padding-left: 8px; padding-right: 8px; border-color: rgb(192, 80, 77); }
+.resources .expeditionChip { min-width: 0; width: 44px; padding: 0; margin-right: 4px; border-color: var(--gold); }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
 .action.mapToggle { height: 48px; margin: 0 8px 0 0; padding: 0 14px; border-color: var(--gold); }
 .awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }
@@ -796,6 +797,7 @@
 .compactHud .page .roundPlate.combatLesson { top: 108px; width: 62%; height: 66px; }
 .compactHud .resources { top: 0; right: 0; height: 44px; }
 .compactHud .resources .hudChip { min-width: 60px; height: 40px; padding: 0 2px; margin-right: 4px; }
+.compactHud .resources .expeditionChip { min-width: 0; width: 38px; padding: 0; }
 .compactHud .resources .icon { width: 16px; height: 16px; }
 .compactHud .action.menuToggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 .compactHud .forecast { left: 50%; margin-left: -130px; top: 0; width: 260px; height: 52px; }

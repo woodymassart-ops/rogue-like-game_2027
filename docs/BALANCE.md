@@ -4,6 +4,35 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
+## #135 · Reliques d’expédition, Offrande du Seuil et 6 moteurs · 15 décembre 2026 · Codex + Antigravity
+
+Mesure hors Unity avec `RunSimulation.RelicWins` et `RunSimulation.RelicControls`, catalogue en mémoire, Rival 1, 1 000 graines (1–1 000 en solo, 1 201–2 200 en duo). Les témoins sans relique (`relicPool = 0`, bot `Raisonnable`) restent bit-pour-bit identiques à #134 : solo M0 **86 / 274 / 466** (neuf / mi-parcours / complet), solo complet M4 **90** et M5 **75**, duo complet M0 (1 201–2 200) **238**.
+
+Avec reliques (`Bot.Archetype`, profil complet 4 paliers + 7 Domaine, Offrande au R1 + Grandes Haltes R8/R15, choix d’arbre alignés sur la relique), chaque relique de départ est mesurée sur les mêmes 1 000 graines :
+
+| Relique de départ | Solo M0 (cible 45–62 %) | Solo M4 (cible 18–30 %) | Solo M5 (cible 12–22 %) | Synergie Auron (#130/#131) |
+|---|---:|---:|---:|---|
+| *Témoin sans relique (#134)* | *466 (46,6 %)* | *90 (9,0 %)* | *75 (7,5 %)* | — |
+| **Mèche de suie** (`SootFuse`) | 485 (48,5 %) | 201 (20,1 %) | 152 (15,2 %) | Auron Flamme pose Brûlure 3 (2 actions) sur l’Offensif |
+| **Balancier fou** (`MadPendulum`) | 548 (54,8 %) | **178 (17,8 %)** *(−0,2 pt)* | 163 (16,3 %) | Auron gagne Hâte +30 % (2 actions) sur son Ultime |
+| **Bourse du percepteur** (`CollectorPurse`) | 531 (53,1 %) | 184 (18,4 %) | 190 (19,0 %) | Économie universelle (intérêts 1/8, cap 8 ; relance à 2 dès 20 lueurs) |
+| **Fiole fêlée** (`CrackedVial`) | 556 (55,6 %) | 190 (19,0 %) | 182 (18,2 %) | Les lances d’Auron posent 3 doses de Poison (3 actions) |
+| **Sifflet de Gromvir** (`GromvirWhistle`) | 611 (61,1 %) | 229 (22,9 %) | 214 (21,4 %) | Amplifie Lien d’essence (Objet animé) et le don Peuple gobelin |
+| **Miroir fendu** (`SplitMirror`) | 515 (51,5 %) | **161 (16,1 %)** *(−1,9 pt)* | 133 (13,3 %) | Double Assistance (+75 %) avec Auron Flamme/Néant et Reflets |
+| **Moyenne des 6 reliques** | **541,0 (54,1 %)** | **190,5 (19,1 %)** | **172,3 (17,2 %)** | — |
+| **Écart max − min** | **126 (12,6 pts)** | **68 (6,8 pts)** | **81 (8,1 pts)** | Cible M0 : ≤ 15 pts (±12 pts autour de la moyenne) |
+
+**Duo libre M0 (graines 1 201–2 200, profil complet, sans relais automatisé).** Témoin sans relique **238/1 000 (23,8 %)** ; avec reliques (trios disjoints via prêt coopératif de la Bibliothèque, première carte choisie par chaque siège) **366/1 000 (36,6 %)** — gain net (+12,8 pts) tout en restant bien sous la borne haute (60 %).
+
+**Courbe roguelite M0 sur les trois profils (#133/#134, 1 000 graines).**
+- **Profil neuf (pool 3, témoin 8,6 %)** : `SootFuse` **10,4 %**, `MadPendulum` **11,2 %**, `CollectorPurse` **13,0 %** — le début reste exigeant.
+- **Profil mi-parcours (pool 4, témoin 27,4 %)** : `SootFuse` **30,6 %**, `CollectorPurse` **36,0 %**, `MadPendulum` **37,3 %**, `CrackedVial` **39,3 %**.
+- **Profil complet (pool 6, témoin 46,6 %)** : **48,5 % à 61,1 %** (tableau ci-dessus), déterminisme vérifié sur deux campagnes identiques.
+
+**Reliques hors bornes signalées.** À M0 et M5, les 6 reliques sont toutes dans les bornes cibles (`45–62 %` et `12–22 %`, écart M0 de `12,6 pts`). À M4 (cible `18–30 %`), la moyenne est dans la cible (`19,1 %`), mais deux reliques terminent légèrement sous 18 % : **Balancier fou** (`17,8 %`, −0,2 pt) et **Miroir fendu** (`16,1 %`, −1,9 pt), les Contres/drain de mana et les ennemis renforcés freinant la montée en cadence avant le lot 2 d’objets moteurs.
+
+**Déblocage progressif et garde-fous.** Un profil neuf démarre avec un pool de 3 reliques simples (`SootFuse`, `MadPendulum`, `CollectorPurse`) hors mode Découverte ; `CrackedVial` se débloque à 3 parties ou 12 Archives cumulées, `GromvirWhistle` en atteignant la Menace 1, `SplitMirror` en atteignant la Menace 2. En combat, la profondeur de cascade est bornée à `MaxChainDepth = 16` (64 réactions max par type), le plancher de délai descend à 5 tics sous `MadPendulum`, `GromvirWhistle` est plafonné à 3 activations/combat, `SplitMirror` à 4 `Bis` (+25 % jauge), et les dégâts indirects de reliques sur les boss (`RunPlan.IsBoss`) sont plafonnés à **15 % des PV max** par déclenchement.
+
 ## #134 · Terrain et contre-placement · 15 décembre 2026 · Codex
 
 Même protocole que #133, hors Unity, avec `RunSimulation.Play` et le catalogue en mémoire. Chaque colonne de victoires porte sur les mêmes graines 1 à 1 000, Rival 1, Menace 0, sans Découverte ni relais. La colonne intermédiaire mesure ensemble les changements du bot raisonnable et des ennemis, avant compensation.

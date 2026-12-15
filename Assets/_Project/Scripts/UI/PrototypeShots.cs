@@ -304,13 +304,27 @@ namespace RogueLikeGame.UI
                             warning.worldBound.xMax > _forecast.worldBound.xMax + 1)
                             throw new InvalidOperationException("Annonce de contre hors frise");
                     }
-                    if (name == "30-pactes" || name == "31-contres")
+                    if (name == "135b-reliques-hud")
+                    {
+                        if (_expeditionHud.childCount != 1)
+                            throw new InvalidOperationException("Relique absente du bandeau");
+                        if (!_mobile && _expeditionHud.worldBound.xMin < _forecast.worldBound.xMax - 1)
+                            throw new InvalidOperationException("Bandeau de reliques chevauche la frise");
+                    }
+                    if (name == "135c-reliques-domaine")
+                    {
+                        var labels = _session.Page.Query<Label>().ToList();
+                        if (!labels.Any(l => l.text?.Contains("connue") == true) ||
+                            !labels.Any(l => l.text?.Contains("Menace 2") == true))
+                            throw new InvalidOperationException("Reliques connues ou conditions de déblocage absentes");
+                    }
+                    if (name is "30-pactes" or "31-contres" or "135a-offrande-seuil")
                     {
                         var cards = RelicModal.Query<Button>().ToList();
-                        if (cards.Count != (name == "30-pactes" ? 3 : 1) ||
+                        if (cards.Count != (name == "31-contres" ? 1 : 3) ||
                             cards.Any(b => b.worldBound.width < 44 || b.worldBound.height < 44 || b.isElided) ||
                             RelicModal.Query<Label>().ToList().Any(l => l.isElided))
-                            throw new InvalidOperationException("Pactes ou contres tronqués");
+                            throw new InvalidOperationException("Offrande, pactes ou contres tronqués");
                         if (!_mobile) CheckZones(cards.ToArray());
                     }
                     if (name == "18-jonction" || name == "19-vente-duo")
@@ -465,6 +479,16 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");
+            CreateRun(ReferenceSeed, forceDiscovery: false, shotRelicPool: 6);
+            _lesson = Lesson.Off;
+            Prepare();
+            yield return Capture("135a-offrande-seuil");
+            CloseRelic();
+            Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = Me, Round = 1 });
+            yield return Capture("135b-reliques-hud");
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Prepare();
             ShowDiscoveryBanner(DiscoveryBanners.Describe(DiscoveryTopic.Terrain), autoHide: false);
             yield return Capture("02m-nouveau-bandeau");
             ClearDiscoveryBanner();
@@ -976,6 +1000,8 @@ namespace RogueLikeGame.UI
             yield return capture("34b-campement-ameliore");
             Camp(demo, walkDirection: 2, walkFrame: 0, startFeet: DomainPaths.Node((int)CampPlace.Workshop));
             yield return capture("34e-domaine-marche");
+            Camp(CampProfile.New(), CampPlace.Fire);
+            yield return capture("135c-reliques-domaine");
             Camp(demo, CampPlace.Workshop);
             yield return capture("34-campement");
             Camp(demo, CampPlace.Tent);

@@ -573,6 +573,32 @@ namespace RogueLikeGame.UI
                         save(false);
                     }, "choice", quiet: true).SetEnabled(p.Tree.Refund > 0);
             }
+            else if (tab == CampPlace.Fire)
+            {
+                Text(panel, $"Reliques d’expédition · {p.RelicPool}/6", "gold center");
+                foreach (ExpeditionRelic relic in Enum.GetValues(typeof(ExpeditionRelic)))
+                {
+                    var info = ExpeditionCard(relic);
+                    bool known = (int)relic < p.RelicPool;
+                    var row = Box(panel, "row");
+                    Glyph(row, known ? info.glyph : PrototypeGlyphs.Lock, 2);
+                    string condition = relic switch
+                    {
+                        ExpeditionRelic.CrackedVial => "3 parties ou 12 Archives cumulées",
+                        ExpeditionRelic.GromvirWhistle => "Atteindre la Menace 1",
+                        _ => "Atteindre la Menace 2"
+                    };
+                    Text(row, info.title + (known ? " · connue" : " · " + condition),
+                        known ? "gold grow wrap" : "muted grow wrap");
+                    if (known) Tooltip(row, true, false, () =>
+                    {
+                        Text(_tip, info.title, "gold wrap");
+                        Text(_tip, info.effect, "detail wrap");
+                        Text(_tip, info.hint, "detail wrap");
+                    });
+                }
+                Text(panel, "En duo, la Bibliothèque prête les reliques manquantes.", "detail center wrap");
+            }
             else if (tab == CampPlace.Gate)
             {
                 Text(panel, $"Menace {p.Threat} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");

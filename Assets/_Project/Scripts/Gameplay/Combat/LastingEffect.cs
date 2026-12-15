@@ -34,6 +34,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 long work = left * previous + unit.SpeedRemainder;
                 long delay = Math.Max(1, work / speed);
                 unit.SpeedRemainder = work - delay * speed;
+                if (Has(unit, Run.ExpeditionRelic.MadPendulum))
+                    delay = Math.Max(Math.Min(5, left), delay);
                 unit.NextActionTime = start + delay;
             }
         }
@@ -193,7 +195,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private bool SkipFrozenTurn(CombatUnit unit)
         {
             if (!unit.Effects.Exists(e => e.Kind == EffectKind.Freeze)) return false;
-            unit.NextActionTime = _time + Delay(_settings.BasicActionCost, unit.Definition.Speed, SpeedPercent(unit));
+            unit.NextActionTime = _time + Delay(unit, _settings.BasicActionCost, unit.Definition.Speed, SpeedPercent(unit));
             return true;
         }
 

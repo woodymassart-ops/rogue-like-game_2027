@@ -59,7 +59,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private bool _aurunEclipseUsed;
 
-        private UltimateCombo FindCombo(CombatUnit caster, int announcement)
+        private UltimateCombo FindCombo(CombatUnit caster, int announcement, int excluded = -1)
         {
             if (caster.Side != CombatSide.Player || caster.IsSummon) return UltimateCombo.None;
 
@@ -68,7 +68,7 @@ namespace RogueLikeGame.Gameplay.Combat
             int best = 0;
             foreach (var ally in Allies())
             {
-                if (ally == caster || ally.IsSummon || ally.IsCharmed(_time)) continue;
+                if (ally.Id == excluded || ally == caster || ally.IsSummon || ally.IsCharmed(_time)) continue;
                 var pair = UltimateCombos.Pair(caster.Definition.Element, ally.Definition.Element);
                 if (pair == UltimateCombo.None) continue;
 
