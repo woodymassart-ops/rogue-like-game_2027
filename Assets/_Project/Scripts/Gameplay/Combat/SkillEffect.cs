@@ -71,7 +71,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Flat = doses, points par action ou pourcentage de vitesse. Count = actions (attaques pour Saignement).</summary>
         public static SkillEffect Lasting(EffectKind kind, int amount, int actions, EffectScope scope = EffectScope.Targets)
         {
-            if (kind < EffectKind.Poison || kind > EffectKind.Slow)
+            if (kind < EffectKind.Poison || kind > EffectKind.Freeze)
                 throw new ArgumentOutOfRangeException(nameof(kind));
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (actions <= 0) throw new ArgumentOutOfRangeException(nameof(actions));

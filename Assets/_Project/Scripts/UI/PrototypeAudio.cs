@@ -39,7 +39,15 @@ namespace RogueLikeGame.UI
                 case CombatEventType.Combo: return Assistance;
                 case CombatEventType.PhaseChanged: return UltCast;
                 case CombatEventType.EffectApplied:
-                    return e.Effect == EffectKind.Regeneration || e.Effect == EffectKind.Haste ? CmbHeal : StsCharm;
+                    return e.Effect switch
+                    {
+                        EffectKind.Regeneration or EffectKind.Haste => CmbHeal,
+                        EffectKind.SoulLink => CmbShieldGain,
+                        EffectKind.Mark or EffectKind.Mute => StsCharm,
+                        EffectKind.Freeze => CmbStun,
+                        EffectKind.FrostWard => None,
+                        _ => StsCharm
+                    };
                 case CombatEventType.EffectUpdated:
                 case CombatEventType.EffectTick:
                 case CombatEventType.EffectEnded:

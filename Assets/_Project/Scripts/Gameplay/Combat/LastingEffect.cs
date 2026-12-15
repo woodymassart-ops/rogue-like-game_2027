@@ -4,7 +4,7 @@ namespace RogueLikeGame.Gameplay.Combat
 {
     internal sealed class LastingEffect
     {
-        public CombatUnit Source;
+        public CombatUnit Source, Partner;
         public EffectKind Kind;
         public int Power, Remaining, Stolen;
         public bool Stacks => Kind == EffectKind.Poison || Kind == EffectKind.Bleed;
@@ -51,6 +51,12 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             unit.Effects.Remove(effect);
             NotifyEffect(CombatEventType.EffectEnded, unit, effect);
+            if (effect.Partner != null)
+            {
+                var other = effect.Partner.Effects.Find(e => e.Kind == EffectKind.SoulLink);
+                other.Partner = null;
+                EndEffect(effect.Partner, other);
+            }
             if (effect.Stolen > 0 && effect.Source.IsAlive)
                 ChangeMana(unit, effect.Source, effect.Stolen);
         }
@@ -62,9 +68,27 @@ namespace RogueLikeGame.Gameplay.Combat
                     EndEffect(unit, unit.Effects[i]);
         }
 
+        // Ordre de l’enum, puis ordre de pose pour les lanceurs de Corruption.
+        private static void InsertEffect(CombatUnit unit, LastingEffect effect)
+        {
+            int index = unit.Effects.FindIndex(e => e.Kind > effect.Kind);
+            unit.Effects.Insert(index < 0 ? unit.Effects.Count : index, effect);
+        }
+
         private void ApplyLasting(CombatUnit source, CombatUnit unit, SkillEffect skill)
         {
             var kind = skill.Kind;
+            if (kind == EffectKind.Freeze &&
+                unit.Effects.Exists(e => e.Kind == EffectKind.Freeze || e.Kind == EffectKind.FrostWard)) return;
+            if (kind == EffectKind.SoulLink)
+            {
+                if (unit == source || !source.IsAlive) return;
+                BreakLink(source);
+                BreakLink(unit);
+                var mirror = new LastingEffect { Source = source, Partner = unit, Kind = kind, Remaining = skill.Count };
+                InsertEffect(source, mirror);
+                NotifyEffect(CombatEventType.EffectApplied, source, mirror);
+            }
             long previous = SpeedPercent(unit);
             if ((kind == EffectKind.Slow && previous > 100) || (kind == EffectKind.Haste && previous < 100))
             {
@@ -78,10 +102,10 @@ namespace RogueLikeGame.Gameplay.Combat
             if (active == null)
             {
                 active = new LastingEffect { Kind = kind };
-                // Ordre de l'enum, puis ordre de pose pour les lanceurs de Corruption.
-                int index = unit.Effects.FindIndex(e => e.Kind > kind);
-                unit.Effects.Insert(index < 0 ? unit.Effects.Count : index, active);
+                InsertEffect(unit, active);
             }
+            if (kind == EffectKind.SoulLink) active.Partner = source;
+            if (kind == EffectKind.Mark) active.Power = active.Remaining = 0;
             if (active.Stacks)
                 active.Power = (int)Math.Min(kind == EffectKind.Poison ? 10 : 5, (long)active.Power + skill.Flat);
             else
@@ -91,7 +115,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 active.Power = skill.Flat;
             }
             active.Source = source;
-            active.Remaining = Math.Max(active.Remaining, skill.Count);
+            active.Remaining = kind == EffectKind.Freeze ? 1 : Math.Max(active.Remaining, skill.Count);
+            if (kind == EffectKind.Freeze) active.Power = skill.Count;
             Reschedule(unit, previous);
             NotifyEffect(CombatEventType.EffectApplied, unit, active);
         }
@@ -138,6 +163,7 @@ namespace RogueLikeGame.Gameplay.Combat
             for (int i = 0; i < unit.Effects.Count;)
             {
                 var effect = unit.Effects[i];
+                if (effect.Kind >= EffectKind.Mark) { i++; continue; }
                 if (effect.Kind != EffectKind.Bleed && --effect.Remaining == 0)
                     EndEffect(unit, effect);
                 else
@@ -154,6 +180,48 @@ namespace RogueLikeGame.Gameplay.Combat
             if (bleed == null) return;
             Hurt(unit, bleed);
             if (unit.IsAlive && --bleed.Remaining == 0) EndEffect(unit, bleed);
+        }
+
+        private static bool IsMuted(CombatUnit unit) => unit.Effects.Exists(e => e.Kind == EffectKind.Mute);
+
+        private void BreakLink(CombatUnit unit)
+        {
+            var link = unit.Effects.Find(e => e.Kind == EffectKind.SoulLink);
+            if (link != null) EndEffect(unit, link);
+        }
+
+        private bool SkipFrozenTurn(CombatUnit unit)
+        {
+            if (!unit.Effects.Exists(e => e.Kind == EffectKind.Freeze)) return false;
+            unit.NextActionTime = _time + Delay(_settings.BasicActionCost, unit.Definition.Speed, SpeedPercent(unit));
+            return true;
+        }
+
+        // Ces états couvrent aussi la dernière action. Seule la cible décompte le lien.
+        private void FinishEffects(CombatUnit unit)
+        {
+            for (int i = unit.Effects.Count - 1; i >= 0; i--)
+            {
+                var effect = unit.Effects[i];
+                if (effect.Kind < EffectKind.Mark || effect.Partner != null && effect.Source == unit) continue;
+                if (--effect.Remaining == 0)
+                {
+                    EndEffect(unit, effect);
+                    if (effect.Kind == EffectKind.Freeze)
+                    {
+                        effect.Kind = EffectKind.FrostWard;
+                        effect.Remaining = effect.Power;
+                        unit.Effects.Add(effect);
+                        NotifyEffect(CombatEventType.EffectApplied, unit, effect);
+                    }
+                    continue;
+                }
+                NotifyEffect(CombatEventType.EffectUpdated, unit, effect);
+                if (effect.Partner == null) continue;
+                var mirror = effect.Partner.Effects.Find(e => e.Kind == EffectKind.SoulLink);
+                mirror.Remaining = effect.Remaining;
+                NotifyEffect(CombatEventType.EffectUpdated, effect.Partner, mirror);
+            }
         }
 
         private void Hurt(CombatUnit unit, LastingEffect effect)

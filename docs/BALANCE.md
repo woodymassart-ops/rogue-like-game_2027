@@ -808,3 +808,36 @@ BalanceReport EditMode exécuté hors Unity avec substituts .NET, bot raisonnabl
 | 5 | Pactes et bonus totaux des salles de boss portés à +20 % PV et +2 ATQ | 36 | 3,6 % |
 
 Le point de départ reste dans la cible de 35 à 45 %. Les deux plus fortes baisses sont aux niveaux 4 (−12,6 points) et 2 (−12,5 points). Vérifier en playtest avec les talents débloqués avant de conclure sur la difficulté en fin de progression. Le bot prend la première offre de Pacte. Ces résultats ne mesurent ni le duo ni le gain d’un arbre complet.
+
+## #121 · Marque, Lien d’âme, Mutisme, Gel · 15 décembre 2026 · Codex
+
+| Ultime | Effet | Durée |
+|---|---|---|
+| Tourelle instable de Peikko | Après les 16 dégâts de zone, Marque augmente de 25 % tous les dégâts reçus. La dernière pose remplace puissance et durée. | 2 actions |
+| Temps gelé d’Ipapip | Gel sur une cible à distance. Le tour perdu laisse passer les effets périodiques et consomme un délai normal. | 1 tour perdu, puis 3 actions immunisées |
+| Éclats d’os du Golem | Après 6 dégâts, Lien d’âme avec sa cible. Une seule paire par unité. | 2 actions de la cible, rupture à la mort ou au remplacement |
+| Charge du Chevalier noir | Après 9 dégâts sur la colonne, Mutisme bloque gains de mana et Ultime. Les dépenses et drains restent possibles. | 1 action, renouvellement au maximum des durées restantes |
+
+Chaque coup utilise l’armure de la cible initiale selon les règles de sa source. Le lien répartit ensuite le montant en deux, point impair à la cible. Chaque part reçoit la Marque de son destinataire (arrondi inférieur), puis son bouclier si applicable. La part transférée ne déclenche aucun nouveau partage. Par exemple, 9 dégâts donnent 5 et 4, ou 6 et 4 si seule la cible initiale est marquée. Les dégâts périodiques, le terrain et le Silence final passent aussi par ce calcul.
+
+### BalanceReport solo
+
+Bot raisonnable, Rival 1, arbre vide, graines 1 à 1 000 par niveau. Deux exécutions hors Unity avec substituts .NET ont produit des rapports identiques.
+
+| Menace | Victoires #120 | Victoires #121 | Taux #121 |
+|---:|---:|---:|---:|
+| 0 | 426 | 423 | 42,3 % |
+| 1 | 417 | 416 | 41,6 % |
+| 2 | 292 | 287 | 28,7 % |
+| 3 | 176 | 173 | 17,3 % |
+| 4 | 50 | 50 | 5,0 % |
+| 5 | 36 | 34 | 3,4 % |
+
+| Rounds à Menace 0 | Défaites dans l’ordre |
+|---|---|
+| 1–4 | 0, 0, 0, 0 |
+| 5–10 | 3, 74, 8, 13, 36, 61 |
+| 11–16 | 33, 50, 39, 100, 9, 14 |
+| 17–22 | 15, 31, 20, 30, 18, 23 |
+
+Round moyen atteint 16,77. La base reste dans la cible de 35 à 45 %. Chaque round dès le cinquième compte des défaites. Les pics aux rounds 6 et 14 persistent. Les taux décroissent à chaque Menace, avec une baisse maximale de 12,9 points au passage à 2. Le duo reste à mesurer.

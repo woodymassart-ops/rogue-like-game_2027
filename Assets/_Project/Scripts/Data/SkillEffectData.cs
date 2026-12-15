@@ -37,12 +37,12 @@ namespace RogueLikeGame.Data
 
         internal void Check(string id, List<string> errors, HashSet<GameEntry> path)
         {
-            if (!Enum.IsDefined(typeof(EffectKind), Kind) || !Enum.IsDefined(typeof(EffectScope), Scope))
+            if (Kind == EffectKind.FrostWard || !Enum.IsDefined(typeof(EffectKind), Kind) || !Enum.IsDefined(typeof(EffectScope), Scope))
                 errors.Add($"{id} : type ou portée d’effet inconnu.");
             if ((Flat < 0 && Kind != EffectKind.ArmorBuff) || Percent < 0) errors.Add($"{id} : valeur d’effet négative.");
             if (_durationTicks < 0 || (_durationTicks != 0 && Kind != EffectKind.ArmorBuff))
                 errors.Add($"{id} : durée de bonus d’armure invalide.");
-            if (Kind >= EffectKind.Poison && Kind <= EffectKind.Slow && (Flat <= 0 || _count <= 0))
+            if (Kind >= EffectKind.Poison && Kind <= EffectKind.Freeze && (Flat <= 0 || _count <= 0))
                 errors.Add($"{id} : montant et durée en actions doivent être positifs.");
             if (Kind == EffectKind.Stun && Flat <= 0) errors.Add($"{id} : durée d’étourdissement non positive.");
             if (Kind == EffectKind.ManaSteal && Scope != EffectScope.Targets)
@@ -78,7 +78,7 @@ namespace RogueLikeGame.Data
                 SummonUnit.ToDefinition(), Math.Max(1, _stars)), Math.Max(1, _count), _placement, _countsForVictory),
             EffectKind.ArmorBuff => SkillEffect.ArmorBuff(Flat, _durationTicks, Scope),
             EffectKind.AttackBuff => SkillEffect.AttackBuff(Flat, scope: Scope),
-            >= EffectKind.Poison and <= EffectKind.Slow => SkillEffect.Lasting(Kind, Flat, _count, Scope),
+            >= EffectKind.Poison and <= EffectKind.Freeze => SkillEffect.Lasting(Kind, Flat, _count, Scope),
             _ => throw new InvalidOperationException("Effet inconnu.")
         };
     }

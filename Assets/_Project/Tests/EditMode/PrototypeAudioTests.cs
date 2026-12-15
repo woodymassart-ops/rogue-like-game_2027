@@ -66,6 +66,11 @@ namespace RogueLikeGame.Tests.EditMode
             };
             Assert.AreEqual(CmbHeal, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Regeneration)));
             Assert.AreEqual(CmbHeal, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Haste)));
+            Assert.AreEqual(CmbShieldGain, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.SoulLink)));
+            Assert.AreEqual(StsCharm, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Mark)));
+            Assert.AreEqual(StsCharm, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Mute)));
+            Assert.AreEqual(CmbStun, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.Freeze)));
+            Assert.AreEqual(None, PrototypeAudio.Cue(Event(EffectApplied, (int)EffectKind.FrostWard)));
             foreach (CombatEventType type in Enum.GetValues(typeof(CombatEventType)))
                 Assert.AreEqual(expected[type], PrototypeAudio.Cue(Event(type)), type.ToString());
         }

@@ -222,7 +222,12 @@ namespace RogueLikeGame.Gameplay.Combat
         Regeneration = 20,
         Bleed = 21,
         Haste = 22,
-        Slow = 23
+        Slow = 23,
+        Mark = 24,
+        SoulLink = 25,
+        Mute = 26,
+        Freeze = 27,
+        FrostWard = 28
     }
 
     /// <summary>À qui s'applique un effet d'une compétence.</summary>

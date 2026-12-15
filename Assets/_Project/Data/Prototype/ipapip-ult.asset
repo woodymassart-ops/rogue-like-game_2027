@@ -15,18 +15,18 @@ MonoBehaviour:
   <Id>k__BackingField: ipapip-ult
   <DisplayName>k__BackingField: "Temps gel\xE9"
   <Trigger>k__BackingField: 1
-  <Targeting>k__BackingField: 8
+  <Targeting>k__BackingField: 2
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: Retarde toute la frise ennemie.
+  <Limitations>k__BackingField: "La cible passe son tour puis r\xE9siste au Gel."
   _effects:
-  - <Kind>k__BackingField: 3
+  - <Kind>k__BackingField: 27
     <Scope>k__BackingField: 0
     <Percent>k__BackingField: 0
-    <Flat>k__BackingField: 20
+    <Flat>k__BackingField: 1
     <SummonUnit>k__BackingField: {fileID: 0}
-    _count: 1
+    _count: 3
     _stars: 1
     _durationTicks: 0
     _placement: 0

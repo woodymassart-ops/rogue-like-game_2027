@@ -22,7 +22,7 @@ Un état par unité, appliqué **à chaque action de l'unité qui le porte** (m�
 | **Accélération** (demande de Woody) | L'unité agit plus souvent : +30 % de vitesse (VIT) pendant X actions | La plus forte reste | Ralentissement (s'annulent) |
 | **Ralentissement** (demande de Woody) | L'unité agit moins souvent : −30 % de vitesse pendant X actions ; jamais en dessous de la moitié de sa vitesse de base | La plus forte reste | Accélération |
 
-Accélération et Ralentissement passent par la vitesse que le moteur utilise déjà pour l'ordre des actions (tics) : pas de nouveau calendrier, et l'aperçu de l'ordre des tours se met à jour. Exemples : Givre (case de terrain) et le Chevalier noir ralentissent ; la Taverne ou un Éveil peuvent accélérer ; Racines (Terre + Nature) peut devenir un ralentissement de zone au lieu d'un étourdissement court.
+Accélération et Ralentissement passent par la vitesse que le moteur utilise déjà pour l'ordre des actions (tics) : pas de nouveau calendrier, et l'aperçu de l'ordre des tours se met à jour. Exemples : Givre (case de terrain) ralentit ; la Taverne ou un Éveil peuvent accélérer ; Racines (Terre + Nature) peut devenir un ralentissement de zone au lieu d'un étourdissement court.
 
 - **Lisibilité** : une petite icône et un chiffre sous la barre de vie (dose ou durée), une couleur par effet (vert poison, orange brûlure, violet corruption, rose régénération), et des chiffres flottants de la même couleur.
 - **Combinaisons rendues complètes** : Brasier (Flamme + Poison) pose Brûlure + Poison ; Vapeurs (Flamme + Abyssal) pose une Brûlure de zone ; Corruption (Néant + Poison) devient la vraie Corruption.
@@ -30,14 +30,16 @@ Accélération et Ralentissement passent par la vitesse que le moteur utilise d�
 - **Familles** : un deuxième palier peut s'appuyer dessus (Poison 4 : les doses durent 2 actions de plus).
 - Base des talents futurs (dégâts et soins sur la durée dans l'arbre du héros) et des cases de terrain (Braises, Source).
 
-### Pistes supplémentaires (Claude, à trier après le playtest)
+### Pistes supplémentaires · mise à jour #121 (Codex, 15 décembre 2026)
+
+Les quatre premiers effets sont intégrés aux Ultimes. Les durées comptent les tours de la cible, y compris le tour perdu. Les autres lignes restent des pistes.
 
 | Effet | Idée | Pourquoi |
 |---|---|---|
-| **Marque** | La cible marquée subit +25 % de dégâts de tout le monde | Crée du focus : en duo, un joueur marque, l'autre frappe |
-| **Lien d'âme** | Deux alliés partagent les dégâts reçus (50/50) | Pensé pour la coop : lier une recrue de chaque joueur |
-| **Silence** | Pas de compétence spéciale ni d'Ultime pendant X actions | Contre direct des Ultimes ennemies, sans étourdir |
-| **Gel** | Doses qui s'accumulent ; à 5, la cible est gelée (étourdie) | Version « préparée » de l'étourdissement, lisible |
+| **Marque** | Peikko marque la zone après les dégâts, +25 % reçus pendant 2 actions. La nouvelle Marque remplace la précédente. | Crée du focus : en duo, un joueur marque, l'autre frappe |
+| **Lien d'âme** | Le Golem et son adversaire partagent les dégâts 50/50 pendant 2 actions de la cible | Le lien cesse à la première mort ou au prochain lien de l’un des deux |
+| **Mutisme** | La Charge du Chevalier noir bloque les gains de mana et les Ultimes de la colonne pendant 1 action | Le mana acquis reste disponible. Le Silence de fin de combat garde son nom. |
+| **Gel** | Ipapip fait perdre sa prochaine action à une cible à distance | Immunité pendant les 3 actions suivantes. Un Gel déjà actif ne se prolonge pas. |
 | **Peur** | La cible recule d'un rang et n'attaque pas à sa prochaine action | Joue avec le placement et le terrain |
 | **Vol de vie** | Une part des dégâts infligés revient en PV | Simple, utile aux recrues de mêlée isolées |
 | **Épines** | Renvoie X dégâts à chaque attaque reçue au corps à corps | Punit les compositions de mêlée, déjà prévu pour le Golem |
@@ -46,7 +48,7 @@ Accélération et Ralentissement passent par la vitesse que le moteur utilise d�
 | **Fureur** | +ATQ à chaque tranche de 25 % de PV perdus | Personnages « dos au mur », lisible |
 | **Relais de mana** | Quand une recrue lance son Ultime, une recrue alliée de l'autre joueur gagne 15 mana | Enchaînements d'Ultimes en coop, va avec l'Assistance |
 
-Recommandation : **Marque, Lien d'âme, Silence et Gel** en premier (coop et lisibilité), puis Contagion et Épines avec le bestiaire.
+À évaluer en duo, le partage avec un allié. Contagion et Épines restent à étudier.
 
 ## 3. #116 — Bestiaire élargi
 
@@ -67,14 +69,14 @@ Objectif : **6 à 8 adversaires par acte**, chacun avec une idée simple qui obl
 | Slime / petit slime (existants) | Se divise |
 | **Araignée des tombes** | Poison qui se cumule vite |
 | **Prêtre corrompu** | Corruption sur ta recrue la plus chargée en mana |
-| **Golem d'ossements** | Gros PV, armure, renvoie 20 % des dégâts au corps à corps |
+| **Golem d'ossements** | Gros PV, armure, Éclats d’os puis Lien d’âme bidirectionnel (#121) |
 | **Feu follet** | Esquive, Régénération des alliés |
 
 ### Acte 3 — Les Hauteurs du duc (élites, magie)
 | Adversaire | Idée |
 |---|---|
 | Pièces d'ébène (existantes) | Déplacements |
-| **Chevalier noir** | Immunisé aux étourdissements, charge la colonne en face |
+| **Chevalier noir** | Charge la colonne en face et inflige Mutisme. Reste sensible aux étourdissements (#121) |
 | **Sorcière de sang** | Se soigne de ses Saignements, sacrifie un allié pour son Ultime |
 | **Gargouille** | Pierre la première fois qu'elle tomberait (Détour ennemi) |
 | **Héraut du duc** | Renforce tous les ennemis tant qu'il est en vie (à tuer en priorité) |

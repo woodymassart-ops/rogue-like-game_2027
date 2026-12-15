@@ -201,11 +201,11 @@ namespace RogueLikeGame.EditorTools
                 2, Race.Dwarf, Element.Gravity);
             Unit("peikko", "Peikko", Back, 38, 6, 0, 5, 70, "Boulon lancé",
                 Defense("peikko", "Bricolage", 15, Shield(8)),
-                Ult("peikko", "Tourelle instable", EnemySplash, Damage(16), "La tourelle tire puis explose sur la cible et ses voisins."),
+                Ult("peikko", "Tourelle instable", EnemySplash, Damage(16), "Marque la cible et ses voisins.", new Effect(EffectKind.Mark, 25, count: 2)),
                 2, Race.Hobgoblin, Element.Destruction);
             Unit("ipapip", "Ipapip", Back, 36, 6, 0, 5, 80, "Éclat de givre",
                 Defense("ipapip", "Bulle de temps", 20, Shield(12)),
-                Ult("ipapip", "Temps gelé", EnemyAll, new Effect(EffectKind.Stun, 20), "Retarde toute la frise ennemie."),
+                Ult("ipapip", "Temps gelé", EnemyRanged, new Effect(EffectKind.Freeze, 1, count: 3), "La cible passe son tour puis résiste au Gel."),
                 3, Race.Gnome, Element.Crystallization);
             Unit("nalthevos", "Le Nalthevos", Front, 95, 7, 3, 3, 80, "Coup de piston",
                 Defense("nalthevos", "Soupape", 20, Shield(20)),
@@ -277,7 +277,7 @@ namespace RogueLikeGame.EditorTools
                 ult: Ult("pretre-corrompu", "Dîme noire", EnemyHighestMana, new Effect(EffectKind.Corruption, 5, count: 3)));
             Unit("golem-os", "Golem d’ossements", Front, 78, 6, 3, 3, 50,
                 ult: Ult("golem-os", "Éclats d’os", EnemyMelee, Damage(6),
-                    second: new Effect(EffectKind.Slow, 20, count: 2)));
+                    second: new Effect(EffectKind.SoulLink, 1, count: 2)));
             Unit("feu-follet", "Feu follet", Back, 24, 3, 0, 5, 50,
                 defense: Defense("feu-follet", "Esquive", 0, new Effect(EffectKind.NegateNextHit),
                     trigger: FirstHitReceived, denominator: 0),
@@ -286,7 +286,8 @@ namespace RogueLikeGame.EditorTools
             Unit("chevalier-noir", "Chevalier noir", Front, 83, 8, 3, 3, 60,
                 defense: Defense("chevalier-noir", "Garde noire", 0, new Effect(EffectKind.NegateNextUltimate),
                     trigger: FirstEnemyUltimate, denominator: 0),
-                ult: Ult("chevalier-noir", "Charge", EnemyColumn, Damage(9)));
+                ult: Ult("chevalier-noir", "Charge", EnemyColumn, Damage(9),
+                    second: new Effect(EffectKind.Mute, 1, count: 1)));
             Unit("sorciere-sang", "Sorcière de sang", Back, 33, 6, 0, 5, 50,
                 ult: Ult("sorciere-sang", "Bain de sang", EnemyLowestHealth, Damage(9),
                     second: new Effect(EffectKind.Heal, 9, scope: EffectScope.Self)),

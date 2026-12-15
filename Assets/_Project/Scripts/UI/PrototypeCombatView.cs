@@ -498,7 +498,7 @@ namespace RogueLikeGame.UI
         {
             VisualElement row = null;
             int width = 0;
-            for (var kind = EffectKind.Poison; kind <= EffectKind.Slow; kind++)
+            for (var kind = EffectKind.Poison; kind <= EffectKind.FrostWard; kind++)
             {
                 int count = piece.Counters[(int)kind];
                 if (count == 0) continue;
@@ -513,6 +513,8 @@ namespace RogueLikeGame.UI
                 string icon = kind switch
                 {
                     EffectKind.Haste => "▲", EffectKind.Slow => "▼",
+                    EffectKind.Mark => "!", EffectKind.SoulLink => "=", EffectKind.Mute => "M",
+                    EffectKind.Freeze => "G", EffectKind.FrostWard => "I",
                     EffectKind.Regeneration => "+", _ => CombatReplay.EffectName(kind).Substring(0, 1)
                 };
                 var badge = Text(row, icon + count, "count");

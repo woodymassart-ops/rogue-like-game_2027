@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#121 · Marque, Lien d'âme, Mutisme, Gel · Codex, relu par Claude · Fait (0.45.0)** — Quatre Ultimes, moteur, fiches, journal, glyphes et sons existants. Générateur et quatre assets synchronisés.
+> - **Règles** — [Effets](docs/design/effets-durables-et-bestiaire.md), [mesures](docs/BALANCE.md). Peikko marque, Ipapip gèle, le Golem partage les dégâts avec sa cible et le Chevalier noir inflige Mutisme.
+> - **Courbe** — 423, 416, 287, 173, 50 et 34 victoires sur les mêmes 1 000 graines par Menace. Pic de 100 défaites au round 14.
+> - **Vérifications** — Hors Unity, 17 tests d’effets et 2 tests audio réussis, deux BalanceReport identiques. Claude doit régénérer et vérifier les données sous Unity, relancer EditMode et BalanceReport, vérifier les badges et actualiser les empreintes.
+
 > **#120 · Progression unique · Codex, relu par Claude · Fait (0.44.0)** — Salle d’armes, douze talents, portail de Menace 0–5, race du héros narrative. Le profil v3 rembourse les anciens achats. Le protocole 2 conserve la Menace de l’hôte et les deux arbres à la reconnexion.
 > - **Règles** — [Arbre et Menace](docs/design/heros-et-progression.md), [barème et mesures](docs/BALANCE.md#120--progression-unique--15-décembre-2026--codex). Coûts 4, 8, 12, 16 par branche, réinitialisation gratuite. Contres à 3, Pactes à 5. Score +10 % de la base par niveau.
 > - **Courbe** — 426, 417, 292, 176, 50 et 36 victoires sur les mêmes 1 000 graines par niveau, sans talents. À surveiller avec Woody, le passage à 4 coûte 12,6 points de victoire au bot.

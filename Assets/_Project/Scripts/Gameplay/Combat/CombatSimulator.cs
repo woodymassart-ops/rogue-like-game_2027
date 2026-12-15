@@ -188,7 +188,8 @@ namespace RogueLikeGame.Gameplay.Combat
                     ResolveReactions();
                     continue;
                 }
-                TakeTurn(actor);
+                if (!SkipFrozenTurn(actor)) TakeTurn(actor);
+                FinishEffects(actor);
                 ResolveDeaths();
                 CheckEnd();
                 ResolveReactions();
@@ -382,7 +383,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
             // Une unité charmée ne lance ni Ultime ni action périodique (BALANCE §6.3).
             bool charmed = actor.IsCharmed(_time);
-            if (!charmed && definition.Ultimate != null && actor.Mana >= definition.MaxMana)
+            if (!charmed && !IsMuted(actor) && definition.Ultimate != null && actor.Mana >= definition.MaxMana)
             {
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
@@ -708,7 +709,7 @@ namespace RogueLikeGame.Gameplay.Combat
                         target.UltimateWards);
                     break;
 
-                case >= EffectKind.Poison and <= EffectKind.Slow:
+                case >= EffectKind.Poison and <= EffectKind.Freeze:
                     ApplyLasting(source, target, effect);
                     break;
 
@@ -746,7 +747,7 @@ namespace RogueLikeGame.Gameplay.Combat
             SkillDefinition defensive = target.Definition.Defensive;
             if (defensive != null && !target.DefensiveUsed
                 && (defensive.Trigger == SkillTrigger.FirstHitReceived
-                    || (defensive.Trigger == SkillTrigger.LethalHit && damage >= (long)target.Shield + target.Health)))
+                    || (defensive.Trigger == SkillTrigger.LethalHit && IncomingShare(target, damage) >= (long)target.Shield + target.Health)))
             {
                 TryImmediateDefensive(target);
                 if (!target.IsAlive)
@@ -795,8 +796,28 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
+        private static int MarkedDamage(CombatUnit unit, int damage)
+        {
+            var mark = unit.Effects.Find(e => e.Kind == EffectKind.Mark);
+            return mark == null ? damage : ClampToInt(damage * (100L + mark.Power) / 100);
+        }
+
+        private static int IncomingShare(CombatUnit unit, int damage) =>
+            MarkedDamage(unit, unit.Effects.Exists(e => e.Kind == EffectKind.SoulLink) ? damage - damage / 2 : damage);
+
         private void ApplyDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags, LastingEffect tick = null)
         {
+            // Part impaire à la cible. Chaque part reçoit sa propre Marque et son bouclier.
+            var partner = target.Effects.Find(e => e.Kind == EffectKind.SoulLink)?.Partner;
+            int shared = partner == null ? 0 : damage / 2;
+            ReceiveDamage(sourceId, target, damage - shared, shieldAbsorbs, flags, tick);
+            if (shared > 0)
+                ReceiveDamage(sourceId, partner, shared, shieldAbsorbs, flags, tick);
+        }
+
+        private void ReceiveDamage(int sourceId, CombatUnit target, int damage, bool shieldAbsorbs, int flags, LastingEffect tick)
+        {
+            damage = MarkedDamage(target, damage);
             int absorbed = shieldAbsorbs ? Math.Min(target.Shield, damage) : 0;
             target.Shield -= absorbed;
             int lost = Math.Min(target.Health, damage - absorbed);
@@ -891,6 +912,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private void ChangeMana(int sourceId, CombatUnit target, int delta)
         {
+            if (delta > 0 && IsMuted(target)) return;
             int before = target.Mana;
             long after = (long)before + delta;
             if (after < 0)

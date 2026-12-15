@@ -18,6 +18,11 @@ namespace RogueLikeGame.UI
             EffectKind.Bleed => "Saignement",
             EffectKind.Haste => "Accélération",
             EffectKind.Slow => "Ralentissement",
+            EffectKind.Mark => "Marque",
+            EffectKind.SoulLink => "Lien d’âme",
+            EffectKind.Mute => "Mutisme",
+            EffectKind.Freeze => "Gel",
+            EffectKind.FrostWard => "Immunité au Gel",
             _ => ""
         };
 
@@ -34,7 +39,7 @@ namespace RogueLikeGame.UI
             public SkillDefinition CurrentUltimate => InPhaseTwo ? Unit.PhaseTwo : Unit.Ultimate;
             public bool Dying, Critical, Heavy;
             public int ShieldDelta;
-            internal readonly int[] Counters = new int[(int)EffectKind.Slow + 1];
+            internal readonly int[] Counters = new int[(int)EffectKind.FrostWard + 1];
             internal int Revision;
             internal EffectKind? Tick;
             public bool Acting { get; internal set; }
@@ -211,7 +216,12 @@ namespace RogueLikeGame.UI
                 case EffectEnded:
                     p.Counters[e.Value] = e.Value2;
                     p.Revision++;
-                    if (e.Type == EffectApplied) messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)}");
+                    if (e.Type == EffectApplied)
+                    {
+                        string detail = e.Effect == EffectKind.Freeze ? " · passe son prochain tour"
+                            : e.Effect >= EffectKind.Mark ? $" · {e.Value2} action{(e.Value2 > 1 ? "s" : "")}" : "";
+                        messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)}{detail}");
+                    }
                     if (e.Type == EffectEnded) messages.Add($"{p.Unit.Name} · fin de {EffectName(e.Effect)}");
                     break;
                 case EffectTick:

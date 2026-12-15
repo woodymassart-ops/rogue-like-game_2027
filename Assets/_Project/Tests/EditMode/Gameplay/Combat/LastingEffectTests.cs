@@ -21,6 +21,61 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         private static UnitDefinition Target(int hp = 100, int armor = 0, int attack = 1) =>
             Unit("cible", hp, attack, speed: 4, armor: armor);
 
+        [Test]
+        public void WeakerMarkReplacesPowerAndDurationIncludingPoison()
+        {
+            var result = Cast(Target(), Lasting(Mark, 100, 4), Lasting(Mark, 25, 1),
+                Damage(0, 9), Lasting(Poison, 8, 2));
+            Assert.That(OfType(result, CombatEventType.Damage).First().Amount, Is.EqualTo(11));
+            Assert.That(Ticks(result, Poison), Is.EqualTo(new[] { -10, -8 }));
+        }
+
+        [Test]
+        public void LinkSharesBothWaysOnceThenExpiresOnTargetClock()
+        {
+            var result = Cast(Target(attack: 9), Lasting(SoulLink, 1, 4), Lasting(SoulLink, 1, 1), Damage(0, 9));
+            var hits = OfType(result, CombatEventType.Damage).Take(5).ToArray();
+            Assert.That(hits.Select(e => e.Amount), Is.EqualTo(new[] { 5, 4, 5, 4, 9 }));
+            Assert.That(hits.Select(e => e.Target), Is.EqualTo(new[] { 1, 0, 0, 1, 0 }));
+        }
+
+        [Test]
+        public void LethalShareBreaksBothEndsWithoutLosingOtherShare()
+        {
+            var result = Cast(Target(5), Lasting(SoulLink, 1, 3), Damage(0, 9));
+            Assert.That(OfType(result, CombatEventType.EffectEnded).Where(e => e.Effect == SoulLink)
+                .Select(e => e.Target), Is.EquivalentTo(new[] { 0, 1 }));
+            Assert.That(OfType(result, CombatEventType.Damage).Last().Amount, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void MuteBlocksGainsAndDelaysFullUltimateWithoutSpendingMana()
+        {
+            var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, Damage(0, 5));
+            CombatResult Muted(int mana) => Cast(Unit("cible", 100, 1, speed: 4, maxMana: 100,
+                startingMana: mana, ultimate: ult), Lasting(Mute, 1, 2), Lasting(Mute, 1, 1), ManaGain(10));
+            Assert.That(OfType(Muted(10), CombatEventType.ManaChanged).First(e => e.Target == 1).Time, Is.EqualTo(90));
+            var full = Muted(100);
+            Assert.That(OfType(full, CombatEventType.SkillUsed).First(e => e.Actor == 1 && e.Slot == SkillSlot.Ultimate).Time,
+                Is.EqualTo(90));
+            Assert.That(OfType(full, CombatEventType.ManaChanged).First(e => e.Target == 1).Amount, Is.EqualTo(-100));
+        }
+
+        [Test]
+        public void RepeatedFreezeSkipsOnceThenProtectsTwoTurnsDeterministically()
+        {
+            var frost = Skill(SkillTrigger.EveryTurn, TargetRule.EnemyMelee, Lasting(Freeze, 1, 2));
+            CombatResult Fight() => Run(Rules(151),
+                Place(Unit("gel", 500, 0, speed: 6, offensive: frost), CombatSide.Player, BoardRow.Front, 0),
+                Place(Target(), CombatSide.Enemy, BoardRow.Front, 0));
+            var result = Fight();
+            Assert.That(OfType(result, CombatEventType.SkillUsed).Where(e => e.Actor == 1).Select(e => e.Time),
+                Is.EqualTo(new long[] { 60, 90, 150 }));
+            Assert.That(OfType(result, CombatEventType.EffectApplied).Where(e => e.Effect == Freeze).Select(e => e.Time),
+                Is.EqualTo(new long[] { 20, 100 }));
+            Assert.That(CombatFingerprint.Compute(result.Events), Is.EqualTo(CombatFingerprint.Compute(Fight().Events)));
+        }
+
         private static int[] Ticks(CombatResult result, EffectKind kind) =>
             OfType(result, CombatEventType.EffectTick).Where(e => e.Effect == kind).Select(e => e.Value2).ToArray();
 
