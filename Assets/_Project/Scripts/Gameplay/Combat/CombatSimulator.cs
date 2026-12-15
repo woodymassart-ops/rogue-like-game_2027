@@ -257,7 +257,10 @@ namespace RogueLikeGame.Gameplay.Combat
                     unit.HalfStun |= effect.HalfStun;
                     unit.NormalUltimate |= effect.NormalUltimate;
                     if (effect.Priority > unit.Priority) unit.Priority = effect.Priority;
+                    if (effect.Rule != ItemRule.None) unit.RulesMask |= 1 << (int)effect.Rule;
                 }
+                if (modifier.BonusElement != Element.None)
+                    unit.BonusElement = modifier.BonusElement;
                 if (advance > 0)
                     unit.NextActionTime = Math.Max(Floor(unit), unit.NextActionTime - Math.Min(advance, unit.NextActionTime / 2));
                 if (modifier.MaxHealth > 0)
@@ -393,6 +396,18 @@ namespace RogueLikeGame.Gameplay.Combat
                 CastSkill(actor, actor.InPhaseTwo ? definition.PhaseTwo : definition.Ultimate, SkillSlot.Ultimate);
                 if (actor.IsAlive && definition.Id == "auron" && Has(actor, ExpeditionRelic.MadPendulum))
                     ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
+                if (actor.IsAlive && actor.HasRule(ItemRule.OverdriveGear))
+                {
+                    ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
+                    BoardRow otherRow = actor.Row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
+                    CombatUnit mate = _board.Get(actor.Side, otherRow, actor.Column);
+                    if (mate != null && mate.IsAlive)
+                    {
+                        long floor = Math.Max(_time, mate.StunnedUntil) + Floor(mate);
+                        if (mate.NextActionTime > floor)
+                            mate.NextActionTime = Math.Max(floor, mate.NextActionTime - 4);
+                    }
+                }
                 bool mirror = Has(actor, ExpeditionRelic.SplitMirror);
                 if (actor.IsAlive && (mirror ? _echoes < 4 && FamilyActive(CombatFamilies.Reflets, actor.Side) : _bis[(int)actor.Side]))
                     foreach (var echo in _units)
@@ -486,11 +501,11 @@ namespace RogueLikeGame.Gameplay.Combat
 
             long damage = 0;
             List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, allTargets) : null;
-            var combo = slot == SkillSlot.Ultimate && allTargets.Exists(u =>
+            var (combo, partner) = slot == SkillSlot.Ultimate && allTargets.Exists(u =>
                 u.IsAlive && u.Side != caster.Side && warded?.Contains(u) != true)
-                ? FindCombo(caster, announcement) : UltimateCombo.None;
-            var second = combo != UltimateCombo.None && Has(caster, ExpeditionRelic.SplitMirror)
-                ? FindCombo(caster, announcement + 1, _events[announcement].Target) : UltimateCombo.None;
+                ? FindCombo(caster, announcement) : (UltimateCombo.None, null);
+            var (second, secondPartner) = combo != UltimateCombo.None && Has(caster, ExpeditionRelic.SplitMirror)
+                ? FindCombo(caster, announcement + 1, partner.Id) : (UltimateCombo.None, null);
             int assistance = second != UltimateCombo.None ? 75 : combo != UltimateCombo.None ? 50 : 0;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
@@ -556,10 +571,16 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
             }
 
+            if (slot == SkillSlot.Ultimate && caster.IsAlive && caster.Definition.Id == "auron" &&
+                Has(caster, ExpeditionRelic.ClockworkFrost))
+                foreach (var enemy in allTargets)
+                    if (enemy.IsAlive && enemy.Side != caster.Side && warded?.Contains(enemy) != true)
+                        ApplyLasting(caster, enemy, SkillEffect.Lasting(EffectKind.Slow, 25, 2));
+
             if (combo != UltimateCombo.None && caster.IsAlive)
-                ResolveCombo(combo, caster, allTargets, warded, ClampToInt(damage));
+                ResolveCombo(combo, caster, partner, allTargets, warded, ClampToInt(damage));
             if (second != UltimateCombo.None && caster.IsAlive)
-                ResolveCombo(second, caster, allTargets, warded, ClampToInt(damage));
+                ResolveCombo(second, caster, secondPartner, allTargets, warded, ClampToInt(damage));
         }
 
         private static List<CombatUnit> Unwarded(List<CombatUnit> targets, List<CombatUnit> warded)
@@ -636,14 +657,26 @@ namespace RogueLikeGame.Gameplay.Combat
                     // Seul un effet explicitement nul (0 % et 0 fixe) ne frappe pas ; tout autre coup fait au moins 1.
                     if (effect.Percent == 0 && effect.Flat == 0)
                         break;
-                    if (slot == SkillSlot.Offensive && source.Side != target.Side && source.Definition.Id == "auron")
+                    if (slot == SkillSlot.Offensive && source.Side != target.Side)
                     {
-                        if (Has(source, ExpeditionRelic.CrackedVial))
-                            ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Poison, 3, 3));
-                        if (source.Definition.Element == Element.Flame && Has(source, ExpeditionRelic.SootFuse))
-                            ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Burn, 3, 2));
+                        if (source.Definition.Id == "auron")
+                        {
+                            if (Has(source, ExpeditionRelic.CrackedVial))
+                                ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Poison, 3, 3));
+                            if (source.Definition.Element == Element.Flame && Has(source, ExpeditionRelic.SootFuse))
+                                ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Burn, 3, 2));
+                        }
+                        if (source.HasRule(ItemRule.AlambicDart))
+                        {
+                            ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Poison, 2, 3));
+                            if ((target.Effects.Find(e => e.Kind == EffectKind.Poison)?.Power ?? 0) >= 5)
+                                ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Mark, 25, 2));
+                        }
                     }
-                    return DealDamage(source, target, effect.ComputeAmount(AttackOf(source, slot)), assisted: assisted);
+                    int raw = effect.ComputeAmount(AttackOf(source, slot));
+                    if (slot == SkillSlot.Offensive && source.HasRule(ItemRule.AegisHammer) && source.Shield > 0)
+                        raw = ClampToInt((long)raw + Math.Min(30, source.Shield / 2));
+                    return DealDamage(source, target, raw, assisted: assisted);
 
                 case EffectKind.Heal:
                 {
@@ -664,6 +697,8 @@ namespace RogueLikeGame.Gameplay.Combat
                     target.StunnedUntil = Math.Max(_time, target.StunnedUntil) + stun;
                     target.NextActionTime += stun;
                     Emit(CombatEventType.Stunned, source.Id, target.Id, stun, 0, ClampToInt(target.NextActionTime));
+                    if (source.Side != target.Side && Has(source, ExpeditionRelic.ClockworkFrost))
+                        ApplyClockworkFrost(source, target);
                     break;
 
                 case EffectKind.ManaGain:
@@ -671,8 +706,12 @@ namespace RogueLikeGame.Gameplay.Combat
                     break;
 
                 case EffectKind.ManaDrain:
+                {
+                    int before = target.Mana;
                     ChangeMana(source, target, -effect.Flat);
+                    ApplyInkSiphon(source, target, before - target.Mana);
                     break;
+                }
 
                 case EffectKind.ManaSteal:
                 {
@@ -680,6 +719,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     ChangeMana(source, target, -stolen);
                     if (target != source)
                         ChangeMana(source, source, stolen); // au-delà de la jauge du voleur : perdu
+                    ApplyInkSiphon(source, target, stolen);
                     break;
                 }
 
@@ -754,7 +794,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 flags |= CombatEventFlags.Critical;
             }
 
-            if (source.Terrain == TerrainKind.Altar) amount = amount * 120 / 100;
+            if (source.Terrain == TerrainKind.Altar)
+                amount = amount * (Has(source, ExpeditionRelic.SurveyorCompass) ? 140 : 120) / 100;
             amount -= target.GetArmor(_time);
             if (amount < 1)
                 amount = 1;
@@ -780,10 +821,13 @@ namespace RogueLikeGame.Gameplay.Combat
 
             target.HasBeenHit = true;
             target.RearmDefensive();
+            if (target.Shield > 0 && Has(target, ExpeditionRelic.CoffinNail))
+                ReflectShield(source, target);
             int before = target.Health;
             ApplyDamage(source.Id, target, damage, true, flags);
             if (target.IsAlive && target.Terrain == TerrainKind.Embers)
-                ApplyEffect(source, target, SkillEffect.Lasting(EffectKind.Burn, 1, 2), SkillSlot.Offensive);
+                ApplyEffect(source, target, SkillEffect.Lasting(EffectKind.Burn,
+                    Has(target, ExpeditionRelic.SurveyorCompass) ? 2 : 1, 2), SkillSlot.Offensive);
             if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
             {
                 _releve[(int)target.Side] = false;
@@ -810,6 +854,7 @@ namespace RogueLikeGame.Gameplay.Combat
             _board.Remove(unit);
             _board.Place(unit, row, column);
             Emit(CombatEventType.PositionChanged, unit.Id, unit.Id, (int)unit.Side, (int)row, column);
+            OnUnitMoved(unit);
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
@@ -877,7 +922,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 while (target.Effects.Count > 0) EndEffect(target, target.Effects[0]);
                 if (!reserve) _board.Remove(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
-                if (target.Killer != null || target.DyingBurn != null || target.DyingPoison != null || reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
+                if (target.Killer != null || target.DyingBurn != null || target.DyingPoison != null ||
+                    AnyReboundBell(target.Side) || reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
                     _pendingDeaths.Add(target);
             }
         }
@@ -996,6 +1042,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 _board.Place(target, casterRow, casterColumn);
                 Emit(CombatEventType.PositionChanged, caster.Id, caster.Id, (int)caster.Side, (int)targetRow, targetColumn);
                 Emit(CombatEventType.PositionChanged, caster.Id, target.Id, (int)target.Side, (int)casterRow, casterColumn);
+                OnUnitMoved(caster);
+                OnUnitMoved(target);
                 return;
             }
         }
@@ -1029,6 +1077,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 Emit(CombatEventType.PositionChanged, source.Id, target.Id, (int)target.Side, (int)to, column);
                 if (other != null)
                     Emit(CombatEventType.PositionChanged, source.Id, other.Id, (int)other.Side, (int)from, column);
+                OnUnitMoved(target);
+                if (other != null) OnUnitMoved(other);
             }
         }
 

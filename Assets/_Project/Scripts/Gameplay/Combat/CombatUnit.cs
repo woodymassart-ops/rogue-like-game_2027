@@ -39,6 +39,9 @@ namespace RogueLikeGame.Gameplay.Combat
         public TerrainKind Terrain;
         public BoardRow StartRow { get; }
         internal int PendulumAttack, LastEnemyTurn = -1;
+        internal int RulesMask, ReboundTriggers, AegisOverheal, CastlingTriggers;
+        internal Element BonusElement;
+        internal bool HasRule(ItemRule rule) => rule != ItemRule.None && (RulesMask & (1 << (int)rule)) != 0;
         internal CombatUnit Killer;
         internal LastingEffect DyingBurn, DyingPoison;
         public int StartColumn { get; }

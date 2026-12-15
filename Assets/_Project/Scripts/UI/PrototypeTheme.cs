@@ -664,13 +664,24 @@ namespace RogueLikeGame.UI
         }
 
         /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
-        private void RecruitAffinities(UnitDefinition unit)
+        private void RecruitAffinities(UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
         {
-            var families = Synergies.Where(s => SynergyView.Belongs(s, unit))
-                .Select(s => UiText.Name("synergy." + s.Id + ".name", s.DisplayName)).ToArray();
+            Element borrowed = Element.None;
+            if (bearer != null && _session.Run != null)
+            {
+                int owner = System.Array.FindIndex(State.Players, p => p.Units.Contains(bearer));
+                if (owner >= 0) borrowed = _session.Run.Engine.BorrowedElement(State, bearer, owner);
+            }
+            var families = Synergies.Where(s => SynergyView.Belongs(s, unit) ||
+                    borrowed != Element.None && s.Element == borrowed)
+                .Select(s => UiText.Name("synergy." + s.Id + ".name", s.DisplayName)).Distinct().ToArray();
             Text(_tip, T("ui.inspect.families", families.Length > 0 ? string.Join(", ", families) : T("ui.none")), "detail wrap");
+            if (borrowed != Element.None)
+                Text(_tip, "Élément emprunté (Caméléon) : " + ElementName(borrowed), "detail wrap gold");
 
-            var pairs = UltimateCombos.Compatible(unit.Element).ToArray();
+            var pairs = UltimateCombos.Compatible(unit.Element)
+                .Concat(borrowed != Element.None ? UltimateCombos.Compatible(borrowed) : Enumerable.Empty<(Element Element, UltimateCombo Combo)>())
+                .Distinct().ToArray();
             if (pairs.Length == 0) return;
             var options = pairs.Select(pair => ElementName(pair.Element) + " (" + T("ui.combo." + pair.Combo) + ")");
             Text(_tip, T("ui.inspect.combos", string.Join(", ", options)), "detail wrap");
@@ -742,7 +753,7 @@ namespace RogueLikeGame.UI
                 if (_replay == null && enemy.Placement == null)
                 {
                     if (!_mobile) _tip.AddToClassList("recruitTip");
-                    RecruitAffinities(unit);
+                    RecruitAffinities(unit, bearer);
                 }
                 if (piece != null)
                 {

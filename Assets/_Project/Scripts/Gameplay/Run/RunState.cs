@@ -12,7 +12,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery, ChooseExpeditionRelic
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery, ChooseExpeditionRelic, BuyMerchantSlot
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
@@ -73,6 +73,8 @@ namespace RogueLikeGame.Gameplay.Run
             new Command { Kind = CommandKind.ChooseAwakening, PlayerId = playerId, Round = round, UnitId = unitId, Slot = slot };
         public static Command ToggleMerchant(int player, int round) =>
             new Command { Kind = CommandKind.ToggleMerchant, PlayerId = player, Round = round };
+        public static Command BuyMerchantSlot(int player, int round, int slot) =>
+            new Command { Kind = CommandKind.BuyMerchantSlot, PlayerId = player, Round = round, Slot = slot };
 
         // Les deux décisions locales sont validées ensemble avant le moindre débit.
         public int[] Gifts, Targets, Donations;
@@ -162,6 +164,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int LastFamily, FamilyWins, ReservedFamily;
         public int Threat;
         public int RelicPool;
+        public int EngineItemPool;
         public bool Discovery;
         public int ChallengeMode; // 0 historique, 1 traits, 2 traits et pactes
         public Counter[] Counters = Array.Empty<Counter>();
@@ -207,12 +210,20 @@ namespace RogueLikeGame.Gameplay.Run
             var copy = (PlayerState)MemberwiseClone();
             copy.Relics = new List<Relic>(Relics);
             copy.Chest = new List<ItemInstance>(Chest);
+            copy.Loot = new List<string>(Loot);
+            copy.QueuedLoot = new List<string>(QueuedLoot);
+            copy.MerchantOffers = (string[])MerchantOffers.Clone();
+            copy.MerchantPrices = (int[])MerchantPrices.Clone();
             copy.Units = Units.ConvertAll(unit => unit.Copy());
             return copy;
         }
 
         public List<ItemInstance> Chest = new List<ItemInstance>();
         public List<string> Loot = new List<string>();
+        public List<string> QueuedLoot = new List<string>();
+        public string[] MerchantOffers = Array.Empty<string>();
+        public int[] MerchantPrices = Array.Empty<int>();
+        public int MerchantRelicAct;
         public IEnumerable<ItemInstance> Inventory => Chest.Concat(Units.SelectMany(u => u.Items));
         public RngState ShopRandom;
         public int RelicBearerId; // 0 = relique du prototype non équipée
@@ -223,12 +234,13 @@ namespace RogueLikeGame.Gameplay.Run
         public bool Ready;
         public string RequestedCopy;
         public bool FreeRoll, BuyAtMerchant;
+        public int BonusFreeRolls, BellRolls, BellSales, BellAttack, BellHealth;
         public bool RelayUsed;
         public int OfferedUnitId;
         public List<Pact> Pacts = new List<Pact>();
         public List<ExpeditionRelic> ExpeditionRelics = new List<ExpeditionRelic>();
         public ExpeditionRelic[] RelicChoices = Array.Empty<ExpeditionRelic>();
-        public int RerollPrice => FreeRoll ? 0 : Lueurs >= 20 && ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 2 : 1;
+        public int RerollPrice => FreeRoll || BonusFreeRolls > 0 ? 0 : Lueurs >= 20 && ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 2 : 1;
         public Pact[] Choices = Array.Empty<Pact>();
         public string FirstPurchase = "";
         public int Debt, PactVote; // 0 en attente, sinon indice + 1

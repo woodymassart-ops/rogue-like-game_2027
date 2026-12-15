@@ -71,12 +71,14 @@ namespace RogueLikeGame.Data
                     new SkillEffectData(EffectKind.Damage, 8), new SkillEffectData(EffectKind.Stun, 20)),
                 onDeath: Ability("orsolf-mort", "L’Ombre libérée", SkillTrigger.OnDeath, TargetRule.Self,
                     new SkillEffectData(EffectKind.Summon, summonUnit: shadow, victory: true)));
-            foreach (string id in new[] { "plume", "linceul" }) item(id).Configure(ManorItems.Find(id));
+            foreach (string id in new[] { "plume", "linceul" }.Concat(ManorItems.EngineIds)) item(id).Configure(ManorItems.Find(id));
         }
 
         public static GameDatabase WithLongEntries(GameDatabase database, ICollection<ScriptableObject> created)
         {
-            if (database.FindById("orsolf") != null) return database;
+            bool hasBoss = database.FindById("orsolf") != null;
+            bool hasEngines = ManorItems.EngineIds.All(id => database.FindById(id) != null);
+            if (hasBoss && hasEngines) return database;
             var entries = database.Entries.ToList();
             T Entry<T>(string id) where T : GameEntry
             {
@@ -85,7 +87,11 @@ namespace RogueLikeGame.Data
                 entries.Add(asset);
                 return asset;
             }
-            AddLongEntries((UnitData)database.FindById("guerrier"), Entry<UnitData>, Entry<SkillData>, Entry<ItemData>);
+            if (!hasBoss)
+                AddLongEntries((UnitData)database.FindById("guerrier"), Entry<UnitData>, Entry<SkillData>, Entry<ItemData>);
+            else
+                foreach (string id in ManorItems.EngineIds)
+                    if (database.FindById(id) == null) Entry<ItemData>(id).Configure(ManorItems.Find(id));
             var copy = ScriptableObject.CreateInstance<GameDatabase>();
             created.Add(copy);
             copy.Configure(database.Settings, entries);

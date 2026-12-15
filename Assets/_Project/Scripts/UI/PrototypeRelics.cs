@@ -14,7 +14,7 @@ namespace RogueLikeGame.UI
     public sealed partial class PrototypeGameController
     {
         private VisualElement _relicOverlay;
-        private int _relicPromptRound;
+        private int _relicPromptRound, _merchantPromptRound;
         private Action<int> _pickRelic;
         private Action _confirmRelic;
 
@@ -49,9 +49,42 @@ namespace RogueLikeGame.UI
             ExpeditionRelic.GromvirWhistle => ("eperon", "Sifflet de Gromvir",
                 "Vos trois premières invocations tuées infligent 10 dégâts au tueur et à ses voisins et activent le don gobelin acquis.",
                 "Auron · Lien d’essence · Peuple gobelin"),
-            _ => ("sceau", "Miroir fendu",
+            ExpeditionRelic.SplitMirror => ("sceau", "Miroir fendu",
                 "Deux partenaires peuvent assister un Ultime (+75 % au total) et Bis rend 25 % de mana jusqu’à 4 fois.",
-                "Auron Flamme ou Néant · Reflets")
+                "Auron Flamme ou Néant · Reflets"),
+            ExpeditionRelic.CoffinNail => ("coffin_nail", "Clou de cercueil",
+                "Tant qu’un allié a du bouclier, chaque coup direct renvoie 30 % du bouclier actuel (2 à 18) à l’attaquant.",
+                "Auron commence avec +10 bouclier · Terre / Céleste / Ordre"),
+            ExpeditionRelic.SurveyorCompass => ("surveyor_compass", "Compas d’arpenteur",
+                "Double l’effet des cases de terrain occupées par vos unités et ajoute 1 Autel ou Pierre runique par combat.",
+                "Placement tactique · Terrains · Synergies"),
+            ExpeditionRelic.ClockworkFrost => ("clockwork_frost", "Givre d’horloge",
+                "Chaque Étourdissement, Gel ou Ralentissement inflige 6 dégâts bruts et −10 mana. Immunité Gel réduite à 1 action.",
+                "L’Ultime d’Auron ralentit ses cibles · Contrôle"),
+            _ => ("revenant_bell", "Cloche des revenants",
+                "Vendre une recrue (coût ≥ 2 ou ★★+) offre +1 relance gratuite (1/round). Chaque vente (max. 3) donne +1 Atq / +4 PV (×2 dès ★★) au combattant le plus à gauche.",
+                "Auron à gauche · Ventes tactiques · Fusions")
+        };
+
+        private static void RelicArt(VisualElement parent, ExpeditionRelic relic, int size)
+        {
+            var texture = PrototypeGlyphs.RelicIcon(relic);
+            if (texture != null)
+            {
+                var image = Add(parent, new Image { image = texture, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "relicIcon");
+                image.style.width = image.style.height = size;
+                return;
+            }
+            Glyph(parent, ExpeditionCard(relic).glyph, Math.Max(2, size / 12));
+        }
+
+        private static string RarityTag(ItemRarity rarity) => rarity switch
+        {
+            ItemRarity.CommonEngine => "Moteur",
+            ItemRarity.RareEngine => "Rare moteur",
+            ItemRarity.Relic => "Relique",
+            ItemRarity.Starter => "Départ",
+            _ => "Commun"
         };
 
         private void ShowExpedition(int seat)
@@ -75,7 +108,7 @@ namespace RogueLikeGame.UI
                     Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = seat, Round = State.Round, Slot = slot });
                     if (!_session.Run.Remote || _session.Run.Link.IsHost) FocusPreparation();
                 }, "awakeningCard relicCard", quiet: true);
-                Glyph(card, info.glyph, 4);
+                RelicArt(Box(card, "awakeningArt"), choices[i], 52);
                 Text(card, info.title, "gold name wrap center");
                 Text(card, info.effect, "wrap center");
                 Text(card, info.hint, "muted wrap center");
@@ -87,18 +120,22 @@ namespace RogueLikeGame.UI
         {
             if (_expeditionHud == null) return;
             _expeditionHud.Clear();
-            foreach (var relic in Player.ExpeditionRelics)
+            // Une seule pastille dans la barre du haut : plusieurs reliques la feraient chevaucher les vagues annoncées.
+            var relics = Player.ExpeditionRelics;
+            if (relics.Count == 0) return;
+            var chip = Box(_expeditionHud, "hudChip expeditionChip");
+            RelicArt(chip, relics[relics.Count - 1], _mobile ? 24 : 28);
+            if (relics.Count > 1) Text(chip, "×" + relics.Count, "expeditionCount");
+            Tooltip(chip, true, false, () =>
             {
-                var info = ExpeditionCard(relic);
-                var chip = Box(_expeditionHud, "hudChip expeditionChip");
-                Glyph(chip, info.glyph, 2);
-                Tooltip(chip, true, false, () =>
+                foreach (var relic in relics)
                 {
+                    var info = ExpeditionCard(relic);
                     Text(_tip, info.title, "gold wrap");
                     Text(_tip, info.effect, "detail wrap");
                     Text(_tip, info.hint, "detail wrap");
-                });
-            }
+                }
+            });
         }
 
         private void ShowPacts(int player)
@@ -158,7 +195,7 @@ namespace RogueLikeGame.UI
             modal.schedule.Execute(() => back.Focus());
         }
 
-        /// <summary>Étape 1 : trois cartes ; un clic sélectionne, « Prendre » confirme.</summary>
+        /// <summary>Étape 1 : trois cartes (objets ou relique d'expédition) ; un clic sélectionne, « Prendre » confirme.</summary>
         private void ShowRelicChoice()
         {
             if (Player.Loot.Count == 0 || Player.Ready) return;
@@ -166,8 +203,12 @@ namespace RogueLikeGame.UI
             OpenModal("relicModal");
             var modal = RelicModal;
             bool halt = State.Round > 1 && _session.Run.Engine.Plan[State.Round - 1].Halt;
-            Text(Box(modal, "row awakeningTitle"), halt ? "Grande halte · Relique au choix" : Player.RelicPending ? T("ui.relic.title") : "Butin", "title");
-            Text(modal, "Choisissez un objet, puis un porteur ou la Malle.", "muted wrap center");
+            bool treasure = State.Rival != null && _session.Run.Engine.Map(State)[State.Round].Doors[State.CurrentRoom] == RoomKind.Treasure;
+            string heading = halt ? "Grande halte · Relique au choix"
+                : Player.RelicPending ? T("ui.relic.title")
+                : treasure ? "Trésor · 1 choix parmi 3" : "Butin · 1 choix parmi 3";
+            Text(Box(modal, "row awakeningTitle"), heading, "title");
+            Text(modal, "Choisissez une récompense parmi ces trois offres.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
             var cards = new Dictionary<int, Button>();
             int? picked = null;
@@ -175,34 +216,110 @@ namespace RogueLikeGame.UI
             var later = Click(footer, T("ui.awakening.later"), CloseRelic, "choice later");
             var confirm = Click(footer, "Choisis un objet", () => _confirmRelic?.Invoke(), "primary relicConfirm", quiet: true);
             confirm.SetEnabled(false);
+            string OfferTitle(string id) => RunEngine.TryParseRelicOffer(id, out var er)
+                ? ExpeditionCard(er).title : _session.Run.Engine.ItemById(id).Name;
             _pickRelic = relic =>
             {
                 picked = relic;
                 foreach (var pair in cards) pair.Value.EnableInClassList("selected", pair.Key == relic);
-                confirm.text = T("ui.relic.confirm", _session.Run.Engine.ItemById(Player.Loot[relic]).Name);
+                confirm.text = T("ui.relic.confirm", OfferTitle(Player.Loot[relic]));
                 confirm.SetEnabled(true);
             };
             _confirmRelic = () =>
             {
                 if (picked == null) return;
+                bool isExpRelic = RunEngine.TryParseRelicOffer(Player.Loot[picked.Value], out _);
                 int next = State.NextItemId;
                 CloseRelic();
                 Send(Command.ChooseLoot(Me, State.Round, picked.Value));
+                if (isExpRelic) return;
                 var item = Player.Chest.Find(x => x.InstanceId == next);
                 if (item != null) ShowRelicBearer(item);
             };
             for (int i = 0; i < Player.Loot.Count; i++)
             {
                 int index = i;
-                var def = _session.Run.Engine.ItemById(Player.Loot[i]);
+                string entryId = Player.Loot[i];
                 var card = Click(row, "", () => _pickRelic(index), "awakeningCard relicCard");
-                ItemArt(Box(card, "awakeningArt"), def, 48);
-                Text(card, def.Name, "gold name");
-                Text(card, SlotName(def.Slot) + " · " + def.Description, "detail wrap");
+                if (RunEngine.TryParseRelicOffer(entryId, out var expRelic))
+                {
+                    var info = ExpeditionCard(expRelic);
+                    RelicArt(Box(card, "awakeningArt"), expRelic, 52);
+                    Text(card, info.title, "gold name wrap center");
+                    Text(card, "Relique d’expédition · " + info.effect, "detail wrap");
+                }
+                else
+                {
+                    var def = _session.Run.Engine.ItemById(entryId);
+                    ItemArt(Box(card, "awakeningArt"), def, 48);
+                    Text(card, def.Name, "gold name");
+                    Text(card, SlotName(def.Slot) + " · " + RarityTag(def.Rarity) + " · " + def.Description, "detail wrap");
+                }
                 cards[i] = card;
             }
             modal.schedule.Execute(() => row.Q<Button>()?.Focus());
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => later.Focus());
+        }
+
+        private bool HasMerchantOffers => Player.MerchantOffers != null && Player.MerchantOffers.Any(id => !string.IsNullOrEmpty(id));
+
+        /// <summary>Salle Marchand (#136) : étal de 3 offres visibles à prix distincts (4 / 7 / 12 lueurs).</summary>
+        private void ShowMerchant()
+        {
+            if (!HasMerchantOffers || Player.Ready) return;
+            _merchantPromptRound = State.Round;
+            OpenModal("relicModal");
+            var modal = RelicModal;
+            Text(Box(modal, "row awakeningTitle"), $"Marchand · {Player.Lueurs} lueurs", "title");
+            Text(modal, "Achat libre parmi ces 3 offres (max. 1 relique d’expédition par acte).", "muted wrap center");
+            var row = Box(modal, "row awakeningCards");
+            row.style.width = Length.Percent(100);
+            int act = _session.Run.Engine.Plan[State.Round].Act;
+            for (int i = 0; i < Player.MerchantOffers.Length; i++)
+            {
+                int slot = i;
+                string entryId = Player.MerchantOffers[i];
+                int price = Player.MerchantPrices[i];
+                bool sold = string.IsNullOrEmpty(entryId);
+                ExpeditionRelic expRelic = default;
+                bool isRelic = !sold && RunEngine.TryParseRelicOffer(entryId, out expRelic);
+                bool blockedRelic = isRelic && (Player.MerchantRelicAct == act || State.Players.Any(p => p.ExpeditionRelics.Contains(expRelic)));
+                bool chestFull = !sold && !isRelic && Player.Chest.Count >= RunEngine.ChestSize;
+                bool canBuy = !sold && !blockedRelic && !chestFull && Player.Lueurs >= price;
+                var card = Click(row, "", () =>
+                {
+                    if (!canBuy) return;
+                    Send(Command.BuyMerchantSlot(Me, State.Round, slot));
+                    if (HasMerchantOffers) ShowMerchant();
+                    else CloseRelic();
+                }, "awakeningCard relicCard", quiet: true);
+                card.SetEnabled(canBuy);
+                if (sold)
+                {
+                    Text(card, "Acheté", "muted name center");
+                    continue;
+                }
+                if (isRelic)
+                {
+                    var info = ExpeditionCard(expRelic);
+                    RelicArt(Box(card, "awakeningArt"), expRelic, 52);
+                    Text(card, info.title, "gold name wrap center");
+                    Text(card, "Relique d’expédition · " + info.effect, "detail wrap");
+                }
+                else
+                {
+                    var def = _session.Run.Engine.ItemById(entryId);
+                    ItemArt(Box(card, "awakeningArt"), def, 48);
+                    Text(card, def.Name, "gold name wrap center");
+                    Text(card, SlotName(def.Slot) + " · " + RarityTag(def.Rarity) + " · " + def.Description, "detail wrap");
+                }
+                string status = blockedRelic ? "Limite d’acte atteinte" : chestFull ? "Malle pleine" : $"Acheter · {price} lueurs";
+                Text(card, status, canBuy ? "gold center merchantPrice" : "muted center merchantPrice");
+            }
+            var footer = Box(modal, "row relicFooter");
+            var close = Click(footer, "Fermer", CloseRelic, "choice later");
+            modal.schedule.Execute(() => (row.Q<Button>() ?? close).Focus());
+            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
         }
 
         private void ShowRelicBearer(ItemInstance item)
@@ -260,6 +377,7 @@ namespace RogueLikeGame.UI
         {
             StockHeading(side, "Shield", Player.Chest.Count, RunEngine.ChestSize, "Malle");
             if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, "Butin", ShowRelicChoice, "stockLoot");
+            if (HasMerchantOffers) Click(_mobile ? _guide : _reserve, "Marchand", ShowMerchant, "stockLoot");
             _chest = Box(side, "chest");
             for (int i = 0; i < RunEngine.ChestSize; i++)
             {
@@ -330,7 +448,7 @@ namespace RogueLikeGame.UI
             ItemArt(socket, def, size);
             Tooltip(socket, false, false, () =>
             {
-                Text(_tip, def.Name + " · " + SlotName(def.Slot), "gold");
+                Text(_tip, def.Name + " · " + SlotName(def.Slot) + (ManorItems.IsEngine(def.Rarity) ? " · " + RarityTag(def.Rarity) : ""), "gold");
                 Text(_tip, def.Description, "detail");
             });
             if (!interactive || Player.Ready) return;
@@ -624,6 +742,12 @@ namespace RogueLikeGame.UI
                     advance += effect.FirstAdvance;
                     recovery += effect.Recovery;
                     offensiveMana += effect.OffensiveMana;
+                    if (effect.Rule == ItemRule.GoldenScale)
+                    {
+                        int steps = Math.Min(8, Math.Max(0, State.Players[owner].Lueurs) / 6);
+                        attack += steps;
+                        hp += 3 * steps;
+                    }
                 }
                 int delay = Math.Max(settings.MinimumDelay, settings.BasicActionCost * settings.ReferenceSpeed / def.Speed);
                 return new[] { attack, hp, armor, Math.Min(mana, Math.Max(0, def.MaxMana - 10)),
@@ -642,6 +766,14 @@ namespace RogueLikeGame.UI
                 stats.Add($"{labels[i]} {before[i]} → <color={color}>{after[i]}</color>");
             }
             if (stats.Count > 0) Text(parent, string.Join("   ", stats), "detail");
+            if (items.Any(x => Definition(x).Effects.Rule == ItemRule.ChameleonSeal))
+            {
+                var mate = State.Players[owner].Units.FirstOrDefault(u => !u.OnBench && u != unit && u.Column == unit.Column);
+                var borrowed = mate != null ? _session.Run.Engine.PreparedDefinition(State, mate, owner).Element
+                    : State.Players[owner].Units.FirstOrDefault(u => u.Hero) is RunUnit h ? _session.Run.Engine.PreparedDefinition(State, h, owner).Element : Element.None;
+                if (borrowed != Element.None && borrowed != def.Element)
+                    Text(parent, "Élément emprunté (Caméléon) : " + PrototypeText.ElementName(borrowed), "gold detail wrap");
+            }
         }
     }
 }

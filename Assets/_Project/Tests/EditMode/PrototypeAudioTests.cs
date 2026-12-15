@@ -241,7 +241,8 @@ namespace RogueLikeGame.Tests.EditMode
                 [CommandKind.ResolveMystery] = RunVeilLoss,
                 [CommandKind.ChoosePact] = RunVeilLoss,
                 [CommandKind.ObserveMystery] = MetaPage,
-                [CommandKind.ChooseExpeditionRelic] = ItemEquip
+                [CommandKind.ChooseExpeditionRelic] = ItemEquip,
+                [CommandKind.BuyMerchantSlot] = ShopBuy
             };
             foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
                 Assert.AreEqual(expected[kind], PrototypeAudio.CommandCue(kind), kind.ToString());

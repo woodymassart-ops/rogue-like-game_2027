@@ -15,7 +15,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
-        public int RelicWins(int start, int threat, int steps = 11, int count = 1000, int players = 1)
+        public int RelicWins(int start, int threat, int steps = 11, int count = 1000, int players = 1,
+            int relicPool = -1, int engineItemPool = -1, string starterItem = null,
+            List<long> r14Tics = null, List<long> r22Tics = null, Dictionary<string, int> winningTeams = null)
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
@@ -26,24 +28,53 @@ namespace RogueLikeGame.Tests.EditMode.Data
             ExpeditionRelic? relic = start < 0 ? null : (ExpeditionRelic)start;
             if (players == 1 && relic == ExpeditionRelic.SootFuse && threat == 0) tree.SetChoice(2, 2);
             if (relic == ExpeditionRelic.GromvirWhistle || relic.HasValue && (threat >= 4 || players == 2)) tree.SetChoice(4, 2);
+            bool useArchetype = relic.HasValue || relicPool > 0;
             int wins = 0;
             for (ulong seed = 1; seed <= (ulong)count; seed++)
             {
                 _samples.Clear();
                 _ratios.Clear();
-                var run = Play(db, players == 2 ? seed + 1200 : seed, relic.HasValue ? Bot.Archetype : Bot.Raisonnable,
-                    rival: rival, threat: threat, tree: tree, starter: relic, players: players);
-                if (run.Phase == RunPhase.Won) wins++;
+                var run = Play(db, players == 2 ? seed + 1200 : seed, useArchetype ? Bot.Archetype : Bot.Raisonnable,
+                    rival: rival, threat: threat, tree: tree, starter: relic, players: players,
+                    relicPool: relicPool, engineItemPool: engineItemPool, starterItem: starterItem);
+                foreach (var s in _samples)
+                {
+                    if (s.Round == 14 && s.Attempt == 0) r14Tics?.Add(s.Time);
+                    if (s.Round == 22 && s.Attempt == 0) r22Tics?.Add(s.Time);
+                }
+                if (run.Phase == RunPhase.Won)
+                {
+                    wins++;
+                    if (winningTeams != null)
+                    {
+                        string sig = string.Join("+", run.Players[0].Units.Where(u => !u.Hero && !u.OnBench)
+                            .Select(u => u.Id).Distinct().OrderBy(id => id, StringComparer.Ordinal));
+                        winningTeams[sig] = winningTeams.TryGetValue(sig, out int prev) ? prev + 1 : 1;
+                    }
+                }
             }
             return wins;
+        }
+
+        public static double EffectiveDiversity(Dictionary<string, int> counts)
+        {
+            long total = counts.Values.Sum();
+            if (total == 0) return 0;
+            long sumSq = counts.Values.Sum(c => (long)c * c);
+            return sumSq == 0 ? 0 : (double)(total * total) / sumSq;
         }
 
         [Test, Explicit("Témoins solo #134 sur 1 000 graines")]
         public void RelicControls()
         {
-            Assert.AreEqual(86, RelicWins(-1, 0, 0));
-            Assert.AreEqual(274, RelicWins(-1, 0, 6));
-            Assert.AreEqual(466, RelicWins(-1, 0));
+            int neuf = RelicWins(-1, 0, 0);
+            int mid = RelicWins(-1, 0, 6);
+            int full = RelicWins(-1, 0, 11);
+            Assert.IsTrue(neuf == 86 && mid == 274 && full == 466,
+                $"Témoins sans relique ni objet moteur :\n" +
+                $"  Neuf       : attendu=86  | obtenu={neuf}\n" +
+                $"  Mi-parcours: attendu=274 | obtenu={mid}\n" +
+                $"  Complet    : attendu=466 | obtenu={full}");
         }
 
         private const int BalanceSeeds = 1000;
@@ -227,15 +258,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             report.AppendLine("\nVictoires par relique de départ · profil complet · 1 000 graines");
             foreach (int threat in new[] { 0, 4, 5 })
             {
-                var (min, max) = threat == 0 ? (450, 620) : threat == 4 ? (180, 300) : (120, 220);
-                int[] results = new int[6];
-                foreach (ExpeditionRelic r in Enum.GetValues(typeof(ExpeditionRelic)))
+                var (min, max) = threat == 0 ? (480, 600) : threat == 4 ? (180, 300) : (120, 220);
+                var allRelics = (ExpeditionRelic[])Enum.GetValues(typeof(ExpeditionRelic));
+                int[] results = new int[allRelics.Length];
+                foreach (ExpeditionRelic r in allRelics)
                 {
                     int wins = results[(int)r] = RelicWins((int)r, threat);
                     string flag = wins < min || wins > max ? " · hors cible" : "";
                     report.AppendLine($"M{threat} · {r} · {wins}/{BalanceSeeds}{flag}");
                 }
                 report.AppendLine($"Écart · {results.Max() - results.Min()}/{BalanceSeeds}");
+            }
+            report.AppendLine("\nVictoires par objet moteur (donné au R1, sans relique) · profil complet · 1 000 graines");
+            foreach (string itemId in ManorItems.EngineIds)
+            {
+                int wins = RelicWins(-1, 0, 11, relicPool: 0, engineItemPool: 0, starterItem: itemId);
+                report.AppendLine($"M0 · {itemId} · {wins}/{BalanceSeeds}");
             }
             report.AppendLine($"Duo libre M0 · graines 1201–2200 · témoin {RelicWins(-1, 0, players: 2)}" +
                 $" · première carte de chaque trio {RelicWins(0, 0, players: 2)}/{BalanceSeeds}");

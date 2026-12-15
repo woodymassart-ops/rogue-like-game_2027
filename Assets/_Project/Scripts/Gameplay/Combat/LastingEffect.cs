@@ -6,7 +6,8 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         public CombatUnit Source, Partner;
         public EffectKind Kind;
-        public int Power, Remaining, Stolen;
+        public int Power, Remaining, Stolen, BurnStacks;
+        public bool ArmorPierce;
         public bool Stacks => Kind == EffectKind.Poison || Kind == EffectKind.Bleed;
     }
 
@@ -110,6 +111,25 @@ namespace RogueLikeGame.Gameplay.Combat
             if (kind == EffectKind.Mark) active.Power = active.Remaining = 0;
             if (active.Stacks)
                 active.Power = (int)Math.Min(kind == EffectKind.Poison ? 10 : 5, (long)active.Power + skill.Flat);
+            else if (kind == EffectKind.Burn && source.HasRule(Run.ItemRule.LiveEmber))
+            {
+                if (active.Power == 0)
+                {
+                    active.BurnStacks = 1;
+                    active.Power = Math.Min(15, skill.Flat);
+                }
+                else
+                {
+                    if (active.BurnStacks == 0) active.BurnStacks = 1;
+                    if (active.BurnStacks < 5)
+                    {
+                        active.BurnStacks++;
+                        active.Power = Math.Min(15, active.Power + skill.Flat);
+                    }
+                    else active.Power = Math.Min(15, Math.Max(active.Power, skill.Flat));
+                }
+                active.ArmorPierce = true;
+            }
             else
             {
                 if (skill.Flat < active.Power) return;
@@ -121,6 +141,9 @@ namespace RogueLikeGame.Gameplay.Combat
             if (kind == EffectKind.Freeze) active.Power = skill.Count;
             Reschedule(unit, previous);
             NotifyEffect(CombatEventType.EffectApplied, unit, active);
+            if ((kind == EffectKind.Freeze || kind == EffectKind.Slow) && source != unit &&
+                source.Side != unit.Side && Has(source, Run.ExpeditionRelic.ClockworkFrost))
+                ApplyClockworkFrost(source, unit);
         }
 
         private void Heal(CombatUnit source, CombatUnit unit, int amount, bool periodic)
@@ -132,6 +155,15 @@ namespace RogueLikeGame.Gameplay.Combat
                 Emit(CombatEventType.EffectTick, source.Id, unit.Id, (int)EffectKind.Regeneration, restored, 0);
             else
                 Emit(CombatEventType.Heal, source.Id, unit.Id, restored, 0, unit.Health);
+
+            int excess = amount - restored;
+            if (excess > 0 && unit.HasRule(Run.ItemRule.AegisHammer) && unit.AegisOverheal < 40)
+            {
+                int gain = Math.Min(excess, 40 - unit.AegisOverheal);
+                unit.AegisOverheal += gain;
+                unit.Shield = ClampToInt((long)unit.Shield + gain);
+                Emit(CombatEventType.ShieldGained, source.Id, unit.Id, gain, 0, unit.Shield);
+            }
 
             var poison = unit.Effects.Find(e => e.Kind == EffectKind.Poison);
             if (poison == null || restored == 0) return;
@@ -145,11 +177,15 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             if (unit.Terrain == TerrainKind.Thorns)
             {
-                ApplyDamage(-1, unit, 2, false, CombatEventFlags.None);
+                ApplyDamage(-1, unit, Has(unit, Run.ExpeditionRelic.SurveyorCompass) ? 4 : 2, false, CombatEventFlags.None);
                 if (!unit.IsAlive) return;
             }
-            if (unit.Terrain == TerrainKind.Spring && !unit.Effects.Exists(e => e.Kind == EffectKind.Regeneration && e.Power >= 2))
-                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Regeneration, 2, 1), SkillSlot.Offensive);
+            if (unit.Terrain == TerrainKind.Spring)
+            {
+                int power = Has(unit, Run.ExpeditionRelic.SurveyorCompass) ? 4 : 2;
+                if (!unit.Effects.Exists(e => e.Kind == EffectKind.Regeneration && e.Power >= power))
+                    ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Regeneration, power, 1), SkillSlot.Offensive);
+            }
             if (unit.Effects.Count == 0) return;
             for (int i = 0; i < unit.Effects.Count; i++)
             {
@@ -212,7 +248,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     if (effect.Kind == EffectKind.Freeze)
                     {
                         effect.Kind = EffectKind.FrostWard;
-                        effect.Remaining = effect.Power;
+                        effect.Remaining = Has(effect.Source, Run.ExpeditionRelic.ClockworkFrost) ? 1 : effect.Power;
                         unit.Effects.Add(effect);
                         NotifyEffect(CombatEventType.EffectApplied, unit, effect);
                     }
@@ -228,7 +264,12 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private void Hurt(CombatUnit unit, LastingEffect effect)
         {
-            int damage = effect.Kind == EffectKind.Poison ? effect.Power : Math.Max(1, effect.Power - unit.GetArmor(_time));
+            int armor = unit.GetArmor(_time);
+            int damage = effect.Kind == EffectKind.Poison
+                ? effect.Power
+                : effect.Kind == EffectKind.Burn && (effect.ArmorPierce || effect.Source.HasRule(Run.ItemRule.LiveEmber))
+                    ? Math.Max(1, effect.Power - (armor - armor / 2))
+                    : Math.Max(1, effect.Power - armor);
             ApplyDamage(effect.Source.Id, unit, damage, true, CombatEventFlags.None, effect);
         }
     }

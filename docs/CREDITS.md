@@ -18,6 +18,7 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 - **Antigravity** (images générées par IA, **contenu à déclarer sur Steam**) :
   - **Icônes d'effets sur la durée et de cases de terrain** (#124) : planche source `docs/sources/art/antigravity/icones-effets-terrain.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 11 icônes 32×32 dans `Assets/_Project/Art/UI/Resources/Manor/Effects/` et 7 icônes 64×64 dans `Assets/_Project/Art/UI/Resources/Manor/Terrain/`.
   - **Marche d'Auron à 4 directions dans le Domaine** (#124) : planche source `docs/sources/art/antigravity/auron-marche-4dir.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 16 images 80×72 dans `Assets/_Project/Art/Decor/Domaine/Resources/Domaine/Auron/`.
+  - **Icônes des 6 reliques d'expédition du lot 1** (#136) : planche source `docs/sources/art/antigravity/icones-reliques-1.png` (3×2, fond magenta détouré), découpée par `docs/sources/art/antigravity/decouper_reliques.py` en 6 icônes 64×64 dans `Assets/_Project/Art/UI/Resources/Manor/Relics/` (`soot_fuse.png`, `mad_pendulum.png`, `collector_purse.png`, `cracked_vial.png`, `gromvir_whistle.png`, `split_mirror.png`).
 
 ## Scènes des salles du manoir (#128)
 

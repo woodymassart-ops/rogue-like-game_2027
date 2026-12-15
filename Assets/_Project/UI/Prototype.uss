@@ -425,7 +425,11 @@
 .itemImage { width: 100%; height: 100%; }
 .qualityStarter { border-color: #ccc4d4; border-radius: 0; }
 .qualityCommon { border-color: #73cfff; border-radius: 6px; }
+.qualityCommonEngine { border-color: #5ee7b7; border-radius: 8px; border-bottom-width: 3px; }
+.qualityRareEngine { border-color: #d08bff; border-radius: 12px; border-bottom-width: 3px; }
 .qualityRelic { border-color: #ffd064; border-radius: 30px; border-bottom-width: 3px; }
+.relicIcon { flex-shrink: 0; align-self: center; }
+.merchantPrice { margin-top: 6px; font-size: var(--body); }
 .camp .tile.itemValid, .bench .cell.itemValid, .chest.itemValid {
     border-width: 2px; border-color: #83edb4; background-color: rgba(68,180,123,0.2);
 }
@@ -653,7 +657,8 @@
 .resources .hudChip { min-width: 92px; margin-right: 8px; }
 .resources .purse { border-color: var(--gold); }
 .resources .upkeep { min-width: 0; padding-left: 8px; padding-right: 8px; border-color: rgb(192, 80, 77); }
-.resources .expeditionChip { min-width: 0; width: 44px; padding: 0; margin-right: 4px; border-color: var(--gold); }
+.resources .expeditionChip { min-width: 0; width: 36px; padding: 0; margin-right: 2px; border-color: var(--gold); }
+.expeditionChip .expeditionCount { position: absolute; right: -2px; bottom: -4px; font-size: 13px; color: var(--gold); -unity-font-style: bold; margin: 0; }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
 .action.mapToggle { height: 48px; margin: 0 8px 0 0; padding: 0 14px; border-color: var(--gold); }
 .awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }

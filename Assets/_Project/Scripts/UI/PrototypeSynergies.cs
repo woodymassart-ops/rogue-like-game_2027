@@ -20,16 +20,50 @@ namespace RogueLikeGame.UI
 
         private IEnumerable<SynergyData> Synergies => _database.Entries.OfType<SynergyData>();
 
-        private List<UnitDefinition> DeployedDefinitions() =>
-            State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench)
-                .Select(u => _session.Run.Engine.PreparedDefinition(State, u, owner))).ToList();
+        private List<UnitDefinition> DeployedDefinitions()
+        {
+            var list = new List<UnitDefinition>();
+            for (int owner = 0; owner < State.Players.Length; owner++)
+            {
+                foreach (var u in State.Players[owner].Units)
+                {
+                    if (u.OnBench) continue;
+                    var def = _session.Run.Engine.PreparedDefinition(State, u, owner);
+                    list.Add(def);
+                    var borrowed = _session.Run.Engine.BorrowedElement(State, u, owner);
+                    if (borrowed != Element.None && borrowed != def.Element)
+                        list.Add(new UnitDefinition(def.Id + "#cam-" + (int)borrowed, def.Name, Race.None, borrowed,
+                            def.MaxHealth, def.Attack, def.Speed, def.Armor, def.MaxMana, def.StartingMana,
+                            def.CritChancePercent, def.Offensive, def.Defensive, def.Ultimate));
+                }
+            }
+            return list;
+        }
 
         private List<UnitDefinition> RuneMembers()
         {
             var cells = _session.Run.Engine.TerrainFor(State);
-            return State.Players.SelectMany((player, owner) => player.Units.Where(u => !u.OnBench &&
-                cells.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
-                    t.Row == u.Row && t.Column == u.Column)).Select(u => _session.Run.Engine.PreparedDefinition(State, u, owner))).ToList();
+            var list = new List<UnitDefinition>();
+            for (int owner = 0; owner < State.Players.Length; owner++)
+            {
+                int mult = State.Players[owner].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass) ? 2 : 1;
+                foreach (var u in State.Players[owner].Units)
+                {
+                    if (u.OnBench || !cells.Any(t => t.Side == CombatSide.Player && t.Kind == TerrainKind.Rune &&
+                        t.Row == u.Row && t.Column == u.Column)) continue;
+                    var def = _session.Run.Engine.PreparedDefinition(State, u, owner);
+                    var borrowed = _session.Run.Engine.BorrowedElement(State, u, owner);
+                    for (int k = 0; k < mult; k++)
+                    {
+                        list.Add(def);
+                        if (borrowed != Element.None && borrowed != def.Element)
+                            list.Add(new UnitDefinition(def.Id + "#cam-" + (int)borrowed, def.Name, Race.None, borrowed,
+                                def.MaxHealth, def.Attack, def.Speed, def.Armor, def.MaxMana, def.StartingMana,
+                                def.CritChancePercent, def.Offensive, def.Defensive, def.Ultimate));
+                    }
+                }
+            }
+            return list;
         }
 
         private List<string> TeamChanges(Command command)

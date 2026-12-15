@@ -17,7 +17,7 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 12;
+        public const int CurrentVersion = 13;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -168,6 +168,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var item in ManorItems.All)
                 {
                     if (v3 && item.Id == "plume") break;
+                    if (!rival && ManorItems.IsEngine(item.Rarity)) continue;
                     var e = ItemById(item.Id).Effects;
                     writer.Write(item.Id);
                     writer.Write((int)item.Slot);
@@ -185,6 +186,7 @@ namespace RogueLikeGame.Gameplay.Run
                     writer.Write(e.NormalUltimate);
                     writer.Write(e.HalfStun);
                     writer.Write((int)e.Priority);
+                    if (e.Rule != ItemRule.None) writer.Write((int)e.Rule);
                 }
             }
             if (rival)
@@ -212,15 +214,25 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
-            if (state?.Version < 12 && state.Players != null)
+            if (state?.Version < 13 && state.Players != null)
             {
-                state.RelicPool = 0;
+                if (state.Version < 12)
+                {
+                    state.RelicPool = 0;
+                    foreach (var old in state.Players.Where(x => x != null))
+                    {
+                        old.ExpeditionRelics = new List<ExpeditionRelic>();
+                        old.RelicChoices = Array.Empty<ExpeditionRelic>();
+                    }
+                }
+                state.EngineItemPool = DefaultEnginePool(state.RelicPool);
                 foreach (var old in state.Players.Where(x => x != null))
                 {
-                    old.ExpeditionRelics = new List<ExpeditionRelic>();
-                    old.RelicChoices = Array.Empty<ExpeditionRelic>();
+                    old.QueuedLoot ??= new List<string>();
+                    old.MerchantOffers ??= Array.Empty<string>();
+                    old.MerchantPrices ??= Array.Empty<int>();
                 }
-                if (state.Version == 11) state.Version = CurrentVersion;
+                if (state.Version is 11 or 12) state.Version = CurrentVersion;
             }
             if (state?.Version <= 10 && state.Events != null)
             {
@@ -333,7 +345,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int VeilLimit(int threat) => Plan.VeilMax - (threat >= 1 ? 2 : 0);
         private static int ChallengeFor(int threat) => threat >= 5 ? 2 : threat >= 3 ? 1 : 0;
 
-        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0)
+        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1)
         {
             if ((uint)threat > 5) throw new ArgumentOutOfRangeException(nameof(threat));
             if (threat > 0) challengeMode = ChallengeFor(threat);
@@ -368,7 +380,7 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Rival = RivalDirector.Start(_rival, playerCount);
                 state.Route = "0";
             }
-            BeginExpedition(state, relicPool);
+            BeginExpedition(state, relicPool, engineItemPool);
             Prepare(state, 0);
             return state;
         }
@@ -420,7 +432,7 @@ namespace RogueLikeGame.Gameplay.Run
         public static Counter[] PreviewCounters(RunState state, int door) => state.ChallengeMode == 0
             ? Array.Empty<Counter>() : ManorRules.Draw(state.Seed, state.Round + 1, door, NextReservation(state, door));
 
-        private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1)
+        private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1, int[] extraBonus = null)
         {
             if (state.Rival != null && state.Attempt == 0)
                 AdvanceRival(state, Math.Min(FinalRound, state.Round + 1));
@@ -434,13 +446,19 @@ namespace RogueLikeGame.Gameplay.Run
             }
             state.EnemyWeights = Array.Empty<EnemyWeight>();
             // Les deux étals rendent leurs offres avant le premier tirage.
-            foreach (var player in state.Players)
+            for (int pi = 0; pi < state.Players.Length; pi++)
             {
+                var player = state.Players[pi];
                 Release(state, player);
                 player.Ready = false;
                 player.RelayUsed = false;
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
+                player.BonusFreeRolls = 0;
+                player.BellRolls = 0;
+                player.BellSales = 0;
+                player.BellAttack = 0;
+                player.BellHealth = 0;
                 int income = Income(Plan[state.Round], player.Pacts.Contains(Pact.Credit) ? 0 : player.Lueurs, state.Streak, loot,
                     player.ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse));
                 if (state.Rival != null && state.Players.Length == 2)
@@ -450,7 +468,8 @@ namespace RogueLikeGame.Gameplay.Run
                         ? Plan[state.Round].BaseIncome : RivalTables.ProtectedIncome;
                     income -= Math.Min(upkeep, Math.Max(0, income - floor));
                 }
-                player.Lueurs += income + bonus - (state.Threat >= 4 && (sleeper < 0 || state.Players[sleeper] != player) ? 1 : 0);
+                int seatExtra = extraBonus != null && pi < extraBonus.Length ? extraBonus[pi] : 0;
+                player.Lueurs += income + bonus + seatExtra - (state.Threat >= 4 && (sleeper < 0 || state.Players[sleeper] != player) ? 1 : 0);
                 if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
@@ -744,11 +763,27 @@ namespace RogueLikeGame.Gameplay.Run
                     }
                     stock.Remaining += copies;
                     p.Lueurs += value;
+                    if (p.ExpeditionRelics.Contains(ExpeditionRelic.RevenantBell))
+                    {
+                        if (p.BellRolls < 1 && (unit.Stars >= 2 || GetCost(unit.Id) >= 2))
+                        {
+                            p.BellRolls++;
+                            p.BonusFreeRolls++;
+                        }
+                        if (p.BellSales < 3)
+                        {
+                            p.BellSales++;
+                            int mult = unit.Stars >= 2 ? 2 : 1;
+                            p.BellAttack += mult;
+                            p.BellHealth += 4 * mult;
+                        }
+                    }
                     break;
                 case CommandKind.Reroll:
-                    if (!p.FreeRoll && p.Lueurs < p.RerollPrice) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                    if (!p.FreeRoll && p.BonusFreeRolls <= 0 && p.Lueurs < p.RerollPrice) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     if (p.Locked.All(x => x)) return new CommandResult(CommandError.AllLocked, "Toutes les offres sont verrouillées.");
                     if (p.FreeRoll) p.FreeRoll = false;
+                    else if (p.BonusFreeRolls > 0) p.BonusFreeRolls--;
                     else p.Lueurs -= p.RerollPrice;
                     Release(state, p);
                     Fill(state, p);
@@ -844,11 +879,13 @@ namespace RogueLikeGame.Gameplay.Run
                     unit.PendingAwakening = false;
                     break;
                 case CommandKind.ToggleMerchant:
-                    if (state.Rival == null || state.Round >= FinalRound ||
+                    if (state.Rival == null || state.Round >= FinalRound || state.RelicPool > 0 ||
                         Map(state.Seed)[state.Round + 1].Doors[state.Rival.Votes[command.PlayerId]] != RoomKind.Merchant)
                         return new CommandResult(CommandError.Offer, "Aucun marchand.");
                     p.BuyAtMerchant = !p.BuyAtMerchant;
                     break;
+                case CommandKind.BuyMerchantSlot:
+                    return BuyMerchantSlot(state, p, command.Slot);
                 case CommandKind.ChooseDoor:
                     if (state.Rival == null || state.Round >= FinalRound ||
                         !Map(state.Seed)[state.Round].Exits(state.CurrentRoom).Contains(command.Slot))
@@ -875,8 +912,10 @@ namespace RogueLikeGame.Gameplay.Run
                     if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
                     if (!p.Units.Any(x => !x.OnBench)) return new CommandResult(CommandError.EmptyBoard, "Plateau vide.");
                     // Malle pleine : conserver le choix jusqu'à la prochaine victoire, sans bloquer le combat.
-                    if (p.Loot.Count > 0 && p.Chest.Count < ChestSize)
+                    while (p.Loot.Count > 0)
                     {
+                        bool isRelic = TryParseRelicOffer(p.Loot[0], out _);
+                        if (!isRelic && p.Chest.Count >= ChestSize) break;
                         var reward = Claim(state, p, 0);
                         if (!reward.Success) return reward;
                     }

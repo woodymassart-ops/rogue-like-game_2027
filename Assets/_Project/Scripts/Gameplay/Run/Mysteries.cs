@@ -261,9 +261,16 @@ namespace RogueLikeGame.Gameplay.Run
             return 0;
         }
 
-        public static IEnumerable<string> Rare(RunState s) => ManorItems.All.Where(x => x.Rarity == ItemRarity.Relic &&
-            !s.ClaimedRelics.Contains(x.Id) && !s.Players.Any(p => p.Loot.Contains(x.Id)) &&
-            !RunPlan.Long22.Rounds.Any(r => r.Signature == x.Id)).Select(x => x.Id);
+        public static IEnumerable<string> Rare(RunState s)
+        {
+            var relics = ManorItems.All.Where(x => x.Rarity == ItemRarity.Relic &&
+                !s.ClaimedRelics.Contains(x.Id) && !s.Players.Any(p => p.Loot.Contains(x.Id)) &&
+                !RunPlan.Long22.Rounds.Any(r => r.Signature == x.Id)).Select(x => x.Id).ToList();
+            if (relics.Count > 0 || s.RelicPool == 0 || s.EngineItemPool == 0) return relics;
+            return ManorItems.EngineIds.Take(s.EngineItemPool)
+                .Where(id => ManorItems.Find(id)?.Rarity == ItemRarity.RareEngine &&
+                    !s.Players.Any(p => p.Inventory.Any(x => x.Id == id) || p.Loot.Contains(id)));
+        }
 
         public static IEnumerable<string> ForgeRelics(RunState s, int player) =>
             Rare(s).Where((_,index) => index % s.Players.Length == player);
@@ -465,8 +472,11 @@ namespace RogueLikeGame.Gameplay.Run
                 void RelicFor(PlayerState owner, int index = 0)
                 {
                     string id = relics[index];
-                    if (s.ClaimedRelics.Contains(id)) id = Rare(s).First();
-                    s.ClaimedRelics.Add(id);
+                    if (ManorItems.Find(id).Rarity == ItemRarity.Relic)
+                    {
+                        if (s.ClaimedRelics.Contains(id)) id = Rare(s).First();
+                        if (ManorItems.Find(id).Rarity == ItemRarity.Relic) s.ClaimedRelics.Add(id);
+                    }
                     owner.Chest.Add(NewItem(s,id));
                     e.Relics++;
                 }

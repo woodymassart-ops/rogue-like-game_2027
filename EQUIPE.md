@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.60.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.61.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Antigravity + Claude | **0.61.0 livrée** : lot 2 des builds cassés (10 objets moteurs, Trésor et Marchand 1 parmi 3, 4 reliques, vraies icônes) ; Claude : reliques regroupées en une pastille ×N dans la barre du haut |
 | 15/12 | Codex + Antigravity + Claude | **0.60.0 livrée** : Offrande du Seuil, 6 reliques d'expédition à déblocage progressif (lot 1 des builds cassés) ; Codex à court de quota, Antigravity a fini le lot |
 | 15/12 | Codex + Claude | **0.59.0 livrée** : adversaire intelligent (cases de terrain, contre-placement, duc qui anticipe les combinaisons en Menace 3–5) |
 | 15/12 | Codex + Claude | **0.58.0 livrée** : courbe roguelite (profil neuf 9,2 %, mi-parcours 26 %, complet 45,7 % ; tout débloqué en ~15 runs) |

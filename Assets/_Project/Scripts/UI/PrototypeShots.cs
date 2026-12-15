@@ -304,12 +304,39 @@ namespace RogueLikeGame.UI
                             warning.worldBound.xMax > _forecast.worldBound.xMax + 1)
                             throw new InvalidOperationException("Annonce de contre hors frise");
                     }
-                    if (name == "135b-reliques-hud")
+                    if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres")
                     {
+                        var modal = RelicModal;
+                        if (modal == null)
+                            throw new InvalidOperationException($"Fenêtre absente pour {name}");
+                        var cards = modal.Query<Button>(className: "relicCard").ToList();
+                        if (cards.Count != 3)
+                            throw new InvalidOperationException($"Trois cartes attendues pour {name}, obtenu {cards.Count}");
+                        if (name == "135a-offrande-seuil")
+                        {
+                            var relicIcons = modal.Query<Image>(className: "relicIcon").ToList();
+                            if (relicIcons.Count == 0 || relicIcons.Any(i => i.image == null))
+                                throw new InvalidOperationException("Icônes de reliques absentes dans l’Offrande du Seuil");
+                        }
+                        if (name == "136b-marchand-3offres")
+                        {
+                            var prices = modal.Query<Label>(className: "merchantPrice").ToList();
+                            if (prices.Count != 3)
+                                throw new InvalidOperationException($"Trois prix attendus chez le Marchand, obtenu {prices.Count}");
+                        }
+                    }
+                    if (name is "135b-reliques-hud" or "136c-reliques-icones-hud")
+                    {
+                        // Une seule pastille (avec ×N au-delà d'une relique) pour ne pas chevaucher la frise.
                         if (_expeditionHud.childCount != 1)
-                            throw new InvalidOperationException("Relique absente du bandeau");
+                            throw new InvalidOperationException($"Reliques dans le bandeau : attendu 1 pastille, obtenu {_expeditionHud.childCount}");
+                        if (name == "136c-reliques-icones-hud" && _expeditionHud.Q<Label>(className: "expeditionCount") == null)
+                            throw new InvalidOperationException("Compteur ×N des reliques absent du bandeau");
+                        var relicIcons = _expeditionHud.Query<Image>(className: "relicIcon").ToList();
+                        if (relicIcons.Count != 1 || relicIcons.Any(i => i.image == null))
+                            throw new InvalidOperationException($"Vraies icônes de reliques absentes du bandeau ({name})");
                         if (!_mobile && _expeditionHud.worldBound.xMin < _forecast.worldBound.xMax - 1)
-                            throw new InvalidOperationException("Bandeau de reliques chevauche la frise");
+                            throw new InvalidOperationException($"Bandeau de reliques chevauche la frise ({name})");
                     }
                     if (name == "135c-reliques-domaine")
                     {
@@ -486,6 +513,30 @@ namespace RogueLikeGame.UI
             CloseRelic();
             Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = Me, Round = 1 });
             yield return Capture("135b-reliques-hud");
+            // Captures lot 2 (#136) : Trésor 1 parmi 3, Marchand 3 offres, et 6 reliques du lot 1 avec leurs vraies icônes.
+            Player.Lueurs = 25;
+            Player.Loot.Clear();
+            Player.Loot.AddRange(new[] { "dard", "cendre_vive", RunEngine.RelicOfferId(ExpeditionRelic.CrackedVial) });
+            ShowRelicChoice();
+            yield return Capture("136a-tresor-choix3");
+            CloseRelic();
+            Player.Loot.Clear();
+            Player.MerchantOffers = new[] { "marteau_egide", "prisme_echo", RunEngine.RelicOfferId(ExpeditionRelic.GromvirWhistle) };
+            Player.MerchantPrices = new[] { RunEngine.MerchantCommonEnginePrice, RunEngine.MerchantRareEnginePrice, RunEngine.MerchantRelicPrice };
+            ShowMerchant();
+            yield return Capture("136b-marchand-3offres");
+            CloseRelic();
+            Player.MerchantOffers = Array.Empty<string>();
+            Player.MerchantPrices = Array.Empty<int>();
+            Player.ExpeditionRelics.Clear();
+            Player.ExpeditionRelics.AddRange(new[]
+            {
+                ExpeditionRelic.SootFuse, ExpeditionRelic.MadPendulum, ExpeditionRelic.CollectorPurse,
+                ExpeditionRelic.CrackedVial, ExpeditionRelic.GromvirWhistle, ExpeditionRelic.SplitMirror
+            });
+            Player.Chest.Add(new ItemInstance { InstanceId = State.NextItemId++, Id = "rouage" });
+            RefreshPreparation(true);
+            yield return Capture("136c-reliques-icones-hud");
             CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
             Prepare();

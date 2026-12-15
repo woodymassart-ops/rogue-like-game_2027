@@ -171,11 +171,61 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
         public int KnownRelics = 3;
-        public int RelicPool => Math.Max(KnownRelics,
-            MaxThreat >= 2 ? 6 : MaxThreat >= 1 ? 5 :
-            Paid?.Count >= 3 || (long)Archives + Tree.Refund + Unlocked.ConvertAll(Price).Sum() >= 12 ? 4 : 3);
+        public int KnownEngineItems = 2;
+
+        private long TotalArchives => (long)Archives + Tree.Refund + (Unlocked?.ConvertAll(Price).Sum() ?? 0);
+
+        public int RelicPool
+        {
+            get
+            {
+                long a = TotalArchives;
+                int r = Paid?.Count ?? 0;
+                int byProgress =
+                    r >= 18 || a >= 82 ? 10 :
+                    r >= 15 || a >= 74 ? 9 :
+                    r >= 12 || a >= 62 ? 8 :
+                    r >= 9 || a >= 48 ? 6 :
+                    r >= 6 || a >= 30 ? 5 :
+                    r >= 3 || a >= 12 ? 4 : 3;
+                int byThreat = MaxThreat switch
+                {
+                    >= 5 => 10,
+                    4 => 9,
+                    3 => 8,
+                    2 => 6,
+                    1 => 5,
+                    _ => 3
+                };
+                return Math.Min(RunEngine.TotalRelics, Math.Max(KnownRelics, Math.Max(byProgress, byThreat)));
+            }
+        }
+
+        public int EngineItemPool
+        {
+            get
+            {
+                long a = TotalArchives;
+                int r = Paid?.Count ?? 0;
+                int byProgress =
+                    r >= 15 || a >= 74 ? 10 :
+                    r >= 12 || a >= 62 ? 9 :
+                    r >= 9 || a >= 48 ? 8 :
+                    r >= 6 || a >= 30 ? 6 :
+                    r >= 3 || a >= 12 ? 4 : 2;
+                int byThreat = MaxThreat switch
+                {
+                    >= 4 => 10,
+                    3 => 9,
+                    2 => 8,
+                    1 => 6,
+                    _ => 2
+                };
+                return Math.Min(RunEngine.TotalEngineItems, Math.Max(KnownEngineItems, Math.Max(byProgress, byThreat)));
+            }
+        }
         public const int DiscoveryRuns = 2;
         public HeroTree Tree;
         public const int DomainMax = 7;
@@ -264,7 +314,8 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public bool Validate() =>
-            Version == CurrentVersion && KnownRelics is >= 3 and <= 6 && Archives >= 0 && Paid != null && Unlocked != null &&
+            Version == CurrentVersion && KnownRelics is >= 3 and <= RunEngine.TotalRelics &&
+            KnownEngineItems is >= 2 and <= RunEngine.TotalEngineItems && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
             Tree.DomainLevel == 0 && Tree.Valid &&
@@ -281,7 +332,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Kit = default;
                 Version = 2;
             }
-            if (Version is not (2 or 3 or 4 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+            if (Version is not (2 or 3 or 4 or 5 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
                 !Unlocked.TrueForAll(c => Price(c) >= 0) ||
                 (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
@@ -312,6 +363,14 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 KnownRelics = 3;
                 KnownRelics = RelicPool;
+                Version = 5;
+            }
+            if (Version == 5)
+            {
+                KnownRelics = Math.Max(3, KnownRelics);
+                KnownRelics = RelicPool;
+                KnownEngineItems = 2;
+                KnownEngineItems = EngineItemPool;
                 Version = CurrentVersion;
             }
             return Validate();
@@ -327,6 +386,7 @@ namespace RogueLikeGame.Gameplay.Run
             Archives += LastGain;
             Paid.Add(id);
             KnownRelics = RelicPool;
+            KnownEngineItems = EngineItemPool;
             return true;
         }
 

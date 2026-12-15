@@ -4,6 +4,72 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
+## #136 · Builds cassés lot 2 : 10 objets moteurs, Trésor/Marchand 1 parmi 3 et 4 dernières reliques · 15 décembre 2026 · Antigravity
+
+Mesure hors Unity (`RunSimulation.RelicWins` et `RunSimulation.RelicControls`, catalogue en mémoire, Rival 1, **1 000 graines** : 1–1 000 en solo, 1 201–2 200 en duo).
+
+### Témoins sans relique ni objet moteur (`relicPool = 0`, `engineItemPool = 0`)
+
+Strictement inchangés par rapport à #134 et #135 :
+- **Solo M0** : neuf **86 (8,6 %)** · mi-parcours **274 (27,4 %)** · complet **466 (46,6 %)**.
+- **Solo complet** : M4 **90 (9,0 %)** · M5 **75 (7,5 %)**.
+- **Duo complet M0 (1 201–2 200, sans relais)** : **238 (23,8 %)**.
+
+### 10 reliques d’expédition (Lot 2 complet : Trésor/Marchand 1 parmi 3 + 10 objets moteurs, 1 000 graines)
+
+Profils alignés sur le déblocage progressif (`CampProfile` v6) : **Neuf** (pool 3 reliques / 2 moteurs), **Mi-parcours** (34 Archives, pool 5 reliques / 6 moteurs), **Complet** (pool 10 reliques / 10 moteurs, `Bot.Archetype`).
+
+| Relique de départ | Neuf M0 | Mi-parcours M0 | Complet M0 | Complet M4 | Complet M5 | R14 méd. | R22 méd. | `N_eff` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Témoin sans relique (#134)* | *86 (8,6 %)* | *274 (27,4 %)* | *466 (46,6 %)* | *90 (9,0 %)* | *75 (7,5 %)* | — | — | — |
+| **Mèche de suie** (`SootFuse`) | 53 (5,3 %) | 281 (28,1 %) | 507 (50,7 %) | **178 (17,8 %)** *(−0,2 pt)* | 161 (16,1 %) | 250 | **288** *(+8)* | 507,0 |
+| **Balancier fou** (`MadPendulum`) | 78 (7,8 %) | 327 (32,7 %) | **616 (61,6 %)** *(+1,6 pt)* | 207 (20,7 %) | 186 (18,6 %) | 228 | 270 | 616,0 |
+| **Bourse du percepteur** (`CollectorPurse`) | 91 (9,1 %) | 335 (33,5 %) | 590 (59,0 %) | 209 (20,9 %) | 201 (20,1 %) | 240 | **284** *(+4)* | 590,0 |
+| **Fiole fêlée** (`CrackedVial`) | 225 (22,5 %) | 362 (36,2 %) | **612 (61,2 %)** *(+1,2 pt)* | 226 (22,6 %) | 220 (22,0 %) | 228 | 276 | 612,0 |
+| **Sifflet de Gromvir** (`GromvirWhistle`) | 89 (8,9 %) | 309 (30,9 %) | **653 (65,3 %)** *(+5,3 pts)* | 253 (25,3 %) | **244 (24,4 %)** *(+2,4 pts)* | 216 | 250 | 653,0 |
+| **Miroir fendu** (`SplitMirror`) | 72 (7,2 %) | 322 (32,2 %) | 556 (55,6 %) | 182 (18,2 %) | 168 (16,8 %) | 228 | 264 | 556,0 |
+| **Clou de cercueil** (`CoffinNail`) | 111 (11,1 %) | 347 (34,7 %) | 590 (59,0 %) | 225 (22,5 %) | 208 (20,8 %) | 228 | **285** *(+5)* | 590,0 |
+| **Compas d’arpenteur** (`SurveyorCompass`) | 91 (9,1 %) | 329 (32,9 %) | 585 (58,5 %) | 215 (21,5 %) | 210 (21,0 %) | 252 | **295** *(+15)* | 585,0 |
+| **Givre d’horloge** (`ClockworkFrost`) | 63 (6,3 %) | 289 (28,9 %) | 564 (56,4 %) | 185 (18,5 %) | 169 (16,9 %) | 252 | **288** *(+8)* | 564,0 |
+| **Cloche des revenants** (`RevenantBell`) | 131 (13,1 %) | 392 (39,2 %) | **677 (67,7 %)** *(+7,7 pts)* | 280 (28,0 %) | 209 (20,9 %) | 228 | 280 | 677,0 |
+| **Moyenne des 10 reliques** | **100,4 (10,0 %)** | **329,3 (32,9 %)** | **595,0 (59,5 %)** | **216,0 (21,6 %)** | **197,6 (19,8 %)** | **236** | **278** | **4 402,2** *(global)* |
+
+- **Duo libre M0 (graines 1 201–2 200, profil complet, choix disjoints, sans relais)** : témoin **238 (23,8 %)** → Lot 2 **414 (41,4 %)** *(+17,6 pts)*.
+
+### 10 objets moteurs équipables (donnés isolément au R1, sans relique, 1 000 graines)
+
+Mesurés sur le même bot `Raisonnable` que le témoin (avec placement synergique de l’objet moteur), afin d’isoler l’effet pur de chaque objet :
+
+| Objet moteur | Rareté | Empl. | Neuf M0 | Mi-parcours M0 | Complet M0 | Écart Complet vs témoin (466) |
+|---|---|---|---:|---:|---:|---:|
+| **Dard d’alambic** (`dard`) | Commun moteur | Arme | 161 (16,1 %) | 379 (37,9 %) | 548 (54,8 %) | +82 (+8,2 pts) |
+| **Marteau d’égide** (`marteau_egide`) | Commun moteur | Arme | 128 (12,8 %) | 305 (30,5 %) | 492 (49,2 %) | +26 (+2,6 pts) |
+| **Clochette de rebond** (`clochette`) | Commun moteur | Parure | 139 (13,9 %) | 341 (34,1 %) | 531 (53,1 %) | +65 (+6,5 pts) |
+| **Botte de roque** (`botte_roque`) | Commun moteur | Parure | 109 (10,9 %) | 294 (29,4 %) | 484 (48,4 %) | +18 (+1,8 pt) |
+| **Cendre vive** (`cendre_vive`) | Rare moteur | Parure | 101 (10,1 %) | 284 (28,4 %) | 471 (47,1 %) | +5 (+0,5 pt) |
+| **Rouage de survitesse** (`rouage`) | Rare moteur | Arme | 103 (10,3 %) | 301 (30,1 %) | 479 (47,9 %) | +13 (+1,3 pt) |
+| **Prisme d’écho** (`prisme_echo`) | Rare moteur | Parure | 101 (10,1 %) | 293 (29,3 %) | 480 (48,0 %) | +14 (+1,4 pt) |
+| **Balance dorée** (`balance_doree`) | Rare moteur | Parure | 223 (22,3 %) | 463 (46,3 %) | **647 (64,7 %)** | **+181 (+18,1 pts)** |
+| **Siphon d’encre** (`siphon_encre`) | Rare moteur | Arme | 96 (9,6 %) | 280 (28,0 %) | 479 (47,9 %) | +13 (+1,3 pt) |
+| **Cachet de cire caméléon** (`cachet_cameleon`) | Rare moteur | Parure | 153 (15,3 %) | 305 (30,5 %) | 503 (50,3 %) | +37 (+3,7 pts) |
+| **Moyenne des 10 objets** | — | — | **131,4 (13,1 %)** | **324,5 (32,5 %)** | **511,4 (51,1 %)** | **+45,4 (+4,5 pts)** |
+
+### Contrôle des bornes de `docs/design/combos-casses.md` §5.2 et points hors bornes signalés
+
+- **Dans les bornes globales §5.2** :
+  - Solo M0 global : **59,5 %** (cible **48–60 %**) ; écart par relique autour de la moyenne : **−8,8 pts à +8,2 pts** (toutes les 10 reliques dans **±12 pts** autour de la moyenne).
+  - Solo M4 global : **21,6 %** (cible **18–30 %**) ; Solo M5 global : **19,8 %** (cible **12–22 %**).
+  - Diversité effective `N_eff` : **4 402,2** au global et **507–677** par relique (cible **≥ 140**).
+  - Durées médianes globales : **R14 = 236 tics**, **R22 = 278 tics** (cible **140–280 tics**).
+- **Points hors bornes individuels signalés** :
+  - **Solo M0 individuel > 60 %** : `Cloche des revenants` (**67,7 %**), `Sifflet de Gromvir` (**65,3 %**), `Balancier fou` (**61,6 %**), `Fiole fêlée` (**61,2 %**) — toutes restent dans ±12 pts de la moyenne (`59,5 %`), `Cloche des revenants` et `Sifflet de Gromvir` dépassant légèrement `65 %` (à surveiller si les joueurs trouvent le haut du lot trop facile).
+  - **Solo M4 / M5 individuels** : `Mèche de suie` termine à **17,8 %** en M4 (−0,2 pt sous 18 %) ; `Sifflet de Gromvir` termine à **24,4 %** en M5 (+2,4 pts au-dessus de 22 %, bien sous l’alerte 35 %).
+  - **Duo libre M0 (1 201–2 200)** : **41,4 %** (−3,6 pts sous la borne basse 45 % ; le bot duo joue sans relais ni coordination, et le gain +17,6 pts sur le témoin 23,8 % reste sain sans approcher 60 %).
+  - **Durée médiane R22 individuelle > 280 tics** : 5 reliques se situent entre **284 et 295 tics** (contre une médiane globale à **278 tics**, loin du seuil d’alerte Silence à 340).
+  - **Objet moteur isolé au R1** : `Balance dorée` culmine à **64,7 %** (+18,1 pts) lorsqu’elle est donnée gratuitement dès le Round 1 (cumul sur 21 combats). En partie réelle, c’est un `Rare moteur` (obtenu en Acte 2–3 ou au Marchand à 7 lueurs), déjà calibré à **+1 ATQ / +3 PV par tranche de 6 lueurs (max +8/+24)** et **+1 lueur/achèvement (max +2)**. Les moteurs de niche (`Cendre vive` +0,5 pt, `Siphon d’encre` +1,3 pt, `Rouage` +1,3 pt, `Prisme d’écho` +1,4 pt) restent discrets sur un bot générique sans relique mais explosent dans leur archétype dédié.
+
+**Calibrations effectuées pendant #136.** `Balance dorée` ramenée de +1/+4 par 5 lueurs (cap +12/+48, max +3 lueurs/combat) à **+1/+3 par 6 lueurs (cap +8/+24, max +2 lueurs/combat)** ; `Clou de cercueil` ramené de 40 % (3..30, Auron +15) à **30 % (2..18, Auron +10)** ; `Cloche des revenants` limitée à **1 relance gratuite/round sur vente de coût ≥ 2 ou ★★+** et **3 ventes/préparation** (ferme l’exploit d’achat/vente gratuit à 1 lueur qui la montait à 72 % M0 / 36 % M4).
+
 ## #135 · Reliques d’expédition, Offrande du Seuil et 6 moteurs · 15 décembre 2026 · Codex + Antigravity
 
 Mesure hors Unity avec `RunSimulation.RelicWins` et `RunSimulation.RelicControls`, catalogue en mémoire, Rival 1, 1 000 graines (1–1 000 en solo, 1 201–2 200 en duo). Les témoins sans relique (`relicPool = 0`, bot `Raisonnable`) restent bit-pour-bit identiques à #134 : solo M0 **86 / 274 / 466** (neuf / mi-parcours / complet), solo complet M4 **90** et M5 **75**, duo complet M0 (1 201–2 200) **238**.

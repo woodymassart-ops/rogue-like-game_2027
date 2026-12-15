@@ -208,9 +208,48 @@ namespace RogueLikeGame.Gameplay.Run
         public TerrainCell[] TerrainFor(RunState state)
         {
             var room = CombatRoom(state);
-            return TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
+            var baseCells = TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
                 ColumnsPerPlayer * state.Players.Length, state.Counters, IsDiscoveryAct(state));
+            if (state.RelicPool == 0 || !state.Players.Any(p => p.ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)))
+                return baseCells;
+            var cells = new List<TerrainCell>(baseCells);
+            for (int seat = 0; seat < state.Players.Length; seat++)
+            {
+                if (!state.Players[seat].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)) continue;
+                var rng = new RogueLikeGame.Gameplay.Random.Pcg32(state.Seed, 0)
+                    .Fork(FormattableString.Invariant($"compass/{state.Round}/{state.CurrentRoom}/p{seat}"));
+                var kind = rng.NextBool() ? TerrainKind.Altar : TerrainKind.Rune;
+                int startSlot = rng.NextInt(2 * ColumnsPerPlayer);
+                for (int offset = 0; offset < 2 * ColumnsPerPlayer; offset++)
+                {
+                    int slot = (startSlot + offset) % (2 * ColumnsPerPlayer);
+                    var row = (BoardRow)(slot / ColumnsPerPlayer);
+                    int col = seat * ColumnsPerPlayer + slot % ColumnsPerPlayer;
+                    if (cells.Exists(t => t.Side == CombatSide.Player && t.Row == row && t.Column == col)) continue;
+                    cells.Add(new TerrainCell(CombatSide.Player, row, col, kind));
+                    break;
+                }
+            }
+            return cells.ToArray();
         }
+
+        public Element BorrowedElement(RunState state, RunUnit unit, int owner)
+        {
+            if (unit == null || unit.OnBench || owner < 0 || owner >= state.Players.Length) return Element.None;
+            if (!unit.Items.Any(x => ItemById(x.Id).Effects.Rule == ItemRule.ChameleonSeal)) return Element.None;
+            var player = state.Players[owner];
+            var mate = player.Units.FirstOrDefault(u => !u.OnBench && u != unit && u.Column == unit.Column);
+            Element borrowed = mate != null
+                ? PreparedDefinition(state, mate, owner).Element
+                : player.Units.FirstOrDefault(u => u.Hero) is RunUnit hero
+                    ? PreparedDefinition(state, hero, owner).Element
+                    : Element.None;
+            return borrowed == PreparedDefinition(state, unit, owner).Element ? Element.None : borrowed;
+        }
+
+        private static UnitDefinition WithElement(UnitDefinition u, Element element) =>
+            new UnitDefinition(u.Id + "#cam-" + (int)element, u.Name, Race.None, element, u.MaxHealth, u.Attack,
+                u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive, u.Ultimate);
 
         public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner)
         {
@@ -245,9 +284,26 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             var terrain = TerrainFor(state);
-            var runeMembers = placements.Where(p => terrain.Any(t => t.Kind == TerrainKind.Rune && t.Matches(p)))
-                .Select(p => p.Definition).ToArray();
-            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeMembers);
+            var runeList = new List<UnitDefinition>();
+            var borrowedList = new Element[placements.Count];
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var p = placements[i];
+                int seat = p.Column / ColumnsPerPlayer;
+                Element borrowed = BorrowedElement(state, deployed[i], seat);
+                borrowedList[i] = borrowed;
+                bool onRune = terrain.Any(t => t.Kind == TerrainKind.Rune && t.Matches(p));
+                if (onRune)
+                {
+                    int mult = state.Players[seat].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass) ? 2 : 1;
+                    for (int k = 0; k < mult; k++)
+                    {
+                        runeList.Add(p.Definition);
+                        if (borrowed != Element.None) runeList.Add(WithElement(p.Definition, borrowed));
+                    }
+                }
+            }
+            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeList.ToArray(), borrowedList);
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -327,13 +383,19 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
-            List<RunUnit> deployed, MysteryState events, PlayerState[] players, UnitDefinition[] runeMembers)
+            List<RunUnit> deployed, MysteryState events, PlayerState[] players, UnitDefinition[] runeMembers,
+            Element[] borrowedElements = null)
         {
-            var (earth, abyss, goblins) = SynergyTiers(board.Select(x => x.Definition), runeMembers);
+            var synergyPool = board.Select(x => x.Definition).ToList();
+            if (borrowedElements != null)
+                for (int i = 0; i < board.Count; i++)
+                    if (borrowedElements[i] != Element.None)
+                        synergyPool.Add(WithElement(board[i].Definition, borrowedElements[i]));
+            var (earth, abyss, goblins) = SynergyTiers(synergyPool, runeMembers);
             bool enemy = deployed == null;
             bool auron = !enemy && deployed.Any(x => x.Hero && x.Id == "auron");
             // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 3, 20 et 20.
-            int celestial = board.Select(x => x.Definition).Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
+            int celestial = synergyPool.Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
                 + runeMembers.Count(x => x.Element == Element.Celestial);
             int halo = celestial >= 3 ? 20 : celestial >= 2 ? 10 : 0;
             // Chez le Rival, seuls les paliers des familles portées par une pierre sont ouverts.
@@ -344,6 +406,10 @@ namespace RogueLikeGame.Gameplay.Run
                 if (!runeMembers.Any(x => x.Element == Element.Celestial)) halo = 0;
                 if (!runeMembers.Any(Goblin)) goblins = 0;
             }
+            var leftmost = new RunUnit[players?.Length ?? 0];
+            if (!enemy)
+                for (int seat = 0; seat < players.Length; seat++)
+                    leftmost[seat] = Ordered(players[seat].Units.Where(u => !u.OnBench)).FirstOrDefault();
             var bonuses = new List<CombatStartModifier>();
             for (int i = 0; i < board.Count; i++)
             {
@@ -354,21 +420,39 @@ namespace RogueLikeGame.Gameplay.Run
                     ?? Array.Empty<(int InstanceId, ItemEffects effects)>();
                 var (attack, health, armor, mana) = Equipment(cell.Definition.Id, sources);
                 int side = cell.Column / ColumnsPerPlayer;
+                int shield = 0;
+                Element borrowed = borrowedElements != null && i < borrowedElements.Length ? borrowedElements[i] : Element.None;
                 if (!enemy)
                 {
                     if (players[side].Pacts.Contains(Pact.Legacy)) mana = 0;
                     mana += events.Mana[side];
                     if (events.Bearer[side] == unit.InstanceId) mana += 20;
                     if (auron && unit.Items.Count != 0) mana += 20;
+                    if (sources.Any(s => s.effects.Rule == ItemRule.GoldenScale))
+                    {
+                        int steps = Math.Min(8, Math.Max(0, players[side].Lueurs) / 6);
+                        attack += steps;
+                        health += 3 * steps;
+                    }
+                    if (unit.Hero && unit.Id == "auron" && players[side].ExpeditionRelics.Contains(ExpeditionRelic.CoffinNail))
+                        shield += 10;
+                    if (leftmost[side] == unit)
+                    {
+                        attack += players[side].BellAttack;
+                        health += players[side].BellHealth;
+                    }
                 }
-                int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
-                    ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
-                if (cell.Definition.Element == Element.Celestial)
+                bool isEarth = cell.Definition.Element == Element.Earth || borrowed == Element.Earth;
+                bool isCelestial = cell.Definition.Element == Element.Celestial || borrowed == Element.Celestial;
+                bool isVoid = cell.Definition.Element == Element.Void || borrowed == Element.Void;
+                if (cell.Row == BoardRow.Front && isEarth)
+                    shield += earth >= 4 ? 18 : earth >= 2 ? 8 : 0;
+                if (isCelestial)
                 {
                     shield += halo;
                     mana += halo;
                 }
-                bool steal = abyss >= 2 && cell.Definition.Element == Element.Void;
+                bool steal = abyss >= 2 && isVoid;
                 if (steal && abyss >= 3) attack += 2;
                 SkillDefinition death = null;
                 if (goblins >= 2 && Goblin(cell.Definition))
@@ -378,11 +462,12 @@ namespace RogueLikeGame.Gameplay.Run
                         new[] { SkillEffect.ManaGain(goblins >= 3 ? 30 : 15) });
                 }
                 if ((enemy || unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10))
-                    && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null) continue;
+                    && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null && borrowed == Element.None) continue;
                 bonuses.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, shield, mana, attack,
                     armor: armor, maxHealth: health, onDeath: death, equipment: sources, capStartingMana: true,
                     offensiveTargeting: steal ? TargetRule.EnemyBackRowFirst : (TargetRule?)null,
-                    offensiveExtraEffects: steal && (enemy || !players[side].Pacts.Contains(Pact.Breath)) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null));
+                    offensiveExtraEffects: steal && (enemy || !players[side].Pacts.Contains(Pact.Breath)) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null,
+                    bonusElement: borrowed));
             }
             return bonuses;
         }
@@ -523,10 +608,30 @@ namespace RogueLikeGame.Gameplay.Run
                     case RoomKind.Elite: state.EliteWins++; break;
                 }
                 for (int i = 0; i < state.Players.Length; i++)
-                    state.Players[i].Loot = PreviewLoot(state, i).Select(x => x.Id).ToList();
+                    state.Players[i].Loot = PreviewLootIds(state, i);
                 if (state.Round >= FinalRound)
                     foreach (var player in state.Players)
-                        if (player.Loot.Count > 0 && player.Chest.Count < ChestSize) Claim(state, player, 0);
+                        if (player.Loot.Count > 0 && (TryParseRelicOffer(player.Loot[0], out _) || player.Chest.Count < ChestSize)) Claim(state, player, 0);
+            }
+            // Balance dorée : +1 lueur par ennemi achevé par le porteur (max. +2 par combat).
+            int[] scaleRewards = new int[state.Players.Length];
+            for (int seat = 0; seat < state.Players.Length; seat++)
+            {
+                var bearers = state.Players[seat].Units.Where(u => !u.OnBench &&
+                    u.Items.Any(x => ItemById(x.Id).Effects.Rule == ItemRule.GoldenScale)).ToArray();
+                if (bearers.Length == 0) continue;
+                var killerIds = new HashSet<int>();
+                foreach (var u in result.Units)
+                    if (u.Side == CombatSide.Player && !u.IsSummon &&
+                        bearers.Any(b => b.Row == u.StartRow && b.Column == u.StartColumn))
+                        killerIds.Add(u.Id);
+                if (killerIds.Count == 0) continue;
+                int kills = 0;
+                foreach (var ev in result.Events)
+                    if (ev.Type == CombatEventType.UnitDied && killerIds.Contains(ev.Actor) &&
+                        ev.Target >= 0 && ev.Target < result.Units.Count && result.Units[ev.Target].Side == CombatSide.Enemy)
+                        kills++;
+                scaleRewards[seat] = Math.Min(2, kills);
             }
             if (state.Veil == 0 || (won && state.Round >= FinalRound))
             {
@@ -543,6 +648,11 @@ namespace RogueLikeGame.Gameplay.Run
             if (!won && line.Retry) state.Attempt++;
             else
             {
+                foreach (var player in state.Players)
+                {
+                    player.MerchantOffers = Array.Empty<string>();
+                    player.MerchantPrices = Array.Empty<int>();
+                }
                 if (state.Rival != null)
                 {
                     int door = state.Rival.SelectedDoor;
@@ -566,11 +676,13 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 state.Events.Loot = loot;
                 state.Events.Bonus = bonus;
+                for (int seat = 0; seat < state.Players.Length; seat++)
+                    state.Players[seat].Lueurs += scaleRewards[seat];
                 state.Rival.Teams.RemoveAll(t => t.Round < state.Round);
                 state.Phase = RunPhase.Preparation;
                 foreach (var p in state.Players) { p.Ready = false; p.OfferedUnitId = 0; }
             }
-            else Prepare(state, loot, bonus);
+            else Prepare(state, loot, bonus, extraBonus: scaleRewards);
             return Success();
         }
     }

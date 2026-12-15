@@ -477,6 +477,7 @@ namespace RogueLikeGame.UI
                 CommandKind.ChoosePact => RunVeilLoss,
                 CommandKind.ObserveMystery => MetaPage,
                 CommandKind.ChooseExpeditionRelic => ItemEquip,
+                CommandKind.BuyMerchantSlot => ShopBuy,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Commande inconnue.")
             };
         }
@@ -664,7 +665,8 @@ namespace RogueLikeGame.UI
             }
             switch (kind)
             {
-                case CommandKind.BuyUnit: PlayBuy(); break;
+                case CommandKind.BuyUnit:
+                case CommandKind.BuyMerchantSlot: PlayBuy(); break;
                 case CommandKind.GiveItem: Play(ItemDrop, pitch: 1.12f); break;
                 case CommandKind.ChooseDoor: Play(MetaDoorOpen, pitch: 1.12f, gainDb: -1f); break;
                 case CommandKind.ToggleMerchant: Play(ShopSell, pitch: 1.2f, gainDb: -7f); break;

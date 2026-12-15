@@ -49,10 +49,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             s.Players[0].ExpeditionRelics = null;
             s.Players[0].RelicChoices = null;
             Assert.IsTrue(_engine.ValidateLoad(s).Success);
-            Assert.AreEqual(12, s.Version);
+            Assert.AreEqual(RunEngine.CurrentVersion, s.Version);
             Assert.IsEmpty(s.Players[0].ExpeditionRelics);
             Assert.IsEmpty(s.Players[0].RelicChoices);
-            Assert.IsEmpty(_engine.Create(42, discovery: true, relicPool: 6).Players[0].RelicChoices);
+            Assert.IsEmpty(_engine.Create(42, discovery: true, relicPool: RunEngine.TotalRelics).Players[0].RelicChoices);
         }
 
         [Test]
@@ -103,7 +103,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.AreEqual(all.Length, all.Distinct().Count());
                 for (int seat = 0; seat < seats; seat++)
                 {
-                    Assert.AreEqual(seats == 1 ? 3 : 3 - step, state.Players[seat].RelicChoices.Length);
+                    Assert.AreEqual(3, state.Players[seat].RelicChoices.Length,
+                        $"Siège {seat} étape {step} : attendu 3 choix disjoints (pool={state.RelicPool}), obtenu {state.Players[seat].RelicChoices.Length} ({string.Join(", ", state.Players[seat].RelicChoices)})");
                     var command = Pick(seat);
                     command.Round = state.Round;
                     Assert.IsTrue(engine.Apply(state, command).Success);

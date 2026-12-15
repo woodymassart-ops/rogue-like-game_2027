@@ -1370,11 +1370,14 @@ namespace RogueLikeGame.UI
                 string Description(MapColumn column, int index)
                 {
                     var kind = column.Doors[index];
-                    string item = kind is RoomKind.Merchant or RoomKind.Treasure
+                    bool engineRooms = ui.State.RelicPool > 0;
+                    string item = !engineRooms && kind is RoomKind.Merchant or RoomKind.Treasure
                         ? ui._session.Run.Engine.RoomItem(ui.State.Seed, column.Round, index).Name : "";
                     string effect = kind switch
                     {
                         RoomKind.Rest => "+2 Voile ou une relance si plein",
+                        RoomKind.Merchant when engineRooms => "Étal · 3 offres (4 / 7 / 12 lueurs)",
+                        RoomKind.Treasure when engineRooms => "Trésor · choix 1 parmi 3",
                         RoomKind.Merchant => item + " · 2 lueurs",
                         RoomKind.Treasure => item + " · offert",
                         RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0
@@ -1577,8 +1580,9 @@ namespace RogueLikeGame.UI
                         veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
                     }
                     foreach (int j in exits) nodes[step, j].SetEnabled(!owner.Ready);
+                    bool engineRooms = ui.State.RelicPool > 0;
                     bool full = owner.Chest.Count >= RunEngine.ChestSize;
-                    bool trade = room == RoomKind.Merchant;
+                    bool trade = room == RoomKind.Merchant && !engineRooms;
                     merchant.style.display = trade ? DisplayStyle.Flex : DisplayStyle.None;
                     merchant.text = buy ? "Annuler achat" : "Acheter · 2";
                     merchant.SetEnabled(!owner.Ready && (buy || (!full && owner.Lueurs >= RunEngine.MerchantPrice)));
@@ -1586,6 +1590,8 @@ namespace RogueLikeGame.UI
                     {
                         RoomKind.Rest when ui.State.Veil < ui._session.Run.Engine.VeilLimit(ui.State.Threat) => "+2 Voile",
                         RoomKind.Rest or RoomKind.Combat when target.IsFork => "1 relance gratuite",
+                        RoomKind.Merchant when engineRooms => "Étal · 3 offres (4 / 7 / 12 lueurs)",
+                        RoomKind.Treasure when engineRooms => "Trésor · choix 1 parmi 3",
                         RoomKind.Merchant or RoomKind.Treasure when full => "Malle pleine",
                         RoomKind.Merchant or RoomKind.Treasure => ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name +
                             (trade ? (buy ? " · achat prévu" : " · 2 lueurs") : " · offert"),

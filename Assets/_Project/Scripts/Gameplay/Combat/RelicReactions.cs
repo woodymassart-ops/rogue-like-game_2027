@@ -8,7 +8,7 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         private const int MaxChainDepth = 16;
         private int _chain, _chainAction = -1, _whistles, _echoes, _enemyTurns;
-        private int _fires, _transfers;
+        private int _fires, _transfers, _thorns, _frosts;
         private const int MaxReactions = 64;
         private bool _indirect;
 
@@ -47,12 +47,105 @@ namespace RogueLikeGame.Gameplay.Combat
                 u.Killer = killer >= 0 ? _units[killer] : u;
         }
 
+        private bool NextChain()
+        {
+            if (_chainAction != _actionIndex) { _chainAction = _actionIndex; _chain = 0; }
+            return ++_chain <= MaxChainDepth;
+        }
+
+        private void ReflectShield(CombatUnit attacker, CombatUnit defender)
+        {
+            if (attacker == null || attacker == defender || attacker.Side == defender.Side || !attacker.IsAlive ||
+                defender.Shield <= 0 || _indirect || !Has(defender, ExpeditionRelic.CoffinNail)) return;
+            if (_thorns >= MaxReactions || !NextChain()) return;
+            _thorns++;
+            int reflect = Math.Min(18, Math.Max(2, defender.Shield * 30 / 100));
+            _indirect = true;
+            ApplyDamage(defender.Id, attacker, reflect, true, CombatEventFlags.None);
+            _indirect = false;
+        }
+
+        private void ApplyClockworkFrost(CombatUnit source, CombatUnit target)
+        {
+            if (source == null || target == null || source.Side == target.Side || !target.IsAlive ||
+                _indirect || !Has(source, ExpeditionRelic.ClockworkFrost)) return;
+            if (_frosts >= MaxReactions || !NextChain()) return;
+            _frosts++;
+            _indirect = true;
+            ApplyDamage(source.Id, target, 6, true, CombatEventFlags.None);
+            _indirect = false;
+            if (target.IsAlive) ChangeMana(source, target, -10);
+        }
+
+        private void ApplyInkSiphon(CombatUnit source, CombatUnit target, int drained)
+        {
+            if (drained <= 0 || source == null || target == null || source == target ||
+                source.Side == target.Side || !source.HasRule(ItemRule.InkSiphon)) return;
+            int value = Math.Min(30, drained / 2);
+            if (value <= 0) return;
+            if (target.IsAlive) ApplyDamage(source.Id, target, value, true, CombatEventFlags.None);
+            if (source.IsAlive)
+            {
+                source.Shield = ClampToInt((long)source.Shield + value);
+                Emit(CombatEventType.ShieldGained, source.Id, source.Id, value, 0, source.Shield);
+            }
+        }
+
+        private bool AnyReboundBell(CombatSide side)
+        {
+            foreach (var u in _units)
+                if (u.IsAlive && u.Side == side && u.HasRule(ItemRule.ReboundBell) && u.ReboundTriggers < 8)
+                    return true;
+            return false;
+        }
+
+        private bool AnyCastlingBoot()
+        {
+            foreach (var u in _units)
+                if (u.IsAlive && u.HasRule(ItemRule.CastlingBoot))
+                    return true;
+            return false;
+        }
+
+        private void OnUnitMoved(CombatUnit moved)
+        {
+            if (!AnyCastlingBoot()) return;
+            if (moved != null && moved.IsAlive)
+            {
+                TerrainKind arrival = TerrainKind.None;
+                foreach (var cell in _rules.Terrain)
+                    if (cell.Side == moved.Side && cell.Row == moved.Row && cell.Column == moved.Column)
+                    {
+                        arrival = cell.Kind;
+                        break;
+                    }
+                moved.Terrain = arrival;
+                ApplyArrivalTerrain(moved, arrival);
+            }
+            foreach (var u in _units)
+            {
+                if (!u.IsAlive || !u.HasRule(ItemRule.CastlingBoot) || u.CastlingTriggers >= 5) continue;
+                u.CastlingTriggers++;
+                ChangeMana(u, u, 15);
+                u.AddModifier(UnitStat.Attack, 3, long.MaxValue, false);
+                Emit(CombatEventType.StatChanged, u.Id, u.Id, 3, (int)UnitStat.Attack, 0);
+            }
+        }
+
         // La file des morts est itérative, y compris pour les doses qui débordent.
         private void ReactToDeath(CombatUnit dead)
         {
+            foreach (var ally in _units)
+            {
+                if (ally == dead || !ally.IsAlive || ally.Side != dead.Side ||
+                    !ally.HasRule(ItemRule.ReboundBell) || ally.ReboundTriggers >= 8) continue;
+                ally.ReboundTriggers++;
+                ChangeMana(dead, ally, 15);
+                ally.AddModifier(UnitStat.Attack, 2, long.MaxValue, false);
+                Emit(CombatEventType.StatChanged, dead.Id, ally.Id, 2, (int)UnitStat.Attack, 0);
+            }
             if (dead.Killer == null && dead.DyingBurn == null && dead.DyingPoison == null) return;
-            if (_chainAction != _actionIndex) { _chainAction = _actionIndex; _chain = 0; }
-            if (++_chain > MaxChainDepth) return;
+            if (!NextChain()) return;
             if (dead.DyingBurn is LastingEffect burn && _fires++ < MaxReactions)
             {
                 foreach (var n in _units)

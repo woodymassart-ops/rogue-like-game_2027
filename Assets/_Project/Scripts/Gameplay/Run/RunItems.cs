@@ -76,19 +76,63 @@ namespace RogueLikeGame.Gameplay.Run
             return Success();
         }
 
+        private static List<string> UnlockedEngines(RunState state, ItemRarity rarity, PlayerState owner, HashSet<string> exclude)
+        {
+            var list = new List<string>();
+            int limit = Math.Min(state.EngineItemPool, ManorItems.EngineIds.Length);
+            for (int i = 0; i < limit; i++)
+            {
+                string id = ManorItems.EngineIds[i];
+                var def = ManorItems.Find(id);
+                if (def == null || def.Rarity != rarity || exclude.Contains(id)) continue;
+                if (rarity == ItemRarity.RareEngine && owner != null &&
+                    (owner.Inventory.Any(x => x.Id == id) || owner.Loot.Contains(id) || owner.QueuedLoot.Contains(id)))
+                    continue;
+                list.Add(id);
+            }
+            return list;
+        }
+
+        private static string PickNext(List<string> primary, List<string> fallback1, List<string> fallback2, HashSet<string> used)
+        {
+            foreach (var pool in new[] { primary, fallback1, fallback2 })
+            {
+                if (pool == null) continue;
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    if (!used.Add(pool[i])) continue;
+                    string id = pool[i];
+                    pool.RemoveAt(i);
+                    return id;
+                }
+            }
+            return null;
+        }
+
         // Flux indépendant des étals. Un round marqué par bloc, puis élite et gardien du Manoir.
         public IReadOnlyList<ItemDefinition> PreviewLoot(RunState state, int playerId)
         {
+            return PreviewLootIds(state, playerId)
+                .Where(id => !TryParseRelicOffer(id, out _))
+                .Select(ItemById).ToArray();
+        }
+
+        private List<string> PreviewLootIds(RunState state, int playerId)
+        {
             int round = state.Round;
             var line = Plan[round];
-            if (line.Loot == LootKind.Window)
+            bool mapElite = state.RelicPool > 0 && line.Loot == LootKind.None && CombatRoom(state) == RoomKind.Elite;
+            if (!mapElite)
             {
-                var schedule = new Pcg32(state.Seed, 0).Fork("manor/loot");
-                int size = Plan.Rounds.Count(x => x.Window == line.Window);
-                int marked = line.Window + schedule.Fork(FormattableString.Invariant($"block-{line.Window}")).NextInt(size);
-                if (round != marked) return Array.Empty<ItemDefinition>();
+                if (line.Loot == LootKind.Window)
+                {
+                    var schedule = new Pcg32(state.Seed, 0).Fork("manor/loot");
+                    int size = Plan.Rounds.Count(x => x.Window == line.Window);
+                    int marked = line.Window + schedule.Fork(FormattableString.Invariant($"block-{line.Window}")).NextInt(size);
+                    if (round != marked) return new List<string>();
+                }
+                else if (line.Loot == LootKind.None) return new List<string>();
             }
-            else if (line.Loot == LootKind.None) return Array.Empty<ItemDefinition>();
 
             var random = Stream(state, "manor/items");
             var common = ManorItems.All.Where(x => x.Rarity == ItemRarity.Common).ToList();
@@ -97,27 +141,101 @@ namespace RogueLikeGame.Gameplay.Run
                 !state.ClaimedRelics.Contains(x.Id) && !RunPlan.Long22.Rounds.Any(r => r.Signature == x.Id && r.Round > line.Round)).ToList();
             if (state.Players.Length == 2) random.Shuffle(rare);
             if (line.Signature != null) rare = rare.OrderByDescending(x => x.Id == line.Signature).ToList();
-            var offers = new List<ItemDefinition>();
-            if (line.Loot == LootKind.Relic)
-                offers.AddRange(rare.Where((x, i) => i % state.Players.Length == playerId).Take(3));
-            offers.AddRange(common.Skip(playerId * 3).Take(3 - offers.Count));
-            return offers.Select(x => ItemById(x.Id)).ToArray();
+
+            // Témoin historique sans reliques ni objets moteurs : comportement strictement identique (#134/#135).
+            if (state.RelicPool == 0)
+            {
+                var plain = new List<string>();
+                if (line.Loot == LootKind.Relic)
+                    plain.AddRange(rare.Where((x, i) => i % state.Players.Length == playerId).Take(3).Select(x => x.Id));
+                plain.AddRange(common.Skip(playerId * 3).Take(3 - plain.Count).Select(x => x.Id));
+                return plain;
+            }
+
+            // Lot 2 (#136) : objets moteurs dans les fenêtres, élites de carte et élites fixes ; choix disjoints en duo.
+            var sharedUsed = new HashSet<string>(StringComparer.Ordinal);
+            var commonIds = common.Select(x => x.Id).ToList();
+            var perSeat = new List<string>[state.Players.Length];
+            for (int seat = 0; seat < state.Players.Length; seat++)
+            {
+                var p = state.Players[seat];
+                var seatRng = Stream(state, FormattableString.Invariant($"manor/engine-loot/p{seat}"));
+                var ce = UnlockedEngines(state, ItemRarity.CommonEngine, p, sharedUsed);
+                var re = UnlockedEngines(state, ItemRarity.RareEngine, p, sharedUsed);
+                seatRng.Shuffle(ce);
+                seatRng.Shuffle(re);
+                var offers = new List<string>(3);
+                void Add(string id)
+                {
+                    if (id != null && offers.Count < 3) offers.Add(id);
+                }
+
+                if (mapElite)
+                {
+                    Add(PickNext(ce, commonIds, null, sharedUsed));
+                    Add(PickNext(ce, commonIds, null, sharedUsed));
+                    Add(PickNext(re, ce, commonIds, sharedUsed));
+                }
+                else if (line.Loot == LootKind.Relic)
+                {
+                    foreach (var r in rare.Where((x, i) => i % state.Players.Length == seat).Take(3))
+                        if (sharedUsed.Add(r.Id)) Add(r.Id);
+                    while (offers.Count < 3) Add(PickNext(re, ce, commonIds, sharedUsed));
+                }
+                else if (line.Loot == LootKind.Commons || line.Act >= 2)
+                {
+                    Add(PickNext(commonIds, ce, null, sharedUsed));
+                    Add(PickNext(ce, commonIds, null, sharedUsed));
+                    Add(PickNext(re, ce, commonIds, sharedUsed));
+                }
+                else
+                {
+                    // Fenêtre Acte 1 : 2 Communs classiques + 1 Commun moteur.
+                    Add(PickNext(commonIds, null, null, sharedUsed));
+                    Add(PickNext(commonIds, null, null, sharedUsed));
+                    Add(PickNext(ce, commonIds, null, sharedUsed));
+                }
+                while (offers.Count < 3)
+                {
+                    var fallback = ManorItems.All.FirstOrDefault(x => x.Rarity == ItemRarity.Common && !offers.Contains(x.Id));
+                    if (fallback == null) break;
+                    offers.Add(fallback.Id);
+                }
+                perSeat[seat] = offers;
+            }
+            return perSeat[playerId];
         }
 
         private static CommandResult Claim(RunState state, PlayerState p, int slot)
         {
             if (slot < 0 || slot >= p.Loot.Count) return new CommandResult(CommandError.Offer, "Butin indisponible.");
-            if (p.Chest.Count >= ChestSize) return FullChest();
-            var definition = ManorItems.Find(p.Loot[slot]);
-            if (definition.Rarity == ItemRarity.Relic)
+            string picked = p.Loot[slot];
+            if (TryParseRelicOffer(picked, out var expRelic))
             {
-                if (state.ClaimedRelics.Contains(definition.Id))
+                if ((uint)expRelic >= state.RelicPool || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
                     return new CommandResult(CommandError.Relic, "Relique déjà obtenue.");
-                state.ClaimedRelics.Add(definition.Id);
+                p.ExpeditionRelics.Add(expRelic);
             }
-            p.Chest.Add(NewItem(state, definition.Id));
+            else
+            {
+                if (p.Chest.Count >= ChestSize) return FullChest();
+                var definition = ManorItems.Find(picked);
+                if (definition == null) return new CommandResult(CommandError.Offer, "Butin indisponible.");
+                if (definition.Rarity == ItemRarity.Relic)
+                {
+                    if (state.ClaimedRelics.Contains(definition.Id))
+                        return new CommandResult(CommandError.Relic, "Relique déjà obtenue.");
+                    state.ClaimedRelics.Add(definition.Id);
+                }
+                p.Chest.Add(NewItem(state, definition.Id));
+            }
             p.Loot.Clear();
             p.RelicPending = false;
+            if (p.QueuedLoot.Count > 0)
+            {
+                p.Loot.AddRange(p.QueuedLoot);
+                p.QueuedLoot.Clear();
+            }
             SyncRelics(p);
             return Success();
         }
@@ -186,8 +304,14 @@ namespace RogueLikeGame.Gameplay.Run
                 if (p.Chest == null || p.Chest.Count > ChestSize || p.Loot == null ||
                     p.Loot.Count != 0 && p.Loot.Count != 3 || p.Loot.Distinct().Count() != p.Loot.Count ||
                     p.Units.Any(u => u.Items == null)) return false;
-                foreach (string id in p.Loot)
+                foreach (string id in p.Loot.Concat(p.QueuedLoot ?? Enumerable.Empty<string>()))
                 {
+                    if (TryParseRelicOffer(id, out var expRelic))
+                    {
+                        if ((uint)expRelic >= state.RelicPool || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
+                            return false;
+                        continue;
+                    }
                     var def = ManorItems.Find(id);
                     if (def == null || def.Rarity == ItemRarity.Starter ||
                         def.Rarity == ItemRarity.Relic && (!unique.Add(id) || state.ClaimedRelics.Contains(id))) return false;

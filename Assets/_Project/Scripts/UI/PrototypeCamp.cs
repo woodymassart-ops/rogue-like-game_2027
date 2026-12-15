@@ -575,18 +575,22 @@ namespace RogueLikeGame.UI
             }
             else if (tab == CampPlace.Fire)
             {
-                Text(panel, $"Reliques d’expédition · {p.RelicPool}/6", "gold center");
+                Text(panel, $"Reliques d’expédition · {p.RelicPool}/{RunEngine.TotalRelics}   ·   Objets moteurs · {p.EngineItemPool}/{RunEngine.TotalEngineItems}", "gold center wrap");
                 foreach (ExpeditionRelic relic in Enum.GetValues(typeof(ExpeditionRelic)))
                 {
                     var info = ExpeditionCard(relic);
                     bool known = (int)relic < p.RelicPool;
                     var row = Box(panel, "row");
-                    Glyph(row, known ? info.glyph : PrototypeGlyphs.Lock, 2);
+                    if (known) RelicArt(row, relic, 24);
+                    else Glyph(row, PrototypeGlyphs.Lock, 2);
                     string condition = relic switch
                     {
                         ExpeditionRelic.CrackedVial => "3 parties ou 12 Archives cumulées",
-                        ExpeditionRelic.GromvirWhistle => "Atteindre la Menace 1",
-                        _ => "Atteindre la Menace 2"
+                        ExpeditionRelic.GromvirWhistle => "Menace 1 · ou 6 parties / 30 Archives",
+                        ExpeditionRelic.SplitMirror => "Menace 2 · ou 9 parties / 48 Archives",
+                        ExpeditionRelic.CoffinNail or ExpeditionRelic.SurveyorCompass => "Menace 3 · ou 12 parties / 62 Archives",
+                        ExpeditionRelic.ClockworkFrost => "Menace 4 · ou 15 parties / 74 Archives",
+                        _ => "Menace 5 · ou 18 parties / 82 Archives"
                     };
                     Text(row, info.title + (known ? " · connue" : " · " + condition),
                         known ? "gold grow wrap" : "muted grow wrap");
@@ -597,7 +601,7 @@ namespace RogueLikeGame.UI
                         Text(_tip, info.hint, "detail wrap");
                     });
                 }
-                Text(panel, "En duo, la Bibliothèque prête les reliques manquantes.", "detail center wrap");
+                Text(panel, "En duo, la Bibliothèque prête les reliques et objets moteurs manquants.", "detail center wrap");
             }
             else if (tab == CampPlace.Gate)
             {

@@ -23,11 +23,11 @@ namespace RogueLikeGame.UI
         public int Income { get; private set; }
         public string RunId { get; private set; } = Guid.NewGuid().ToString("N");
 
-        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0)
+        public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1)
         {
             _engine = engine;
             _wave = wave;
-            State = engine.Create(seed, players, challengeMode, threat, discovery, relicPool);
+            State = engine.Create(seed, players, challengeMode, threat, discovery, relicPool, engineItemPool);
         }
 
         [Serializable]

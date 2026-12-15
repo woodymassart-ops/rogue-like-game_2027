@@ -48,13 +48,22 @@ namespace RogueLikeGame.Gameplay.Combat
                 var unit = _board.Get(cell.Side, cell.Row, cell.Column);
                 if (unit == null) continue;
                 unit.Terrain = cell.Kind;
-                if (cell.Kind == TerrainKind.Rune && Spirit(unit))
-                    _vexation[(int)unit.Side] = true;
-                if (cell.Kind == TerrainKind.Mist)
-                    ApplyEffect(unit, unit, SkillEffect.NegateNextHit(), SkillSlot.Offensive);
-                if (cell.Kind == TerrainKind.Frost)
-                    ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Slow, 25, 3), SkillSlot.Offensive);
+                ApplyArrivalTerrain(unit, cell.Kind, initial: true);
             }
+        }
+
+        private void ApplyArrivalTerrain(CombatUnit unit, TerrainKind kind, bool initial = false)
+        {
+            if (kind == TerrainKind.None) return;
+            bool doubled = Has(unit, ExpeditionRelic.SurveyorCompass);
+            if (kind == TerrainKind.Rune && Spirit(unit))
+                _vexation[(int)unit.Side] = true;
+            if (kind == TerrainKind.Mist)
+                ApplyEffect(unit, unit, SkillEffect.NegateNextHit(doubled ? 2 : 1), SkillSlot.Offensive);
+            if (kind == TerrainKind.Frost)
+                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Slow, doubled ? 50 : 25, 3), SkillSlot.Offensive);
+            if (!initial && kind == TerrainKind.Spring)
+                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Regeneration, doubled ? 4 : 2, 1), SkillSlot.Offensive);
         }
 
         private void Transfer(CombatUnit dead)

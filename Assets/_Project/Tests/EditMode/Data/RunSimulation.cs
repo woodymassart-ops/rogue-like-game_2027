@@ -635,18 +635,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
-            HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null)
+            HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
+            int relicPool = -1, int engineItemPool = -1, string starterItem = null)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
-            var state = engine.Create(seed, players, challengeMode, threat, discovery, starter.HasValue || bot == Bot.Archetype ? 6 : 0);
+            int pool = relicPool >= 0 ? relicPool : (starter.HasValue || bot == Bot.Archetype ? RunEngine.TotalRelics : 0);
+            var state = engine.Create(seed, players, challengeMode, threat, discovery, pool, engineItemPool);
             // Mesure conditionnelle sur les mêmes graines, même si la carte ne serait pas sortie.
-            if (starter.HasValue && players == 1 && !state.Discovery)
+            if (starter.HasValue && players == 1 && !state.Discovery && state.Players[0].RelicChoices.Length > 0)
             {
                 var cards = state.Players[0].RelicChoices;
                 int index = Math.Max(0, Array.IndexOf(cards, starter.Value));
                 cards[index] = cards[0];
                 cards[0] = starter.Value;
             }
+            if (!string.IsNullOrEmpty(starterItem))
+                state.Players[0].Chest.Add(new ItemInstance { InstanceId = state.NextItemId++, Id = starterItem });
             if (tree.HealthBonus > 0)
                 for (int i = 0; i < players; i++) RunEngine.ApplyTree(state, i, tree);
             if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
@@ -674,13 +678,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
                         Assert.IsTrue(engine.Apply(state, new Command { Kind = CommandKind.ChoosePact, PlayerId = i, Round = r }).Success);
                 int before = Gold(), veil = state.Veil;
                 int fusions = 0;
-                if (_audit != null)
-                {
-                    for (int i = 0; i < players; i++)
-                        foreach (var u in RunEngine.PendingAwakenings(state.Players[i]))
-                            Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
-                    if (_audit.EnableRelay && players == 2) Relay(engine, state, ref fusions);
-                }
+                for (int i = 0; i < players; i++)
+                    foreach (var u in RunEngine.PendingAwakenings(state.Players[i]))
+                        Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
+                if (_audit != null && _audit.EnableRelay && players == 2) Relay(engine, state, ref fusions);
                 for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate, disagree);
                 var sample = new Sample
                 {
@@ -819,12 +820,66 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 var response = engine.Apply(state, c);
                 if (!response.Success) throw new InvalidOperationException($"{state.Seed} R{r} {c.Kind} {response.Error}");
             }
-            if (p.Loot.Count > 0)
+            int LootScore(string id)
             {
+                if (string.IsNullOrEmpty(id)) return -100;
+                if (RunEngine.TryParseRelicOffer(id, out _)) return 200;
+                var def = ManorItems.Find(id);
+                if (def == null) return -100;
+                int prio = Array.IndexOf(Priority, id);
+                if (def.Rarity == ItemRarity.Relic) return 150 - (prio >= 0 ? prio * 5 : 25);
+                if (def.Rarity == ItemRarity.Common)
+                    return id switch { "cotte" => 88, "lame" => 86, "sablier" => 80, "eperon" => 78, "encensoir" => 74, "mantille" => 70, _ => 62 };
+                var team = p.Units.Where(u => !u.OnBench).Select(u => engine.DefinitionOf(u, player)).ToArray();
+                bool hasBurn = team.Any(u => u.Element == Element.Flame) || p.ExpeditionRelics.Contains(ExpeditionRelic.SootFuse);
+                bool hasShield = team.Any(u => u.Element is Element.Earth or Element.Celestial) || p.ExpeditionRelics.Contains(ExpeditionRelic.CoffinNail);
+                bool hasDrain = team.Any(u => u.Element == Element.Void);
+                bool hasCombo = team.Select(u => u.Element).Distinct().Count() >= 2;
+                return def.Effects.Rule switch
+                {
+                    ItemRule.GoldenScale => 135,
+                    ItemRule.AlambicDart => p.ExpeditionRelics.Contains(ExpeditionRelic.CrackedVial) ? 130 : 108,
+                    ItemRule.ReboundBell => p.ExpeditionRelics.Contains(ExpeditionRelic.GromvirWhistle) ? 128 : 102,
+                    ItemRule.ChameleonSeal => 104,
+                    ItemRule.AegisHammer => hasShield ? 112 : 85,
+                    ItemRule.OverdriveGear => p.ExpeditionRelics.Contains(ExpeditionRelic.MadPendulum) ? 115 : 92,
+                    ItemRule.LiveEmber => hasBurn ? 118 : 55,
+                    ItemRule.EchoPrism => hasCombo ? 96 : 60,
+                    ItemRule.InkSiphon => hasDrain ? 105 : 50,
+                    ItemRule.CastlingBoot => 84,
+                    _ => 70
+                };
+            }
+            while (p.Loot.Count > 0)
+            {
+                int relicSlot = bot == Bot.Archetype ? p.Loot.FindIndex(id => RunEngine.TryParseRelicOffer(id, out _)) : -1;
+                if (relicSlot >= 0)
+                {
+                    Send(Command.ChooseLoot(player, r, relicSlot));
+                    continue;
+                }
                 if (p.Chest.Count == RunEngine.ChestSize)
-                    Send(Command.DiscardItem(player, r, p.Chest.First(x => x.Definition.Rarity == ItemRarity.Common).InstanceId));
-                var choice = smart ? Priority.FirstOrDefault(p.Loot.Contains) : null;
-                Send(Command.ChooseLoot(player, r, Math.Max(0, p.Loot.IndexOf(choice))));
+                {
+                    var drop = p.Chest.OrderBy(x => x.Definition.Rarity == ItemRarity.Starter ? 1000 : LootScore(x.Id)).FirstOrDefault();
+                    if (drop == null || drop.Definition.Rarity == ItemRarity.Starter) break;
+                    Send(Command.DiscardItem(player, r, drop.InstanceId));
+                }
+                int pick = 0;
+                if (bot == Bot.Archetype)
+                {
+                    int bestScore = int.MinValue;
+                    for (int i = 0; i < p.Loot.Count; i++)
+                    {
+                        int sc = LootScore(p.Loot[i]);
+                        if (sc > bestScore) { bestScore = sc; pick = i; }
+                    }
+                }
+                else if (smart)
+                {
+                    var choice = Priority.FirstOrDefault(p.Loot.Contains);
+                    pick = Math.Max(0, p.Loot.IndexOf(choice));
+                }
+                Send(Command.ChooseLoot(player, r, pick));
             }
             int target = r >= 12 ? 6 : Math.Min(5, 1 + r / 2);
             while (smart && p.Rank < target && p.Lueurs >= p.UpgradeCost)
@@ -856,6 +911,25 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 savings = r >= 15 ? 0 : r < 8 || p.ExpeditionRelics[0] == ExpeditionRelic.CollectorPurse ? 8 : 16;
             if (bot == Bot.Archetype && state.Threat >= 4 && r < 15)
                 savings = p.ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 8 : state.Threat == 5 ? 12 : 10;
+            if (bot == Bot.Archetype && p.MerchantOffers != null && p.MerchantOffers.Length == 3 &&
+                p.Units.Count(u => !u.Hero) >= RunEngine.RecruitCapacity(state.Players.Length, p.Rank))
+            {
+                int bestSlot = -1, bestScore = 90;
+                for (int slot = 0; slot < 3; slot++)
+                {
+                    string offer = p.MerchantOffers[slot];
+                    if (string.IsNullOrEmpty(offer)) continue;
+                    int price = p.MerchantPrices[slot];
+                    bool isRelic = RunEngine.TryParseRelicOffer(offer, out _);
+                    if (!isRelic && p.Chest.Count >= RunEngine.ChestSize) continue;
+                    if (isRelic && r < 8) continue;
+                    int reserve = r >= 15 ? 4 : savings;
+                    if (p.Lueurs - price < reserve) continue;
+                    int sc = LootScore(offer);
+                    if (sc > bestScore) { bestScore = sc; bestSlot = slot; }
+                }
+                if (bestSlot >= 0) engine.Apply(state, Command.BuyMerchantSlot(player, r, bestSlot));
+            }
             bool Affinity(string id) => bot == Bot.Archetype && p.ExpeditionRelics.Count > 0 && (p.ExpeditionRelics[0] switch
             {
                 ExpeditionRelic.SootFuse => Data(id).Element is Element.Flame or Element.Abyssal,
@@ -864,8 +938,33 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 ExpeditionRelic.SplitMirror => CombatFamilies.Reflets.Contains(id) ||
                     UltimateCombos.Pair(Element.Flame, Data(id).Element) != UltimateCombo.None,
                 ExpeditionRelic.MadPendulum => Data(id).Speed >= 6,
+                ExpeditionRelic.CoffinNail => Data(id).Element is Element.Earth or Element.Celestial || CombatFamilies.Ordre.Contains(id),
+                ExpeditionRelic.ClockworkFrost => Data(id).Element is Element.Crystallization or Element.Gravity or Element.Earth,
+                ExpeditionRelic.SurveyorCompass => CombatFamilies.Labyrinthe.Contains(id) || Data(id).Element is Element.Earth or Element.Celestial,
+                ExpeditionRelic.RevenantBell => Data(id).Cost == 1,
                 _ => false
             });
+            // Avec Cloche des revenants, convertir 1 recrue coût 1 (coût net 0) en bonus gauche, ou vendre un excédent banc.
+            if (bot == Bot.Archetype && p.ExpeditionRelics.Contains(ExpeditionRelic.RevenantBell) &&
+                !p.Pacts.Contains(Pact.Deposit) && !p.Pacts.Contains(Pact.Credit))
+            {
+                if (p.BellSales < 1 && p.Lueurs >= 1 && p.Units.Count(u => u.OnBench) < RunEngine.BenchSize)
+                {
+                    int slot = Enumerable.Range(0, p.Offers.Length).FirstOrDefault(i =>
+                        !string.IsNullOrEmpty(p.Offers[i]) && engine.GetCost(p.Offers[i]) == 1 &&
+                        !p.Units.Any(u => u.Id == p.Offers[i]));
+                    if (!string.IsNullOrEmpty(p.Offers[slot]) && engine.GetCost(p.Offers[slot]) == 1 && !p.Units.Any(u => u.Id == p.Offers[slot]))
+                    {
+                        var bought = engine.Apply(state, Command.Buy(player, r, slot, p.Offers[slot]));
+                        if (bought.Success && bought.CreatedInstanceIds.Count > 0)
+                            Send(Command.Sell(player, r, bought.CreatedInstanceIds[0]));
+                    }
+                }
+                var fodder = p.Units.FirstOrDefault(u => u.OnBench && !u.Hero && u.Stars == 1 && u.Items.Count == 0 &&
+                    p.Units.Count(x => x.Id == u.Id) == 1);
+                if (fodder != null && p.Chest.Count + fodder.Items.Count <= RunEngine.ChestSize)
+                    Send(Command.Sell(player, r, fodder.InstanceId));
+            }
             while (bot != Bot.Idiot && p.Lueurs > 0)
             {
                 bool fill = p.Units.Count(u => !u.Hero) < RunEngine.RecruitCapacity(state.Players.Length, p.Rank);
@@ -889,7 +988,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     Deploy();
                 }
                 else if (!fill && Recruit(budget)) continue;
-                else if (smart && budget > 1) Send(Command.Reroll(player, r));
+                else if (smart && (budget > 1 || bot == Bot.Archetype && p.BonusFreeRolls > 0)) Send(Command.Reroll(player, r));
                 else break;
             }
             Deploy();
@@ -898,10 +997,41 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 foreach (var item in p.Chest.ToArray())
                 {
                     var slot = item.Definition.Slot;
+                    var rule = item.Definition.Effects.Rule;
+                    int SynergyScore(RunUnit u)
+                    {
+                        var def = engine.PreparedDefinition(state, u, player);
+                        return rule switch
+                        {
+                            ItemRule.AlambicDart => def.Speed * 10 + (def.Element == Element.Poison ? 40 : 0),
+                            ItemRule.ReboundBell => def.MaxMana > 0 ? 50 + def.Attack * 4 : def.Attack * 4,
+                            ItemRule.AegisHammer => (def.Element is Element.Earth or Element.Celestial ? 50 : 0) + (u.Row == BoardRow.Front ? 20 : 0) + def.MaxHealth / 5,
+                            ItemRule.CastlingBoot => def.Attack * 5 + (u.Hero ? 10 : 0),
+                            ItemRule.LiveEmber => (def.Element == Element.Flame ? 100 : 0) + def.Attack * 4,
+                            ItemRule.OverdriveGear => def.Speed * 10 + (def.Ultimate != null ? 30 : 0),
+                            ItemRule.EchoPrism => (CombatFamilies.Has(CombatFamilies.Reflets, def) ? 60 : 0) + (def.Element != Element.None ? 20 : 0),
+                            ItemRule.GoldenScale => def.Attack * 8 + def.Speed * 4,
+                            ItemRule.InkSiphon => (def.Element is Element.Void or Element.Poison ? 80 : 0) + def.Attack * 4,
+                            ItemRule.ChameleonSeal => (u.Hero ? -10 : 30) + def.Attack * 3,
+                            _ => slot == ItemSlot.Weapon ? def.Attack : (u.Row == BoardRow.Front ? def.MaxHealth : 0)
+                        };
+                    }
                     var bearer = p.Units.Where(u => !u.OnBench && u.Equipped(slot) == null)
                         .OrderBy(u => bot == Bot.Adaptive && state.Counters.Contains(Counter.Assassin) ? u.Items.Count : 0)
-                        .ThenByDescending(u => slot == ItemSlot.Weapon ? engine.DefinitionOf(u, player).Attack :
-                            u.Row == BoardRow.Front ? engine.DefinitionOf(u, player).MaxHealth : 0).FirstOrDefault();
+                        .ThenByDescending(u => rule != ItemRule.None ? SynergyScore(u)
+                            : (slot == ItemSlot.Weapon ? engine.DefinitionOf(u, player).Attack :
+                                u.Row == BoardRow.Front ? engine.DefinitionOf(u, player).MaxHealth : 0)).FirstOrDefault();
+                    if (bearer == null && item.Definition.Rarity == ItemRarity.Relic &&
+                        (bot == Bot.Archetype || p.Inventory.Any(x => ManorItems.IsEngine(x.Definition.Rarity))))
+                    {
+                        int incomingScore = LootScore(item.Id);
+                        bearer = p.Units.Where(u => !u.OnBench && u.Equipped(slot) is ItemInstance eq &&
+                                eq.Definition.Rarity != ItemRarity.Starter && eq.Definition.Rarity != ItemRarity.Relic &&
+                                LootScore(eq.Id) < incomingScore)
+                            .OrderBy(u => LootScore(u.Equipped(slot).Id))
+                            .ThenByDescending(u => slot == ItemSlot.Weapon ? engine.DefinitionOf(u, player).Attack : engine.DefinitionOf(u, player).MaxHealth)
+                            .FirstOrDefault();
+                    }
                     if (bearer != null) Send(Command.MoveItem(player, r, item.InstanceId, bearer.InstanceId));
                 }
             }

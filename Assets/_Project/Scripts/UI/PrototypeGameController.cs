@@ -195,6 +195,7 @@ namespace RogueLikeGame.UI
             _synergyPrimed = false;
             ClearItem(false);
             _relicPromptRound = 0;
+            _merchantPromptRound = 0;
             _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
@@ -202,9 +203,11 @@ namespace RogueLikeGame.UI
             bool guest = onlineSeat == 1;
             int threat = guest ? _peer?.Threat ?? 0 : profile?.Threat ?? 0;
             bool discovery = forceDiscovery ?? (players == 1 && !pactShot && !guest && profile != null && profile.UseDiscovery(players, threat));
+            int relicPool = _shooting ? shotRelicPool : players == 2 ? RunEngine.TotalRelics : profile?.RelicPool ?? 3;
+            int enginePool = _shooting ? RunEngine.DefaultEnginePool(shotRelicPool) : players == 2 ? RunEngine.TotalEngineItems : profile?.EngineItemPool ?? 2;
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
-                _shooting ? shotRelicPool : players == 2 ? 6 : profile?.RelicPool ?? 3);
+                relicPool, enginePool);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
             RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.RunTree ?? default);
             if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
@@ -558,8 +561,10 @@ namespace RogueLikeGame.UI
                 return;
             }
             FocusFirst();
-            // La récompense de l'élite s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
+            // La récompense de l'élite / Trésor s'ouvre d'elle-même une fois par round ; « Plus tard » la referme.
             if (Player.Loot.Count > 0 && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
+            // L'étal du Marchand s'ouvre d'elle-même une fois à l'entrée de la salle.
+            else if (HasMerchantOffers && _merchantPromptRound != State.Round && !_shooting) ShowMerchant();
             // La carte s'ouvre d'elle-même une fois par round quand une bifurcation attend un choix.
             else if (MapChoicePending && _mapPromptRound != State.Round && !_shooting)
             {

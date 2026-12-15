@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
 
 namespace RogueLikeGame.UI
@@ -26,6 +27,20 @@ namespace RogueLikeGame.UI
             { "mantille", new[] { "..ppp..", ".pwppp.", ".p...p.", ".p...p.", "pp...pp", "pwp.ppp", ".ppppp." } },
             { "cadran", new[] { "..ccc..", ".c.w.c.", "c..w..c", "c..wwwc", "c.....c", ".c...c.", "..ccc.." } },
             { "broche", new[] { "y.....y", "yy.y.yy", ".yyyyy.", "..ywy..", "...y...", "..y.y..", "......." } },
+            { "dard", new[] { ".....gg", "....gwg", "...gsg.", "..ss...", ".gs....", "gy.....", "y......" } },
+            { "clochette", new[] { "...y...", "..yyy..", ".yywyy.", ".yyyyy.", "yyyyyyy", "...y...", "..ywy.." } },
+            { "marteau_egide", new[] { ".ccycc.", "ccwywcc", "ccccccc", "...y...", "...y...", "...y...", "..yyy.." } },
+            { "botte_roque", new[] { "..yyy..", "..ywy..", "..yyy..", ".yyyy..", "yyyyyy.", "yyyyyyy", "d.d.d.d" } },
+            { "cendre_vive", new[] { "...r...", "..ryr..", ".rycyr.", "rywwwyr", ".ryryr.", "..rrr..", "...r..." } },
+            { "rouage", new[] { "..s.s..", ".sssss.", "ss.y.ss", ".sywys.", "ss.y.ss", ".sssss.", "..s.s.." } },
+            { "prisme_echo", new[] { "...c...", "..cwc..", ".cpwpc.", "cpwwwpc", ".cpwpc.", "..cwc..", "...c..." } },
+            { "balance_doree", new[] { "...y...", ".yyyyy.", "y..y..y", "y..y..y", "yy.y.yy", "...y...", "..yyy.." } },
+            { "siphon_encre", new[] { "....pp.", "...pwp.", "..pcp..", ".pcp...", "pcp....", "yp.....", "y......" } },
+            { "cachet_cameleon", new[] { "..ggg..", ".gccyg.", "gcwppyg", "gcwppyg", ".grryg.", "..rrr..", "...y..." } },
+            { "coffin_nail", new[] { "..sss..", ".swsws.", "...s...", "...s...", "...s...", "...r...", "...r..." } },
+            { "surveyor_compass", new[] { "...y...", "..ywy..", ".y.y.y.", ".y...y.", "y.....y", "s.....s", "......." } },
+            { "clockwork_frost", new[] { "...c...", ".c.c.c.", "..cwc..", "ccwwwcc", "..cwc..", ".c.c.c.", "...c..." } },
+            { "revenant_bell", new[] { "...p...", "..ppp..", ".ppwpp.", ".ppppp.", "ppppppp", "...c...", "..ccc.." } },
             { Star, new[] { "...y...", "..yyy..", "yyywyyy", ".yyyyy.", "..yyy..", ".yy.yy.", ".y...y." } },
             { "unlock", new[] { "...sss.", "..s...s", "..s....", "wwwwwww", "wwwdwww", "wwwdwww", "wwwwwww" } },
             { "dice", new[] { "wwwwwww", "wdwwwdw", "wwwwwww", "wwwdwww", "wwwwwww", "wdwwwdw", "wwwwwww" } },
@@ -86,6 +101,17 @@ namespace RogueLikeGame.UI
             _ => null
         };
 
+        public static string RelicIconPath(ExpeditionRelic relic) => relic switch
+        {
+            ExpeditionRelic.SootFuse => "Manor/Relics/soot_fuse",
+            ExpeditionRelic.MadPendulum => "Manor/Relics/mad_pendulum",
+            ExpeditionRelic.CollectorPurse => "Manor/Relics/collector_purse",
+            ExpeditionRelic.CrackedVial => "Manor/Relics/cracked_vial",
+            ExpeditionRelic.GromvirWhistle => "Manor/Relics/gromvir_whistle",
+            ExpeditionRelic.SplitMirror => "Manor/Relics/split_mirror",
+            _ => null
+        };
+
         public static string AuronWalkPath(string direction, int frame) => $"Domaine/Auron/{direction}_{frame}";
 
         private static Texture2D LoadResource(string path)
@@ -100,6 +126,8 @@ namespace RogueLikeGame.UI
         public static Texture2D EffectIcon(EffectKind kind) => LoadResource(EffectIconPath(kind));
 
         public static Texture2D TerrainIcon(TerrainKind kind) => LoadResource(TerrainIconPath(kind));
+
+        public static Texture2D RelicIcon(ExpeditionRelic relic) => LoadResource(RelicIconPath(relic));
 
         public static Texture2D AuronWalk(string direction, int frame) => LoadResource(AuronWalkPath(direction, frame));
 

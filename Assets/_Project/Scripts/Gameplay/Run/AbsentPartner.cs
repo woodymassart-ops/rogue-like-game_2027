@@ -36,10 +36,12 @@ namespace RogueLikeGame.Gameplay.Run
                         if (carrier.Equipped(item.Definition.Slot) == null)
                             return Command.EquipItem(seat, round, item.InstanceId, carrier.InstanceId);
             }
-            if (p.Loot.Count > 0 && p.Chest.Count < ChestSize)
+            if (p.Loot.Count > 0 && (p.Chest.Count < ChestSize || p.Loot.Any(id => TryParseRelicOffer(id, out _))))
             {
-                int slot = p.Loot.FindIndex(id => !state.ClaimedRelics.Contains(id));
-                return Command.ChooseLoot(seat, round, System.Math.Max(0, slot));
+                int slot = p.Loot.FindIndex(id => TryParseRelicOffer(id, out var r)
+                    ? !state.Players.Any(x => x.ExpeditionRelics.Contains(r))
+                    : p.Chest.Count < ChestSize && !state.ClaimedRelics.Contains(id));
+                if (slot >= 0) return Command.ChooseLoot(seat, round, slot);
             }
             if (p.RelicPending)
             {

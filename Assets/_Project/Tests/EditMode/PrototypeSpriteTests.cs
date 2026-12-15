@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.EditorTools;
 using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.Gameplay.Run;
 using RogueLikeGame.UI;
 using UnityEditor;
 using UnityEngine;
@@ -134,6 +135,45 @@ namespace RogueLikeGame.Tests.EditMode
                 count++;
             }
             Assert.AreEqual(16, count);
+        }
+
+        [Test]
+        public void LotOneExpeditionRelicsHaveLoadablePixelArtIcons()
+        {
+            var expected = new[]
+            {
+                (ExpeditionRelic.SootFuse, "Manor/Relics/soot_fuse"),
+                (ExpeditionRelic.MadPendulum, "Manor/Relics/mad_pendulum"),
+                (ExpeditionRelic.CollectorPurse, "Manor/Relics/collector_purse"),
+                (ExpeditionRelic.CrackedVial, "Manor/Relics/cracked_vial"),
+                (ExpeditionRelic.GromvirWhistle, "Manor/Relics/gromvir_whistle"),
+                (ExpeditionRelic.SplitMirror, "Manor/Relics/split_mirror")
+            };
+            var issues = new System.Collections.Generic.List<string>();
+            foreach (var (relic, path) in expected)
+            {
+                string actualPath = PrototypeGlyphs.RelicIconPath(relic);
+                if (actualPath != path)
+                    issues.Add($"{relic} chemin attendu={path} obtenu={actualPath ?? "<null>"}");
+                var art = PrototypeGlyphs.RelicIcon(relic);
+                if (art == null)
+                {
+                    issues.Add($"{relic} texture introuvable à Resources/{path}");
+                    continue;
+                }
+                string assetPath = AssetDatabase.GetAssetPath(art);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+                if (importer == null)
+                {
+                    issues.Add($"{relic} importer absent ({assetPath})");
+                    continue;
+                }
+                importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+                if (art.filterMode != FilterMode.Point || importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                    importer.mipmapEnabled || w != 64 || h != 64 || art.width != w || art.height != h)
+                    issues.Add($"{relic} attendu=(Point,Uncompressed,mip=false,64x64) obtenu=({art.filterMode},{importer.textureCompression},mip={importer.mipmapEnabled},{art.width}x{art.height}/src={w}x{h})");
+            }
+            Assert.IsEmpty(issues, "Icônes de reliques invalides :\n" + string.Join("\n", issues));
         }
     }
 }

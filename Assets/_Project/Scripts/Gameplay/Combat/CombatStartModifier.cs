@@ -17,7 +17,8 @@ namespace RogueLikeGame.Gameplay.Combat
             int shield = 0, int mana = 0, int attack = 0, int armor = 0, int maxHealth = 0,
             SkillDefinition onDeath = null, TargetRule? offensiveTargeting = null,
             IEnumerable<SkillEffect> offensiveExtraEffects = null,
-            IEnumerable<(int instanceId, ItemEffects effects)> equipment = null, bool capStartingMana = false)
+            IEnumerable<(int instanceId, ItemEffects effects)> equipment = null, bool capStartingMana = false,
+            Element bonusElement = Element.None)
         {
             if (side != CombatSide.Player && side != CombatSide.Enemy)
                 throw new ArgumentOutOfRangeException(nameof(side));
@@ -44,6 +45,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             CapStartingMana = capStartingMana;
+            BonusElement = bonusElement;
             var sources = new List<(int, ItemEffects)>();
             if (equipment != null)
                 sources.AddRange(equipment);
@@ -63,6 +65,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public IReadOnlyList<(int instanceId, ItemEffects effects)> Sources { get; }
         public bool CapStartingMana { get; }
+        public Element BonusElement { get; }
         public CombatSide Side { get; }
         public BoardRow Row { get; }
         public int Column { get; }
