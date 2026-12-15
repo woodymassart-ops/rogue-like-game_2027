@@ -31,9 +31,11 @@ namespace RogueLikeGame.UI
             StartCoroutine(Shots(_shotFolder));
         }
 
-        private void CheckZones(params VisualElement[] zones)
+        private void CheckZones(params VisualElement[] zones) =>
+            CheckZonesWithin(_session.Page.parent.worldBound, zones);
+
+        private static void CheckZonesWithin(Rect safe, VisualElement[] zones)
         {
-            var safe = _session.Page.parent.worldBound;
             foreach (var zone in zones)
             {
                 var rect = zone.worldBound;
@@ -338,6 +340,8 @@ namespace RogueLikeGame.UI
                     if (encounter != null)
                     {
                         CheckZones(encounter);
+                        if (encounter.Q(className: "roomScene")?.style.backgroundImage.value.texture is not Texture2D mysteryTex || mysteryTex != ManorPlan.Scene(RoomKind.Mystery))
+                            throw new InvalidOperationException("Scène de mystère absente");
                         if (name is "32-pnj" or "33-secret")
                         {
                             var labels = encounter.Query<Button>().ToList().Select(b => b.text).ToArray();
@@ -349,7 +353,7 @@ namespace RogueLikeGame.UI
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
                     }
-                    if (name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
+                    if (name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
                         var cut = _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Where(b =>
@@ -359,11 +363,13 @@ namespace RogueLikeGame.UI
                             .ToList();
                         if (rooms.Count == 0 || cut.Count > 0)
                             throw new InvalidOperationException($"Carte tronquée ({name}) : {string.Join(" ; ", cut)}");
-                        CheckZones(rooms.ToArray());
+                        CheckZonesWithin(_mapOverlay.Q(className: "mapGraph").worldBound, rooms.ToArray());
                         var pawn = _mapOverlay.Q(className: "mapPawn");
                         if (pawn.resolvedStyle.backgroundImage.texture == null ||
                             _mapOverlay.Q(className: "mapGraph").resolvedStyle.backgroundImage.texture == null ||
-                            rooms.Any(r => r.Q(className: "mapArt").resolvedStyle.backgroundImage.texture == null))
+                            rooms.Any(r => r.ClassListContains("fog")
+                                ? r.Q(className: "mapArt") != null || r.Q<Label>(className: "planUnknown")?.text != "?"
+                                : r.Q(className: "mapArt")?.resolvedStyle.backgroundImage.texture == null))
                             throw new InvalidOperationException("Illustration de carte absente");
                         if (name == "22-carte" || name == "22b-deplacement")
                         {
@@ -638,6 +644,26 @@ namespace RogueLikeGame.UI
             OpenMap();
             yield return capture("29-double-suite");
             CloseMap();
+
+            // Deux rencontres peuvent partager un round. Recréer la partie pour chaque trajet.
+            foreach (var kind in new[] { RoomKind.Mystery, RoomKind.Rest, RoomKind.Merchant, RoomKind.Treasure })
+            {
+                CreateRun(ReferenceSeed, 2);
+                _lesson = Lesson.Off;
+                var column = _session.Run.Engine.Map(State).Act(1).First(c => c.Doors.Take(2).Contains(kind));
+                int index = column.Doors[0] == kind ? 0 : 1;
+                State.Round = column.Round - 1;
+                State.Route = new string('0', 8) + new string((char)('0' + index), State.Round - 8);
+                _session.Run.Engine.AdvanceRival(State, column.Round);
+                for (int i = 0; i < State.Rival.Votes.Length; i++) State.Rival.Votes[i] = index;
+                Prepare();
+                OpenMap();
+                yield return capture("128-acte2-" + RoomName(kind).ToLowerInvariant());
+                var texture = _mapOverlay.Q(className: "roomScene").resolvedStyle.backgroundImage.texture;
+                if (texture == null || texture != ManorPlan.Scene(kind))
+                    throw new InvalidOperationException("Scène absente pour " + RoomName(kind));
+                CloseMap();
+            }
         }
 
         private RunUnit GiveUnit(string id, bool bench, BoardRow row, int column)

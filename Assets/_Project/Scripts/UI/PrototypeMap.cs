@@ -6,6 +6,26 @@ using static RogueLikeGame.UI.UiText;
 
 namespace RogueLikeGame.UI
 {
+    public static class ManorPlan
+    {
+        public static bool Revealed(MapColumn column, int index, int round, string route,
+            System.Collections.Generic.IReadOnlyList<int> exits) =>
+            column.Doors[index] is RoomKind.MiniBoss or RoomKind.FinalBoss ||
+            (column.Round <= round && route[column.Round - 1] == '0' + index) ||
+            (column.Round == round + 1 && exits.Contains(index));
+
+        // Pourcentage du plan, flux visuel indépendant de la simulation.
+        public static int CenterPercent(ulong seed, MapColumn column, int index)
+        {
+            var rng = new Gameplay.Random.Pcg32(seed, (ulong)(0x504C414E + column.Round * 4 + index));
+            return 52 + (2 * index + 1 - column.Doors.Count) * 11 + rng.NextInt(7) - 3;
+        }
+
+        public static Texture2D Scene(RoomKind kind) =>
+            kind is RoomKind.Mystery or RoomKind.Rest or RoomKind.Merchant or RoomKind.Treasure
+                ? Resources.Load<Texture2D>("Manor/Scene" + kind) : null;
+    }
+
     public sealed partial class PrototypeGameController
     {
         private VisualElement _mapOverlay;
@@ -73,7 +93,7 @@ namespace RogueLikeGame.UI
                 int choice = votes[player];
                 string act = new[] { "Salon", "Bibliothèque", "Crypte" }[target.Act];
                 var header = Box(panel, "row");
-                Text(header, $"Acte {target.Act + 1} · {act}", "grow title");
+                Text(header, $"Plan du manoir · Acte {target.Act + 1} · {act}", "grow title");
                 Text(header, "Voile  ", "gold");
                 header.Add(HudControls.Number(ui.State.Veil.ToString(), "gold"));
                 var purse = Text(header, "", "gold");
@@ -84,11 +104,16 @@ namespace RogueLikeGame.UI
                 for (int k = 0; k < 5; k++) Box(pressure, k < rival.Interest ? "pip lit" : "pip");
                 string cause = string.Join(" · ", new[] { rival.LastCombatCauses, rival.Causes }.Where(x => !string.IsNullOrEmpty(x)));
                 Text(pressure, cause.Length > 0 ? "  " + cause : "  Aucune variation", "gold");
+                var floor = Box(panel, "planFloor grow");
+                var scroll = Add(floor, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
+                var preview = Box(floor, "planPreview");
+                var caption = Text(preview, "", "center gold");
+                var scene = Box(preview, "roomScene");
+                Text(preview, "Choisis une porte éclairée.\nLe couloir doré indique ton trajet.", "center planSummary");
                 var controls = duo ? Box(panel, "row") : null;
-                var scroll = Add(panel, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
                 var graph = Box(scroll, "mapGraph");
                 scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(e =>
-                    graph.style.height = Mathf.Max(columns.Length * 66, e.newRect.height));
+                    graph.style.height = Mathf.Max(columns.Length * 68, e.newRect.height));
                 graph.style.backgroundImage = Resources.Load<Texture2D>("Manor/PlanPaper");
                 int step = target.Local - 1;
                 var markers = new VisualElement[target.Doors.Count, 2];
@@ -209,6 +234,8 @@ namespace RogueLikeGame.UI
                     var column = columns[i];
                     var lane = Box(graph, "row mapLane");
                     Text(lane, "R" + column.Round, column == target ? "mapRound gold" : "mapRound");
+                    if (i == 0 || i == columns.Length - 1)
+                        Text(lane, i == 0 ? "Entrée" : target.Act == 2 ? "Duc" : "Escalier", "mapRound gold");
                     for (int j = 0; j < column.Doors.Count; j++)
                     {
                         int index = j;
@@ -216,8 +243,23 @@ namespace RogueLikeGame.UI
                         var node = accessible
                             ? ui.Click(lane, "", () => { waiting = false; votes[player] = choice = index; Refresh(); }, "mapRoom")
                             : Box(lane, "mapRoom");
-                        node.style.left = Length.Percent(50 + (2 * j + 1 - column.Doors.Count) * 10);
+                        node.style.left = Length.Percent(ManorPlan.CenterPercent(map.Seed, column, j));
                         nodes[i, j] = node;
+                        var door = Box(node, "planDoor");
+                        door.pickingMode = PickingMode.Ignore;
+                        if (!ManorPlan.Revealed(column, j, ui.State.Round, ui.State.Route, exits))
+                        {
+                            node.AddToClassList("fog");
+                            Text(node, "?", "center planUnknown").pickingMode = PickingMode.Ignore;
+                            continue;
+                        }
+                        if (i == columns.Length - 1 && target.Act != 2)
+                        {
+                            var stairs = Box(node, "planStairs");
+                            stairs.pickingMode = PickingMode.Ignore;
+                            for (int k = 0; k < 5; k++)
+                                Box(stairs, "planTread").pickingMode = PickingMode.Ignore;
+                        }
                         var threats = accessible ? RunEngine.PreviewCounters(ui.State, j) : System.Array.Empty<Counter>();
                         ui.Tooltip(node, false, false, () =>
                         {
@@ -232,7 +274,6 @@ namespace RogueLikeGame.UI
                         if (badge.Length > 0) Text(node, badge, "mapBadge center").pickingMode = PickingMode.Ignore;
                         if (i < step && ui.State.Route[column.Round - 1] == '0' + j)
                             node.AddToClassList("visited");
-                        else if (!accessible) node.style.opacity = i <= step ? 0.44f : 0.85f;
                         if (duo && accessible)
                         {
                             Text(node, (j + 1).ToString(), "mapIndex center").pickingMode = PickingMode.Ignore;
@@ -283,7 +324,15 @@ namespace RogueLikeGame.UI
                     progress = fraction;
                     var end = Center(nodes[step, choice]);
                     var start = step == 0 ? end + Vector2.up * 22 : Center(nodes[step - 1, ui.State.CurrentRoom]);
-                    var position = Vector2.Lerp(start, end, fraction);
+                    float mid = (start.y + end.y) / 2;
+                    var first = new Vector2(start.x, mid);
+                    var last = new Vector2(end.x, mid);
+                    float rise = Mathf.Abs(start.y - mid);
+                    float span = Mathf.Abs(end.x - start.x);
+                    float distance = fraction * (2 * rise + span);
+                    var position = distance < rise ? Vector2.Lerp(start, first, distance / rise)
+                        : distance < rise + span ? Vector2.Lerp(first, last, (distance - rise) / span)
+                        : rise > 0 ? Vector2.Lerp(last, end, (distance - rise - span) / rise) : end;
                     pawn.style.left = Mathf.Round(position.x) - 16;
                     pawn.style.top = Mathf.Round(position.y) - 16;
                 };
@@ -293,23 +342,28 @@ namespace RogueLikeGame.UI
                 {
                     var pen = context.painter2D;
                     // Tracer l’or en dernier pour conserver les tronçons partagés.
-                    for (int pass = 0; pass < 3; pass++)
+                    for (int pass = 0; pass < 4; pass++)
                     for (int i = 1; i < columns.Length; i++)
                     for (int a = 0; a < columns[i - 1].Doors.Count; a++)
                     foreach (int b in columns[i - 1].Exits(a))
                     {
                         var from = nodes[i - 1, a];
                         var to = nodes[i, b];
-                        bool lit = from.ClassListContains("visited") &&
-                            (to.ClassListContains("visited") || to.ClassListContains("selectedRoom"));
-                        if (pass == 2 && !lit) continue;
+                        bool visited = from.ClassListContains("visited");
+                        if (pass == 2 && !(visited && to is Button)) continue;
+                        if (pass == 3 && !(visited && (to.ClassListContains("visited") ||
+                            to.ClassListContains("selectedRoom")))) continue;
                         var start = Center(from);
                         var end = Center(to);
                         pen.strokeColor = pass == 0 ? new Color32(38, 23, 46, 255) :
-                            pass == 1 ? new Color32(104, 79, 99, 255) : new Color32(255, 207, 89, 255);
-                        pen.lineWidth = pass == 0 ? 8 : 4;
+                            pass == 1 ? new Color32(104, 79, 99, 255) :
+                            pass == 2 ? new Color32(255, 230, 185, 255) : new Color32(255, 184, 57, 255);
+                        pen.lineWidth = pass == 0 ? 12 : 7;
                         pen.BeginPath();
                         pen.MoveTo(start);
+                        float mid = (start.y + end.y) / 2;
+                        pen.LineTo(new Vector2(start.x, mid));
+                        pen.LineTo(new Vector2(end.x, mid));
                         pen.LineTo(end);
                         pen.Stroke();
                     }
@@ -328,6 +382,8 @@ namespace RogueLikeGame.UI
                     }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
+                    caption.text = RoomName(room);
+                    scene.style.backgroundImage = ManorPlan.Scene(room) ?? Resources.Load<Texture2D>("Manor/Plan" + room);
                     var team = rival.Preview(next, choice);
                     string plan = T(ui._session.Run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);
                     var owner = ui.State.Players[player];

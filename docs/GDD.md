@@ -434,3 +434,13 @@ Q4 à Q8 : la recommandation du game-designer s'applique **par défaut** au prot
 - `narrative-designer` : valider les noms provisoires, écrire les textes des 10 unités, le Manoir des Haukke et le glossaire.
 - `gameplay-programmer` / Codex : modèle de données (#020) à partir des tableaux §5 et §9 ; liste des commandes joueur (§0, §7, §8).
 - `art-director` : briefs des 10 unités, d'Aurun, des ennemis du Manoir et de Varimas (64×64).
+
+## #128 · Plan du manoir et scènes des salles
+
+Décision de Woody du 15 décembre 2026. Chaque acte correspond à un étage. On entre en bas et on remonte les couloirs jusqu’au gardien de l’escalier. Dans la crypte, la Veille précède la salle du duc. Chaque rangée correspond à un round. La graine fixe le décalage des pièces sans modifier les rencontres, les liaisons ni les tirages de la partie.
+
+Les pièces visitées restent éclairées. Le trajet parcouru et le passage sélectionné sont dorés. Seules les portes accessibles au prochain pas révèlent une nouvelle pièce, sauf le boss annoncé dès l’entrée. Les silhouettes grises « ? » ne donnent aucun indice au survol.
+
+On choisit une pièce éclairée à la souris, au clavier ou à la manette, puis on confirme. En ligne, les deux joueurs doivent confirmer la même porte à chaque bifurcation (#126). Sur écran partagé, les votes et le veto restent disponibles.
+
+La vignette de la pièce sélectionnée apparaît sur le plan avant confirmation. Le marchand propose l’achat à cet endroit. Le repos et le trésor appliquent leur effet automatiquement à l’arrivée. Pour un Mystère, la scène apparaît aussi au-dessus du récit et des choix.

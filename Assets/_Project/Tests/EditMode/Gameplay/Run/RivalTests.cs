@@ -511,6 +511,26 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             }
         }
 
+        [Test]
+        public void ViewingFloorDoesNotChangeSimulationFingerprints()
+        {
+            var engine = Engine();
+            string Preview(RunState state)
+            {
+                var map = engine.Map(state);
+                var exits = map[state.Round].Exits(state.CurrentRoom);
+                foreach (var column in map.Act(map[System.Math.Min(22, state.Round + 1)].Act))
+                for (int i = 0; i < column.Doors.Count; i++)
+                {
+                    UI.ManorPlan.CenterPercent(map.Seed, column, i);
+                    UI.ManorPlan.Revealed(column, i, state.Round, state.Route, exits);
+                }
+                return RivalFingerprint(state);
+            }
+            CollectionAssert.AreEqual(Rounds(Engine(), 2).Select(RivalFingerprint).ToArray(),
+                Rounds(engine, 2).Select(Preview).ToArray());
+        }
+
         private static string Wave(IEnumerable<RunEnemy> enemies) =>
             string.Join(";",enemies.Select(e => (e.Placement.Definition.Id,e.Placement.Definition.Stars,
                 e.Placement.Row,e.Placement.Column,e.Placement.Definition.MaxHealth,e.Weight,string.Join(",",e.Items)).ToString()));

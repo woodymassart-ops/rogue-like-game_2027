@@ -911,15 +911,30 @@
 }
 /* Les rangées se lisent de bas en haut sur le parchemin. */
 .manorMap.routePanel { width: 98%; height: 98%; max-width: none; max-height: none; padding: 8px 16px; }
+.planFloor { flex-direction: row; min-height: 0; }
+.planPreview { width: 28%; margin-left: 10px; justify-content: center; background-color: #241a2c; padding: 8px; }
+.planSummary { white-space: normal; font-size: var(--body); }
+.roomScene { height: 146px; margin: 6px 0; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.compactHud .roomScene { height: 112px; }
 .routeScroll { min-height: 0; }
 .mapGraph { flex-shrink: 0; align-items: stretch; }
-.mapLane { flex-grow: 1; flex-basis: 0; min-height: 66px; }
+.mapLane { flex-grow: 1; flex-basis: 0; min-height: 68px; }
 .mapRound { margin: 0 0 0 6px; background-color: #321f37; padding: 0 8px; border-radius: 4px; font-size: var(--value); }
 .manorMap.routePanel .mapGraph .mapRoom {
-    position: absolute; top: 50%; width: 58px; height: 46px; margin: -23px 0 0 -29px; padding: 0;
-    background-image: none; background-color: transparent; border-width: 0; overflow: visible;
-    align-items: center; justify-content: center;
+    position: absolute; top: 50%; width: 12%; height: 48px; margin: -24px 0 0 -6%; padding: 0;
+    background-image: none; background-color: #704331; border-width: 4px; border-color: #c99964;
+    border-radius: 0; overflow: visible; align-items: center; justify-content: center;
 }
+.manorMap.routePanel .mapGraph .mapRoom.fog { background-color: #393741; border-color: #676371; }
+.manorMap.routePanel .mapGraph .mapRoom.visited { background-color: #995733; border-color: #ffba48; }
+.manorMap.routePanel .mapGraph .mapRoom.action { background-color: #ad7042; border-color: #ffe4ab; }
+.manorMap.routePanel .mapGraph .mapRoom.selectedRoom { border-color: #ffbb32; }
+.planUnknown { color: #cbc6cf; font-size: 24px; }
+.planDoor { position: absolute; bottom: -9px; width: 22px; height: 10px; background-color: #ad7952; border-width: 2px; border-color: #291a26; }
+.fog .planDoor { background-color: #77727d; }
+.action .planDoor, .visited .planDoor { background-color: #ffe486; }
+.planStairs { position: absolute; right: 4px; }
+.planTread { width: 16px; height: 5px; background-color: #ffd59b; margin-bottom: 2px; }
 .mapArt { width: 56px; height: 44px; flex-shrink: 0; }
 .mapBadge { position: absolute; bottom: -3px; right: -9px; color: #ffda83; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapIndex { position: absolute; left: -20px; color: #fff3dc; background-color: #321f37; padding: 0 3px; border-radius: 4px; }

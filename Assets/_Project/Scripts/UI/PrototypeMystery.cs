@@ -46,6 +46,7 @@ namespace RogueLikeGame.UI
                     string who = player == 0 ? "À toi" : "À ton allié";
                     if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
                     var scroll = Add(panel,new ScrollView(),"grow eventList");
+                    Box(scroll, "roomScene").style.backgroundImage = ManorPlan.Scene(RoomKind.Mystery);
                     string story = card[1];
                     bool variant = n == 9 && ui.State.Events.Chess == 1 || n == 17 && ui.State.Events.Promise == 2 ||
                         n == 18 && !RunEngine.LoanPaid(ui.State,player);
@@ -185,6 +186,7 @@ namespace RogueLikeGame.UI
             ClearPage();
             var panel = Box(_session.Page,"manorMap encounter");
             Text(panel,title,"title center");
+            Box(panel,"roomScene").style.backgroundImage = ManorPlan.Scene(RoomKind.Mystery);
             Text(panel,$"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5","hint");
             var outcome = State.Events.Choices.LastOrDefault();
             if (outcome?.Winner >= 0)

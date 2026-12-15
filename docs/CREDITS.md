@@ -4,7 +4,7 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 
 ## Typographie
 
-- **Pixelify Sans** © 2021 [The Pixelify Sans Project Authors](https://github.com/eifetx/Pixelify-Sans), sous [licence SIL Open Font License 1.1](../Assets/_Project/UI/Fonts/OFL-PixelifySans.txt). Glyphe C majuscule retouché pour le jeu le 15/12 (modification permise par l’OFL, aucun nom réservé déclaré).
+- **Pixelify Sans** © 2021 [The Pixelify Sans Project Authors](https://github.com/eifetx/Pixelify-Sans), sous [licence SIL Open Font License 1.1](../Assets/_Project/UI/Fonts/OFL-PixelifySans.txt). Glyphe C majuscule retouché pour le jeu le 15/12 (modification permise par l’OFL, aucun nom réservé déclaré) ; ligatures liga et dlig désactivées (« fi » mal dessiné).
 - **Manor Symbols** — six symboles pixel dessinés pour le jeu (→ ▲ ▼ ○ ● ★).
 
 ## Son
@@ -18,3 +18,7 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 - **Antigravity** (images générées par IA, **contenu à déclarer sur Steam**) :
   - **Icônes d'effets sur la durée et de cases de terrain** (#124) : planche source `docs/sources/art/antigravity/icones-effets-terrain.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 11 icônes 32×32 dans `Assets/_Project/Art/UI/Resources/Manor/Effects/` et 7 icônes 64×64 dans `Assets/_Project/Art/UI/Resources/Manor/Terrain/`.
   - **Marche d'Auron à 4 directions dans le Domaine** (#124) : planche source `docs/sources/art/antigravity/auron-marche-4dir.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 16 images 80×72 dans `Assets/_Project/Art/Decor/Domaine/Resources/Domaine/Auron/`.
+
+## Scènes des salles du manoir (#128)
+
+Mystère, Repos, Marchand et Trésor sont des images générées par IA via Antigravity. **À déclarer sur Steam** comme contenu prégénéré par IA. La [planche originale](sources/art/antigravity/scenes-evenements.png) et le [script Pillow](sources/art/antigravity/decoupe-scenes.py) permettent de reproduire les quatre PNG de `Assets/_Project/Art/UI/Resources/Manor/Scene*.png`.
