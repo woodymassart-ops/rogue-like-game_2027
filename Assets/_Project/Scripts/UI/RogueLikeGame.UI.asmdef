@@ -4,6 +4,7 @@
   "references": [
     "RogueLikeGame.Gameplay",
     "RogueLikeGame.Data",
-    "RogueLikeGame.Network"
+    "RogueLikeGame.Network",
+    "Unity.InputSystem"
   ]
 }

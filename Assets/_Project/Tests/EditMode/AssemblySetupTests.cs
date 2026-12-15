@@ -26,7 +26,7 @@ namespace RogueLikeGame.Tests.EditMode
         // #106 : le réseau s'appuie sur Unity Relay et Transport ; l'interface ouvre la coop en ligne.
         [TestCase("Scripts/Network", "RogueLikeGame.Network", Gameplay, "Unity.Services.Core", "Unity.Services.Authentication",
             "Unity.Services.Multiplayer", "Unity.Networking.Transport", "Unity.Collections")]
-        [TestCase("Scripts/UI", "RogueLikeGame.UI", Gameplay, Data, "RogueLikeGame.Network")]
+        [TestCase("Scripts/UI", "RogueLikeGame.UI", Gameplay, Data, "RogueLikeGame.Network", "Unity.InputSystem")]
         [TestCase("Editor", "RogueLikeGame.EditorTools", Gameplay, Data, "RogueLikeGame.UI")]
         public void AssemblyDeclaresExactlyItsAllowedDependencies(
             string directory, string assemblyName, params string[] expectedReferences)

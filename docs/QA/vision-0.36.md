@@ -57,3 +57,19 @@ Ce qui se renforce bien :
 2. Les Contres deviennent les cases de terrain, et la Menace le seul réglage de difficulté ?
 3. Éclipse : +25 % quand le héros assiste (il reste partenaire et dans le Halo) ?
 4. La race devient purement narrative ?
+
+## Décision de Woody (15/12, soir)
+
+« Je fais confiance à nos agents IA pour améliorer le jeu… je leur laisse carte blanche. » Les fusions ci-dessus sont adoptées ; on en reparle si le ressenti en jeu ne va pas. Éclipse : vol de mana baissé à 8 (demande de Woody). Aurun reste partenaire de combinaison et compte pour le Halo.
+
+## Plan adopté (un lot à la fois, un build par lot)
+
+| Lot | Contenu | État |
+|---|---|---|
+| #113 | Domaine Steinhart en vue de dessus 3/4 (remplace le Campement) + Éclipse à 8 | Fait (0.37.0) |
+| #114 | Carte à embranchements : graphe de salles par acte, départ et mini-boss communs, chemin choisi qui engage (demande de Woody, [design](../design/carte-embranchements.md)) | À faire |
+| #115 | Les Contres de salle deviennent des cases de terrain visibles, des deux côtés, 2 ou 3 par combat | À faire |
+| #116 | Score de fin de partie converti en Archives (seule monnaie) + bilan de défaite avec le fait décisif | À faire |
+| #117 | Répartition des éléments : au moins 3 recrues par élément (conversion de recrues Terre) + simulation complétée (round de défaite, taux par combinaison) | À faire |
+| #118 | Une seule progression : arbre du héros dans la Salle d'armes ; Menace comme seul réglage de difficulté (absorbe Échos et modes de défi) ; race purement narrative | À faire |
+| — | Test en duo à deux PC avec Woody | 16/12 |

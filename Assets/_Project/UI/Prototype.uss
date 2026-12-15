@@ -958,12 +958,14 @@
     padding: 0; margin: 0; border-radius: 8px; border-width: 1px; border-color: transparent;
     background-image: none; background-color: transparent; align-items: center; justify-content: flex-end;
 }
-.destination .placeName {
-    visibility: hidden; color: var(--gold); background-color: #21132f; font-size: 10px;
-    padding: 1px 4px; -unity-text-align: middle-center; margin-bottom: -14px;
+.clearing .destination:hover { border-bottom-color: var(--gold); }
+.doorPrompt, .domainHelp {
+    position: absolute; background-color: rgba(25,15,44,0.96); color: var(--gold);
+    border-radius: 6px; -unity-text-align: middle-center; padding: 6px;
 }
-.destination:hover, .destination:focus { border-color: rgba(0,0,0,0); border-bottom-color: var(--gold); background-color: rgba(0,0,0,0); -unity-background-image-tint-color: rgb(255, 236, 190); }
-.destination:hover .placeName, .destination:focus .placeName { visibility: visible; }
+.doorPrompt { width: 420px; font-size: 23px; white-space: normal; }
+.domainHelp { bottom: 8px; left: 8px; font-size: 15px; }
+.compactHud .domainHelp { font-size: 12px; }
 
 /* #092 · Les contours suivent la simulation de préparation. */
 .camp .tile.threatened { border-width: 3px; border-color: var(--enemy); }

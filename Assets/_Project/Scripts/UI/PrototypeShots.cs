@@ -163,9 +163,15 @@ namespace RogueLikeGame.UI
                     if (name is "34a-campement-base" or "34b-campement-ameliore")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
-                        if (destinations.Count != 5 || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
+                        if (destinations.Count != DomainPaths.DoorCount || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
                             throw new InvalidOperationException("Destination absente ou trop petite");
                         CheckZones(destinations.ToArray());
+                        var bar = _session.Page.Q(className: "campBar");
+                        var help = _session.Page.Q<Label>(className: "domainHelp");
+                        var exit = _session.Page.Q<Button>(className: "campExit");
+                        CheckZones(bar, help, exit);
+                        if (bar.Query<Label>().ToList().Any(l => l.isElided) || help.isElided || exit.isElided)
+                            throw new InvalidOperationException("Texte du domaine tronqué");
                     }
                     if (name is "06-fin" or "34-campement")
                     {

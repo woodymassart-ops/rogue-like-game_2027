@@ -52,7 +52,7 @@ namespace RogueLikeGame.Gameplay.Combat
     internal sealed partial class CombatRun
     {
         /// <summary>Éclipse : 1,5 action de mana (BALANCE §1.4 : +10 par action), volée à la cible et rendue au lanceur.</summary>
-        internal const int EclipseMana = 15;
+        internal const int EclipseMana = 8;
 
         /// <summary>Éboulement et Racines : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
         internal const int ComboStunTicks = 20;

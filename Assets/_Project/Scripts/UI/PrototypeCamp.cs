@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using Point = System.Numerics.Vector2;
 
 namespace RogueLikeGame.UI
 {
@@ -57,123 +60,15 @@ namespace RogueLikeGame.UI
             _ => "—"
         };
 
-        private static VisualElement Glow(VisualElement parent, int x, int y, int radius)
+        private static readonly (string title, Rect bounds, string notice)[] Sites =
         {
-            var group = At(parent, new VisualElement(), x, y, 0, 0);
-            for (int r = radius; r > 0; r -= Mathf.Max(1, radius / 6))
-            {
-                var ring = At(group, new VisualElement(), -r, -r, 2*r, 2*r);
-                ring.style.backgroundColor = new Color(1, .56f, .12f, .15f);
-                ring.style.borderBottomLeftRadius = ring.style.borderBottomRightRadius =
-                    ring.style.borderTopLeftRadius = ring.style.borderTopRightRadius = r;
-            }
-            return group;
-        }
-
-        private static VisualElement[] Motes(VisualElement parent, int count)
-        {
-            var dots = new VisualElement[count];
-            for (int i = 0; i < count; i++)
-            {
-                dots[i] = At(parent, new VisualElement(), 0, 0, 2, 2);
-                dots[i].style.backgroundColor = new Color(1,.82f,.35f);
-            }
-            return dots;
-        }
-
-        private static void Drift(VisualElement dot, float x, float y, float alpha)
-        {
-            dot.style.translate = new Translate(Mathf.Round(x), Mathf.Round(y));
-            dot.style.opacity = Mathf.Clamp01(alpha);
-        }
-
-        private static Action<float> CampArt(VisualElement layer, CampPlace place, bool upgraded)
-        {
-            string key = Sites[(int)place].title.ToLowerInvariant();
-            var tex = Resources.Load<Texture2D>($"Campement/camp-{key}-{(upgraded ? 2 : 1)}");
-            int x = -(tex.width / 2), y = -tex.height;
-            // Découpage en bandes pour animer la cloche et le fanion sans doubler le motif.
-            Image Slice(int a, int b, int w, int h)
-            {
-                var image = At(layer, new Image { image = tex, scaleMode = ScaleMode.StretchToFill },
-                    x+a, y+b, w, h);
-                image.sourceRect = new Rect(a,b,w,h);
-                return image;
-            }
-
-            Image Patch(int a, int b, int w, int h)
-            {
-                if (b > 0) Slice(0,0,tex.width,b);
-                Slice(0,b,a,h);
-                Slice(a+w,b,tex.width-a-w,h);
-                Slice(0,b+h,tex.width,tex.height-b-h);
-                var part = Slice(a,b,w,h);
-                part.style.transformOrigin = new TransformOrigin(w/2,0);
-                return part;
-            }
-
-            if (place == CampPlace.Chapel)
-            {
-                var bell = upgraded ? Patch(31,16,13,16) : Patch(28,27,11,14);
-                var candles = upgraded
-                    ? new[] { Glow(layer,-18,-28,6), Glow(layer,-14,-25,5), Glow(layer,14,-25,5), Glow(layer,18,-28,6) }
-                    : new[] { Glow(layer,1,-35,7) };
-                return t =>
-                {
-                    for (int i = 0; i < candles.Length; i++)
-                        candles[i].style.opacity = .68f + .3f * Mathf.Sin(15*t+i*2);
-                    bell.style.rotate = new Rotate(Angle.Degrees(8 * Mathf.Sin(t*10) * Mathf.Max(0,1-t%6*.65f)));
-                };
-            }
-            if (place == CampPlace.Tent)
-            {
-                Image flag = null;
-                if (upgraded) flag = Patch(68,0,29,15);
-                else Picture(layer,tex,x,y);
-                var lamp = Glow(layer,0,upgraded ? -29 : -14,10);
-                layer.style.transformOrigin = new TransformOrigin(0,0);
-                return t =>
-                {
-                    layer.style.scale = new Scale(new Vector3(1,1+.012f*Mathf.Sin(t*2),1));
-                    lamp.style.opacity = .65f+.3f*Mathf.Sin(4*t);
-                    if (flag != null) flag.style.rotate = new Rotate(Angle.Degrees(4*Mathf.Sin(t*3)));
-                };
-            }
-            bool fire = place == CampPlace.Fire;
-            var halo = fire ? Glow(layer,0,-6,upgraded ? 62 : 34) : null;
-            if (fire) halo.style.scale = new Scale(new Vector3(1,.34f,1));
-            var body = Picture(layer,tex,x,y);
-            body.style.transformOrigin = new TransformOrigin(-x,-y);
-            var forge = !fire && upgraded ? Glow(layer,-9,-24,18) : null;
-            var sparks = Motes(layer, fire ? 10 : 6);
-            return t =>
-            {
-                float pulse = .65f + .24f*Mathf.Sin(t*12) + .1f*Mathf.Sin(t*21);
-                if (fire)
-                {
-                    halo.style.opacity = pulse;
-                    body.tintColor = new Color(1,.8f+.2f*pulse,.75f+.25f*pulse);
-                    body.style.scale = new Scale(new Vector3(1,.96f+.08f*pulse,1));
-                }
-                if (forge != null) forge.style.opacity = pulse;
-                for (int i = 0; i < sparks.Length; i++)
-                {
-                    float age = fire ? (t+i*.13f)%1 : (t+i*.035f)%3*2;
-                    float dx = Mathf.Sin(i*7+age*2);
-                    Drift(sparks[i], fire ? dx*13 : (upgraded ? 16 : 24)+dx*age*22,
-                        fire ? -18-age*53 : (upgraded ? -25 : -51)-40*age*(1-age), 1-age);
-                }
-            };
-        }
-
-        // Centres et pieds de camp-sprites.json, dans le repère du fond.
-        private static readonly (string title, int x, int y, int dx, int dy)[] Sites =
-        {
-            ("Retour au menu", 355, 108, 355, 137),
-            ("Chapelle", 505, 226, 444, 230),
-            ("Tente", 420, 300, 330, 304),
-            ("Feu", 235, 304, 313, 315),
-            ("Atelier", 140, 228, 230, 239)
+            ("Portail du domaine", new Rect(663, 706, 238, 221), null),
+            ("Chapelle", new Rect(181, 111, 212, 224), null),
+            ("Salle d'armes", new Rect(231, 359, 285, 186), null),
+            ("Bibliothèque", new Rect(1150, 98, 277, 335), null),
+            ("Atelier de Gromvir", new Rect(112, 565, 383, 214), null),
+            ("Manoir Steinhart", new Rect(528, 74, 512, 281), "Bientôt : choix du héros"),
+            ("Taverne", new Rect(1052, 481, 393, 284), "Bientôt : jouer à deux")
         };
 
         private static T At<T>(VisualElement parent, T item, float x, float y, float w, float h) where T : VisualElement
@@ -208,185 +103,225 @@ namespace RogueLikeGame.UI
                     return;
                 }
 
-                ui._session.Page.AddToClassList("clearing");
-                var world = At(ui._session.Page, new VisualElement(), 0, 0, 640, 360);
-                var sky = Picture(world, Resources.Load<Texture2D>("Campement/camp-fond"), 0, 0);
+                var page = ui._session.Page;
+                page.AddToClassList("clearing");
+                var world = At(page, new VisualElement(), 0, 0, DomainPaths.Width, DomainPaths.Height);
+                world.pickingMode = PickingMode.Position;
+                world.focusable = true;
+                Picture(world, Resources.Load<Texture2D>("Domaine/domaine"), 0, 0);
                 void Fit(Vector2 size)
                 {
-                    float scale = Mathf.Min(size.x / 640, size.y / 360);
+                    float scale = Mathf.Min(size.x / DomainPaths.Width, size.y / DomainPaths.Height);
                     if (!(scale > 0)) return;
                     world.style.scale = new Scale(new Vector3(scale, scale, 1));
-                    ui.SetPosition(world, size.x / 2 - 320, size.y / 2 - 180);
-                    // Les bords de la clairière remplissent aussi les écrans larges.
-                    float width = size.x / scale, height = size.y / scale;
-                    ui.SetBounds(sky, (640-width)/2, (360-height)/2, width, height);
+                    ui.SetPosition(world, (size.x - DomainPaths.Width) / 2, (size.y - DomainPaths.Height) / 2);
                 }
                 void ResizeCamp(GeometryChangedEvent e) => Fit(e.newRect.size);
-                ui._session.Page.RegisterCallback<GeometryChangedEvent>(ResizeCamp);
-                world.RegisterCallback<DetachFromPanelEvent>(_ => ui._session.Page.UnregisterCallback<GeometryChangedEvent>(ResizeCamp));
-                Fit(ui._session.Page.contentRect.size);
-                var layers = new VisualElement[Sites.Length];
-                var targets = new Button[Sites.Length];
-                var versions = new int[Sites.Length];
-                var motion = new Action<float>[Sites.Length];
-                var selected = open ?? CampPlace.Fire;
-                var here = Sites[(int)selected];
-                Vector2 feet = open.HasValue ? new Vector2(here.dx, here.dy) : new Vector2(322, 253);
-                Vector2 start = feet, end = feet;
-                float departure = -2;
-                bool walking = false, left = feet.x > here.x;
+                page.RegisterCallback<GeometryChangedEvent>(ResizeCamp);
+                Fit(page.contentRect.size);
+
+                var feet = DomainPaths.Node(open.HasValue ? (int)open.Value : DomainPaths.Center);
+                var route = new Queue<Point>();
+                bool left = false, wasMoving = false;
+                int nearby = -1, shortcut = -1;
+                // Raccourci graphique V1 : sprite unique retourné en attendant la marche à quatre directions.
                 var anim = ui.AnimationsFor("auron");
                 var hero = Picture(world, anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>("PrototypeUnits/auron_0"), 0, 0);
-                var banner = Box(ui._session.Page, "campBar");
+                int ax = anim?.anchor[0] ?? hero.image.width / 2;
+                int ay = anim?.anchor[1] ?? hero.image.height;
+                hero.style.transformOrigin = new TransformOrigin(ax, ay);
+                var prompt = Text(world, "", "doorPrompt");
+                prompt.style.display = DisplayStyle.None;
+                var banner = Box(page, "campBar");
                 var balance = Text(banner, "", "gold center");
                 var loadout = Text(banner, "", "center");
-                var exit = ui.Click(ui._session.Page, "Retour au menu", ui.Title, "campExit");
-                var drawer = Add(ui._session.Page, new ScrollView(), "campDrawer");
+                var hints = Text(page, "Tab · bâtiment suivant     E / Entrée / A · entrer", "domainHelp");
+                var exit = ui.Click(page, "Retour au menu", ui.Title, "campExit");
+                var drawer = Add(page, new ScrollView(), "campDrawer");
                 drawer.style.display = DisplayStyle.None;
+                int resumeAfter = Time.frameCount;
+
                 void Close()
                 {
                     open = null;
                     drawer.style.display = DisplayStyle.None;
-                    foreach (var target in targets) target.SetEnabled(true);
+                    world.SetEnabled(true);
                     exit.SetEnabled(true);
-                    targets[(int)selected].Focus();
+                    hints.style.display = DisplayStyle.Flex;
+                    resumeAfter = Time.frameCount;
+                    world.Focus();
                     ui._menuBack = ui.Title;
                 }
 
                 void Refresh(string message = "")
                 {
                     var kit = p.Kit;
-                    balance.text = $"{p.Archives} Archives   ·   Capacité {kit.Cost} / {CampKit.Capacity}";
+                    balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Capacité {kit.Cost} / {CampKit.Capacity}";
                     loadout.text = $"Objet {Caption(kit.Tool)}   ·   Talent {Caption(kit.Talent)}   ·   Variante {Caption(kit.Ultimate)}";
                     if (!open.HasValue) return;
-                    foreach (var target in targets) target.SetEnabled(false);
+                    var selected = open.Value;
+                    Draw(false);
+                    world.SetEnabled(false);
                     exit.SetEnabled(false);
+                    hints.style.display = DisplayStyle.None;
                     drawer.style.display = DisplayStyle.Flex;
-                    drawer.EnableInClassList("east", Sites[(int)selected].x < 320);
+                    drawer.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
                     drawer.Clear();
                     Text(drawer, Sites[(int)selected].title, "gold center");
-                    ui.CampOffers(drawer, p, selected, choice =>
+                    ui.CampOffers(drawer, p, selected, _ =>
                     {
                         bool ok = demo != null || WriteCamp(p);
                         if (!ok) p = ReadCamp() ?? p;
-                        if (ok && choice)
-                        {
-                            TransformSite((int)selected);
-                            if (versions[(int)CampPlace.Fire] == 1) TransformSite((int)CampPlace.Fire);
-                        }
                         Refresh(ok ? "" : "Écriture impossible");
                     }, message);
-                    ui.Click(drawer, "Revenir au camp", Close, "choice");
+                    ui.Click(drawer, "Revenir au domaine", Close, "choice");
                     ui._menuBack = Close;
                     drawer.schedule.Execute(() => drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First()?.Focus());
                 }
 
-                void Build(int i)
+                void Draw(bool moving)
                 {
-                    layers[i].Clear();
-                    versions[i] = CampHub.Version(p, (CampPlace)i);
-                    motion[i] = CampArt(layers[i], (CampPlace)i, versions[i] == 2);
+                    float scale = .85f + .15f * feet.Y / DomainPaths.Height;
+                    float bob = moving && !ui._reduced ? 4 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12)) : 0;
+                    hero.style.scale = new Scale(new Vector3(left ? -scale : scale, scale, 1));
+                    hero.style.translate = new Translate(feet.X - ax, feet.Y - ay - bob);
+                    int door = -1;
+                    for (int i = 0; i < Sites.Length; i++)
+                        if (Point.DistanceSquared(feet, DomainPaths.Node(i)) <= 55 * 55) door = i;
+                    if (nearby == door) return;
+                    nearby = door;
+                    prompt.style.display = door < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+                    if (door < 0) return;
+                    var pos = DomainPaths.Node(door);
+                    prompt.style.left = Mathf.Clamp(pos.X - 210, 0, DomainPaths.Width - 420);
+                    prompt.style.top = pos.Y - 148;
+                    var site = Sites[door];
+                    prompt.text = site.notice == null ? "Entrer · " + site.title : site.title + "\n" + site.notice;
+                    prompt.style.height = site.notice == null ? 52 : 80;
                 }
 
-                void TransformSite(int i)
+                void Enter()
                 {
-                    if (ui._reduced) { Build(i); return; }
-                    var burst = At(world, new VisualElement(), Sites[i].x, Sites[i].y - 30, 0, 0);
-                    var light = Glow(burst, 0, 0, 60);
-                    var dust = Motes(burst, 18);
-                    float since = Time.unscaledTime;
-                    burst.schedule.Execute(() =>
-                    {
-                        float age = Time.unscaledTime - since;
-                        light.style.opacity = Mathf.Clamp01(1 - age * 2);
-                        if (age >= .16f && versions[i] != CampHub.Version(p, (CampPlace)i)) Build(i);
-                        for (int j = 0; j < dust.Length; j++)
-                            Drift(dust[j], Mathf.Cos(j * 7) * age * 74, Mathf.Sin(j * 7) * age * 46 - age * 26, 1 - age);
-                        if (age >= 1) burst.RemoveFromHierarchy();
-                    }).Every(33);
+                    if (nearby < 0 || open.HasValue || Sites[nearby].notice != null) return;
+                    route.Clear();
+                    if (nearby == (int)CampPlace.Gate) { ui.Title(); return; }
+                    open = (CampPlace)nearby;
+                    Refresh();
                 }
 
-                void Travel(CampPlace place)
+                void Walk(Point goal)
                 {
-                    selected = place;
-                    var site = Sites[(int)place];
-                    start = feet;
-                    end = new Vector2(site.dx, site.dy);
-                    left = end.x < start.x;
-                    departure = Time.unscaledTime;
-                    walking = true;
+                    world.Focus();
+                    route.Clear();
+                    foreach (var point in DomainPaths.Route(feet, goal)) route.Enqueue(point);
                 }
 
-                foreach (int i in new[] { 1, 4, 2, 3 })
-                {
-                    layers[i] = At(world, new VisualElement(), Sites[i].x, Sites[i].y, 0, 0);
-                    Build(i);
-                }
-                var flies = Motes(world, 20);
                 for (int n = 0; n < Sites.Length; n++)
                 {
                     int i = n;
-                    var site = Sites[i];
-                    int w = i switch { 0 => 88, 1 => 76, 2 => 134, 3 => 104, _ => 132 };
-                    int h = i switch { 0 => 58, 2 => 71, 3 => 74, _ => 80 };
-                    var target = targets[i] = At(world, new Button(() => Travel((CampPlace)i)),
-                        site.x - w / 2, site.y - h, w, h);
-                    target.AddToClassList("destination");
-                    Text(target, site.title, "placeName").pickingMode = PickingMode.Ignore;
-                    target.RegisterCallback<NavigationMoveEvent>(e =>
+                    var r = Sites[i].bounds;
+                    var target = At(world, new Button(() =>
                     {
-                        var d = e.direction;
-                        if (d != NavigationMoveEvent.Direction.Left && d != NavigationMoveEvent.Direction.Right &&
-                            d != NavigationMoveEvent.Direction.Up && d != NavigationMoveEvent.Direction.Down) return;
-                        e.StopPropagation();
-                        targets[(int)CampHub.Step((CampPlace)i, d == NavigationMoveEvent.Direction.Right ||
-                            d == NavigationMoveEvent.Direction.Down)].Focus();
-                    }, TrickleDown.TrickleDown);
+                        if (nearby == i) Enter();
+                        else Walk(DomainPaths.Node(i));
+                    }) { focusable = false }, r.x, r.y, r.width, r.height);
+                    target.AddToClassList("destination");
                 }
+                prompt.BringToFront();
+                prompt.RegisterCallback<ClickEvent>(_ => Enter());
+                world.RegisterCallback<ClickEvent>(e =>
+                {
+                    if (e.target != world || open.HasValue) return;
+                    var point = new Point(e.localPosition.x, e.localPosition.y);
+                    if (Point.Distance(point, DomainPaths.Project(point)) <= 22) Walk(point);
+                });
 
-                VisualElement previousFront = hero;
+                // Sur la carte, le pavé et Tab pilotent Aurun. Les panneaux gardent leur navigation native.
+                void Navigation(NavigationMoveEvent e)
+                {
+                    if (!open.HasValue) e.StopPropagation();
+                }
+                var root = page.panel.visualTree;
+                root.RegisterCallback<NavigationMoveEvent>(Navigation, TrickleDown.TrickleDown);
+                world.RegisterCallback<DetachFromPanelEvent>(_ =>
+                {
+                    root.UnregisterCallback<NavigationMoveEvent>(Navigation, TrickleDown.TrickleDown);
+                    page.UnregisterCallback<GeometryChangedEvent>(ResizeCamp);
+                    ui._menuBack = null;
+                });
+
                 void Tick()
                 {
-                    float t = ui._reduced ? 0 : Time.unscaledTime;
-                    sky.tintColor = Color.Lerp(Color.white, new Color(.86f,.91f,1), .45f + .4f * Mathf.Sin(t * .8f));
-                    for (int i = 1; i < Sites.Length; i++) motion[i](t);
-                    for (int i = 0; i < flies.Length; i++)
-                        Drift(flies[i], 20 + i * 137 % 590 + 12 * Mathf.Sin(t + i),
-                            91 + i * 47 % 216 + 7 * Mathf.Cos(t * .7f + i), .5f + .48f * Mathf.Sin(t * 2 + i));
-                    float u = ui._reduced ? 1 : Mathf.Clamp01((t - departure) / .8f);
-                    if (walking)
+                    if (open.HasValue || ui._shooting || Time.frameCount <= resumeAfter) return;
+                    var keys = Keyboard.current;
+                    var pad = Gamepad.current;
+                    if (keys?.tabKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
                     {
-                        feet = Vector2.Lerp(start, end, Mathf.SmoothStep(0, 1, u));
-                        if (u >= 1)
+                        route.Clear();
+                        shortcut = (shortcut + 1) % Sites.Length;
+                        feet = DomainPaths.Node(shortcut);
+                        Draw(false);
+                        return;
+                    }
+                    if (keys?.enterKey.wasPressedThisFrame == true || keys?.numpadEnterKey.wasPressedThisFrame == true ||
+                        keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                    {
+                        Enter();
+                        return;
+                    }
+
+                    var direction = Direction(keys, pad);
+                    if (direction == Point.Zero && route.Count == 0 && !wasMoving) return;
+                    var before = feet;
+                    float remaining = 255 * Time.unscaledDeltaTime;
+                    if (direction != Point.Zero)
+                    {
+                        route.Clear();
+                        // Sous-pas pour rester dans le couloir même lors d'une trame longue.
+                        while (remaining > 0)
                         {
-                            walking = false;
-                            if (selected == CampPlace.Gate) { ui.Title(); return; }
-                            left = Sites[(int)selected].x < feet.x;
-                            open = selected;
-                            Refresh();
+                            float step = Mathf.Min(remaining, 6);
+                            feet = DomainPaths.Project(feet + direction * step);
+                            remaining -= step;
                         }
                     }
-                    if (anim != null) hero.image = anim.animations.idle.Sample(t);
-                    hero.style.scale = new Scale(new Vector3(left ? -1 : 1, 1, 1));
-                    int bounce = walking ? Mathf.RoundToInt(4 * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 5))) : 0;
-                    int anchor = anim?.anchor[0] ?? hero.image.width / 2;
-                    Drift(hero, feet.x - (left ? hero.image.width - anchor : anchor),
-                        feet.y - (anim?.anchor[1] ?? hero.image.height) - bounce, 1);
-                    VisualElement front = null;
-                    foreach (var layer in layers)
-                        if (layer != null && layer.style.top.value.value > feet.y &&
-                            (front == null || layer.style.top.value.value < front.style.top.value.value)) front = layer;
-                    if (front == previousFront) return;
-                    previousFront = front;
-                    if (front != null) hero.PlaceBehind(front);
-                    else hero.PlaceInFront(layers[3]);
+                    while (route.Count > 0 && remaining > 0)
+                    {
+                        var delta = route.Peek() - feet;
+                        float length = delta.Length();
+                        if (length > remaining)
+                        {
+                            feet += delta * (remaining / length);
+                            break;
+                        }
+                        feet = route.Dequeue();
+                        remaining -= length;
+                    }
+                    if (Mathf.Abs(feet.X - before.X) > .01f) left = feet.X < before.X;
+                    wasMoving = Point.DistanceSquared(before, feet) > .001f;
+                    Draw(wasMoving);
                 }
+
                 ui._menuBack = ui.Title;
-                world.RegisterCallback<DetachFromPanelEvent>(_ => ui._menuBack = null);
                 Refresh();
-                Tick();
-                world.schedule.Execute(Tick).Every(33);
-                if (!open.HasValue) world.schedule.Execute(targets[(int)selected].Focus);
+                Draw(false);
+                if (!open.HasValue) world.Focus();
+                world.schedule.Execute(Tick).Every(1);
+            }
+
+            private static Point Direction(Keyboard keys, Gamepad pad)
+            {
+                Vector2 stick = pad == null ? Vector2.zero : pad.leftStick.ReadValue() + pad.dpad.ReadValue();
+                if (keys != null)
+                {
+                    // Les codes physiques WASD correspondent déjà à ZQSD sur un clavier AZERTY.
+                    if (keys.wKey.isPressed || keys.zKey.isPressed || keys.upArrowKey.isPressed) stick.y++;
+                    if (keys.sKey.isPressed || keys.downArrowKey.isPressed) stick.y--;
+                    if (keys.aKey.isPressed || keys.qKey.isPressed || keys.leftArrowKey.isPressed) stick.x--;
+                    if (keys.dKey.isPressed || keys.rightArrowKey.isPressed) stick.x++;
+                }
+                stick = Vector2.ClampMagnitude(stick, 1);
+                return new Point(stick.x, -stick.y);
             }
         }
 
