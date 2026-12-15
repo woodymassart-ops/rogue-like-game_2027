@@ -7,9 +7,6 @@ namespace RogueLikeGame.Gameplay.Run
 {
     public static class RivalTables
     {
-        public static bool HasTwoDoors(int round) => round > 1 && round <= 22 &&
-            (round - 1) % ManorMap.ColumnsPerAct + 1 is >= ManorMap.FirstFork and <= ManorMap.LastFork;
-
         public const int RecruitmentBonus = 2, DuoUpkeep = 5, ProtectedIncome = 4;
         public const int AudacityReward = 2;
 

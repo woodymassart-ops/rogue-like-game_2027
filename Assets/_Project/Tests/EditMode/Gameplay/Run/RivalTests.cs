@@ -326,8 +326,11 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 var forks = map.Act(2).Where(c => c.IsFork).ToArray();
                 var doors = forks.SelectMany(c => c.Doors).ToArray();
                 Assert.AreEqual(3,doors.Count(x => x == RoomKind.Mystery));
-                Assert.AreEqual(3,doors.Count(x => x is RoomKind.Rest or RoomKind.Merchant or RoomKind.Treasure));
-                Assert.IsTrue(forks.All(c => Enumerable.Range(0,2).Any(i =>
+                Assert.IsNull(ManorMap.Validate(map));
+                var services = forks.Where(c => c.Local < 6).SelectMany(c => c.Doors.Take(2));
+                foreach (var kind in new[] { RoomKind.Rest, RoomKind.Merchant, RoomKind.Treasure })
+                    Assert.AreEqual(1, services.Count(k => k == kind));
+                Assert.IsTrue(forks.All(c => Enumerable.Range(0,c.Doors.Count).Any(i =>
                     c.Doors[i] != RoomKind.Mystery && !map.Audacious(c.Round,i,1))));
             }
         }
@@ -589,6 +592,58 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void FourthRoomKeepsItsPreviewCountersAndRouteAfterReload()
+        {
+            var engine = Engine();
+            var state = engine.Create(3, 1, 1);
+            foreach (int room in new[] { 1, 2, 3 })
+            {
+                int next = state.Round + 1;
+                Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, state.Round, room)).Success);
+                var counters = PreviewCounters(state, room);
+                string expected = Wave(engine.PreviewRival(state, next));
+                state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(engine.ValidateLoad(state).Success);
+                Step(engine, state);
+                Assert.AreEqual(room, state.CurrentRoom);
+                Assert.AreEqual(expected, Wave(engine.EnemiesOf(state)));
+                CollectionAssert.AreEqual(counters, state.Counters);
+            }
+            Assert.AreEqual("0123", state.Route);
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            state.Route = "0023";
+            Assert.IsFalse(engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
+        public void IndependentEnginesAgreeOnRoomsAndEdges()
+        {
+            var a = Engine();
+            var b = Engine();
+            for (ulong seed = 0; seed < 50; seed++)
+            foreach (var column in a.Map(seed).Columns)
+            {
+                var other = b.Map(seed)[column.Round];
+                CollectionAssert.AreEqual(column.Doors, other.Doors);
+                for (int i = 0; i < column.Doors.Count; i++)
+                    CollectionAssert.AreEqual(column.Exits(i), other.Exits(i));
+            }
+        }
+
+        [Test]
+        public void MissingEdgeRejectsVoteAndForgedSave()
+        {
+            var engine = Engine();
+            var state = engine.Create(42, 2);
+            Step(engine, state);
+            var map = engine.Map(state);
+            int blocked = Enumerable.Range(0, map[3].Doors.Count).Except(map[2].Exits(state.CurrentRoom)).First();
+            Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, 2, blocked)).Success);
+            state.Rival.Votes[0] = blocked;
+            Assert.IsFalse(engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
         public void DoorsFollowScheduleAndDefaultToFirst()
         {
             var engine = Engine();
@@ -598,10 +653,13 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 if (expected != null) Assert.AreEqual(expected, Wave(engine.EnemiesOf(state)));
                 int next = state.Round + 1;
                 if (next > 22) break;
-                bool single = new[] { 6, 7, 8, 13, 14, 15, 20, 21, 22 }.Contains(next);
-                Assert.AreEqual(single ? 1 : 2, state.Rival.DoorCount);
-                if (single) Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, state.Round, 1)).Success);
-                else Assert.AreNotEqual(state.Rival.Teams[1].Plan, state.Rival.OtherTeams[0].Plan);
+                var exits = engine.Map(state)[state.Round].Exits(state.CurrentRoom);
+                Assert.AreEqual(exits.Count, state.Rival.DoorCount);
+                Assert.AreEqual(exits[0], state.Rival.SelectedDoor);
+                foreach (int room in Enumerable.Range(0, engine.Map(state)[next].Doors.Count).Except(exits))
+                    Assert.IsFalse(engine.Apply(state, Command.ChooseDoor(0, state.Round, room)).Success);
+                foreach (var team in state.Rival.OtherTeams)
+                    Assert.AreNotEqual(state.Rival.Teams[1].Plan, team.Plan);
                 expected = Wave(engine.PreviewRival(state, next));
             }
         }
@@ -624,7 +682,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.AreEqual(expected, Wave(engine.EnemiesOf(copy)));
             Assert.AreEqual(RivalFingerprint(state), RivalFingerprint(copy));
             Assert.IsTrue(engine.ValidateLoad(copy).Success);
-            Assert.AreEqual(0, copy.Rival.SelectedDoor);
+            Assert.AreEqual(engine.Map(copy)[2].Exits(copy.CurrentRoom)[0], copy.Rival.SelectedDoor);
             Assert.AreEqual(1, copy.Rival.Teams[0].Door);
         }
 
@@ -667,7 +725,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.AreEqual(winner, copy.Rival.Teams[0].Door);
                 Assert.AreEqual(left || right, copy.Rival.Spent[winner]);
                 Assert.IsFalse(copy.Rival.Spent[1 - winner]);
-                Assert.AreEqual(!(left || right), engine.Apply(copy, Command.ChooseDoor(winner, 2, 0, true)).Success);
+                Assert.AreEqual(!(left || right), copy.Rival.CanVeto(winner));
+                Assert.AreEqual(!(left || right) && copy.Rival.DoorCount > 1,
+                    engine.Apply(copy, Command.ChooseDoor(winner, 2, copy.Rival.SelectedDoor, true)).Success);
             }
             Assert.AreEqual(left == right ? 2 : 1, winners.Count);
         }
@@ -681,7 +741,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(i, 1, 1, true)).Success);
             Step(engine, state);
             Assert.IsFalse(state.Rival.Spent.Any(v => v));
-            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 2, 1, true)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 2, engine.Map(state)[2].Exits(state.CurrentRoom).Last(), true)).Success);
             while (state.Round < 7) Step(engine, state);
             Assert.IsTrue(state.Rival.Spent[1]);
             Step(engine, state);

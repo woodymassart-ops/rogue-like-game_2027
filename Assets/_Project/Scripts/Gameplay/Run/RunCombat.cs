@@ -361,7 +361,7 @@ namespace RogueLikeGame.Gameplay.Run
                 {
                     int door = state.Rival.SelectedDoor;
                     state.ReservedFamily = NextReservation(state, door);
-                    state.Route += door == 0 ? "0" : "1";
+                    state.Route += (char)('0' + door);
                     state.Rival.EnterDoor();
                     var map = Map(state);
                     if (map[state.Round + 1].Local == 1) Array.Clear(state.Rival.Spent, 0, 2);

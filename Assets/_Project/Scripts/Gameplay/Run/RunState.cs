@@ -154,6 +154,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         public MysteryState Events = new MysteryState();
         public RivalState Rival;
+        public int CurrentRoom => string.IsNullOrEmpty(Route) ? 0 : Route[Route.Length - 1] - '0';
         public string Route = ""; // Une position par round entré, y compris les colonnes fixes.
         public RunTicket Ticket => new RunTicket(Seed, Version, CatalogFingerprint, Players.Length, Rival?.Level ?? -1);
         public ulong Seed;

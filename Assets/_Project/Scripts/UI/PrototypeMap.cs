@@ -28,6 +28,7 @@ namespace RogueLikeGame.UI
         private void CloseMap()
         {
             if (_mapMoving) return;
+            HideTip();
             _positionMapPawn = null;
             _mapOverlay.RemoveFromHierarchy();
             _mapOverlay = null;
@@ -46,22 +47,26 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui)
             {
-                if (ui._mapOverlay != null) return;
+                if (ui._mapOverlay != null || ui.State.Events.Pending != 0) return;
                 ui.HideTip();
                 ui._session.Page.SetEnabled(false);
                 ui._mapOverlay = Box(ui._session.Page.parent, "veil");
-                var panel = Box(ui._mapOverlay, "manorMap");
+                var panel = Box(ui._mapOverlay, "manorMap routePanel");
+                ui._tip.BringToFront();
                 var map = ui._session.Run.Engine.Map(ui.State);
                 int next = ui.State.Round + 1;
                 var target = map[next];
                 var columns = map.Act(target.Act).ToArray();
                 var rival = ui.State.Rival;
-                bool duo = ui.State.Players.Length == 2 && target.IsFork;
-                int player = 0;
+                var exits = map[next - 1].Exits(ui.State.CurrentRoom);
+                bool duo = ui.State.Players.Length == 2 &&
+                    (exits.Count > 1 || target.Doors[exits[0]] == RoomKind.Merchant);
+                bool online = ui._peer != null;
+                int player = online ? ui.Me : 0;
                 var votes = (int[])rival.Votes.Clone();
                 var vetoes = (bool[])rival.Vetoes.Clone();
                 var buys = ui.State.Players.Select(p => p.BuyAtMerchant).ToArray();
-                int choice = votes[0];
+                int choice = votes[player];
                 string act = new[] { "Salon", "Bibliothèque", "Crypte" }[target.Act];
                 var header = Box(panel, "row");
                 Text(header, $"Acte {target.Act + 1} · {act}", "grow title");
@@ -76,28 +81,32 @@ namespace RogueLikeGame.UI
                 string cause = string.Join(" · ", new[] { rival.LastCombatCauses, rival.Causes }.Where(x => !string.IsNullOrEmpty(x)));
                 Text(pressure, cause.Length > 0 ? "  " + cause : "  Aucune variation", "gold");
                 var controls = duo ? Box(panel, "row") : null;
-                var graph = Box(panel, "row mapGraph");
+                var scroll = Add(panel, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
+                var graph = Box(scroll, "mapGraph");
+                scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(e =>
+                    graph.style.height = Mathf.Max(columns.Length * 66, e.newRect.height));
                 graph.style.backgroundImage = Resources.Load<Texture2D>("Manor/PlanPaper");
                 int step = target.Local - 1;
-                int scale = ui._mobile ? 1 : 2;
-                var markers = new VisualElement[2, 2];
+                var markers = new VisualElement[target.Doors.Count, 2];
                 var info = Box(panel, "row");
                 var detail = Text(info, "", "center mapDetail grow");
                 var alert = ui.Click(info, "", () => ui.ShowCounters(RunEngine.PreviewCounters(ui.State, choice), next,
                     RunEngine.ReservedFor(ui.State, choice)), "counterAlert");
                 alert.style.height = 44;
-                var nodes = new VisualElement[columns.Length, 2];
+                var nodes = new VisualElement[columns.Length, 4];
                 Button merchant = null, confirm = null;
                 Button switcher = null, veto = null;
                 if (duo)
                 {
                     switcher = ui.Click(controls, "", () =>
                     {
+                        if (online) return;
                         player = 1 - player;
                         choice = votes[player];
                         Refresh();
                     }, "grow");
                     switcher.AddToClassList("voteSummary");
+                    switcher.SetEnabled(!online);
                     veto = ui.Click(controls, "", () => { vetoes[player] = !vetoes[player]; Refresh(); }, "grow");
                 }
                 VisualElement pawn = null;
@@ -123,14 +132,14 @@ namespace RogueLikeGame.UI
                     {
                         float f = Mathf.SmoothStep(0, 1, t / walk);
                         ui._positionMapPawn(f);
-                        pawn.style.translate = new Translate(0, -Mathf.Abs(Mathf.Sin(t * Mathf.PI * 5)) * 5 * scale);
+                        pawn.style.translate = new Translate(0, -Mathf.Abs(Mathf.Sin(t * Mathf.PI * 5)) * 5);
                         if (t >= nextStep)
                         {
                             nextStep += 0.11f;
                             var print = Box(graph, "mapStep");
                             print.pickingMode = PickingMode.Ignore;
-                            print.style.left = pawn.resolvedStyle.left + 14 * scale;
-                            print.style.top = pawn.resolvedStyle.top + 28 * scale;
+                            print.style.left = pawn.resolvedStyle.left + 14;
+                            print.style.top = pawn.resolvedStyle.top + 28;
                             pawn.BringToFront();
                         }
                         yield return null;
@@ -153,7 +162,7 @@ namespace RogueLikeGame.UI
                     ui.CloseMap();
                     for (int i = 0; i < votes.Length; i++)
                     {
-                        if (ui.State.Players[i].Ready) continue;
+                        if ((online && i != player) || ui.State.Players[i].Ready) continue;
                         if (votes[i] != rival.Votes[i] || vetoes[i] != rival.Vetoes[i])
                             ui.Send(Command.ChooseDoor(i, ui.State.Round, votes[i], vetoes[i]));
                         bool order = target.Doors[votes[i]] == RoomKind.Merchant && buys[i];
@@ -161,41 +170,88 @@ namespace RogueLikeGame.UI
                     }
                 }
 
-                for (int i = 0; i < columns.Length; i++)
+                string Description(MapColumn column, int index)
+                {
+                    var kind = column.Doors[index];
+                    string item = kind is RoomKind.Merchant or RoomKind.Treasure
+                        ? ui._session.Run.Engine.RoomItem(ui.State.Seed, column.Round, index).Name : "";
+                    string effect = kind switch
+                    {
+                        RoomKind.Rest => "+2 Voile ou une relance si plein",
+                        RoomKind.Merchant => item + " · 2 lueurs",
+                        RoomKind.Treasure => item + " · offert",
+                        RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0
+                            ? "Suite d’une rencontre" : "Rencontre au choix · départ possible",
+                        RoomKind.Combat when column.IsFork => "Une relance gratuite",
+                        RoomKind.MiniBoss => "Victoire · accès à l’acte suivant",
+                        RoomKind.Vigil => "Dernière étape avant le duc",
+                        RoomKind.FinalBoss => "Victoire · fin de la partie",
+                        _ => "Butin du combat"
+                    };
+                    string risk = map.Audacious(column.Round, index, rival.Level) ? "\nRival +1 cran · +2 lueurs si gagné" : "";
+                    return $"R{column.Round} · {RoomName(kind)}\n{effect}{risk}";
+                }
+
+                for (int i = columns.Length - 1; i >= 0; i--)
                 {
                     var column = columns[i];
-                    var lane = Box(graph, "grow mapLane");
-                    Text(lane, (ui._mobile ? "R" : "Round ") + column.Round,
-                        column == target ? "mapRound center gold" : "mapRound center");
-                    var stack = Box(lane, "grow mapStack");
+                    var lane = Box(graph, "row mapLane");
+                    Text(lane, "R" + column.Round, column == target ? "mapRound gold" : "mapRound");
                     for (int j = 0; j < column.Doors.Count; j++)
                     {
                         int index = j;
-                        string name = RoomName(column.Doors[j]);
-                        if (column.Doors[j] == RoomKind.Mystery) name = ui._session.Run.Engine.FollowUp(ui.State,column.Round) == 0 ? "?" : "?!";
-                        var node = column == target
-                            ? ui.Click(stack, "", () => { votes[player] = choice = index; Refresh(); }, "mapRoom")
-                            : Box(stack, "mapRoom");
+                        bool accessible = column == target && exits.Contains(j);
+                        var node = accessible
+                            ? ui.Click(lane, "", () => { votes[player] = choice = index; Refresh(); }, "mapRoom")
+                            : Box(lane, "mapRoom");
+                        node.style.left = Length.Percent(50 + (2 * j + 1 - column.Doors.Count) * 10);
                         nodes[i, j] = node;
-                        var threats = column == target ? RunEngine.PreviewCounters(ui.State, j) : System.Array.Empty<Counter>();
-                        node.tooltip = name + string.Concat(threats.Select(c => "\n" + ManorRules.Describe(c)));
-                        if (threats.Length > 0) name += " !";
+                        var threats = accessible ? RunEngine.PreviewCounters(ui.State, j) : System.Array.Empty<Counter>();
+                        ui.Tooltip(node, false, false, () =>
+                        {
+                            Text(ui._tip, Description(column, index), "detail");
+                            foreach (var counter in threats) Text(ui._tip, ManorRules.Describe(counter), "detail");
+                        });
                         var art = Box(node, "mapArt");
                         art.pickingMode = PickingMode.Ignore;
                         art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + column.Doors[j]);
-                        if (!ui._mobile) Text(node, name, "mapCaption center").pickingMode = PickingMode.Ignore;
+                        bool suite = column.Doors[j] == RoomKind.Mystery && ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0;
+                        string badge = map.Audacious(column.Round, j, rival.Level) ? "+1" : suite ? "?!" : threats.Length > 0 ? "!" : "";
+                        if (badge.Length > 0) Text(node, badge, "mapBadge center").pickingMode = PickingMode.Ignore;
                         if (i < step && ui.State.Route[column.Round - 1] == '0' + j)
                             node.AddToClassList("visited");
-                        else if (i != step) node.style.opacity = i < step ? 0.44f : 0.78f;
-                        if (duo && i == step)
+                        else if (!accessible) node.style.opacity = i <= step ? 0.44f : 0.85f;
+                        if (duo && accessible)
+                        {
+                            Text(node, (j + 1).ToString(), "mapIndex center").pickingMode = PickingMode.Ignore;
                             for (int p = 0; p < 2; p++)
                             {
                                 var mark = Box(node, p == 0 ? "doorVote firstVote" : "doorVote secondVote");
                                 mark.pickingMode = PickingMode.Ignore;
                                 markers[j, p] = mark;
                             }
+                        }
                     }
                 }
+
+                graph.schedule.Execute(() =>
+                {
+                    if (ui._mapMoving) return;
+                    if (online && duo)
+                    {
+                        int other = 1 - player;
+                        if (votes[other] != rival.Votes[other] || vetoes[other] != rival.Vetoes[other])
+                        {
+                            votes[other] = rival.Votes[other];
+                            vetoes[other] = rival.Vetoes[other];
+                            Refresh();
+                        }
+                    }
+                    if (ui._reduced) return;
+                    float pulse = 1.04f + 0.06f * Mathf.Sin(Time.unscaledTime * 4);
+                    foreach (int j in exits)
+                        nodes[step, j].style.scale = new Scale(new Vector3(pulse, pulse, 1));
+                }).Every(40);
 
                 pawn = Box(graph, "mapPawn");
                 pawn.pickingMode = PickingMode.Ignore;
@@ -206,16 +262,10 @@ namespace RogueLikeGame.UI
                 {
                     progress = fraction;
                     var end = Center(nodes[step, choice]);
-                    var start = step == 0 ? new Vector2(16 * scale, end.y)
-                        : Center(nodes[step - 1, ui.State.Route[next - 2] - '0']);
-                    // Même coude à mi-distance que le tracé à l’encre.
-                    float half = (end.x - start.x) / 2;
-                    float rise = Mathf.Abs(end.y - start.y);
-                    float distance = fraction * (2 * half + rise);
-                    float x = start.x + Mathf.Min(half, distance) + Mathf.Max(0, distance - half - rise);
-                    float y = Mathf.MoveTowards(start.y, end.y, Mathf.Clamp(distance - half, 0, rise));
-                    pawn.style.left = Mathf.Round(x) - 16 * scale;
-                    pawn.style.top = Mathf.Round(y) - 16 * scale;
+                    var start = step == 0 ? end + Vector2.up * 22 : Center(nodes[step - 1, ui.State.CurrentRoom]);
+                    var position = Vector2.Lerp(start, end, fraction);
+                    pawn.style.left = Mathf.Round(position.x) - 16;
+                    pawn.style.top = Mathf.Round(position.y) - 16;
                 };
                 graph.RegisterCallback<GeometryChangedEvent>(_ => ui._positionMapPawn?.Invoke(progress));
 
@@ -226,7 +276,7 @@ namespace RogueLikeGame.UI
                     for (int pass = 0; pass < 3; pass++)
                     for (int i = 1; i < columns.Length; i++)
                     for (int a = 0; a < columns[i - 1].Doors.Count; a++)
-                    for (int b = 0; b < columns[i].Doors.Count; b++)
+                    foreach (int b in columns[i - 1].Exits(a))
                     {
                         var from = nodes[i - 1, a];
                         var to = nodes[i, b];
@@ -235,17 +285,11 @@ namespace RogueLikeGame.UI
                         if (pass == 2 && !lit) continue;
                         var start = Center(from);
                         var end = Center(to);
-                        float mid = Mathf.Round((start.x + end.x) / 2);
                         pen.strokeColor = pass == 0 ? new Color32(38, 23, 46, 255) :
                             pass == 1 ? new Color32(104, 79, 99, 255) : new Color32(255, 207, 89, 255);
-                        pen.lineWidth = scale * (pass == 0 ? 9 : 5);
+                        pen.lineWidth = pass == 0 ? 8 : 4;
                         pen.BeginPath();
                         pen.MoveTo(start);
-                        if (start.y != end.y)
-                        {
-                            pen.LineTo(new Vector2(mid, start.y));
-                            pen.LineTo(new Vector2(mid, end.y));
-                        }
                         pen.LineTo(end);
                         pen.Stroke();
                     }
@@ -256,12 +300,14 @@ namespace RogueLikeGame.UI
                     for (int j = 0; j < target.Doors.Count; j++)
                         nodes[target.Local - 1, j].EnableInClassList("selectedRoom", j == choice);
                     if (duo)
-                        for (int j = 0; j < 2; j++)
+                    {
+                        foreach (int j in exits)
                         for (int p = 0; p < 2; p++)
                             markers[j, p].style.display = votes[p] == j ? DisplayStyle.Flex : DisplayStyle.None;
+                    }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
-                    var team = choice == 0 ? ui.State.Rival.Teams.Single(t => t.Round == next) : ui.State.Rival.OtherTeams[0];
+                    var team = rival.Preview(next, choice);
                     string plan = T(ui._session.Run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);
                     var owner = ui.State.Players[player];
                     purse.text = $"    {owner.Lueurs} lueurs";
@@ -269,18 +315,16 @@ namespace RogueLikeGame.UI
                     if (duo)
                     {
                         int winner = rival.WinningPlayer(votes, vetoes);
-                        string Vote(int i) => (votes[i] == 0 ? "haut" : "bas") + (vetoes[i] ? " (veto)" : "");
-                        string status = winner < 0 ? "accord" : "désaccord";
-                        string turn = player == 0 ? "À toi" : "À ton allié";
-                        switcher.text = ui._mobile
-                            ? $"Toi : {Vote(0)} · Allié : {Vote(1)}\n{status} · {turn} · changer de joueur"
-                            : $"Toi : porte du {Vote(0)} · Allié : porte du {Vote(1)} — {status}\n{turn} · changer de joueur";
-                        confirm.text = winner < 0 ? "Confirmer" : votes[winner] == 0 ? "Porte du haut" : "Porte du bas";
+                        string Vote(int i) => $"J{i + 1} · salle {votes[i] + 1}" + (vetoes[i] ? " (veto)" : "");
+                        string turn = online ? $"Tu es J{player + 1}" : $"J{player + 1} · changer de joueur";
+                        switcher.text = $"{Vote(0)}   {Vote(1)}\n{turn}";
+                        confirm.text = winner < 0 ? "Confirmer" : $"Salle {votes[winner] + 1} · confirmer";
                         veto.text = !rival.CanVeto(player) ? "Veto déjà utilisé" :
                             vetoes[player] ? "Retirer mon veto" : (ui._mobile ? "Utiliser mon veto\n(1 par acte)" : "Utiliser mon veto (1 par acte)");
+                        veto.style.display = exits.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
                         veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
-                        for (int j = 0; j < 2; j++) nodes[target.Local - 1, j].SetEnabled(!owner.Ready);
                     }
+                    foreach (int j in exits) nodes[step, j].SetEnabled(!owner.Ready);
                     bool full = owner.Chest.Count >= RunEngine.ChestSize;
                     bool trade = room == RoomKind.Merchant;
                     merchant.style.display = trade ? DisplayStyle.Flex : DisplayStyle.None;
@@ -300,6 +344,7 @@ namespace RogueLikeGame.UI
                             18 => "?! Pinchon t’attend",
                             _ => "Gain inconnu · tu pourras partir"
                         },
+                        RoomKind.Elite => "Butin du combat",
                         _ => "Passage obligatoire"
                     };
                     string gain = map.Audacious(next, choice, rival.Level)
@@ -311,7 +356,13 @@ namespace RogueLikeGame.UI
                     detail.text = $"R{next} · {RoomName(room)} · {plan}{gain}\n{effect}";
                 }
                 Refresh();
-                nodes[target.Local - 1, choice].Focus();
+                var selected = nodes[step, choice];
+                selected.Focus();
+                selected.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    scroll.scrollOffset = new Vector2(0, Mathf.Max(0, Center(selected).y - scroll.contentViewport.layout.height / 2));
+                    ui._positionMapPawn?.Invoke(progress);
+                });
             }
         }
     }

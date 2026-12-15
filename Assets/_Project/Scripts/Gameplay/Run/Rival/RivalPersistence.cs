@@ -21,8 +21,7 @@ namespace RogueLikeGame.Gameplay.Run
                 return Plan.Enemies(resolve, round, state.Players.Length).ToArray();
             var rival = state.Rival;
             int index = door ?? (round == state.Round + 1 ? rival.SelectedDoor : 0);
-            var team = (index == 0 ? rival.Teams.AsEnumerable() : rival.OtherTeams)
-                .Single(t => t.Round == round);
+            var team = round == state.Round + 1 ? rival.Preview(round, index) : rival.Teams.Single(t => t.Round == round);
             return team.Cells.Select(c => new RunEnemy(new UnitPlacement(AtStars(resolve(c.Id),
                 Math.Min(3, c.Stars + (round == state.Round && state.Events.EnemyStar[c.Column / ColumnsPerPlayer] &&
                     team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0))),
@@ -34,6 +33,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var allSignals = new ScoutReport { Wall = 3, ManaReliant = 3, FragileBack = { 0,1 } };
             foreach (string id in Ids) w.Write(allSignals.Adapt(id).bonus);
+            w.Write("map22/graph-v1");
             w.Write(AudacityReward);
             w.Write(RecruitmentBonus);
             w.Write(DuoUpkeep);
@@ -103,6 +103,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var item in items) { w.Write(item.InstanceId); w.Write(item.Id); }
             }
             w.Write(state.Seed);
+            w.Write(state.Route);
             w.Write(state.CatalogFingerprint);
             w.Write(r.Level);
             w.Write(r.Advanced);
@@ -156,16 +157,25 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var r = state.Rival;
             if (r == null) return true;
-            if (state.Route?.Length != state.Round || state.Route.Where((c, i) =>
-                    c != '0' && (c != '1' || !HasTwoDoors(i + 1))).Any() ||
-                r.Teams == null || r.Teams.Count == 0 || r.Teams[0]?.Door != state.Route[state.Round - 1] - '0')
+            if (state.Round < 1 || state.Round > FinalRound || state.Route?.Length != state.Round ||
+                state.Route[0] != '0' || r.Teams == null || r.Teams.Count == 0 || r.Teams[0]?.Door != state.CurrentRoom)
                 return false;
-            if (state.Round > FinalRound || r.Advanced != (state.Events.Pending != 0 ? state.Round : Math.Min(state.Round + 1,FinalRound)) ||
+            var map = Map(state.Seed);
+            bool alternate = false;
+            for (int round = 1; round < state.Round; round++)
+            {
+                var links = map[round].Exits(state.Route[round - 1] - '0');
+                int room = state.Route[round] - '0';
+                if (!links.Contains(room)) return false;
+                alternate = room != links[0];
+            }
+            if (r.Advanced != (state.Events.Pending != 0 ? state.Round : Math.Min(state.Round + 1,FinalRound)) ||
                 r.Sides?.Length != state.Players.Length || r.ActPlan?.Length != 3 ||
                 r.Teams?.Count != r.Advanced - state.Round + 1) return false;
-            bool fork = state.Events.Pending == 0 && state.Round < FinalRound && HasTwoDoors(r.Advanced);
-            if (r.OtherTeams?.Length != (fork ? 1 : 0) || r.Alternative?.Length != (fork ? r.Sides.Length : 0) ||
-                r.Votes?.Length != r.Sides.Length || r.Votes.Any(x => (uint)x >= r.DoorCount)) return false;
+            var exits = r.Advanced > state.Round ? map[state.Round].Exits(state.CurrentRoom) : new[] { 0 };
+            bool fork = exits.Count > 1;
+            if (r.OtherTeams?.Length != exits.Count - 1 || r.Alternative?.Length != (exits.Count - 1) * r.Sides.Length ||
+                r.Votes?.Length != r.Sides.Length || r.Votes.Any(x => !exits.Contains(x))) return false;
             if (r.Spent?.Length != 2 || r.Vetoes?.Length != 2 || (uint)r.Interest > 5 ||
                 (uint)r.RaisedRound > state.Round || r.Causes == null ||
                 r.TiePlayer != (fork && r.Sides.Length == 2 ? RivalDirector.Tie(state.Seed, r.Advanced) : 0) ||
@@ -212,13 +222,13 @@ namespace RogueLikeGame.Gameplay.Run
                 r.Revenants.Select(g => g.InstanceId).Distinct().Count() != r.Revenants.Count) return false;
             for (int i = 0; i < r.Teams.Count + r.OtherTeams.Length; i++)
             {
-                var t = i == r.Teams.Count ? r.OtherTeams[0] : r.Teams[i];
+                var t = i >= r.Teams.Count ? r.OtherTeams[i - r.Teams.Count] : r.Teams[i];
                 if (t?.Round != state.Round+Math.Min(i,1) || t.Cells == null || t.Signals?.Length != r.Sides.Length) return false;
                 var l = Plan[t.Round];
-                if ((uint)t.Door > 1 || (t.Door == 1 && !HasTwoDoors(t.Round)) ||
-                    (i > 0 && t.Door != i - 1)) return false;
+                if (i > 0 && t.Door != exits[i - 1]) return false;
                 int plan = Array.FindIndex(Plans, p => p.id == r.ActPlan[l.Act-1]);
-                if (t.Plan != Plans[plan ^ t.Door].id) return false;
+                bool other = i == 0 ? alternate : i > 1;
+                if (t.Plan != Plans[plan ^ (other ? 1 : 0)].id) return false;
                 if (l.Hand && t.Cells.Count != 0) return false;
                 var ghost = r.Revenants.Find(g => g.Round == t.Round);
                 if (t.Cells.Count(c => c?.Ghost == true) != (ghost == null ? 0 : 1)) return false;

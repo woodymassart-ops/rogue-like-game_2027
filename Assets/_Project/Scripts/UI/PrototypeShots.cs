@@ -102,11 +102,29 @@ namespace RogueLikeGame.UI
                 throw new InvalidOperationException("La fiche masque la réserve ou l’étal.");
         }
 
+        private void CheckMapLayout()
+        {
+            var graph = _mapOverlay.Q(className: "mapGraph");
+            var map = _session.Run.Engine.Map(State);
+            int next = State.Round + 1;
+            var rooms = graph.Query(className: "mapRoom").ToList();
+            var exits = map[State.Round].Exits(State.CurrentRoom);
+            if (rooms.Count != map.Act(map[next].Act).Sum(c => c.Doors.Count) ||
+                rooms.OfType<Button>().Count() != exits.Count ||
+                rooms.Count(r => r.ClassListContains("selectedRoom")) != 1)
+                throw new InvalidOperationException("Carte incomplète ou salles accessibles incorrectes.");
+            if (_mapOverlay.Query<TextElement>().ToList().Any(t => t.isElided) ||
+                rooms.Any(r => r.worldBound.width < 43 || r.worldBound.height < 43 ||
+                    r.worldBound.xMin < graph.worldBound.xMin || r.worldBound.xMax > graph.worldBound.xMax))
+                throw new InvalidOperationException($"Carte tronquée en {Screen.width} × {Screen.height}.");
+        }
+
         private void CheckDoorLayout()
         {
             var doors = _rivalBody.Query<Button>(className: "door").ToList();
             var bounds = _rivalBody.contentContainer.worldBound;
-            if (doors.Count != 2 || doors[0].worldBound.xMax > doors[1].worldBound.xMin ||
+            if (doors.Count != State.Rival.DoorCount || doors.Count < 2 ||
+                doors.Skip(1).Where((d, i) => doors[i].worldBound.xMax > d.worldBound.xMin).Any() ||
                 !doors[1].ClassListContains("chosen"))
                 throw new InvalidOperationException("Disposition ou sélection des portes incorrecte.");
             foreach (var door in doors)
@@ -246,6 +264,7 @@ namespace RogueLikeGame.UI
                             if (rect.width > 0 && rect.height > 0 && (rect.width < 35.9f || rect.height < 35.9f))
                                 throw new InvalidOperationException($"Cible tactile trop petite : {button} {rect}");
                         }
+                    if (_mapOverlay != null) CheckMapLayout();
                     if (name == "13-portes") CheckDoorLayout();
                     var encounter = _session.Page.Q(className: "encounter");
                     if (encounter != null)
@@ -265,7 +284,7 @@ namespace RogueLikeGame.UI
                     if (name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
                     {
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
-                        if (rooms.Count != (name == "29-double-suite" ? 12 : 11) || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
+                        if (rooms.Count == 0 || _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Any(b =>
                             b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f) ||
                             _mapOverlay.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Carte tronquée");
@@ -441,6 +460,9 @@ namespace RogueLikeGame.UI
                 PrepareAt(CurrentScene);
                 ShowRival(true);
                 yield return Capture("14-revenant");
+                OpenMap();
+                yield return Capture("22c-itineraire");
+                CloseMap();
             }
             finally { _reduced = reduced; }
             Application.Quit();

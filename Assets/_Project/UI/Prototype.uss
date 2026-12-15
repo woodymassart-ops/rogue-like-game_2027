@@ -890,43 +890,42 @@
     margin: auto; padding: 22px; background-color: #321f37;
     border-width: 3px; border-color: #c68c53;
 }
-.mapGraph { flex-grow: 1; align-items: stretch; margin: 12px 0; }
-.mapStack { justify-content: space-around; align-items: center; }
-.mapRound { align-self: center; background-color: #321f37; margin-top: 16px; padding: 0 8px; font-size: var(--value); }
-.manorMap .mapGraph .mapRoom {
-    width: 112px; height: 88px; flex-shrink: 0; margin: 0 0 22px 0; padding: 0;
+/* Les rangées se lisent de bas en haut sur le parchemin. */
+.manorMap.routePanel { width: 98%; height: 98%; max-width: none; max-height: none; padding: 8px 16px; }
+.routeScroll { min-height: 0; }
+.mapGraph { flex-shrink: 0; align-items: stretch; }
+.mapLane { flex-grow: 1; flex-basis: 0; min-height: 66px; }
+.mapRound { margin: 0 0 0 6px; background-color: #321f37; padding: 0 8px; border-radius: 4px; font-size: var(--value); }
+.manorMap.routePanel .mapGraph .mapRoom {
+    position: absolute; top: 50%; width: 56px; height: 44px; margin: -22px 0 0 -28px; padding: 0;
     background-image: none; background-color: transparent; border-width: 0; overflow: visible;
     align-items: center; justify-content: center;
 }
-.mapArt { width: 112px; height: 88px; flex-shrink: 0; }
-.mapCaption { position: absolute; top: 88px; width: 128px; height: 22px; color: #fff3dc; }
+.mapArt { width: 56px; height: 44px; flex-shrink: 0; }
+.mapBadge { position: absolute; bottom: -3px; right: -9px; color: #ffda83; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
+.mapIndex { position: absolute; left: -20px; color: #fff3dc; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapRoom.visited .mapArt, .mapRoom.action .mapArt { background-color: #ce9051; }
 .mapRoom.selectedRoom .mapArt, .mapRoom.action:hover .mapArt {
     background-color: #ffe486; border-color: #ffe486; border-width: 3px;
 }
 .mapRoom.action:focus .mapArt { border-color: #99ffed; border-width: 2px; }
-.mapRoom.selectedRoom .mapCaption { color: #ffe486; background-color: #321f37; }
-.mapPawn { position: absolute; width: 64px; height: 64px; }
+.mapPawn { position: absolute; width: 32px; height: 32px; }
 .mapStep { position: absolute; width: 8px; height: 6px; background-color: rgba(255, 218, 131, 0.85); border-radius: 2px; }
 .compactHud .mapStep { width: 4px; height: 3px; }
 .mapArrival { position: absolute; left: 0; right: 0; top: 46%; font-size: var(--title); color: var(--gold); -unity-font-style: bold; background-color: rgba(26, 18, 30, 0.82); padding: 10px 0; opacity: 0; }
-.doorVote { position: absolute; top: -4px; width: 20px; height: 20px; border-width: 2px; border-color: #26172e; }
+.doorVote { position: absolute; top: -4px; width: 14px; height: 14px; border-width: 2px; border-color: #26172e; }
 .firstVote { left: -4px; background-color: #99ffed; border-radius: 10px; }
 .secondVote { right: -4px; background-color: #ff8296; }
 .mapDetail { height: 60px; white-space: normal; font-size: var(--body); color: #ffda83; }
 .compactHud .manorMap { padding: 8px; height: 94%; }
-.compactHud .mapGraph { margin: 4px 0; }
-.compactHud .mapRound { margin-top: 4px; height: 20px; font-size: var(--body); }
-.compactHud .manorMap .mapGraph .mapRoom, .compactHud .mapArt { width: 56px; height: 44px; margin: 0; }
-.compactHud .mapPawn { width: 32px; height: 32px; }
-.compactHud .doorVote { width: 13px; height: 13px; }
+.compactHud .mapRound { font-size: var(--body); }
 .compactHud .mapDetail { height: 42px; font-size: var(--body); }
 .compactHud .manorMap .action { font-size: var(--body); padding: 0; }
 
 .pressure { justify-content: center; height: 26px; }
 .pressure .pip { width: 18px; height: 10px; margin: 0 2px; background-color: #746387; }
 .pressure .lit { background-color: #ffda83; }
-.manorMap .voteSummary { flex-grow: 1.65; white-space: normal; }
+.manorMap .voteSummary { height: auto; min-height: 48px; flex-grow: 1.65; white-space: normal; }
 .manorMap.encounter { max-width: 860px; justify-content: center; }
 .encounter .eventList { min-height: 0; margin: 6px 0; }
 .encounter .detail { white-space: normal; margin: 4px; }

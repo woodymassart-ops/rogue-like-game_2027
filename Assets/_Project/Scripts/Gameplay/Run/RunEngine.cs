@@ -751,15 +751,16 @@ namespace RogueLikeGame.Gameplay.Run
                     break;
                 case CommandKind.ToggleMerchant:
                     if (state.Rival == null || state.Round >= FinalRound ||
-                        !Map(state.Seed)[state.Round + 1].Doors.Contains(RoomKind.Merchant))
+                        Map(state.Seed)[state.Round + 1].Doors[state.Rival.Votes[command.PlayerId]] != RoomKind.Merchant)
                         return new CommandResult(CommandError.Offer, "Aucun marchand.");
                     p.BuyAtMerchant = !p.BuyAtMerchant;
                     break;
                 case CommandKind.ChooseDoor:
-                    if (state.Rival == null || state.Round >= FinalRound || (uint)command.Slot >= state.Rival.DoorCount)
-                        return new CommandResult(CommandError.Offer, "Porte indisponible.");
+                    if (state.Rival == null || state.Round >= FinalRound ||
+                        !Map(state.Seed)[state.Round].Exits(state.CurrentRoom).Contains(command.Slot))
+                        return new CommandResult(CommandError.Offer, "Salle inaccessible.");
                     if ((uint)command.Amount > 1 || command.Amount == 1 &&
-                        (state.Rival.DoorCount != 2 || !state.Rival.CanVeto(command.PlayerId)))
+                        (state.Rival.DoorCount < 2 || !state.Rival.CanVeto(command.PlayerId)))
                         return new CommandResult(CommandError.Offer, "Veto indisponible.");
                     state.Rival.Vetoes[command.PlayerId] = command.Amount == 1;
                     if (Map(state.Seed)[state.Round + 1].Doors[command.Slot] != RoomKind.Merchant)

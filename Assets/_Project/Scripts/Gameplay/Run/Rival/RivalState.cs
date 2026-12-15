@@ -72,16 +72,23 @@ namespace RogueLikeGame.Gameplay.Run
                 Causes = "";
             }
         }
+        public RivalTeam Preview(int round, int room)
+        {
+            var first = Teams.Find(t => t.Round == round);
+            return first.Door == room ? first : Array.Find(OtherTeams, t => t.Door == room);
+        }
+
         public int DoorCount => OtherTeams.Length + 1;
 
         internal void EnterDoor()
         {
             int winner = WinningPlayer(Votes, Vetoes);
             if (winner >= 0 && Vetoes[winner]) Spent[winner] = true;
-            if (SelectedDoor == 1)
+            int index = Array.FindIndex(OtherTeams, t => t.Door == SelectedDoor);
+            if (index >= 0)
             {
-                Sides = Alternative;
-                Teams[Teams.Count - 1] = OtherTeams[0];
+                Array.Copy(Alternative, index * Sides.Length, Sides, 0, Sides.Length);
+                Teams[Teams.Count - 1] = OtherTeams[index];
             }
             Array.Clear(Vetoes, 0, 2);
             TiePlayer = 0;

@@ -254,10 +254,10 @@ namespace RogueLikeGame.UI
             var row = Box(panel, "row doors");
             var rival = State.Rival;
             var line = _session.Run.Engine.Plan[next];
-            for (int i = 0; i < rival.DoorCount; i++)
+            var choices = rival.Teams.Where(t => t.Round == next).Concat(rival.OtherTeams);
+            foreach (var team in choices)
             {
-                int index = i;
-                var team = i == 0 ? rival.Teams.Single(t => t.Round == next) : rival.OtherTeams[0];
+                int index = team.Door;
                 var plate = Add(row, new Button(() =>
                 {
                     _audio.Play(Sound.UiClick);

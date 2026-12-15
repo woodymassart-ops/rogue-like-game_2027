@@ -5,19 +5,24 @@ using RogueLikeGame.Gameplay.Random;
 
 namespace RogueLikeGame.Gameplay.Run
 {
-    /// <summary>Contenu d'une porte de la carte du manoir.</summary>
+    /// <summary>Contenu d'une salle de la carte du manoir.</summary>
     public enum RoomKind { Combat, Elite, MiniBoss, Vigil, FinalBoss, Mystery, Rest, Merchant, Treasure }
 
-    /// <summary>Une colonne de la carte : un combat, précédé d'une ou deux portes.</summary>
+    /// <summary>Indices de salle de gauche à droite, locaux à chaque colonne.</summary>
     public sealed class MapColumn
     {
-        public MapColumn(int act, int local, int round, IReadOnlyList<RoomKind> doors)
+        internal MapColumn(int round, RoomKind[] doors, int[][] exits)
         {
-            Act = act;
-            Local = local;
+            Act = Math.Min(ManorMap.Acts - 1, (round - 1) / ManorMap.ColumnsPerAct);
+            Local = round - ManorMap.ColumnsPerAct * Act;
             Round = round;
             Doors = doors;
+            _exits = exits;
         }
+
+        private readonly int[][] _exits;
+        public IReadOnlyList<int> Exits(int room) => _exits[room];
+        internal MapColumn WithRooms(RoomKind[] rooms) => new MapColumn(Round, rooms, _exits);
 
         /// <summary>Acte de 0 (Salon) à 2 (Crypte).</summary>
         public int Act { get; }
@@ -25,19 +30,15 @@ namespace RogueLikeGame.Gameplay.Run
         public int Local { get; }
         /// <summary>Round de la run longue, de 1 à 22.</summary>
         public int Round { get; }
-        /// <summary>Une porte pour les colonnes fixes, deux (gauche, droite) pour les bifurcations.</summary>
         public IReadOnlyList<RoomKind> Doors { get; }
-        public bool IsFork => Doors.Count == 2;
+        public bool IsFork => Doors.Count > 1;
     }
 
-    /// <summary>
-    /// Carte procédurale du manoir (docs/design/campement-carte-duo.md §2) : quatre bifurcations par acte,
-    /// chaque porte d'une colonne menant aux deux portes suivantes. Entièrement déterminée par la graine,
-    /// sur un flux propre à chaque acte : une relance ou un combat ne décale jamais la carte.
-    /// </summary>
+    /// <summary>Un flux par acte. Les liaisons ne décalent pas les tirages des rencontres.</summary>
     public sealed class ManorMap
     {
-        public const int Acts = 3, ColumnsPerAct = 7, FirstFork = 2, LastFork = 5;
+        public const int Acts = 3, ColumnsPerAct = 7, FirstFork = 2, LastFork = 6;
+        private const int LastEncounter = 5;
         public const ulong MapStream = 0x6D61703232UL; // « map22 »
 
         private static readonly (int, int)[] MysteryColumns = { (2, 4), (2, 5), (3, 5) };
@@ -53,7 +54,7 @@ namespace RogueLikeGame.Gameplay.Run
         /// <summary>Les 22 colonnes, dans l'ordre des rounds.</summary>
         public IReadOnlyList<MapColumn> Columns { get; }
 
-        /// <summary>Nombre de dispositions valides d'un acte, avant l'inversion gauche/droite.</summary>
+        /// <summary>Nombre de dispositions des rencontres en colonnes 2 à 5, avant l'inversion gauche/droite.</summary>
         public static int LayoutCount => Layouts.Count;
 
         public MapColumn this[int round] => Columns[round - 1];
@@ -62,17 +63,20 @@ namespace RogueLikeGame.Gameplay.Run
         {
             // Le deuxième couloir sans mystère est toujours sans audace.
             var columns = Columns.ToArray();
-            var extra = Act(2).Last(c => c.IsFork && !c.Doors.Contains(RoomKind.Mystery));
+            var extra = Act(2).Last(c => c.IsFork && c.Local <= LastEncounter && !c.Doors.Contains(RoomKind.Mystery));
             var doors = extra.Doors.ToArray();
             doors[Array.IndexOf(doors, RoomKind.Combat)] = RoomKind.Mystery;
-            columns[extra.Round - 1] = new MapColumn(2, extra.Local, extra.Round, doors);
+            columns[extra.Round - 1] = extra.WithRooms(doors);
             return new ManorMap(Seed, columns);
         }
 
         public bool Audacious(int round, int door, int level)
         {
             var column = this[round];
-            return level < 3 && door == 1 && column.IsFork &&
+            if (level >= 3 || !column.IsFork) return false;
+            // Les élites hors du calendrier fixe utilisent le cran et la prime du Rival.
+            if (column.Local < LastFork && column.Doors[door] == RoomKind.Elite) return true;
+            return door == 1 &&
                 Act(column.Act).First(c => c.IsFork && !c.Doors.Contains(RoomKind.Mystery)) == column;
         }
 
@@ -84,49 +88,115 @@ namespace RogueLikeGame.Gameplay.Run
             var columns = new List<MapColumn>(22);
             for (int act = 0; act < Acts; act++)
             {
-                var rng = root.Fork("acte-" + act);
+                var rng = root.Fork(FormattableString.Invariant($"acte-{act}"));
                 var layout = Layouts[rng.NextInt(Layouts.Count)];
-                for (int local = 1; local <= ColumnsPerAct; local++)
+                var rooms = new List<RoomKind[]>(ColumnsPerAct) { new[] { RoomKind.Combat } };
+                foreach (var pair in layout)
+                    rooms.Add(rng.NextBool() ? new[] { pair[1], pair[0] } : new[] { pair[0], pair[1] });
+
+                // Conserver les deux pistes de rencontres (dont les suites de la Crypte).
+                // La piste extérieure permet de prendre une première élite puis de
+                // rejoindre celle de la colonne 6, ou de rester à droite pour l'éviter.
+                int elite = 3 + rng.NextInt(2);
+                for (int local = FirstFork; local <= LastEncounter; local++)
                 {
-                    int round = act * ColumnsPerAct + local;
-                    RoomKind[] doors;
-                    if (local >= FirstFork && local <= LastFork)
+                    int width = local switch
                     {
-                        var pair = layout[local - FirstFork];
-                        doors = rng.NextBool() ? new[] { pair[1], pair[0] } : new[] { pair[0], pair[1] };
-                    }
-                    else doors = new[] { Fixed(act, local) };
-                    columns.Add(new MapColumn(act, local, round, doors));
+                        2 => 2 + rng.NextInt(2),
+                        4 => 3 + rng.NextInt(2),
+                        _ => 3
+                    };
+                    var row = rooms[local - 1].ToList();
+                    if (width >= 3) row.Add(local == elite ? RoomKind.Elite : RoomKind.Combat);
+                    if (width == 4) row.Add(RoomKind.Rest);
+                    rooms[local - 1] = row.ToArray();
+                }
+                var service = rooms.Last().Contains(RoomKind.Rest) || rng.NextBool() ? RoomKind.Merchant : RoomKind.Rest;
+                rooms.Add(new[] { RoomKind.Elite, service });
+                rooms.Add(new[] { act == 2 ? RoomKind.Vigil : RoomKind.MiniBoss });
+                for (int i = 0; i < rooms.Count; i++)
+                {
+                    var exits = i + 1 == rooms.Count ? new[] { new[] { 0 } }
+                        : Connect(rooms[i], rooms[i + 1], rng, i == 1);
+                    columns.Add(new MapColumn(columns.Count + 1, rooms[i], exits));
                 }
             }
-            columns.Add(new MapColumn(Acts - 1, ColumnsPerAct + 1, 22, new[] { RoomKind.FinalBoss }));
+            columns.Add(new MapColumn(22, new[] { RoomKind.FinalBoss }, new[] { Array.Empty<int>() }));
             return new ManorMap(seed, columns);
         }
 
-        private static RoomKind Fixed(int act, int local) => local switch
+        private static int[][] Connect(RoomKind[] from, RoomKind[] to, Pcg32 rng, bool firstSplit)
         {
-            1 => RoomKind.Combat,
-            6 => RoomKind.Elite,
-            7 => act == Acts - 1 ? RoomKind.Vigil : RoomKind.MiniBoss,
-            _ => throw new ArgumentOutOfRangeException(nameof(local)),
-        };
+            if (from.Length == 1) return new[] { Enumerable.Range(0, to.Length).ToArray() };
+            if (to.Length == 1) return from.Select(_ => new[] { 0 }).ToArray();
 
-        /// <summary>Vérifie les règles de la carte ; renvoie la première erreur, ou null.</summary>
+            // Une liaison droite par piste commune et une seule diagonale par intervalle.
+            // Les deux premières pistes permettent d'enchaîner les mystères.
+            var links = from.Select((_, i) => new List<int> { Math.Min(i, to.Length - 1) }).ToArray();
+            if (to.Length > from.Length) links[from.Length - 1].Add(to.Length - 1);
+            bool right = to[1] == RoomKind.Mystery || from[1] != RoomKind.Mystery &&
+                to[0] != RoomKind.Elite && (firstSplit || to[0] != RoomKind.Mystery && rng.NextBool());
+            if (right) links[0].Add(1);
+            else links[1].Insert(0, 0);
+            if (from.Length >= 3 && to.Length >= 3)
+            {
+                if (from[2] == RoomKind.Elite || rng.NextBool()) links[2].Insert(0, 1);
+                else links[1].Add(2);
+            }
+            return links.Select(l => l.ToArray()).ToArray();
+        }
+
         public static string Validate(ManorMap map)
         {
             if (map.Columns.Count != 22) return "22 colonnes attendues";
-            for (int i = 0; i < 22; i++)
-                if (map.Columns[i].Round != i + 1) return "rounds hors d'ordre en " + (i + 1);
-            if (map[22].Doors.Count != 1 || map[22].Doors[0] != RoomKind.FinalBoss) return "boss final absent au round 22";
-            for (int act = 0; act < Acts; act++)
+            // Bit n : il existe un chemin avec exactement n élites jusqu'à cette salle.
+            int[] paths = { 1 };
+            int treasures = 0;
+            for (int round = 1; round <= 22; round++)
             {
-                var forks = map.Act(act).Where(c => c.IsFork).ToList();
-                if (forks.Count != 4 || forks.Any(c => c.Local < FirstFork || c.Local > LastFork))
-                    return $"acte {act} : 4 bifurcations attendues en colonnes 2 à 5";
-                string error = ValidateLayout(forks.Select(c => c.Doors.ToArray()).ToArray());
-                if (error != null) return $"acte {act} : {error}";
-                if (map.Act(act).SelectMany(c => c.Doors).Count(k => k == RoomKind.Elite) != 1)
-                    return $"acte {act} : une seule élite attendue";
+                var col = map[round];
+                if (col.Round != round) return "Round hors d'ordre";
+                if (col.Local == 1) { treasures = 0; paths = new[] { 1 }; }
+                if (col.Local is >= FirstFork and <= LastFork)
+                {
+                    if (col.Doors.Count is < 2 or > 4 || col.Doors.Any(k => k is not
+                        (RoomKind.Combat or RoomKind.Elite or RoomKind.Mystery or RoomKind.Rest or RoomKind.Merchant or RoomKind.Treasure)))
+                        return $"Salles invalides au round {round}";
+                    if (col.Local == 6 && !col.Doors.Any(k => k is RoomKind.Rest or RoomKind.Merchant))
+                        return "Service absent avant le gardien";
+                    treasures += col.Doors.Count(k => k == RoomKind.Treasure);
+                    if (treasures > 1) return "Plusieurs trésors";
+                }
+                else
+                {
+                    var expected = col.Local == 1 ? RoomKind.Combat : round == 22 ? RoomKind.FinalBoss :
+                        round == 21 ? RoomKind.Vigil : RoomKind.MiniBoss;
+                    if (col.Doors.Count != 1 || col.Doors[0] != expected) return $"Salle fixe incorrecte au round {round}";
+                }
+                if (paths.Length != col.Doors.Count || paths.Contains(0)) return $"Salle inaccessible au round {round}";
+                if (col.Local == 7 && (paths[0] & 5) != 5) return "Chemin sans élite ou à deux élites absent";
+                if (round == 22) return col.Exits(0).Count == 0 ? null : "Sortie après le duc";
+                var next = map[round + 1];
+                var reached = new int[next.Doors.Count];
+                int last = -1;
+                for (int i = 0; i < col.Doors.Count; i++)
+                {
+                    var exits = col.Exits(i);
+                    if (exits.Count is < 1 or > 3) return "Nombre de sorties invalide";
+                    int previous = -1;
+                    foreach (int j in exits)
+                    {
+                        if ((uint)j >= reached.Length || j <= previous || j < last ||
+                            col.IsFork && next.IsFork && Math.Abs(i - j) > 1)
+                            return $"Liaison invalide ou croisée au round {round}";
+                        previous = last = j;
+                        var kind = next.Doors[j];
+                        if (kind == col.Doors[i] && kind is RoomKind.Rest or RoomKind.Merchant)
+                            return "Service répété";
+                        reached[j] |= paths[i] << (kind == RoomKind.Elite ? 1 : 0);
+                    }
+                }
+                paths = reached;
             }
             return null;
         }
@@ -158,7 +228,7 @@ namespace RogueLikeGame.Gameplay.Run
             foreach (var (m1, m2) in MysteryColumns)
             foreach (int rest in new[] { 4, 5 })
             foreach (int merchant in new[] { 2, 3 })
-            for (int treasure = FirstFork; treasure <= LastFork; treasure++)
+            for (int treasure = FirstFork; treasure <= LastEncounter; treasure++)
             {
                 if (treasure == rest || treasure == merchant) continue;
                 var slots = Enumerable.Range(0, 4).Select(_ => new List<RoomKind>()).ToArray();

@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.EditorTools;
 using RogueLikeGame.Gameplay.Run;
+using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Network;
 using UnityEngine;
 
@@ -164,6 +165,30 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.IsNotNull(guest);
             Assert.AreEqual(played, guestPeer.Log.Count);
             Assert.AreEqual(LockstepPeer.Checksum(host), LockstepPeer.Checksum(guest));
+        }
+
+        [Test]
+        public void LateJoinReplaysThirdRoomAndTiedVote()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            _engine = PrototypeManor.CreateEngine(db, 22, rival);
+            var duo = Start(1202);
+            // Avant la poignée de main, l'hôte enregistre les deux votes et le combat.
+            Assert.IsTrue(duo.HostPeer.Submit(Command.ChooseDoor(0, 1, 2)).Success);
+            Assert.IsTrue(duo.HostPeer.SubmitFor(1, Command.ChooseDoor(1, 1, 0)).Success);
+            int expected = duo.Host.Rival.TiePlayer == 0 ? 2 : 0;
+            Assert.IsTrue(duo.HostPeer.Submit(Command.Ready(0, 1)).Success);
+            Assert.IsTrue(duo.HostPeer.SubmitFor(1, Command.Ready(1, 1)).Success);
+            duo.Pump();
+            foreach (var state in new[] { duo.Host, duo.Guest })
+            {
+                var result = CombatSimulator.Run(_engine.BuildCombatSetup(state));
+                Assert.IsTrue(_engine.ApplyCombatResult(state, result).Success);
+                Assert.AreEqual(expected, state.CurrentRoom);
+            }
+            Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest));
+            Assert.IsEmpty(duo.Desyncs);
         }
 
         [Test]

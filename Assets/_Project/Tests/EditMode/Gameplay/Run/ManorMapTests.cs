@@ -41,8 +41,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             for (ulong seed = 0; seed < 5000; seed++)
             {
                 var map = ManorMap.Generate(seed);
-                layouts.Add(string.Join("|", map.Act(0).Where(c => c.IsFork)
-                    .Select(c => string.Join(",", c.Doors.OrderBy(k => (int)k)))));
+                layouts.Add(string.Join("|", map.Act(0).Where(c => c.Local is >= 2 and <= 5)
+                    .Select(c => string.Join(",", c.Doors.Take(2).OrderBy(k => (int)k)))));
                 foreach (var column in map.Act(1).Where(c => c.IsFork)) leftKinds.Add(column.Doors[0]);
             }
             Assert.AreEqual(ManorMap.LayoutCount, layouts.Count);
@@ -55,12 +55,12 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         {
             var map = ManorMap.Generate(42);
             foreach (int round in new[] { 1, 8, 15 }) Assert.AreEqual(RoomKind.Combat, map[round].Doors.Single());
-            foreach (int round in new[] { 6, 13, 20 }) Assert.AreEqual(RoomKind.Elite, map[round].Doors.Single());
+            foreach (int round in new[] { 6, 13, 20 }) Assert.IsTrue(map[round].Doors.Any(k => k is RoomKind.Rest or RoomKind.Merchant));
             Assert.AreEqual(RoomKind.MiniBoss, map[7].Doors.Single());
             Assert.AreEqual(RoomKind.MiniBoss, map[14].Doors.Single());
             Assert.AreEqual(RoomKind.Vigil, map[21].Doors.Single());
             Assert.AreEqual(RoomKind.FinalBoss, map[22].Doors.Single());
-            Assert.AreEqual(12, map.Columns.Count(c => c.IsFork));
+            Assert.AreEqual(15, map.Columns.Count(c => c.IsFork));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         private static string ActSignature(ManorMap map, int act) =>
-            string.Join("|", map.Act(act).Select(c => string.Join(",", c.Doors)));
+            string.Join("|", map.Act(act).Select(c => string.Join(",", c.Doors.Select((k, i) => k + ":" + string.Join(".", c.Exits(i))))));
 
         private static string Signature(ManorMap map) =>
             string.Join("/", Enumerable.Range(0, ManorMap.Acts).Select(a => ActSignature(map, a)));

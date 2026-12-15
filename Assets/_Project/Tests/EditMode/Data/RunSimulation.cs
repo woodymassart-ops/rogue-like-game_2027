@@ -14,6 +14,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
     {
         public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void BranchingCampaignReachesDuke(int players)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            int disagreements = 0;
+            var run = Play(db, 1203, Bot.Raisonnable, reload: true, rival: rival, players: players,
+                disagree: () => disagreements++);
+            if (players == 2) Assert.Greater(disagreements, 0);
+            Assert.AreEqual(22, run.Round);
+            Assert.AreEqual(22, run.Route.Length);
+        }
+
         [Test]
         public void AdaptiveCampaignReplaysAfterReload()
         {
@@ -499,7 +513,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
-            Action<CombatResult> observeCombat = null)
+            Action<CombatResult> observeCombat = null, Action disagree = null)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
             var state = engine.Create(seed, players, challengeMode);
@@ -527,7 +541,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                             Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
                     if (_audit.EnableRelay && players == 2) Relay(engine, state, ref fusions);
                 }
-                for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate);
+                for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate, disagree);
                 var sample = new Sample
                 {
                     Interest = state.Rival?.Interest ?? 0, Round = r, Act = engine.Plan[r].Act, Attempt = state.Attempt, Income = income, Fusions = fusions,
@@ -652,7 +666,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 else moves++;
             }
         }
-        private int Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player, bool coordinate)
+        private int Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player, bool coordinate, Action disagree)
         {
             int fusions = 0;
             int r = state.Round;
@@ -736,7 +750,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (bearer != null) Send(Command.MoveItem(player, r, item.InstanceId, bearer.InstanceId));
                 }
             }
-            if (smart && state.Rival?.DoorCount == 2)
+            if (smart && state.Rival?.DoorCount > 1)
             {
                 double Strength(int door)
                 {
@@ -744,15 +758,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     return Math.Sqrt(units.Sum(d => d.MaxHealth * (1 + .12 * d.Armor)) *
                         units.Sum(d => (double)d.Attack * d.Speed));
                 }
-                double left = Strength(0), right = Strength(1);
-                if (player == 0) _ratios.Add(Math.Min(left, right) / Math.Max(left, right));
-                int door = right <= left ? 1 : 0;
+                var exits = engine.Map(state)[r].Exits(state.CurrentRoom);
+                var options = exits.Select(i => (room: i, power: Strength(i))).OrderBy(x => x.power)
+                    .ThenByDescending(x => x.room).ToArray();
+                if (player == 0) _ratios.Add(options.First().power / options.Last().power);
+                int door = options[0].room;
+                if (player == 1 && disagree != null)
+                {
+                    door = exits.First(i => i != state.Rival.Votes[0]);
+                    disagree();
+                }
                 bool veto = false;
                 if (_audit != null)
                 {
                     _audit.Votes++;
                     var doors = engine.Map(state)[r + 1].Doors;
-                    int mystery = doors.ToList().IndexOf(RoomKind.Mystery);
+                    int mystery = exits.Where(i => doors[i] == RoomKind.Mystery).DefaultIfEmpty(-1).First();
                     if (player == 1 && mystery >= 0 && mystery != door)
                     {
                         door = mystery;

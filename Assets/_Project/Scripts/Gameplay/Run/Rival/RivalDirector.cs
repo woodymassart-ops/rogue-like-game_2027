@@ -37,18 +37,24 @@ namespace RogueLikeGame.Gameplay.Run
                     Signals = new RivalSignal[rival.Sides.Length] };
                 rival.Teams.Add(team);
                 int plan = Array.FindIndex(Plans, p => p.id == team.Plan);
-                bool fork = line.Round == state.Round + 1 && through == line.Round && HasTwoDoors(line.Round);
+                var map = engine.Map(state);
+                var exits = line.Round == state.Round + 1 && through == line.Round
+                    ? map[state.Round].Exits(state.CurrentRoom) : new[] { 0 };
+                bool fork = exits.Count > 1;
+                team.Door = exits[0];
+                for (int p = 0; p < rival.Votes.Length; p++) rival.Votes[p] = team.Door;
                 rival.TiePlayer = fork && rival.Sides.Length == 2 ? Tie(state.Seed, line.Round) : 0;
                 int interest = line.Kind == RoundKind.Normal ? rival.Interest : 0;
                 int modifier = line.Kind == RoundKind.Normal ? state.Events.Budget : 0;
                 bool blind = line.Kind == RoundKind.Normal && state.Events.Blind;
                 if (line.Kind == RoundKind.Normal) { state.Events.Budget = 0; state.Events.Blind = false; }
-                var alternate = fork && engine.Map(state).Audacious(line.Round, 1, settings.Level)
+                RivalSettings Difficulty(int room) => map.Audacious(line.Round, room, settings.Level)
                     ? new RivalSettings(settings.Lookup, settings.Level + 1, settings.DuoBudgetPercent, settings.Policy)
                     : settings;
-                rival.Alternative = fork ? new RivalSide[rival.Sides.Length] : Array.Empty<RivalSide>();
-                rival.OtherTeams = fork ? new[] { new RivalTeam { Round = line.Round, Door = 1,
-                    Plan = Plans[plan ^ 1].id, Signals = new RivalSignal[rival.Sides.Length] } } : Array.Empty<RivalTeam>();
+                // Une tranche par variante, à plat pour la sérialisation Unity.
+                rival.Alternative = new RivalSide[(exits.Count - 1) * rival.Sides.Length];
+                rival.OtherTeams = exits.Skip(1).Select(room => new RivalTeam { Round = line.Round, Door = room,
+                    Plan = Plans[plan ^ 1].id, Signals = new RivalSignal[rival.Sides.Length] }).ToArray();
                 for (int j = 0; j < rival.Sides.Length; j++)
                 {
                     var scout = blind || line.Round <= 2 || settings.Scout == 0 && interest < 3 ? new ScoutReport() : RivalScout.Read(engine,state,j,interest);
@@ -56,37 +62,40 @@ namespace RogueLikeGame.Gameplay.Run
                     var ghost = rival.Revenants.Find(x => x.Round == line.Round && x.Owner == j);
                     var original = rival.Sides[j];
                     if (fork) rival.Sides[j] = CopySide(original);
-                    Compose(rival.Sides[j], line, settings, interest, modifier, team, j, plan, scout, ghost,
+                    Compose(rival.Sides[j], line, Difficulty(team.Door), interest, modifier, team, j, plan, scout, ghost,
                         root.Fork(prefix+"shop"), root.Fork(prefix+"choice"), root.Fork(prefix+"items"));
-                    if (!fork) continue;
-                    var alt = root.Fork(prefix + "alt");
-                    var other = rival.OtherTeams[0];
-                    double target = Strength(team, j, settings);
-                    double best = -1;
-                    const int attempts = 16;
-                    var first = team.Cells.Where(c => c.Column / RunEngine.ColumnsPerPlayer == j)
-                        .Select(c => (c.Id, c.Stars, c.Row, c.Column)).OrderBy(c => c.Row).ThenBy(c => c.Column).ToArray();
-                    // Garder le premier tirage proche, sinon le plus proche des seize.
-                    for (int attempt = 0; attempt < attempts; attempt++)
+                    for (int option = 0; option < rival.OtherTeams.Length; option++)
                     {
-                        var stream = attempt == 0 ? alt : alt.Fork(FormattableString.Invariant($"retry-{attempt}"));
-                        var side = attempt == attempts - 1 ? original : CopySide(original);
-                        var candidate = new RivalTeam { Signals = new RivalSignal[rival.Sides.Length] };
-                        Compose(side, line, alternate, interest, modifier, candidate, j, plan ^ 1, scout, ghost,
-                            stream.Fork("shop"), stream.Fork("choice"), stream.Fork("items"));
-                        double power = Strength(candidate, j, settings);
-                        double ratio = Math.Min(power, target) / Math.Max(power, target);
-                        // À force comparable, préférer une autre formation à un doublon.
-                        bool duplicate = first.SequenceEqual(candidate.Cells.Select(c => (c.Id, c.Stars, c.Row, c.Column))
-                            .OrderBy(c => c.Row).ThenBy(c => c.Column));
-                        double score = duplicate ? ratio - .1 : ratio;
-                        if (score <= best) continue;
-                        best = score;
-                        rival.Alternative[j] = side;
-                        other.Signals[j] = candidate.Signals[j];
-                        other.Cells.RemoveAll(c => c.Column / RunEngine.ColumnsPerPlayer == j);
-                        other.Cells.AddRange(candidate.Cells);
-                        if (!duplicate && ratio >= .9) break;
+                        var other = rival.OtherTeams[option];
+                        var alternate = Difficulty(other.Door);
+                        var alt = root.Fork(prefix + (option == 0 ? "alt" : "alt2"));
+                        double target = Strength(team, j, settings);
+                        double best = -1;
+                        const int attempts = 16;
+                        var first = team.Cells.Where(c => c.Column / RunEngine.ColumnsPerPlayer == j)
+                            .Select(c => (c.Id, c.Stars, c.Row, c.Column)).OrderBy(c => c.Row).ThenBy(c => c.Column).ToArray();
+                        // Garder le premier tirage proche, sinon le plus proche des seize.
+                        for (int attempt = 0; attempt < attempts; attempt++)
+                        {
+                            var stream = attempt == 0 ? alt : alt.Fork(FormattableString.Invariant($"retry-{attempt}"));
+                            var side = option == rival.OtherTeams.Length - 1 && attempt == attempts - 1 ? original : CopySide(original);
+                            var candidate = new RivalTeam { Signals = new RivalSignal[rival.Sides.Length] };
+                            Compose(side, line, alternate, interest, modifier, candidate, j, plan ^ 1, scout, ghost,
+                                stream.Fork("shop"), stream.Fork("choice"), stream.Fork("items"));
+                            double power = Strength(candidate, j, settings);
+                            double ratio = Math.Min(power, target) / Math.Max(power, target);
+                            // À force comparable, préférer une autre formation à un doublon.
+                            bool duplicate = first.SequenceEqual(candidate.Cells.Select(c => (c.Id, c.Stars, c.Row, c.Column))
+                                .OrderBy(c => c.Row).ThenBy(c => c.Column));
+                            double score = duplicate ? ratio - .1 : ratio;
+                            if (score <= best) continue;
+                            best = score;
+                            rival.Alternative[option * rival.Sides.Length + j] = side;
+                            other.Signals[j] = candidate.Signals[j];
+                            other.Cells.RemoveAll(c => c.Column / RunEngine.ColumnsPerPlayer == j);
+                            other.Cells.AddRange(candidate.Cells);
+                            if (!duplicate && ratio >= .9) break;
+                        }
                     }
                 }
             }

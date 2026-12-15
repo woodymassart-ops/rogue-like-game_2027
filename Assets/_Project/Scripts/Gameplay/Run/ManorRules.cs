@@ -41,7 +41,7 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public static Counter[] ForRoom(RunState s) =>
-            Draw(s.Seed, s.Round, s.Route?.Length >= s.Round && s.Route[s.Round - 1] == '1' ? 1 : 0, s.ReservedFamily);
+            Draw(s.Seed, s.Round, s.CurrentRoom, s.ReservedFamily);
 
         public static Counter[] Draw(ulong seed, int round, int door, int reserved = 0)
         {

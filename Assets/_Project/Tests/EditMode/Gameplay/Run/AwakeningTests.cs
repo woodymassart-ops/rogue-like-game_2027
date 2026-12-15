@@ -122,7 +122,6 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var engine = new RunEngine(new[] { new CatalogUnit(Recruit("a"), 1, 14) },
                 Unit("hero", 500, 50), finalRound: 22, rival: new RivalSettings(Recruit, 1));
             var state = engine.Create(5, 2);
-            state.Rival.OtherTeams = new[] { new RivalTeam() };
             Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
             Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, 1)).Success);
             for (int i = 0; i < 3; i++)
