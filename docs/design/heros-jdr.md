@@ -16,7 +16,7 @@ Les prénoms Dagslys (« lumière du jour », norvégien) et Dorchadas (« obscu
 - Les hommes-lézards qui invoquent leur dieu par des sacrifices.
 
 ## Héros jouables (validé par Woody le 15/12)
-Dagslys, Peikko (Peko Peko) et Dorchadas existent **déjà** comme recrues du jeu, avec leur look de la planche de Woody (« Steinhart » : Peikko petit encapuchonné avec son automate, Auron aux lances, Dagslys en blanc et or, Dorchadas dans l'ombre). On garde ces looks ; seuls les nouveaux héros (Fab, Lysanne, Ysolde) ont besoin d'images.
+Dagslys, Peikko (Peko Peko) et Dorchadas existent **déjà** comme recrues du jeu, avec leur look de la planche de Woody (« Steinhart » : Peikko petit encapuchonné avec son automate, Auron aux lances, Dagslys en blanc et or, Dorchadas dans l'ombre). On garde ces looks ; seuls les nouveaux héros (Fab, Lysanne, Yunnah) ont besoin d'images.
 
 **Règle de Woody** : le héros choisi pour la run est le héros principal (arbre de 4 paliers, reliques autour de lui). Les autres héros restent **recrutables** dans la boutique avec leur compétence de base, comme aujourd'hui.
 
@@ -28,6 +28,6 @@ Dagslys, Peikko (Peko Peko) et Dorchadas existent **déjà** comme recrues du je
 | **Peikko (Peko Peko)** | JDR, déjà recrue | Hobgobelin alchimiste avec son automate : fioles Poison/Feu, transforme les cases |
 | **Dorchadas Myrkhur** | JDR, déjà recrue | Voleur de l'ombre : silence d'Ultime, vole des Lueurs, achève les cibles affaiblies |
 | **Sœur Lysanne** | Créée par Claude (nouveau) | Prêtresse de l'Ordre du Dernier Rempart : boucliers, ressuscite une fois |
-| **Ysolde Marée-Noire** | Créée par Claude (nouveau) | Corsaire de Port Vaillant : élément Eau, attire et repousse |
+| **Yunnah** | Créée par Claude, renommée par Woody (nouveau) | Invokeuse de l'Eau de Port Vaillant : appelle un esprit des marées, attire et repousse ; design original à créer |
 
-Planche des nouveaux : docs/sources/art/antigravity/heros-planche-1.png (seuls Fab, Lysanne et Ysolde y sont à garder ; ses versions de Dagslys, Peko et Dorchadas sont écartées).
+Planche des nouveaux : docs/sources/art/antigravity/heros-planche-1.png (seuls Fab et Lysanne y sont à garder ; ses versions de Dagslys, Peko et Dorchadas sont écartées).
