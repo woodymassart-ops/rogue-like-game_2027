@@ -28,7 +28,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [TestCase(3, "6AF8C66D5DE8B3BA")]
         [TestCase(4, "4E4411BFAC4E5A20")]
         [TestCase(5, "AAFC2838037877F3")]
-        [TestCase(6, "D914F0EFEEF7B2F9")]
+        [TestCase(6, "7363A092480457E0")]
         [TestCase(7, "38C2ECCF80227D33")]
         [TestCase(8, "B58306EAF6A71910")]
         [TestCase(9, "7776AB3F13C4C0A0")]

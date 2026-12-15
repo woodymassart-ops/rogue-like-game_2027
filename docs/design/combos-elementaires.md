@@ -17,8 +17,8 @@ Le principe est repris de jeux à réactions élémentaires. Nos noms et nos rè
 |---|---|---|
 | Flamme + Nature | **Brasier** | brûlure, 2 dégâts par tic pendant 3 tics |
 | Flamme + Poison | **Vapeurs** | la brûlure touche aussi les voisins de la cible |
-| Terre + Gravité | **Éboulement** | la cible est étourdie 1 tic |
-| Néant + Céleste | **Éclipse** | vole 1 mana à la cible |
+| Terre + Gravité | **Éboulement** | la cible est étourdie 20 tics (0.33.1) |
+| Néant + Céleste | **Éclipse** | vole 15 mana à la cible et les rend au lanceur (0.33.1, réglage après Woody) |
 | Néant + Abyssal | **Gouffre** | la cible perd son bouclier |
 | Cristallisation + Destruction | **Éclats** | 30 % des dégâts rebondissent sur une cible voisine |
 | Cristallisation + Flamme | **Fonte** | −2 armure jusqu'à la fin du combat |

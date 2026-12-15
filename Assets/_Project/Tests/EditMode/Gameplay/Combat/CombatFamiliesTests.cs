@@ -51,7 +51,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Assert.That(combo.Value, Is.EqualTo((int)UltimateCombo.Eboulement));
             var stun = OfType(result, CombatEventType.Stunned).Single();
             Assert.That(stun.Target, Is.EqualTo(Index(result, "brute")));
-            Assert.That(stun.Value, Is.EqualTo(1));
+            Assert.That(stun.Value, Is.EqualTo(20));
         }
 
         private static UnitDefinition Foe() => Unit("brute", 400, 1, speed: 1);

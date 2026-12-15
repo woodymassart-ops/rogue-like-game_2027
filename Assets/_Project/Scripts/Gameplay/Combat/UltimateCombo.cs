@@ -20,6 +20,12 @@ namespace RogueLikeGame.Gameplay.Combat
 
     internal sealed partial class CombatRun
     {
+        /// <summary>Éclipse : 1,5 action de mana (BALANCE §1.4 : +10 par action), volée à la cible et rendue au lanceur.</summary>
+        internal const int EclipseMana = 15;
+
+        /// <summary>Éboulement et Racines : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
+        internal const int ComboStunTicks = 20;
+
         private static UltimateCombo Pair(Element a, Element b)
         {
             if ((int)a > (int)b) (a, b) = (b, a);
@@ -99,10 +105,10 @@ namespace RogueLikeGame.Gameplay.Combat
                     break;
                 case UltimateCombo.Eboulement:
                 case UltimateCombo.Racines:
-                    ApplyEffect(caster, target, SkillEffect.Stun(1), SkillSlot.Ultimate);
+                    ApplyEffect(caster, target, SkillEffect.Stun(ComboStunTicks), SkillSlot.Ultimate);
                     break;
                 case UltimateCombo.Eclipse:
-                    ApplyEffect(caster, target, SkillEffect.ManaSteal(1), SkillSlot.Ultimate);
+                    ApplyEffect(caster, target, SkillEffect.ManaSteal(EclipseMana), SkillSlot.Ultimate);
                     break;
                 case UltimateCombo.Gouffre:
                     Strip(target, target.Shield);
