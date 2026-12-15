@@ -2,6 +2,8 @@
 
 Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([#076](campement-carte-duo.md)) et les combinaisons ([#107](combos-elementaires.md)).
 
+> **État #120 · 15 décembre 2026 · Codex** — Les §4 et §10 décrivent la version jouable. Le score de #118 paie directement des Archives. Les propositions de points d’expérience et de personnages supplémentaires restent au stade de conception.
+
 ## 1. L'idée de Woody
 
 > « Plusieurs choix de personnage principal avec un arbre de talent pour chacun. On pourrait changer de personnage principal au campement, les améliorer, changer leur ultime, voire des skins plus tard. L'arbre permettra de changer leur type pour certains persos ou donner des boosts sur certaines familles ou types de gameplay (dégâts sur la durée, soins sur la durée sur l'équipe…). L'expérience sera gagnée à la fin de chaque partie, terminée par la mort ou par la réussite, avec un score déterminé par ce qui est effectué dans la partie. »
@@ -27,25 +29,21 @@ Premier lot proposé : **3 héros**, chacun avec un élément, un rôle et une U
 
 Le héros reste **toujours posé** sur le plateau, comme Aurun aujourd'hui. Les autres héros se débloquent au Campement (par exemple au premier boss vaincu, puis avec des Archives).
 
-## 4. L'arbre de talents
+## 4. Salle d’armes · réalisé dans #120
 
-Un arbre par héros, **9 nœuds** sur 3 branches de 3, plus un nœud final. On achète les nœuds avec des **points de talent** (§5). Un nœud acheté peut être **désactivé gratuitement au Campement** : on construit son héros avant chaque partie.
+Auron Steinhart (identifiant **auron**, affiché « Aurun » dans le catalogue existant) dispose de douze nœuds. Chaque colonne du panneau se lit du haut vers le bas. Il faut le rang précédent dans la même branche. Les trois branches peuvent être complétées ensemble. Le survol ou le focus détaille chaque effet.
 
-Les trois branches d'Aurun, en exemple :
+| Branche | 4 Archives | 8 Archives | 12 Archives | 16 Archives |
+|---|---|---|---|---|
+| Lame | +1 ATQ | +5 points de critique | +1 ATQ | Chaque attaque applique Brûlure 1 pendant deux actions de la cible |
+| Égide | +5 PV | +1 armure | +8 PV | 12 de bouclier au début de chaque combat |
+| Voile | +1 Lueur au départ | +10 mana initial en combat | Une relance gratuite au premier tour | +2 Lueurs au départ |
 
-| Branche | Nœud 1 | Nœud 2 | Nœud 3 |
-|---|---|---|---|
-| **Lumière** (soutien) | Le Halo compte Aurun double | Soins sur la durée : l'Ultime laisse un soin de 2 PV par tic pendant 5 tics à l'équipe | Ultime alternative « Aube » : bouclier à toute l'équipe |
-| **Éclipse** (changement de type) | Aurun devient **Néant** pour la partie (ses combinaisons changent) | +25 % au bonus d'Assistance quand Aurun assiste | Ultime alternative « Lance d'ombre » : vol de mana |
-| **Lances** (dégâts) | +1 lance (une cible de plus) | Dégâts sur la durée : les lances laissent une brûlure | Ultime chargée 20 % plus vite |
-| **Nœud final** (3 nœuds d'une même branche requis) | Effet signature de la branche, à définir | | |
+Une branche coûte 40 Archives, l’ensemble 120. Réinitialiser rembourse tout, sans frais. La partie conserve les rangs du départ. Le dernier rang de Lame ajoute des dégâts sur la durée et conserve l’élément Céleste. La race du héros reste dans les textes et le catalogue. Le moteur l’ignore pour les familles raciales. Les recrues gardent leurs synergies.
 
-Règles :
-- On ne peut équiper qu'**une seule Ultime alternative** à la fois.
-- Un nœud de changement d'élément remplace l'élément du héros **pour toute la partie** (affiché sur sa fiche).
-- **Bonus de famille** : certains nœuds de héros futurs donnent « la famille X compte un membre de plus » (palier plus facile), pas de bonus brut.
+Le profil v3 rembourse une seule fois les achats v2 de placement, d’Ultime et d’objet. Lame et Égide reprennent les orientations offensive et défensive, Voile les avantages de départ. Le placement de l’objet animé et les variantes d’Ultime restent disponibles uniquement dans les anciennes parties. La Salle d’armes concentre tous les achats.
 
-## 5. Score de fin de partie et expérience
+## 5. Score de fin de partie et expérience (proposition initiale, remplacée par #118 et #120)
 
 À la fin de chaque partie, **défaite ou victoire**, un écran de bilan affiche le score, puis l'expérience gagnée par le héros joué.
 
@@ -79,7 +77,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
-3. Arbre de talents d'Aurun seul (9 nœuds).
+3. Arbre d’Auron réalisé dans #120 (12 nœuds).
 4. Héros 2 et 3 (sprites, Ultimes, arbres), puis le choix du héros au Campement.
 5. Tenues.
 
@@ -90,7 +88,7 @@ Tirées de l'analyse 0.33 et de la relecture du moteur, de la plus rentable à l
 | # | Amélioration | Pourquoi | Taille |
 |---|---|---|---|
 | 1 | **Deuxième palier pour chaque famille** (2 puis 4 membres) | Aujourd'hui la plupart des familles s'arrêtent à 2 membres avec un effet faible : aucune raison d'investir plus loin. Un palier à 4 crée de vrais choix de composition. | Moyenne |
-| 2 | **Faire parler la race** | La race est affichée mais ne fait presque rien. Une petite règle par race (les Elfes esquivent, les Dragons résistent au feu…) ou la fusionner avec les familles : un axe muet embrouille le joueur. | Moyenne |
+| 2 | **Race du héros** | Choix narratif et visuel, sans bonus de jeu (#120). | Fait |
 | 3 | **Coûts 4 et 5** | Avec 3 coûts seulement, la fin de partie n'a plus de cible à viser. 2 ou 3 recrues rares par coût, à l'Ultime spectaculaire, donnent un objectif aux rounds 15 à 22. | Grosse (sprites) |
 | 4 | **Intérêts sur les lueurs** (par exemple +1 par tranche de 10 gardées, au plus +3) | Ajoute la décision « dépenser maintenant ou économiser », cœur des auto-battlers, sans rien changer d'autre. | Petite |
 | 5 | **Placement qui compte davantage** | Quelques effets liés à la position (protéger la case derrière soi, frapper la colonne en face, bonus quand deux recrues d'une famille sont adjacentes) récompensent le placement au lieu de « devant les costauds, derrière les tireurs ». | Moyenne |
@@ -102,24 +100,22 @@ Tirées de l'analyse 0.33 et de la relecture du moteur, de la plus rentable à l
 
 **Recommandation** : 4 (intérêts) et 7 (bilan) tout de suite, car petits et très rentables ; puis 1 (paliers de famille) et 6 (dégâts sur la durée), qui préparent les arbres de talents ; le reste après le playtest.
 
-## 10. Niveaux de difficulté (idée de Woody, 15/12)
+## 10. Menace · réalisé dans #120
 
-Des **niveaux de Menace** qui s'ajoutent un par un, débloqués en gagnant au niveau précédent (comme les niveaux d'ascension des roguelites). Chaque niveau garde les précédents et ajoute une règle :
+Au portail du Domaine, choisir un niveau ouvert puis partir. La victoire au plus haut niveau accessible ouvre le suivant, jusqu’à 5. Une défaite, un reçu déjà payé ou une victoire à un niveau inférieur ne changent rien. Chaque contrainte s’ajoute aux précédentes.
 
-| Menace | Règle ajoutée |
-|---|---|
-| 1 | Ennemis +10 % PV et dégâts |
-| 2 | Voile total −2 |
-| 3 | Un mini-boss au round 4, 11 et 18 (élite avec une règle spéciale) |
-| 4 | 1 lueur de moins par round |
-| 5 | Boss renforcés : une compétence de plus et une deuxième phase |
-| 6 | Ennemis +25 % PV et dégâts (au lieu de 10 %) |
-| 7 | Cases de terrain plus fréquentes et plus dures (§11) |
-| 8 | La boutique propose une offre de moins |
+| Menace | Ajout | Score |
+|---|---|---|
+| 0 | Rival de base, niveau interne 1 | ×1,00 |
+| 1 | −2 au maximum de Voile, soins compris | ×1,10 |
+| 2 | +10 % de PV aux ennemis, au moins 1 PV | ×1,20 |
+| 3 | +1 ATQ aux ennemis et activation des Contres | ×1,30 |
+| 4 | −1 Lueur de revenu par tour | ×1,40 |
+| 5 | Pactes et salles de boss renforcées (+20 % PV et +2 ATQ au total) | ×1,50 |
 
-- Le score (§5) est multiplié selon la Menace (×1,1 par niveau) : la difficulté rapporte plus d'expérience.
-- En duo, la Menace est celle de l'hôte, choisie au Campement.
-- Tout se règle dans les données de la partie, sans toucher au moteur de combat (sauf les mini-boss et les deuxièmes phases).
+Les Échos n’ont plus de progression séparée. Les modes historiques restent lisibles à la reprise. La graine du jour passe par le même portail. Le Rival conserve ses adaptations internes. Les mini-boss additionnels et les phases supplémentaires ne font pas partie de cette version.
+
+En ligne, le protocole 2 transmet la Menace de l’hôte et les rangs des deux sièges avant les commandes. Une reconnexion reprend les rangs initiaux. Chaque profil progresse à son propre rythme, même si l’hôte a débloqué davantage de niveaux. Sur un même écran, les deux sièges utilisent le profil local.
 
 ## 11. Cases de terrain (idée de Woody, 15/12)
 

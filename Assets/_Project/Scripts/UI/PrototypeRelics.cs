@@ -510,7 +510,7 @@ namespace RogueLikeGame.UI
         private void Equipment(VisualElement parent, RunUnit unit, ItemInstance incoming = null)
         {
             int owner = Array.FindIndex(State.Players, p => p.Units.Contains(unit));
-            var def = _session.Run.Engine.DefinitionOf(unit, owner);
+            var def = _session.Run.Engine.PreparedDefinition(State, unit, owner);
             Text(parent, incoming == null ? "Équipement" : def.Name, "gold center");
             var items = new List<ItemInstance>(unit.Items);
             foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Adornment })

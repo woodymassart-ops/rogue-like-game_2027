@@ -305,15 +305,20 @@ namespace RogueLikeGame.UI
                         }
                         ui.Prepare();
                     }
-                    if (saved) ui.ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, ui.TitleBack);
-                    else Play();
+                    void Launch()
+                    {
+                        if (saved) ui.ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, ui.TitleBack);
+                        else Play();
+                    }
+                    if (tutorial) Launch();
+                    else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch);
                 }
                 ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
                 ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
                 ui.Click(menu, "À deux · en ligne", ui.OnlineMenu, "choice");
                 var departures = Box(menu, "row");
                 ui.Click(departures, "Domaine Steinhart", () => ui.Camp(), "choice grow");
-                ui.Click(departures, "Défi du jour · UTC", () => StartGame(false, true), "choice grow");
+                ui.Click(departures, "Graine du jour · UTC", () => StartGame(false, true), "choice grow");
                 ui.Click(menu, T("ui.replay"), () => StartGame(true), "choice");
                 ui.Options(menu);
                 if (!Application.isMobilePlatform) ui.Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");

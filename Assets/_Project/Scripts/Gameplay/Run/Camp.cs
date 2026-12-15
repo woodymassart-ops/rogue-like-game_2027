@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
 
 namespace RogueLikeGame.Gameplay.Run
@@ -20,9 +21,9 @@ namespace RogueLikeGame.Gameplay.Run
             bool upgraded = place switch
             {
                 CampPlace.Workshop => profile.Owns(CampChoice.Spur) || profile.Owns(CampChoice.Incense) || profile.Owns(CampChoice.Hourglass),
-                CampPlace.Tent => profile.Owns(CampChoice.Front) || profile.Owns(CampChoice.Back),
+                CampPlace.Tent => profile.Tree.Refund > 0 || profile.Owns(CampChoice.Front) || profile.Owns(CampChoice.Back),
                 CampPlace.Chapel => profile.Owns(CampChoice.Guard) || profile.Owns(CampChoice.Assault),
-                CampPlace.Fire => profile.Unlocked.Count > 0,
+                CampPlace.Fire => profile.Tree.Refund > 0 || profile.Unlocked.Count > 0,
                 _ => false
             };
             return upgraded ? 2 : 1;
@@ -62,6 +63,34 @@ namespace RogueLikeGame.Gameplay.Run
 
     public sealed partial class RunEngine
     {
+        // Les données et les textes conservent la race. Seule la copie de combat est neutre.
+        private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
+        {
+            if (u == null || u.Race == Race.None && tree.Refund == 0) return u;
+            var attack = u.Offensive;
+            if (tree.Blade == 4 && attack != null)
+                attack = attack.With(effects: attack.Effects.Concat(new[] { SkillEffect.Lasting(EffectKind.Burn, 1, 2) }));
+            return new UnitDefinition(u.Id, u.Name, Race.None, u.Element,
+                u.MaxHealth + (tree.Guard >= 1 ? 5 : 0) + (tree.Guard >= 3 ? 8 : 0),
+                u.Attack + (tree.Blade >= 1 ? 1 : 0) + (tree.Blade >= 3 ? 1 : 0),
+                u.Speed, u.Armor + (tree.Guard >= 2 ? 1 : 0), u.MaxMana,
+                Math.Min(u.MaxMana, u.StartingMana + (tree.Veil >= 2 ? 10 : 0)),
+                Math.Min(100, u.CritChancePercent + (tree.Blade >= 2 ? 5 : 0)),
+                attack, u.Defensive, u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
+                u.PreferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+        }
+
+        public static void ApplyTree(RunState state, int seat, HeroTree tree)
+        {
+            var player = state.Players[seat];
+            if (!tree.Valid || state.Round != 1 || player.Tree.Refund != 0 || player.Ready)
+                throw new InvalidOperationException("Préparation invalide.");
+            player.Tree = tree;
+            if (tree.Veil >= 1) player.Lueurs++;
+            if (tree.Veil >= 3) player.FreeRoll = true;
+            if (tree.Veil == 4) player.Lueurs += 2;
+        }
+
         public bool PrepareCamp(RunState state, CampKit kit, int index = 0)
         {
             if (!kit.Valid || state.Round != 1 || state.Phase != RunPhase.Preparation ||

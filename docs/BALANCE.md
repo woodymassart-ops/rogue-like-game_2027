@@ -787,3 +787,24 @@ Comparaison appariée avec 0.42.0, distincte du relevé 0.36. BalanceReport hors
 | Corruption | 1 443 → 4 410 | 232/253 | 91,70 % |
 
 **426 victoires contre 424**, round moyen 16,75 contre 16,59. Aucune défaite R1–4. Défaites R5–14 dans l’ordre : 3, 73, 8, 13, 36, 61, 35, 50, 38, 107. R15–22 : 7, 14, 20, 21, 22, 20, 22, 24. Le pic R14 persiste. Éclipse reste première et Éboulement progresse nettement. Le duo et les choix humains restent à mesurer.
+
+## #120 · Progression unique · 15 décembre 2026 · Codex
+
+Le [détail des talents et de la Menace](design/heros-et-progression.md) fixe le coût de chaque branche à 4 + 8 + 12 + 16 = 40 Archives. Les trois plafonnent à 120. Le remboursement intégral v2 vaut au maximum 42 Archives (4 + 4 + 8 + 6 + 8 + 6 + 6). Le solde et les reçus v1 restent acquis.
+
+Le score de base #118 est multiplié par (100 + 10 × Menace), puis divisé par 100 avec arrondi inférieur. Les Archives sont calculées ensuite, par tranche de 35 points entamée. Exemple pour 684 points à Menace 3, 889 points après multiplication, soit 26 Archives. La hausse est linéaire.
+
+### Simulation solo
+
+BalanceReport EditMode exécuté hors Unity avec substituts .NET, bot raisonnable, arbre vide, Rival 1, mêmes graines 1 à 1 000 pour chaque ligne. Les statistiques détaillées du rapport portent sur la Menace 0.
+
+| Menace | Nouvelle contrainte | Victoires | Taux |
+|---|---|---:|---:|
+| 0 | Base #119 | 426 | 42,6 % |
+| 1 | Voile maximal −2 | 417 | 41,7 % |
+| 2 | PV ennemis +10 %, arrondi inférieur, minimum +1 | 292 | 29,2 % |
+| 3 | ATQ ennemie +1 et Contres | 176 | 17,6 % |
+| 4 | Revenu −1 Lueur dès le premier tour | 50 | 5,0 % |
+| 5 | Pactes et bonus totaux des salles de boss portés à +20 % PV et +2 ATQ | 36 | 3,6 % |
+
+Le point de départ reste dans la cible de 35 à 45 %. Les deux plus fortes baisses sont aux niveaux 4 (−12,6 points) et 2 (−12,5 points). Vérifier en playtest avec les talents débloqués avant de conclure sur la difficulté en fin de progression. Le bot prend la première offre de Pacte. Ces résultats ne mesurent ni le duo ni le gain d’un arbre complet.

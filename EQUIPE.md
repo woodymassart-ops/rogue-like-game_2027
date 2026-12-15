@@ -8,9 +8,9 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Prêt pour #120 progression unique | 🟢 Disponible | 15/12 | — |
+| 🤖 **Codex** | Disponible : plan vision-0.36 terminé ; suite proposée : Marque, Lien d'âme, Silence, Gel | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.43.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.44.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (16/12) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -20,7 +20,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
 | 1 | Test en duo à deux PC (aucun build pendant le test) | Woody + Claude | 16/12 |
-| 2 | #120 progression unique ; Marque, Lien d'âme, Silence, Gel | Codex | Ensuite |
+| 2 | Marque, Lien d'âme, Silence, Gel | Codex | Ensuite |
 
 ## L'équipe
 
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Codex + Claude | **0.44.0 livrée** : arbre d'Auron (12 talents), Menace 0 à 5, race narrative (#120) — plan vision-0.36 terminé |
 | 15/12 | Codex + Claude | **0.43.0 livrée** : répartition des éléments, Éclipse calmée, Brasier et Fonte atteignables (#119) |
 | 15/12 | Codex + Claude | **0.42.0 livrée** : score de fin → Archives, bilan avec conseils, cases de terrain plus lisibles (#118) |
 | 15/12 | Codex + Claude | **0.41.0 livrée** : cases de terrain visibles (#117), 42,4 % de victoires du bot |

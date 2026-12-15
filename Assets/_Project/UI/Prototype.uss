@@ -985,3 +985,11 @@
     font-size: var(--body);
     -unity-text-align: middle-center;
 }
+.campDrawer.progression {
+    left: 12%; width: 76%; top: 15%; bottom: 10%;
+    padding: 10px;
+}
+.progression .row { flex-shrink: 0; }
+.campDrawer.progression Label { font-size: 18px; margin: 3px 0; white-space: normal; }
+.campDrawer.progression .action { margin: 3px; font-size: 17px; min-height: 46px; }
+.progression .unavailable { opacity: 0.65; }

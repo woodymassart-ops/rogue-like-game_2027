@@ -101,6 +101,14 @@ namespace RogueLikeGame.Gameplay.Run
                 ColumnsPerPlayer * state.Players.Length, state.Counters);
         }
 
+        public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner)
+        {
+            var definition = DefinitionOf(unit, owner);
+            if (!unit.Hero || unit.Id != "auron") return definition;
+            var player = state.Players[owner];
+            return HeroDefinition(player.Camp.Customize(definition), player.Tree);
+        }
+
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {
             var placements = new List<UnitPlacement>();
@@ -111,8 +119,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var unit in Ordered(player.Units.Where(x => !x.OnBench)))
                 {
                     deployed.Add(unit);
-                    var definition = DefinitionOf(unit, i);
-                    if (unit.Hero && unit.Id == "auron") definition = state.Players[i].Camp.Customize(definition);
+                    var definition = PreparedDefinition(state, unit, i);
                     placements.Add(new UnitPlacement(definition, CombatSide.Player, unit.Row, unit.Column));
                 }
             }
@@ -127,6 +134,14 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var cell = enemy.Placement ?? throw new ArgumentException("Ennemi absent.", nameof(enemies));
                 placements.Add(cell);
+                if (state.Threat >= 2)
+                {
+                    bool boss = state.Threat == 5 && Plan[state.Round].Hand;
+                    var u = cell.Definition;
+                    modifiers.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column,
+                        maxHealth: Math.Max(1, u.MaxHealth / (boss ? 5 : 10)),
+                        attack: (state.Threat >= 3 ? 1 : 0) + (boss ? 1 : 0)));
+                }
                 if (enemy.Items.Count > 0)
                 {
                     var sources = enemy.Items.OrderBy(id => ItemById(id).Slot)
@@ -221,6 +236,7 @@ namespace RogueLikeGame.Gameplay.Run
                 }
                 int shield = cell.Row == BoardRow.Front && cell.Definition.Element == Element.Earth
                     ? (earth >= 4 ? 18 : earth >= 2 ? 8 : 0) : 0;
+                if (!enemy && unit.Hero && players[side].Tree.Guard == 4) shield += 12;
                 if (cell.Definition.Element == Element.Celestial)
                 {
                     shield += halo;
@@ -394,7 +410,7 @@ namespace RogueLikeGame.Gameplay.Run
 
             if (won && line.Loot == LootKind.Relic)
                 foreach (var player in state.Players) player.RelicPending = true;
-            if (won && line.Halt) state.Veil = Math.Min(Plan.VeilMax, state.Veil + RunPlan.HaltHeal);
+            if (won && line.Halt) state.Veil = Math.Min(VeilLimit(state.Threat), state.Veil + RunPlan.HaltHeal);
             int reward = won && state.Rival != null &&
                 Map(state).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
                 ? RivalTables.AudacityReward : 0;

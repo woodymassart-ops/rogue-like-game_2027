@@ -160,6 +160,7 @@ namespace RogueLikeGame.Gameplay.Run
         public ulong Seed;
         public int RevealFamily, RevealWins, RevealInterest;
         public int LastFamily, FamilyWins, ReservedFamily;
+        public int Threat;
         public int ChallengeMode; // 0 historique, 1 traits, 2 traits et pactes
         public Counter[] Counters = Array.Empty<Counter>();
         public int Version;
@@ -198,6 +199,7 @@ namespace RogueLikeGame.Gameplay.Run
     public sealed class PlayerState
     {
         public CampKit Camp;
+        public HeroTree Tree;
         internal PlayerState CopyBoard()
         {
             var copy = (PlayerState)MemberwiseClone();

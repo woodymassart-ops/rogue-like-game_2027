@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#120 · Progression unique · Codex, relu par Claude · Fait (0.44.0)** — Salle d’armes, douze talents, portail de Menace 0–5, race du héros narrative. Le profil v3 rembourse les anciens achats. Le protocole 2 conserve la Menace de l’hôte et les deux arbres à la reconnexion.
+> - **Règles** — [Arbre et Menace](docs/design/heros-et-progression.md), [barème et mesures](docs/BALANCE.md#120--progression-unique--15-décembre-2026--codex). Coûts 4, 8, 12, 16 par branche, réinitialisation gratuite. Contres à 3, Pactes à 5. Score +10 % de la base par niveau.
+> - **Courbe** — 426, 417, 292, 176, 50 et 36 victoires sur les mêmes 1 000 graines par niveau, sans talents. À surveiller avec Woody, le passage à 4 coûte 12,6 points de victoire au bot.
+> - **Vérifications** — Compilation C# hors Unity avec références locales, 18 cas ciblés réussis sous .NET avec substituts, deux rapports identiques. Claude doit relancer EditMode et BalanceReport sous Unity, contrôler les captures 34c-arbre et 34d-menace en 1280 × 720, tester Relay et actualiser les empreintes. Générateur inchangé.
+
 > **#119 · Répartition des éléments · Codex, relu par Claude · Fait (0.43.0)** — 34 recrues, huit changements d’élément, aucun ajout. Au moins trois recrues et deux rangs par élément.
 > - **Règles** — [Inventaire et mesures](docs/BALANCE.md#119--répartition-des-éléments). Priorité au partenaire distant puis aux recrues. Une Éclipse avec Aurun par combat, sans limite entre recrues. À valider avec Woody, notamment le thème Poison de Ricksack.
 > - **Courbe** — 426 victoires sur 1 000, défaites continues R5–22. Terre culmine à 38,4 %, Néant à 12,9 %. Brasier 74/108 parties possibles, Fonte 59/106, Éclipse 11 078 déclenchements contre 30 587 en 0.42.0.

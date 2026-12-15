@@ -13,7 +13,7 @@ namespace RogueLikeGame.Gameplay.Run
         public const int ColumnsPerPlayer = 5;
         public const int BenchSize = 6;
         private readonly Dictionary<string, CatalogUnit> _catalog;
-        private readonly UnitDefinition[] _heroes;
+        private readonly UnitDefinition[] _heroes, _catalogHeroes;
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
         private readonly string _fingerprint, _legacyFingerprint;
@@ -33,7 +33,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
             FinalRound = finalRound;
             Plan = finalRound > RunPlan.Prototype7.Rounds.Count ? RunPlan.Long22 : RunPlan.Prototype7;
-            _heroes = new[] { hero, secondHero ?? hero };
+            _catalogHeroes = new[] { hero, secondHero ?? hero };
+            // Les anciens catalogues signent aussi la race narrative.
+            _heroes = Array.ConvertAll(_catalogHeroes, u => HeroDefinition(u, default));
             _items = ManorItems.All.ToDictionary(x => x.Id, StringComparer.Ordinal);
             if (items != null)
             {
@@ -151,7 +153,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
 
             writer.Write(FinalRound);
-            foreach (var hero in _heroes) WriteUnit(hero);
+            foreach (var hero in _catalogHeroes) WriteUnit(hero);
             foreach (var entry in _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal))
             {
                 writer.Write(entry.Cost);
@@ -258,7 +260,9 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
                 id == (int)Counter.Guard + 1 || id == (int)Counter.Toll + 1;
-            if ((uint)state.ChallengeMode > 2 || state.Counters == null ||
+            if ((uint)state.Threat > 5 || state.Threat > 0 && state.ChallengeMode != ChallengeFor(state.Threat) ||
+                state.Players.Any(p => p == null || !p.Tree.Valid) ||
+                (uint)state.ChallengeMode > 2 || state.Counters == null ||
                 !Family(state.ReservedFamily) || !Family(state.LastFamily) || !Family(state.RevealFamily) ||
                 state.ChallengeMode == 0 && state.Counters.Length != 0 ||
                 state.ChallengeMode > 0 && !state.Counters.SequenceEqual(ManorRules.ForRoom(state))) return invalid;
@@ -311,14 +315,19 @@ namespace RogueLikeGame.Gameplay.Run
             return u.PendingAwakening ? options > 0 && u.Awakening == 0 : options == 0 || u.Awakening > 0;
         }
 
-        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0)
+        public int VeilLimit(int threat) => Plan.VeilMax - (threat >= 1 ? 2 : 0);
+        private static int ChallengeFor(int threat) => threat >= 5 ? 2 : threat >= 3 ? 1 : 0;
+
+        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0)
         {
+            if ((uint)threat > 5) throw new ArgumentOutOfRangeException(nameof(threat));
+            if (threat > 0) challengeMode = ChallengeFor(threat);
             if (playerCount != 1 && playerCount != 2)
                 throw new ArgumentOutOfRangeException(nameof(playerCount));
             var state = new RunState
             {
                 Version = CurrentVersion,
-                Veil = Plan.VeilMax,
+                Threat = threat, Veil = VeilLimit(threat),
                 CatalogFingerprint = _rivalFingerprint ?? _fingerprint,
                 Seed = seed, ChallengeMode = challengeMode,
                 Players = new PlayerState[playerCount],
@@ -422,7 +431,7 @@ namespace RogueLikeGame.Gameplay.Run
                         ? Plan[state.Round].BaseIncome : RivalTables.ProtectedIncome;
                     income -= Math.Min(upkeep, Math.Max(0, income - floor));
                 }
-                player.Lueurs += income + bonus;
+                player.Lueurs += income + bonus - (state.Threat >= 4 && (sleeper < 0 || state.Players[sleeper] != player) ? 1 : 0);
                 if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);

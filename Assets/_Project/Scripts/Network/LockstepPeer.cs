@@ -54,7 +54,12 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 1;
+        public const int Protocol = 2;
+        public int Threat { get; private set; }
+        public HeroTree HostTree { get; private set; }
+        public HeroTree GuestTree { get; private set; }
+        private bool _initialized;
+        public event Action<HeroTree> GuestPrepared;
 
         private readonly IMessageLink _link;
         private readonly Func<Command, CommandResult> _apply;
@@ -86,8 +91,11 @@ namespace RogueLikeGame.Network
         public event Action PartnerJoined;
 
         public LockstepPeer(bool host, IMessageLink link, string version, string catalog, ulong seed,
-            Func<Command, CommandResult> apply, Func<bool> canApply = null, Func<string> checksum = null)
+            Func<Command, CommandResult> apply, Func<bool> canApply = null, Func<string> checksum = null,
+            HeroTree tree = default, int threat = 0)
         {
+            if (!tree.Valid || (uint)threat > 5) throw new ArgumentException("Préparation invalide.");
+            if (host) { Threat = threat; HostTree = tree; }
             IsHost = host;
             _link = link ?? throw new ArgumentNullException(nameof(link));
             Version = version ?? "";
@@ -97,7 +105,7 @@ namespace RogueLikeGame.Network
             _canApply = canApply ?? (() => true);
             _checksum = checksum;
             Joined = host;
-            if (!host) _link.Send(Join("HELLO", Protocol.ToString(CultureInfo.InvariantCulture), Version, Catalog));
+            if (!host) _link.Send(Join("HELLO", Protocol.ToString(CultureInfo.InvariantCulture), Version, Catalog, JsonUtility.ToJson(tree)));
         }
 
         /// <summary>Une commande du joueur local. L'hôte l'applique tout de suite ; l'invité attend l'écho.</summary>
@@ -207,21 +215,42 @@ namespace RogueLikeGame.Network
             switch (part[0])
             {
                 case "HELLO" when IsHost:
-                    if (part.Length < 4 || part[1] != Protocol.ToString(CultureInfo.InvariantCulture) || part[2] != Version)
+                    if (part.Length < 5 || part[1] != Protocol.ToString(CultureInfo.InvariantCulture) || part[2] != Version)
                         _link.Send(Join("REFUSE", "Version différente : mettez les deux jeux à jour."));
                     else if (part[3] != Catalog)
                         _link.Send(Join("REFUSE", "Catalogue de recrues différent."));
                     else
                     {
-                        var log = new CommandLog { Commands = _log.ToArray() };
+                        if (!_initialized)
+                        {
+                            HeroTree tree;
+                            try { tree = JsonUtility.FromJson<HeroTree>(part[4]); }
+                            catch (ArgumentException) { _link.Send(Join("REFUSE", "Arbre illisible.")); return; }
+                            if (!tree.Valid) { _link.Send(Join("REFUSE", "Arbre invalide.")); return; }
+                            GuestTree = tree;
+                            _initialized = true;
+                            GuestPrepared?.Invoke(tree);
+                        }
+                        var log = new CommandLog { Commands = _log.ToArray(), Threat = Threat,
+                            HostTree = HostTree, GuestTree = GuestTree };
                         _link.Send(Join("WELCOME", Seed.ToString(CultureInfo.InvariantCulture), JsonUtility.ToJson(log)));
                         Partner = true;
                         PartnerJoined?.Invoke();
                     }
                     break;
                 case "WELCOME" when !IsHost && part.Length >= 3:
-                    Seed = ulong.Parse(part[1], CultureInfo.InvariantCulture);
-                    var received = JsonUtility.FromJson<CommandLog>(Rest(part, 2))?.Commands ?? Array.Empty<Command>();
+                    if (!ulong.TryParse(part[1], NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed))
+                    { Refusal = "Graine invalide."; return; }
+                    Seed = seed;
+                    CommandLog snapshot;
+                    try { snapshot = JsonUtility.FromJson<CommandLog>(Rest(part, 2)); }
+                    catch (ArgumentException) { Refusal = "Préparation illisible."; return; }
+                    if (snapshot == null || !snapshot.HostTree.Valid || !snapshot.GuestTree.Valid ||
+                        (uint)snapshot.Threat > 5) { Refusal = "Préparation invalide."; return; }
+                    Threat = snapshot.Threat;
+                    HostTree = snapshot.HostTree;
+                    GuestTree = snapshot.GuestTree;
+                    var received = snapshot.Commands ?? Array.Empty<Command>();
                     _log.Clear();
                     _log.AddRange(received);
                     Partner = true;
@@ -255,6 +284,8 @@ namespace RogueLikeGame.Network
         [Serializable]
         private sealed class CommandLog
         {
+            public int Threat;
+            public HeroTree HostTree, GuestTree;
             public Command[] Commands;
         }
 

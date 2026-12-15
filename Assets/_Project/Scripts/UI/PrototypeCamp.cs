@@ -18,7 +18,10 @@ namespace RogueLikeGame.UI
             try
             {
                 var profile = JsonUtility.FromJson<CampProfile>(PlayerPrefs.GetString(CampKey));
-                return profile?.Migrate() == true ? profile : null;
+                bool legacy = profile != null && profile.Version < CampProfile.CurrentVersion;
+                if (profile?.Migrate() != true) return null;
+                if (legacy && !WriteCamp(profile)) return null;
+                return profile;
             }
             catch (ArgumentException) { return null; }
         }
@@ -50,7 +53,7 @@ namespace RogueLikeGame.UI
             Line($"Lueurs restantes · {score.RemainingLights} (max. 10 pts)", score.Lights);
             Line($"Unités trois étoiles · {score.ThreeStars} (max. 30 pts)", score.Stars);
             Line("Bonus de victoire", score.Victory);
-            Text(panel, $"Score {score.Total}   ·   1 Archive par tranche de 35 pts entamée", "gold center").name = "scoreTotal";
+            Text(panel, $"Score {score.Total} · Menace {State.Threat} ({score.Percent} %) · 35 pts / Archive", "gold center").name = "scoreTotal";
             foreach (string tip in score.Tips) Text(panel, "• " + tip, "detail scoreTip");
 
             var profile = _shooting ? CampProfile.New() : ReadCamp();
@@ -65,17 +68,17 @@ namespace RogueLikeGame.UI
             Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
         }
 
-        private static string Caption(CampChoice c) => c switch
+        private void DepartSolo()
         {
-            CampChoice.Front => "Avant",
-            CampChoice.Back => "Arrière",
-            CampChoice.Guard => "Garde",
-            CampChoice.Assault => "Assaut",
-            CampChoice.Spur => "Éperon",
-            CampChoice.Incense => "Encensoir",
-            CampChoice.Hourglass => "Sablier",
-            _ => "—"
-        };
+            void Play()
+            {
+                ForgetSave();
+                CreateRun(FreshSeed());
+                Prepare();
+            }
+            if (PlayerPrefs.HasKey(SaveKey)) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, Title);
+            else Play();
+        }
 
         private static readonly (string title, Rect bounds, string notice)[] Sites =
         {
@@ -103,11 +106,12 @@ namespace RogueLikeGame.UI
         private static Image Picture(VisualElement parent, Texture2D texture, int x, int y) =>
             At(parent, new Image { image = texture, scaleMode = ScaleMode.StretchToFill }, x, y, texture.width, texture.height);
 
-        private void Camp(CampProfile demo = null, CampPlace? open = null) => CampScreen.Show(this, demo, open);
+        private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null) =>
+            CampScreen.Show(this, demo, open, depart ?? DepartSolo);
 
         private static class CampScreen
         {
-            public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open)
+            public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open, Action depart)
             {
                 ui.ClearPage();
                 var p = demo ?? ReadCamp();
@@ -172,9 +176,8 @@ namespace RogueLikeGame.UI
 
                 void Refresh(string message = "")
                 {
-                    var kit = p.Kit;
-                    balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Capacité {kit.Cost} / {CampKit.Capacity}";
-                    loadout.text = $"Objet {Caption(kit.Tool)}   ·   Talent {Caption(kit.Talent)}   ·   Variante {Caption(kit.Ultimate)}";
+                    balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Menace {p.Threat}";
+                    loadout.text = $"Lame {p.Tree.Blade}/4     Égide {p.Tree.Guard}/4     Voile {p.Tree.Veil}/4";
                     if (!open.HasValue) return;
                     var selected = open.Value;
                     Draw(false);
@@ -184,13 +187,14 @@ namespace RogueLikeGame.UI
                     drawer.style.display = DisplayStyle.Flex;
                     drawer.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
                     drawer.Clear();
+                    drawer.EnableInClassList("progression", selected is CampPlace.Tent or CampPlace.Gate);
                     Text(drawer, Sites[(int)selected].title, "gold center");
                     ui.CampOffers(drawer, p, selected, _ =>
                     {
                         bool ok = demo != null || WriteCamp(p);
                         if (!ok) p = ReadCamp() ?? p;
                         Refresh(ok ? "" : "Écriture impossible");
-                    }, message);
+                    }, message, depart);
                     ui.Click(drawer, "Revenir au domaine", Close, "choice");
                     ui._menuBack = Close;
                     drawer.schedule.Execute(() => drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First()?.Focus());
@@ -221,7 +225,6 @@ namespace RogueLikeGame.UI
                 {
                     if (nearby < 0 || open.HasValue || Sites[nearby].notice != null) return;
                     route.Clear();
-                    if (nearby == (int)CampPlace.Gate) { ui.Title(); return; }
                     open = (CampPlace)nearby;
                     Refresh();
                 }
@@ -342,55 +345,86 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save, string message)
+        private static readonly string[] Branches = { "Lame", "Égide", "Voile" };
+        private static readonly string[,] Talents =
         {
-            var kit = p.Kit;
-            void Offer(CampChoice choice, string effect)
-            {
-                bool owned = p.Owns(choice);
-                int price = p.Price(choice);
-                var next = kit;
-                bool active = choice == kit.Tool || choice == kit.Talent || choice == kit.Ultimate;
-                var value = active ? CampChoice.None : choice;
-                if (tab == CampPlace.Workshop) next.Tool = value;
-                if (tab == CampPlace.Tent) next.Talent = value;
-                if (tab == CampPlace.Chapel) next.Ultimate = value;
-                string action = !owned ? price < 0 ? "Verrouillé" : $"Ouvrir · {price} Archives"
-                    : active ? "Retirer" : next.Valid ? "Choisir" : "Capacité dépassée";
-                var button = Click(panel, $"{Caption(choice)} · {effect}   /   {action}", () =>
-                {
-                    if (owned ? p.Select(next) : p.Unlock(choice)) save(!owned);
-                }, "choice campOffer");
-                button.SetEnabled(owned ? next.Valid : price >= 0 && p.Archives >= price);
-            }
+            { "+1 ATQ", "+5 % critique", "+1 ATQ", "Brûlure" },
+            { "+5 PV", "+1 armure", "+8 PV", "+12 bouclier" },
+            { "+1 Lueur", "+10 mana", "Relance", "+2 Lueurs" }
+        };
+        private static readonly string[] Constraints =
+        {
+            "Aucune contrainte",
+            "Voile maximal −2",
+            "Ennemis +10 % PV (minimum +1)",
+            "Ennemis +1 ATQ et Contres actifs",
+            "Revenu −1 Lueur par tour",
+            "Pactes et salles de boss à +20 % PV et +2 ATQ au total"
+        };
 
-            if (tab == CampPlace.Workshop)
+        private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save,
+            string message, Action depart)
+        {
+            if (message.Length > 0) Text(panel, message, "error");
+            if (tab == CampPlace.Tent)
             {
-                Text(panel, "Objet commun équipé · 2 points et 1 lueur au départ", "detail center wrap");
-                Offer(CampChoice.Spur, "Récupération");
-                Offer(CampChoice.Incense, "Mana initial");
-                Offer(CampChoice.Hourglass, "Initiative");
+                var titles = Box(panel, "row");
+                foreach (string branch in Branches) Text(titles, branch, "gold center grow");
+                var hint = new Label("Auron Steinhart · Acheter de haut en bas · Coûts en Archives");
+                for (int n = 1; n <= 4; n++)
+                {
+                    var row = Box(panel, "row");
+                    for (int b = 0; b < 3; b++)
+                    {
+                        int branch = b, rank = n, current = p.Tree.Rank(b);
+                        int cost = HeroTree.Cost(rank);
+                        string effect = Talents[b, n - 1];
+                        string status = current >= rank ? "Acquis" : $"{cost} A";
+                        string detail = (b, n) switch
+                        {
+                            (0, 4) => "Chaque attaque inflige Brûlure 1 pendant 2 actions.",
+                            (2, 3) => "Une relance gratuite au premier tour.",
+                            (2, 1) or (2, 4) => effect + " au départ.",
+                            _ => effect + " pour Auron à chaque combat."
+                        };
+                        var button = Click(row, $"{effect} · {status}", () =>
+                        {
+                            if (rank == current + 1 && p.Buy(branch)) save(true);
+                        }, "choice grow");
+                        bool available = current + 1 == rank && cost <= p.Archives;
+                        button.EnableInClassList("primary", available);
+                        button.EnableInClassList("unavailable", !available && current < rank);
+                        void Explain() => hint.text = detail + (current >= rank ? " Acquis." :
+                            current + 1 < rank ? " Rang précédent requis." : !available ? " Archives insuffisantes." : "");
+                        button.RegisterCallback<PointerEnterEvent>(_ => Explain());
+                        button.RegisterCallback<FocusInEvent>(_ => Explain());
+                    }
+                }
+                Add(panel, hint, "center wrap");
+                Click(panel, $"Réinitialiser gratuitement · +{p.Tree.Refund} Archives",
+                    () => { p.ResetTree(); save(false); }, "choice").SetEnabled(p.Tree.Refund > 0);
             }
-            else if (tab == CampPlace.Tent)
+            else if (tab == CampPlace.Gate)
             {
-                Text(panel, "Placement · 1 point. Lien d’essence remplace les 14 dégâts par un objet animé. −10 % de PV pour privilégier un rang libre.", "detail center wrap");
-                Offer(CampChoice.Front, "Premier rang");
-                Offer(CampChoice.Back, "Second rang");
-            }
-            else if (tab == CampPlace.Chapel)
-            {
-                Text(panel, "Ultime · 1 point. Au lieu de 14 dégâts, un seul objet animé à la fois. Base 20 PV, 5 Atq avant talent.", "detail center wrap");
-                Offer(CampChoice.Guard, "22 PV · 3 Atq");
-                Offer(CampChoice.Assault, "16 PV · 6 Atq");
+                Text(panel, $"Menace {p.Threat} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
+                var levels = Box(panel, "row");
+                for (int i = 0; i <= 5; i++)
+                {
+                    int level = i;
+                    Click(levels, i.ToString(), () => { if (p.ChooseThreat(level)) save(false); },
+                        (i == p.Threat ? "primary" : "choice") + " grow").SetEnabled(i <= p.MaxThreat);
+                }
+                if (p.Threat == 0) Text(panel, Constraints[0], "gold center");
+                for (int i = 1; i <= 5; i++)
+                    Text(panel, $"{i}   {Constraints[i]}", i <= p.Threat ? "gold wrap" : "muted wrap");
+                Click(panel, $"Partir · Menace {p.Threat}", depart, "primary");
             }
             else
             {
                 Text(panel, p.Paid.Count == 0 ? "Bienvenue au Domaine" :
                     $"{(p.LastWin ? "Victoire" : "Défaite")}   ·   +{p.LastGain} Archives", "gold center");
-                Text(panel, "La préparation s’applique au prochain départ. Une reprise conserve son équipement.", "detail center wrap");
-                Click(panel, "Kit d’origine · gratuit", () => { p.Select(default); save(false); }, "choice");
+                Text(panel, "Les Archives se dépensent dans la Salle d’armes. Le portail permet de choisir la Menace.", "detail center wrap");
             }
-            Text(panel, message == "" ? "Archives partagées avec le catalogue · changement gratuit" : message, "muted center wrap");
         }
     }
 }

@@ -9,13 +9,16 @@ namespace RogueLikeGame.Gameplay.Run
         public readonly long RemainingLights;
         public readonly int ThreeStars;
         public readonly int Round, MiniBosses, Bosses, Elites, Lights, Stars, Victory;
-        public int Total => Round + MiniBosses + Bosses + Elites + Lights + Stars + Victory;
+        public static int Multiplier(int threat) => 100 + 10 * threat;
+        public readonly int Percent;
+        public int Total => (Round + MiniBosses + Bosses + Elites + Lights + Stars + Victory) * Percent / 100;
         // Arrondi supérieur pour que même le premier round rapporte.
         public int Archives => (Total + 34) / 35;
         public IReadOnlyList<string> Tips { get; }
 
         public RunScore(RunState run)
         {
+            Percent = Multiplier(run.Threat);
             long lights = 0;
             int stars = 0, bench = 0;
             foreach (var player in run.Players)
@@ -55,9 +58,46 @@ namespace RogueLikeGame.Gameplay.Run
     }
 
     [Serializable]
+    public struct HeroTree
+    {
+        public int Blade, Guard, Veil;
+        public bool Valid => (uint)Blade <= 4 && (uint)Guard <= 4 && (uint)Veil <= 4;
+        public int Rank(int branch) => branch switch { 0 => Blade, 1 => Guard, 2 => Veil, _ => -1 };
+        public static int Cost(int rank) => rank >= 1 && rank <= 4 ? rank * 4 : 0;
+        private static int Spent(int rank) => 2 * rank * (rank + 1);
+        public int Refund => Spent(Blade) + Spent(Guard) + Spent(Veil);
+    }
+
+    [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
+        public HeroTree Tree;
+        public int MaxThreat, Threat;
+
+        public bool Buy(int branch)
+        {
+            int cost = HeroTree.Cost(Tree.Rank(branch) + 1);
+            if (cost == 0 || Archives < cost) return false;
+            Archives -= cost;
+            if (branch == 0) Tree.Blade++;
+            else if (branch == 1) Tree.Guard++;
+            else Tree.Veil++;
+            return true;
+        }
+
+        public void ResetTree()
+        {
+            Archives += Tree.Refund;
+            Tree = default;
+        }
+
+        public bool ChooseThreat(int level)
+        {
+            if ((uint)level > MaxThreat) return false;
+            Threat = level;
+            return true;
+        }
         public int Version;
         public int Archives;
         public int LastGain;
@@ -79,11 +119,23 @@ namespace RogueLikeGame.Gameplay.Run
                 Paid ??= new List<string>();
                 Unlocked = new List<CampChoice>();
                 Kit = default;
+                Version = 2;
+            }
+            if (Version is not (2 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+                !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
+                !Unlocked.TrueForAll(c => Price(c) >= 0) || !Tree.Valid ||
+                (uint)MaxThreat > 5 || (uint)Threat > MaxThreat) return false;
+            if (Version == 2)
+            {
+                long refund = Archives;
+                foreach (var choice in new HashSet<CampChoice>(Unlocked)) refund += Price(choice);
+                if (refund > int.MaxValue) return false;
+                Archives = (int)refund;
+                Unlocked.Clear();
+                Kit = default;
                 Version = CurrentVersion;
             }
-            return Version == CurrentVersion && Archives >= 0 && Paid != null && Unlocked != null &&
-                Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
-                Unlocked.TrueForAll(c => Price(c) >= 0);
+            return true;
         }
 
         public bool Settle(string id, RunState run)
@@ -91,6 +143,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (string.IsNullOrEmpty(id) || Paid.Contains(id) || run.Round < 1 || run.Round > 22 ||
                 run.Phase is not (RunPhase.Won or RunPhase.Lost)) return false;
             LastWin = run.Phase == RunPhase.Won;
+            if (LastWin && run.Threat == MaxThreat && MaxThreat < 5) MaxThreat++;
             LastGain = new RunScore(run).Archives;
             Archives += LastGain;
             Paid.Add(id);

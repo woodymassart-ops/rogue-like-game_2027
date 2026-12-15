@@ -66,8 +66,8 @@ namespace RogueLikeGame.Gameplay.Run
             var room = column.Doors[door];
             if (room == RoomKind.Mystery)
                 state.Events.Pending = DrawEvent(state, column);
-            bool heal = room == RoomKind.Rest && state.Veil < Plan.VeilMax;
-            if (heal) state.Veil = Math.Min(Plan.VeilMax, state.Veil + 2);
+            bool heal = room == RoomKind.Rest && state.Veil < VeilLimit(state.Threat);
+            if (heal) state.Veil = Math.Min(VeilLimit(state.Threat), state.Veil + 2);
             foreach (var player in state.Players)
             {
                 // Le mystère sans fiche disponible donne la relance de secours.

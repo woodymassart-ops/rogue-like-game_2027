@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using RogueLikeGame.Gameplay.Combat;
+using System.Linq;
 using RogueLikeGame.Data;
 using RogueLikeGame.EditorTools;
 using RogueLikeGame.Gameplay.Run;
@@ -11,6 +13,140 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
 {
     public sealed class CampTests
     {
+        [Test]
+        public void TreeCostsPersistAndResetExactlyOnce()
+        {
+            var p = CampProfile.New();
+            Assert.IsFalse(p.Buy(0));
+            p.Archives = 120;
+            for (int b = 0; b < 3; b++)
+            {
+                for (int n = 1; n <= 4; n++)
+                {
+                    int before = p.Archives;
+                    Assert.IsTrue(p.Buy(b));
+                    Assert.AreEqual(before - 4 * n, p.Archives);
+                }
+                Assert.IsFalse(p.Buy(b));
+            }
+            p = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(p));
+            Assert.IsTrue(p.Migrate());
+            Assert.AreEqual(120, p.Tree.Refund);
+            p.ResetTree();
+            p.ResetTree();
+            Assert.AreEqual(120, p.Archives);
+            Assert.AreEqual(0, p.Tree.Refund);
+        }
+
+        [Test]
+        public void LegacyPurchasesRefundOnce()
+        {
+            var p = JsonUtility.FromJson<CampProfile>(
+                @"{""Version"":2,""Archives"":3,""Paid"":[""done""],""Unlocked"":[1,2,3,4,5,6,7],""Kit"":{""Talent"":1,""Tool"":5}}");
+            Assert.IsTrue(p.Migrate());
+            Assert.IsTrue(p.Migrate());
+            Assert.AreEqual(45, p.Archives);
+            Assert.AreEqual(0, p.Kit.Cost);
+            Assert.IsEmpty(p.Unlocked);
+            Assert.Contains("done", p.Paid);
+        }
+
+        [Test]
+        public void OnlyVictoryAtFrontierOpensOneLevel()
+        {
+            var p = CampProfile.New();
+            var state = new RunState { Round = 22, Players = new[] { new PlayerState() }, Phase = RunPhase.Lost };
+            Assert.IsTrue(p.Settle("lost", state));
+            Assert.IsFalse(p.ChooseThreat(1));
+            state.Phase = RunPhase.Won;
+            for (int i = 0; i <= 5; i++)
+            {
+                Assert.IsTrue(p.ChooseThreat(i));
+                state.Threat = i;
+                Assert.AreEqual(510 * (10 + i) / 10, new RunScore(state).Total);
+                Assert.IsTrue(p.Settle("win" + i, state));
+                Assert.IsFalse(p.Settle("win" + i, state));
+                Assert.AreEqual(System.Math.Min(5, i + 1), p.MaxThreat);
+            }
+            Assert.IsFalse(p.ChooseThreat(6));
+        }
+
+        [Test]
+        public void GoblinAndSpiritHeroesDoNotJoinRacialSynergies()
+        {
+            UnitDefinition Hero(Race race) => new UnitDefinition("auron", "Auron", race, Element.Celestial, 70, 6, 5);
+            var engine = new RunEngine(System.Array.Empty<CatalogUnit>(), Hero(Race.Goblin), Hero(Race.Spirit));
+            var unit = new RunUnit { Hero = true, Id = "auron" };
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var definition = engine.DefinitionOf(unit, seat);
+                Assert.AreEqual(Race.None, definition.Race);
+                Assert.AreEqual(Element.Celestial, definition.Element);
+            }
+        }
+
+        [Test]
+        public void HeroRaceIsNeutralAndThreatStacks()
+        {
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var db = PrototypeGenerator.GenerateInMemory(assets);
+                var engine = PrototypeManor.CreateEngine(db, 22);
+                var baseline = engine.Create(17);
+                var foe = new UnitDefinition("test", "Cible", Race.None, Element.None, 100, 4, 5);
+                var enemies = new[] { new RunEnemy(new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 0), 1) };
+                for (int i = 0; i <= 5; i++)
+                {
+                    var s = engine.Create(17, threat: i);
+                    Assert.AreEqual(baseline.Veil - (i > 0 ? 2 : 0), s.Veil);
+                    Assert.AreEqual(baseline.Players[0].Lueurs - (i >= 4 ? 1 : 0), s.Players[0].Lueurs);
+                    Assert.AreEqual(i == 5 ? 2 : i >= 3 ? 1 : 0, s.ChallengeMode);
+                    RunEngine.ApplyTree(s, 0, new HeroTree { Blade = 4, Guard = 4, Veil = 4 });
+                    Assert.IsTrue(s.Players[0].FreeRoll);
+                    Assert.IsTrue(engine.ValidateLoad(s).Success);
+                    s.Round = 7;
+                    var setup = engine.BuildCombatSetup(s, enemies);
+                    var hero = setup.Placements.First(x => x.Side == CombatSide.Player).Definition;
+                    Assert.AreEqual(Race.None, hero.Race);
+                    Assert.AreEqual(83, hero.MaxHealth);
+                    Assert.AreEqual(8, hero.Attack);
+                    Assert.IsTrue(hero.Offensive.Effects.Any(e => e.Kind == EffectKind.Burn));
+                    var mods = setup.StartModifiers.Where(x => x.Side == CombatSide.Enemy);
+                    Assert.AreEqual(i == 5 ? 20 : i >= 2 ? 10 : 0, mods.Sum(x => x.MaxHealth));
+                    Assert.AreEqual(i == 5 ? 2 : i >= 3 ? 1 : 0, mods.Sum(x => x.Attack));
+                }
+            }
+            finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
+        }
+
+        [Test]
+        public void CheckpointsKeepLegacyRulesAndNewTrees()
+        {
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var db = PrototypeGenerator.GenerateInMemory(assets);
+                var engine = PrototypeManor.CreateEngine(db, 22);
+                var old = new SoloRun(engine, 77, null, challengeMode: 2);
+                string json = old.Save().Replace("\"Threat\":0,", "")
+                    .Replace("\"Tree\":{\"Blade\":0,\"Guard\":0,\"Veil\":0},", "");
+                var resumed = new SoloRun(engine, 1, null);
+                Assert.IsTrue(resumed.TryLoad(json, out _));
+                Assert.AreEqual(2, resumed.State.ChallengeMode);
+                Assert.AreEqual(0, resumed.State.Threat);
+                Assert.AreEqual(0, resumed.Player.Tree.Refund);
+
+                var current = new SoloRun(engine, 88, null, threat: 4);
+                RunEngine.ApplyTree(current.State, 0, new HeroTree { Veil = 4, Blade = 3 });
+                Assert.IsTrue(resumed.TryLoad(current.Save(), out _));
+                Assert.AreEqual(current.Player.Tree, resumed.Player.Tree);
+                Assert.AreEqual(current.Player.Lueurs, resumed.Player.Lueurs);
+                Assert.AreEqual(4, resumed.State.Threat);
+            }
+            finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
+        }
+
         [TestCase(Spur, CampPlace.Workshop)]
         [TestCase(Front, CampPlace.Tent)]
         [TestCase(Guard, CampPlace.Chapel)]

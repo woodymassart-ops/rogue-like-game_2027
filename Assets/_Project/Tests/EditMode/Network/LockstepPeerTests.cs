@@ -62,6 +62,39 @@ namespace RogueLikeGame.Tests.EditMode.Network
             return duo;
         }
 
+        [Test]
+        public void HostThreatAndBothTreesAreReplayedOnReconnect()
+        {
+            var (host, guest) = MemoryLink.Pair();
+            var first = new HeroTree { Blade = 4 };
+            var second = new HeroTree { Guard = 2, Veil = 3 };
+            var state = _engine.Create(77, 2, threat: 4);
+            RunEngine.ApplyTree(state, 0, first);
+            var server = new LockstepPeer(true, host, "v", "db", 77, c => _engine.Apply(state, c),
+                tree: first, threat: 4);
+            server.GuestPrepared += tree => RunEngine.ApplyTree(state, 1, tree);
+            void Connect(HeroTree local)
+            {
+                RunState copy = null;
+                var client = new LockstepPeer(false, guest, "v", "db", 0, c => _engine.Apply(copy, c), tree: local);
+                client.Welcomed += (seed, log) =>
+                {
+                    copy = _engine.Create(seed, 2, threat: client.Threat);
+                    RunEngine.ApplyTree(copy, 0, client.HostTree);
+                    RunEngine.ApplyTree(copy, 1, client.GuestTree);
+                    foreach (var command in log) Assert.IsTrue(_engine.Apply(copy, command).Success);
+                    client.Resume(log.Count);
+                };
+                server.Pump();
+                client.Pump();
+                Assert.AreEqual(second, copy.Players[1].Tree);
+                Assert.AreEqual(LockstepPeer.Checksum(state), LockstepPeer.Checksum(copy));
+            }
+            Connect(second);
+            Assert.IsTrue(server.Submit(Command.Reroll(0, 1)).Success);
+            Connect(default);
+        }
+
         private static Command BuyFirst(RunState state, int player)
         {
             for (int slot = 0; slot < state.Players[player].Offers.Length; slot++)

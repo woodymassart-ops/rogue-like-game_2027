@@ -191,7 +191,7 @@ namespace RogueLikeGame.UI
                         if (bar.Query<Label>().ToList().Any(l => l.isElided) || help.isElided || exit.isElided)
                             throw new InvalidOperationException("Texte du domaine tronqué");
                     }
-                    if (name is "06-fin" or "34-campement")
+                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace")
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
@@ -752,14 +752,19 @@ namespace RogueLikeGame.UI
             yield return capture("34a-campement-base");
             demo.Settle("demo", State);
             demo.Archives = 32;
-            demo.Unlock(CampChoice.Guard);
-            demo.Unlock(CampChoice.Spur);
-            demo.Unlock(CampChoice.Front);
-            demo.Select(new CampKit { Tool = CampChoice.Spur, Talent = CampChoice.Front });
+            demo.Buy(0);
+            demo.Buy(0);
+            demo.Buy(1);
+            demo.MaxThreat = 4;
+            demo.ChooseThreat(3);
             Camp(demo);
             yield return capture("34b-campement-ameliore");
             Camp(demo, CampPlace.Workshop);
             yield return capture("34-campement");
+            Camp(demo, CampPlace.Tent);
+            yield return capture("34c-arbre");
+            Camp(demo, CampPlace.Gate);
+            yield return capture("34d-menace");
         }
 
         /// <summary>

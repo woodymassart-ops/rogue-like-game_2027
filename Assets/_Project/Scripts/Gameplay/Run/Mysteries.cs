@@ -448,7 +448,7 @@ namespace RogueLikeGame.Gameplay.Run
                 int roll = Roll(s,c);
                 void Veil(int delta)
                 {
-                    if (first || n == 20) s.Veil = Math.Max(1,Math.Min(Plan.VeilMax,s.Veil + delta));
+                    if (first || n == 20) s.Veil = Math.Max(1,Math.Min(VeilLimit(s.Threat),s.Veil + delta));
                 }
                 void Risk() => s.Rival.AcceptMalus(s.Round);
                 void Star(PlayerState owner)

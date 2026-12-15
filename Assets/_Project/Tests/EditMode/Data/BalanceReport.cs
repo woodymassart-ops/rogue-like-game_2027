@@ -155,6 +155,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var report = new StringBuilder();
             report.AppendLine($"Solo · bot raisonnable · Rival 1 · graines 1 à {BalanceSeeds}");
             report.AppendLine($"Global · {overall} · round moyen atteint {mean / 100},{mean % 100:00}");
+            report.AppendLine($"Menace 0 · {overall}");
+            for (int level = 1; level <= 5; level++)
+            {
+                var results = new Participation();
+                for (int seed = 1; seed <= BalanceSeeds; seed++)
+                    results.Record(Play(db, (ulong)seed, Bot.Raisonnable, rival: rival, threat: level).Phase == RunPhase.Won);
+                report.AppendLine($"Menace {level} · {results}");
+            }
             report.AppendLine("\nDéfaites par round");
             for (int round = 1; round < losses.Length; round++)
                 report.AppendLine($"Round {round} · {losses[round]}");

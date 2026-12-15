@@ -197,12 +197,15 @@ namespace RogueLikeGame.UI
             _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
+            var profile = _shooting ? null : ReadCamp();
+            bool guest = onlineSeat == 1;
+            int threat = guest ? _peer?.Threat ?? 0 : profile?.Threat ?? 0;
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
-                round => PrototypeManor.Enemies(_database, round), players, _shooting && !pactShot ? 0 : 2);
-            // En ligne, chaque machine a son propre Campement : on part sans préparation pour rester identiques (#106).
+                round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
-            else if (!_shooting && ReadCamp() is CampProfile profile)
-                _session.Run.Engine.PrepareCamp(State, profile.Kit);
+            RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.Tree ?? default);
+            if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
+            else if (players == 2 && onlineSeat < 0) RunEngine.ApplyTree(State, 1, profile?.Tree ?? default);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement
@@ -647,7 +650,7 @@ namespace RogueLikeGame.UI
             {
                 if (unit != null)
                 {
-                    var partner = _session.Run.Engine.DefinitionOf(unit, owner);
+                    var partner = _session.Run.Engine.PreparedDefinition(State, unit, owner);
                     Badge(cell, partner, instanceId: unit.InstanceId);
                     Rank(cell, unit);
                     Dots(cell, unit);
@@ -672,7 +675,7 @@ namespace RogueLikeGame.UI
             _unitCells.Add((unit, cell));
             if (bench) cell.AddToClassList("occupied");
             if (unit == _session.Selected) cell.AddToClassList("selected");
-            var def = _session.Run.Engine.DefinitionOf(unit, 0);
+            var def = _session.Run.Engine.PreparedDefinition(State, unit, owner);
             bool misplaced = !bench && unit.Row != Preferred(unit);
             Inspect(cell, def, false, unit == _session.Selected && !_session.JustBought && !_shooting,
                 bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);

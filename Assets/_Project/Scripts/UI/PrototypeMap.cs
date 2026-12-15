@@ -332,7 +332,7 @@ namespace RogueLikeGame.UI
                     merchant.SetEnabled(!owner.Ready && (buy || (!full && owner.Lueurs >= RunEngine.MerchantPrice)));
                     string effect = room switch
                     {
-                        RoomKind.Rest when ui.State.Veil < ui._session.Run.Engine.Plan.VeilMax => "+2 Voile",
+                        RoomKind.Rest when ui.State.Veil < ui._session.Run.Engine.VeilLimit(ui.State.Threat) => "+2 Voile",
                         RoomKind.Rest or RoomKind.Combat when target.IsFork => "1 relance gratuite",
                         RoomKind.Merchant or RoomKind.Treasure when full => "Malle pleine",
                         RoomKind.Merchant or RoomKind.Treasure => ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name +

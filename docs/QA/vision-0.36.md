@@ -73,5 +73,5 @@ Ce qui se renforce bien :
 | #117 | Les Contres de salle deviennent des cases de terrain visibles, des deux côtés, 2 ou 3 par combat | Fait (0.41.0) |
 | #118 | Score de fin de partie converti en Archives (seule monnaie) + bilan de défaite avec le fait décisif | Fait (0.42.0) |
 | #119 | Répartition des éléments : au moins 3 recrues par élément (conversion de recrues Terre) + simulation complétée (round de défaite, taux par combinaison) | Fait (0.43.0) |
-| #120 | Une seule progression : arbre du héros dans la Salle d'armes ; Menace comme seul réglage de difficulté (absorbe Échos et modes de défi) ; race purement narrative | À faire |
+| #120 | Une seule progression : arbre du héros dans la Salle d'armes ; Menace comme seul réglage de difficulté (absorbe Échos et modes de défi) ; race purement narrative | Fait (0.44.0) |
 | — | Test en duo à deux PC avec Woody | 16/12 |

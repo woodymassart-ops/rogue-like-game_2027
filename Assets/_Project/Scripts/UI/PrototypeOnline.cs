@@ -48,7 +48,7 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
-        private void HostOnline() => HostOnline(null);
+        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); });
 
         private async void HostOnline(string codeFile)
         {
@@ -97,7 +97,8 @@ namespace RogueLikeGame.UI
                 _netLink = link;
                 CreateRun(1, 2, onlineSeat: 1); // l'empreinte du catalogue ne dépend pas de la graine
                 _peer = new LockstepPeer(false, _netLink, Application.version, State.CatalogFingerprint, 0,
-                    command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State));
+                    command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
+                    tree: ReadCamp()?.Tree ?? default);
                 Wire(_peer);
                 _peer.Welcomed += (seed, log) =>
                 {
@@ -168,7 +169,9 @@ namespace RogueLikeGame.UI
             _partnerGone = false;
             if (!host) { _session.Run.Link = _peer; return; }
             _peer = new LockstepPeer(true, _netLink, Application.version, State.CatalogFingerprint, seed,
-                command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State));
+                command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
+                State.Players[0].Tree, State.Threat);
+            _peer.GuestPrepared += tree => RunEngine.ApplyTree(State, 1, tree);
             Wire(_peer);
             _peer.PartnerJoined += () =>
             {
