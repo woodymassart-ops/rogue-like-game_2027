@@ -41,10 +41,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _audit = new Audit();
             try
             {
-                // #133 : graine qui atteint le rechargement de R15.
-                var run = Play(db, 1208, Bot.Adaptive, first, rival: rival, challengeMode: 2);
+                // #134 : graine qui atteint le rechargement de R15.
+                var run = Play(db, 1211, Bot.Adaptive, first, rival: rival, challengeMode: 2);
                 Assert.GreaterOrEqual(run.Round, 15);
-                Play(db, 1208, Bot.Adaptive, replay, true, rival, challengeMode: 2);
+                Play(db, 1211, Bot.Adaptive, replay, true, rival, challengeMode: 2);
                 CollectionAssert.AreEqual(first, replay);
             }
             finally
@@ -906,6 +906,16 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     }
                 }
                 Send(Command.ChooseDoor(player, r, door, veto));
+            }
+            if (bot == Bot.Raisonnable)
+            {
+                var units = p.Units.Where(x => !x.OnBench).OrderBy(x => x.InstanceId).ToArray();
+                var targets = RunEngine.Arrange(units.Select(u => new UnitPlacement(
+                    engine.PreparedDefinition(state, u, player), CombatSide.Player, u.Row, u.Column)).ToArray(),
+                    engine.TerrainFor(state));
+                for (int i = 0; i < units.Length; i++)
+                    if (units[i].Column != targets[i].Column || units[i].Row != targets[i].Row)
+                        Send(Command.Move(player, r, units[i].InstanceId, targets[i].Column, targets[i].Row));
             }
             if (bot == Bot.Adaptive && state.Counters.Length > 0 && state.Rival != null)
                 Adapt(engine, state, player);

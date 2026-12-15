@@ -977,13 +977,64 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             }
         }
 
+        private static UnitDefinition Caster(Element element) =>
+            new UnitDefinition("mage", "Mage", Race.None, element, 30, 8, 5, maxMana: 100,
+                ultimate: new SkillDefinition("Sort", SkillTrigger.ManaFull, TargetRule.EnemyMelee,
+                    new[] { SkillEffect.Damage(100) }));
+
+        [TestCase(TerrainKind.Thorns)]
+        [TestCase(TerrainKind.Embers)]
+        [TestCase(TerrainKind.Frost)]
+        public void TerrainRewardsTheRightUnitsAndLeavesDangerEmpty(TerrainKind danger)
+        {
+            const CombatSide side = CombatSide.Enemy;
+            var wave = new[]
+            {
+                new UnitPlacement(Unit("soldat"), side, BoardRow.Front, 0),
+                new UnitPlacement(Caster(Element.Flame), side, BoardRow.Front, 1),
+                new UnitPlacement(new UnitDefinition("mur", "Mur", Race.None, Element.None, 150, 3, 3),
+                    side, BoardRow.Back, 2)
+            };
+            var terrain = new[]
+            {
+                new TerrainCell(side, BoardRow.Front, 0, TerrainKind.Spring),
+                new TerrainCell(side, BoardRow.Back, 2, TerrainKind.Altar),
+                new TerrainCell(side, BoardRow.Front, 1, danger)
+            };
+            var result = Arrange(wave, terrain);
+            Assert.IsTrue(terrain[0].Matches(result[2]));
+            Assert.IsTrue(terrain[1].Matches(result[1]));
+            Assert.IsFalse(result.Any(terrain[2].Matches));
+            Assert.AreEqual(3, result.Select(p => (p.Row, p.Column)).Distinct().Count());
+            Assert.AreEqual(0, wave[0].Column);
+            CollectionAssert.AreEqual(result.Select(p => (p.Row, p.Column)),
+                Arrange(wave, terrain).Select(p => (p.Row, p.Column)));
+        }
+
+        [Test]
+        public void VisibleAttackAndElementalPairChangeTheGuardedColumn()
+        {
+            var wave = new[] { new UnitPlacement(Unit("garde"), CombatSide.Enemy, BoardRow.Back, 0) };
+            var visible = new[]
+            {
+                new UnitPlacement(new UnitDefinition("fort", "Fort", Race.None, Element.None, 50, 20, 5),
+                    CombatSide.Player, BoardRow.Front, 1),
+                new UnitPlacement(Caster(Element.Flame), CombatSide.Player, BoardRow.Back, 3),
+                new UnitPlacement(Caster(Element.Poison), CombatSide.Player, BoardRow.Back, 4)
+            };
+            var terrain = Array.Empty<TerrainCell>();
+            Assert.AreEqual(1, Arrange(wave, terrain, visible)[0].Column);
+            var guard = Arrange(wave, terrain, visible, true)[0];
+            Assert.AreEqual((BoardRow.Front, 3), (guard.Row, guard.Column));
+        }
+
         [Test]
         public void BossRoundsStayHandWritten()
         {
             var e = Engine();
             foreach (int n in new[] {1,2})
             foreach (var s in Rounds(e,n).Where(s => e.Plan[s.Round].Boss))
-                Assert.AreEqual(Wave(e.Plan.Enemies(Unit,s.Round,n)),Wave(e.EnemiesOf(s)));
+                Assert.AreEqual(Wave(e.PlaceEnemies(s, e.Plan.Enemies(Unit,s.Round,n))),Wave(e.EnemiesOf(s)));
         }
 
         [Test]
@@ -993,7 +1044,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             foreach (var s in Rounds(e).Where(s => !e.Plan[s.Round].Boss))
             {
                 var chief = e.Plan[s.Round].Chief;
-                var cell = e.EnemiesOf(s).Single(x => x.Placement.Column == 2 && x.Placement.Row == chief.row);
+                var cell = e.EnemiesOf(s).First(x => x.Placement.Definition.Id == chief.id && x.Placement.Definition.Stars == chief.stars);
                 Assert.AreEqual((chief.id,chief.stars),(cell.Placement.Definition.Id,cell.Placement.Definition.Stars));
                 Assert.AreEqual(chief.id == "ysold" ? 2*chief.stars+1 : chief.stars,cell.Weight);
             }
@@ -1200,7 +1251,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 var line = e.Plan[s.Round];
                 if (line.Hand) Assert.That(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth, Is.InRange(48 * line.PercentFor(2) / 100 - 2, 48 * line.PercentFor(2) / 100)); // #133 : PV de la Main à l’échelle du round, arrondis
                 else for (int j = 0; j < 2; j++)
-                    Assert.IsTrue(enemies.Any(x => x.Placement.Column == j*5+2 && x.Placement.Row == line.Chief.row &&
+                    Assert.IsTrue(enemies.Any(x => x.Placement.Column / ColumnsPerPlayer == j && x.Placement.Definition.Stars == line.Chief.stars &&
                         x.Placement.Definition.Id == line.Chief.id));
             }
             var duo = e.Create(11,2);
@@ -1229,9 +1280,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    13740921169785896869UL, 11356778937309382826UL, 11651470018916312100UL,
-                    6611757664498158536UL, 14769744486453529673UL, 4786857362653930596UL, // #133 : vagues initiales
-                    rounds == 7 ? 3303952819329342479UL : 7839965861875647629UL // #133 R7 : boss final ou mini-boss, terrain différent
+                    15293917052857074313UL, 7853738147414829111UL, 7341966753376360351UL,
+                    2719490430199942135UL, 12388683341162722555UL, 18162807426467619347UL, // #134 : terrain et vagues
+                    rounds == 7 ? 3303952819329342479UL : 7726902780136210291UL // #134 R7 : boss final ou mini-boss, terrain différent
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);

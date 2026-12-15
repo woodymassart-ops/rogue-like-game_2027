@@ -76,10 +76,11 @@ namespace RogueLikeGame.UI
         }
 
         public RunEngine Engine => _engine;
-        public IEnumerable<RunEnemy> Enemies => State.Rival == null && _wave != null
-            ? _wave(State.Round) : _engine.EnemiesOf(State);
+        private IEnumerable<RunEnemy> Wave => State.Rival == null ? _wave?.Invoke(State.Round) : null;
+        public IEnumerable<RunEnemy> Enemies => Wave is IEnumerable<RunEnemy> wave
+            ? _engine.PlaceEnemies(State, wave) : _engine.EnemiesOf(State);
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
-            _engine.ForecastTurnOrder(State, Enemies, count, move);
+            _engine.ForecastTurnOrder(State, Wave, count, move);
         public int Sale(RunUnit unit) => _engine.SellValue(unit);
         /// <summary>Une commande du joueur local : en ligne, elle passe par le lien qui la numérote (#106).</summary>
         public CommandResult Send(Command command) => Link != null ? Link.Submit(command) : Apply(command);
@@ -89,7 +90,7 @@ namespace RogueLikeGame.UI
         {
             var result = _engine.Apply(State, command, online: Remote);
             if (result.Success && State.Phase == RunPhase.Combat)
-                Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Enemies));
+                Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Wave));
             return result;
         }
 

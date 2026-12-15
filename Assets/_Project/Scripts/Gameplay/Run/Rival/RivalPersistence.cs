@@ -15,6 +15,18 @@ namespace RogueLikeGame.Gameplay.Run
 
         public IReadOnlyList<RunEnemy> PreviewRival(RunState state, int round, Func<string,UnitDefinition> lookup = null, int? door = null)
         {
+            var wave = RawWave(state, round, lookup, door);
+            if (round == state.Round) return PlaceEnemies(state, wave);
+            if (state.Rival == null || round != state.Round + 1) return wave;
+            int index = door ?? state.Rival.SelectedDoor;
+            var counters = PreviewCounters(state, index);
+            var terrain = TerrainCell.Draw(state.Seed, round, index, Map(state)[round].Doors[index],
+                ColumnsPerPlayer * state.Players.Length, counters, state.Discovery && Plan[round].Act == 1);
+            return PlaceWave(wave, terrain);
+        }
+
+        private RunEnemy[] RawWave(RunState state, int round, Func<string,UnitDefinition> lookup, int? door)
+        {
             var resolve = state.Rival == null ? lookup ?? _rival?.Lookup : _rival?.Lookup;
             if (resolve == null) throw new InvalidOperationException("Catalogue ennemi requis.");
             if (state.Rival == null || Plan[round].Hand)

@@ -102,7 +102,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
-        [TestCase(6, 80)]
+        [TestCase(6, 78)] // #134
         [TestCase(7, 147)]
         [TestCase(8, 68)]
         [TestCase(14, 75)]
@@ -333,20 +333,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void FullRun_Reproducible()
         {
             // Le tirage de la boutique dépend du catalogue (#101 l'a agrandi) : on prend la première graine gagnante
-            // parmi les dix premières, puis on vérifie que la rejouer donne exactement la même partie.
+            // parmi les cent premières (#134), puis on vérifie que la rejouer donne exactement la même partie.
             var sim = new RunSimulation();
             var first = new List<ulong>();
             var second = new List<ulong>();
             RunState a = null;
             ulong seed = 0;
-            for (ulong s = 1; s <= 10 && a?.Phase != RunPhase.Won; s++)
+            for (ulong s = 1; s <= 100 && a?.Phase != RunPhase.Won; s++)
             {
                 first.Clear();
                 seed = s;
                 a = sim.Play(_db, s, RunSimulation.Bot.Raisonnable, first);
             }
             var b = sim.Play(_db, seed, RunSimulation.Bot.Raisonnable, second, true);
-            Assert.AreEqual(RunPhase.Won, a.Phase, "Aucune victoire du bot raisonnable sur les graines 1 à 10.");
+            Assert.AreEqual(RunPhase.Won, a.Phase, "Aucune victoire du bot raisonnable sur les graines 1 à 100.");
             Assert.AreEqual(22, a.Round);
             Assert.AreEqual(first, second);
             Assert.AreEqual(JsonUtility.ToJson(a), JsonUtility.ToJson(b));

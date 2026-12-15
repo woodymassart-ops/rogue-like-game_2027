@@ -29,12 +29,12 @@ namespace RogueLikeGame.Gameplay.Run
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
         public int EnemyPercent => Round switch
         {
-            6 => 80,
+            6 => 78,
             7 => 147,
             14 => 101,
             >= 15 and <= 21 => 158 + (Round - 15) * 4,
             22 => 127,
-            <= 5 => 120,
+            <= 5 => 116,
             _ => 125
         };
 

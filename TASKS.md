@@ -1,3 +1,8 @@
+> **#134 · Adversaire intelligent : cases de terrain et contre-placement · Codex, relu par Claude · Fait (0.59.0)** — `codex/134-ia-terrain`.
+> - Placement partagé par les vagues, le Rival et le bot raisonnable. Aperçu du terrain par porte, réaction au plateau visible, priorité aux combinaisons dès M3 et infobulles en préparation.
+> - R1–5 à 116 %, R6 à 78 %. Sur 1 000 graines par profil à M0, solo 8,6 / 27,4 / 46,6 %, duo 8,0 / 15,1 / 20,5 %. Menaces décroissantes en victoires dans les deux modes. Détail dans `docs/BALANCE.md`.
+> - 295 cas ciblés réussis hors Unity, empreintes #134 mises à jour. Compilation Roslyn des scripts réussie avec cinq avertissements CS1701 (.NET 10/11). Claude pourra lancer EditMode complet et vérifier les infobulles, les aperçus et les déplacements en duo sous Unity. Aucun commit.
+
 > **#133 · Courbe roguelite : dur au début, déblocages qui font avancer · Codex, relu par Claude · Fait (0.58.0)** — `codex/133-courbe-roguelite`.
 > - Solo M0, 1 000 graines par profil, 9,2 % (R11,21), 26,0 %, 45,7 %. Duo libre sans relais, 9,2 %, 13,8 %, 20,2 %. Menaces 1–5 en ordre. Sur 100 parcours avec Découverte, 14,78 parties pour les 82 Archives (12 à 19).
 > - RunPlan, bonus de PV par siège, achats du Domaine en Salle d’armes, score et départ solo/coop, tests et docs. Voir `RunSimulation.RogueliteCurve` et `docs/BALANCE.md`.

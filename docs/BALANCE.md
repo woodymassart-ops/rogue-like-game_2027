@@ -4,6 +4,25 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
+## #134 · Terrain et contre-placement · 15 décembre 2026 · Codex
+
+Même protocole que #133, hors Unity, avec `RunSimulation.Play` et le catalogue en mémoire. Chaque colonne de victoires porte sur les mêmes graines 1 à 1 000, Rival 1, Menace 0, sans Découverte ni relais. La colonne intermédiaire mesure ensemble les changements du bot raisonnable et des ennemis, avant compensation.
+
+| Mode et profil | Victoires #133 | Placement seul | Après réglage | Round moyen final |
+|---|---:|---:|---:|---:|
+| Solo neuf | 92 | 54 | 86 | 11,37 |
+| Solo mi-parcours | 260 | 229 | 274 | 15,51 |
+| Solo complet | 457 | 392 | 466 | 18,04 |
+| Duo neuf | 92 | 67 | 80 | 13,87 |
+| Duo mi-parcours | 138 | 138 | 151 | 16,25 |
+| Duo complet | 202 | 198 | 205 | 17,58 |
+
+**Compensation.** Les PV et attaques après étoiles passent de 120 à 116 % aux R1–5 et de 80 à 78 % à R6 dans les deux modes. Les autres coefficients de #133 restent en vigueur. En solo neuf, les éliminations à R5 et R6 passent de 122 et 215 avant compensation à 58 et 151. Les trois taux solo et le round moyen du profil neuf respectent les intervalles de `RogueliteCurve`.
+
+**Menaces.** Avec le profil complet, sur les mêmes 1 000 graines par niveau de M1 à M5, le solo donne 459, 343, 219, 90 et 75 victoires. Le duo donne 202, 163, 125, 79 et 54. L’écart entre M0 et M1 reste faible.
+
+**Placement.** Chaque siège réserve les bonus dans l’ordre du tirage. L’Autel favorise les dégâts directs et les porteurs d’Ultime, la Source favorise les unités résistantes et rapides, la Brume protège un tank et la Pierre runique privilégie les appartenances familiales. Le premier porteur à score égal garde la priorité. Les Contres visibles permettent de couvrir la colonne de l’attaquant le plus puissant. Dès M3, le Rival privilégie les porteurs d’Ultimes compatibles. Les unités quittent ensuite les Ronces, les Braises et le Givre si une place sûre reste libre dans leur siège.
+
 ## #133 · Courbe roguelite · 15 décembre 2026 · Codex
 
 Mesure hors Unity avec `RunSimulation.RogueliteCurve`, bot raisonnable, Rival 1, graines 1 à 1 000, Menace 0. Profils fixes avec la première option de chaque palier acquis, sans Découverte. En duo les sièges ont le même profil, sans coordination ni relais automatisé. Le round moyen inclut les victoires à R22.

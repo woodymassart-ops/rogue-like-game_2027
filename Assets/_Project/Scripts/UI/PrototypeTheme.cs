@@ -821,7 +821,10 @@ namespace RogueLikeGame.UI
                 _tip.EnableInClassList("cellTip", source is RuneSlot);
                 _tip.Clear();
                 if (source is RuneSlot tile && tile.Terrain != TerrainKind.None)
+                {
                     TerrainTipHeader(_tip, tile.Terrain);
+                    if (tile.TerrainReason != null) Text(_tip, tile.TerrainReason, "wrap detail");
+                }
                 fill();
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
                 else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;

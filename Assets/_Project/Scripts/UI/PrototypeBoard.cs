@@ -358,9 +358,19 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private static string TerrainReason(string name, TerrainKind kind) => kind switch
+        {
+            TerrainKind.Altar => $"{name} occupe l’Autel pour infliger 20 % de dégâts directs en plus avant armure.",
+            TerrainKind.Mist => $"{name} se cache dans la Brume pour éviter le premier coup.",
+            TerrainKind.Spring => $"{name} occupe la Source pour récupérer 2 PV par action.",
+            TerrainKind.Rune => $"{name} occupe la Pierre runique pour compter double dans ses familles.",
+            _ => null
+        };
+
         private sealed class RuneSlot : VisualElement
         {
             public TerrainKind Terrain;
+            public string TerrainReason;
             public Image Light;
             public Texture2D Hover, Valid, Target;
             public bool Edge;
@@ -423,7 +433,11 @@ namespace RogueLikeGame.UI
             var tile = Add(camp, new RuneSlot(), "tile onboard " + (enemy ? "foe " : "") + classes);
             foreach (var cell in _terrain)
                 if ((cell.Side == CombatSide.Enemy) == enemy && cell.Row == row && cell.Column == column)
+                {
                     tile.Terrain = cell.Kind;
+                    if (enemy && classes == "watch" && EnemyAt(row, column).Placement is UnitPlacement p)
+                        tile.TerrainReason = TerrainReason(p.Definition.Name, cell.Kind);
+                }
             var point = CaseFeet(enemy, row, column);
             int x = point.x, y = point.y;
             bool front = row == BoardRow.Front;

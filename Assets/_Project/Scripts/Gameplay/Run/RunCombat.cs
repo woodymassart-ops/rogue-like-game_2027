@@ -94,6 +94,117 @@ namespace RogueLikeGame.Gameplay.Run
                     _ => RoomKind.Combat
                 };
 
+        // #134. Un siège à la fois. Les égalités suivent l'ordre stable des porteurs.
+        public static UnitPlacement[] Arrange(UnitPlacement[] units, TerrainCell[] terrain,
+            UnitPlacement[] visible = null, bool anticipate = false)
+        {
+            var result = (UnitPlacement[])units.Clone();
+            const int width = ColumnsPerPlayer;
+            foreach (var group in Enumerable.Range(0, units.Length).GroupBy(i => units[i].Column / width))
+            {
+                int start = group.Key * width;
+                var side = units[group.First()].Side;
+                var free = group.ToList();
+                var blocked = new bool[2 * width];
+                int Slot(BoardRow row, int col) => (int)row * width + col - start;
+                int Position(int i) => Slot(result[i].Row, result[i].Column);
+                void Assign(int i, int slot)
+                {
+                    int other = free.FindIndex(j => Position(j) == slot);
+                    var p = result[i];
+                    if (other >= 0)
+                    {
+                        int j = free[other];
+                        result[j] = new UnitPlacement(units[j].Definition, side, p.Row, p.Column);
+                    }
+                    result[i] = new UnitPlacement(p.Definition, side, (BoardRow)(slot / width), start + slot % width);
+                    blocked[slot] = true;
+                    free.Remove(i);
+                }
+
+                foreach (var t in terrain)
+                {
+                    if (t.Side != side || t.Column / width != group.Key || free.Count == 0) continue;
+                    int slot = Slot(t.Row, t.Column);
+                    if (t.Kind is TerrainKind.Frost or TerrainKind.Thorns or TerrainKind.Embers)
+                        blocked[slot] = true;
+                    else if (t.Kind != TerrainKind.None)
+                        Assign(free.OrderByDescending(i => Benefit(units[i].Definition, t.Kind)).First(), slot);
+                }
+
+                if (visible != null && free.Count > 0)
+                {
+                    // Protéger en priorité le couloir d'un lanceur capable d'enchaîner deux éléments.
+                    bool Combo(UnitPlacement p) => anticipate && p.Definition.Ultimate != null &&
+                        visible.Any(q => q != p && q.Definition.Ultimate != null &&
+                            UltimateCombos.Pair(p.Definition.Element, q.Definition.Element) != UltimateCombo.None);
+                    var threat = visible.Where(p => p.Column / width == group.Key)
+                        .OrderByDescending(Combo).ThenByDescending(p => p.Definition.Attack * p.Definition.Speed)
+                        .FirstOrDefault();
+                    if (threat != null && !blocked[threat.Column - start])
+                        Assign(free.OrderByDescending(i => Toughness(units[i].Definition)).First(), threat.Column - start);
+                }
+
+                // Après les échanges, vider les cases nocives en conservant si possible le rang.
+                foreach (int i in free.ToArray())
+                {
+                    if (!blocked[Position(i)]) continue;
+                    for (int j = 0; j < 2 * width; j++)
+                    {
+                        int slot = (j + (int)result[i].Row * width) % (2 * width);
+                        if (blocked[slot] || free.Any(k => Position(k) == slot)) continue;
+                        Assign(i, slot);
+                        break;
+                    }
+                }
+            }
+            return result;
+        }
+
+        private static int Toughness(UnitDefinition u) => u.MaxHealth + 10 * u.Armor;
+
+        private static int Benefit(UnitDefinition u, TerrainKind kind)
+        {
+            if (kind == TerrainKind.Altar) return u.Attack * u.Speed + (u.Ultimate != null ? 100 : 0);
+            if (kind == TerrainKind.Spring) return Toughness(u) + 3 * u.Speed;
+            if (kind == TerrainKind.Mist) return Toughness(u);
+            int families = Goblin(u) ? 1 : 0;
+            if (u.Element is Element.Earth or Element.Void or Element.Celestial) families++;
+            if (u.Race is Race.Spirit or Race.GoblinSpirit) families++;
+            if (CombatFamilies.Has(CombatFamilies.Atelier, u)) families++;
+            if (CombatFamilies.Has(CombatFamilies.Chope, u)) families++;
+            if (CombatFamilies.Has(CombatFamilies.Reflets, u)) families++;
+            if (CombatFamilies.Has(CombatFamilies.Ordre, u)) families++;
+            if (CombatFamilies.Has(CombatFamilies.Labyrinthe, u)) families++;
+            return families * 100 + (u.Ultimate != null ? 10 : 0) + u.Speed;
+        }
+
+        public RunEnemy[] PlaceEnemies(RunState state, IEnumerable<RunEnemy> wave)
+        {
+            return PlaceWave(wave, TerrainFor(state), VisibleOpponents(state), state.Rival != null && state.Threat >= 3);
+        }
+
+        private UnitPlacement[] VisibleOpponents(RunState state)
+        {
+            bool anticipate = state.Rival != null && state.Threat >= 3;
+            return state.Counters.Length == 0 && !anticipate ? null :
+                state.Players.SelectMany((player, owner) => Ordered(player.Units.Where(u => !u.OnBench))
+                    .Select(u => new UnitPlacement(PreparedDefinition(state, u, owner), CombatSide.Player, u.Row, u.Column))).ToArray();
+        }
+
+        private static RunEnemy[] PlaceWave(IEnumerable<RunEnemy> wave, TerrainCell[] terrain,
+            UnitPlacement[] visible = null, bool anticipate = false)
+        {
+            var enemies = wave.ToArray();
+            var cells = Arrange(enemies.Select(e => e.Placement).ToArray(), terrain, visible, anticipate);
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                var e = enemies[i];
+                enemies[i] = new RunEnemy(cells[i], e.Weight, e.GrantsLoot, e.Items, e.Ghost);
+            }
+            return enemies;
+        }
+
         public TerrainCell[] TerrainFor(RunState state)
         {
             var room = CombatRoom(state);
@@ -140,6 +251,7 @@ namespace RogueLikeGame.Gameplay.Run
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
+            else enemies = PlaceEnemies(state, enemies);
             foreach (var enemy in enemies)
             {
                 var cell = enemy.Placement ?? throw new ArgumentException("Ennemi absent.", nameof(enemies));

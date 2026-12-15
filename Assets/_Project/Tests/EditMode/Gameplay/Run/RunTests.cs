@@ -105,7 +105,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         public void ForecastSwapsOnlyInPreviewAndStopsAtElimination()
         {
             var engine = new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) }, Unit("hero"));
-            var state = engine.Create(42);
+            var state = engine.Create(43); // #134 : sans Brume pour que le premier coup élimine la cible.
             var hero = state.Players[0].Units.Single();
             var recruit = new RunUnit { Id = "a", InstanceId = state.NextUnitId++, Column = 1 };
             state.Players[0].Units.Add(recruit);

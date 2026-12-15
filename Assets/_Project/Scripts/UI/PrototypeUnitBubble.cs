@@ -260,6 +260,7 @@ namespace RogueLikeGame.UI
                 }
                 var label = Text(chip, help.Split('·')[0].Trim(), "unitBubbleEffectText");
                 label.style.color = color;
+                if (slot.TerrainReason != null) Text(_unitBubble, slot.TerrainReason, "wrap detail");
             }
 
             // Accès au panneau complet actuel.
