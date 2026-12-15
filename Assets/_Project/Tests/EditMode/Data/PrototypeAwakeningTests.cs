@@ -64,6 +64,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void GrantedSkillsStillUpgradeOccupiedSlots()
+        {
+            var engine = PrototypeManor.CreateEngine(_database);
+            UnitDefinition Base(string id) => ((UnitData)_database.FindById(id)).ToDefinition();
+            var nox = Base("nox");
+            Assert.AreEqual(20, nox.Defensive.ManaCost);
+            Assert.AreEqual(0, RunEngine.AtStars(nox, 2, engine.AwakeningOptions("nox")[1]).Defensive.ManaCost);
+
+            var brikk = Base("brikk");
+            var trap = RunEngine.AtStars(brikk, 3, transcendence: engine.Transcendence("brikk")).Ultimate;
+            Assert.Greater(trap.Effects[0].Flat, RunEngine.AtStars(brikk, 3).Ultimate.Effects[0].Flat);
+            Assert.AreEqual(50, trap.Effects[1].Flat);
+        }
+
+        [Test]
         public void ThreeStarsAreReachableAtEveryCost()
         {
             CollectionAssert.AreEqual(new[] { 0, 14, 12, 11 }, PrototypeManor.ReserveCopies);

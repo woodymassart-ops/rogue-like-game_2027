@@ -17,8 +17,8 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                var fingerprints = new[] { "5055E5D93D5610EF", "0AC3C5045E7FD640", "6AF8C66D5DE8B3BA",
-                    "4E4411BFAC4E5A20", "AAFC2838037877F3", "7363A092480457E0", "38C2ECCF80227D33" };
+                var fingerprints = new[] { "AFDA6E74048FA034", "78DAA507C6F92738", "0EF8852C9756F4A0",
+                    "05E91D934E9DC593", "14060535D7EC1A21", "68C6447C6F31C133", "5745AA9203D17200" };
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {
                     var players = BalanceTeam.Manor(round).Build(database).Where(p => p.Side == CombatSide.Player);

@@ -19,15 +19,26 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: "Manque le suppl\xE9ment de 5 au centre."
+  <Limitations>k__BackingField: 
   _effects:
   - <Kind>k__BackingField: 0
-    <Scope>k__BackingField: 0
+    <Scope>k__BackingField: 2
+    <Percent>k__BackingField: 0
+    <Flat>k__BackingField: 10
+    <SummonUnit>k__BackingField: {fileID: 0}
+    _count: 1
+    _stars: 1
+    _durationTicks: 0
+    _placement: 0
+    _countsForVictory: 0
+  - <Kind>k__BackingField: 0
+    <Scope>k__BackingField: 3
     <Percent>k__BackingField: 0
     <Flat>k__BackingField: 5
     <SummonUnit>k__BackingField: {fileID: 0}
     _count: 1
     _stars: 1
+    _durationTicks: 0
     _placement: 0
     _countsForVictory: 0
   <IsDescriptionOnly>k__BackingField: 0

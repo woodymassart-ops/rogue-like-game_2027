@@ -18,8 +18,8 @@ MonoBehaviour:
   <Element>k__BackingField: 2
   <Cost>k__BackingField: 1
   <RecommendedRow>k__BackingField: 1
-  <MaxHealth>k__BackingField: 30
-  <Attack>k__BackingField: 5
+  <MaxHealth>k__BackingField: 34
+  <Attack>k__BackingField: 6
   <Armor>k__BackingField: 0
   <Speed>k__BackingField: 5
   <MaxMana>k__BackingField: 50

@@ -60,6 +60,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Détour : le premier coup mortel du camp laisse sa cible à 1 PV.</summary>
         private readonly bool[] _detour = new bool[2];
+        private (bool Detour, bool Bis, bool Releve) _playerTriggers;
 
         private void ShieldNeighbours(CombatUnit source, int amount)
         {
@@ -388,6 +389,7 @@ namespace RogueLikeGame.Gameplay.Combat
                             CombatFamilies.Has(CombatFamilies.Reflets, echo.Definition))
                         {
                             _bis[(int)actor.Side] = false;
+                            if (actor.Side == CombatSide.Player) _playerTriggers.Bis = true;
                             ChangeMana(actor, echo, echo.Definition.MaxMana / 2);
                             break;
                         }
@@ -723,6 +725,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
             {
                 _releve[(int)target.Side] = false;
+                if (target.Side == CombatSide.Player) _playerTriggers.Releve = true;
                 ShieldNeighbours(target, CombatFamilies.ReleveShield);
             }
             if (target.IsAlive)
@@ -757,6 +760,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (detour)
             {
                 _detour[(int)target.Side] = false;
+                if (target.Side == CombatSide.Player) _playerTriggers.Detour = true;
                 lost--;
             }
             target.Health -= lost;
@@ -1100,7 +1104,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             return new CombatResult(_outcome, _endReason, _actionIndex, _time,
-                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos));
+                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos), _playerTriggers);
         }
     }
 }

@@ -14,13 +14,14 @@ namespace RogueLikeGame.Data
         [field: SerializeField] public int Flat { get; private set; }
         [field: SerializeField] public UnitData SummonUnit { get; private set; }
 
-        [SerializeField] private int _count, _stars;
+        [SerializeField] private int _count, _stars, _durationTicks;
         [SerializeField] private SummonPlacement _placement;
         [SerializeField] private bool _countsForVictory;
 
         public SkillEffectData(EffectKind kind, int flat = 0, int percent = 0,
             EffectScope scope = EffectScope.Targets, UnitData summonUnit = null,
-            int count = 1, int stars = 1, SummonPlacement placement = SummonPlacement.NearCaster, bool victory = false)
+            int count = 1, int stars = 1, SummonPlacement placement = SummonPlacement.NearCaster, bool victory = false,
+            int durationTicks = 0)
         {
             Kind = kind;
             Flat = flat;
@@ -31,6 +32,7 @@ namespace RogueLikeGame.Data
             _stars = stars;
             _placement = placement;
             _countsForVictory = victory;
+            _durationTicks = durationTicks;
         }
 
         internal void Check(string id, List<string> errors, HashSet<GameEntry> path)
@@ -38,6 +40,8 @@ namespace RogueLikeGame.Data
             if (!Enum.IsDefined(typeof(EffectKind), Kind) || !Enum.IsDefined(typeof(EffectScope), Scope))
                 errors.Add($"{id} : type ou portée d’effet inconnu.");
             if ((Flat < 0 && Kind != EffectKind.ArmorBuff) || Percent < 0) errors.Add($"{id} : valeur d’effet négative.");
+            if (_durationTicks < 0 || (_durationTicks != 0 && Kind != EffectKind.ArmorBuff))
+                errors.Add($"{id} : durée de bonus d’armure invalide.");
             if (Kind == EffectKind.Stun && Flat <= 0) errors.Add($"{id} : durée d’étourdissement non positive.");
             if (Kind == EffectKind.ManaSteal && Scope != EffectScope.Targets)
                 errors.Add($"{id} : le vol de mana doit viser les cibles.");
@@ -58,6 +62,9 @@ namespace RogueLikeGame.Data
             EffectKind.Damage => SkillEffect.Damage(Percent, Flat, Scope),
             EffectKind.Heal => SkillEffect.Heal(Percent, Flat, Scope),
             EffectKind.Shield => SkillEffect.Shield(Percent, Flat, Scope),
+            EffectKind.NegateNextHit => SkillEffect.NegateNextHit(scope: Scope),
+            EffectKind.NegateNextUltimate => SkillEffect.NegateNextUltimate(Scope),
+            EffectKind.Stealth => SkillEffect.Stealth(Flat, Scope),
             EffectKind.Taunt => SkillEffect.Taunt(Flat, Scope),
             EffectKind.Charm => SkillEffect.Charm(Flat, Scope),
             EffectKind.Stun => SkillEffect.Stun(Flat, Scope),
@@ -67,7 +74,7 @@ namespace RogueLikeGame.Data
             EffectKind.SwapRows => SkillEffect.SwapRows(Scope),
             EffectKind.Summon => SkillEffect.Summon(Gameplay.Run.RunEngine.AtStars(
                 SummonUnit.ToDefinition(), Math.Max(1, _stars)), Math.Max(1, _count), _placement, _countsForVictory),
-            EffectKind.ArmorBuff => SkillEffect.ArmorBuff(Flat, scope: Scope),
+            EffectKind.ArmorBuff => SkillEffect.ArmorBuff(Flat, _durationTicks, Scope),
             EffectKind.AttackBuff => SkillEffect.AttackBuff(Flat, scope: Scope),
             _ => throw new InvalidOperationException("Effet inconnu.")
         };

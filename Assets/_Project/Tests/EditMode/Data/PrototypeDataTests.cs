@@ -146,7 +146,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (!(entry is UnitData unit)) continue;
                 if (unit.Defensive != null)
                     Assert.That(unit.Defensive.ManaCost, Is.LessThanOrEqualTo(unit.MaxMana), unit.Id);
-                units.Add(unit.Id, unit.ToDefinition());
+                var definition = unit.ToDefinition();
+                if (unit.Defensive != null) Assert.IsNotNull(definition.Defensive, unit.Id);
+                if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
+                units.Add(unit.Id, definition);
             }
             Assert.That(units.Count, Is.EqualTo(54)); // #105 · Lot E inclus, toutes unités du prototype confondues.
             var settings = database.Settings.ToDefinition();

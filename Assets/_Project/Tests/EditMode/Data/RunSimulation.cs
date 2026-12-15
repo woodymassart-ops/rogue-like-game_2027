@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace RogueLikeGame.Tests.EditMode.Data
 {
-    public sealed class RunSimulation
+    public sealed partial class RunSimulation
     {
         public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive }
 
@@ -498,7 +498,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
-            Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default)
+            Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
+            Action<CombatResult> observeCombat = null)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
             var state = engine.Create(seed, players, challengeMode);
@@ -538,6 +539,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     engine.BuildCombatSetup(state, PrototypeManor.Enemies(db, r, players));
                 if (r == 22 && state.Attempt == 0) observeFinal?.Invoke(setup);
                 var result = CombatSimulator.Run(setup);
+                observeCombat?.Invoke(result);
                 hashes?.Add(result.Fingerprint);
                 before = Gold();
                 var applied = engine.ApplyCombatResult(state, result);

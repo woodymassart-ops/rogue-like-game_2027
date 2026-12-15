@@ -75,19 +75,18 @@ namespace RogueLikeGame.EditorTools
             {
                 var skill = Entry<SkillData>(id);
                 skill.Configure(id, label, trigger, target, effects, cost,
-                    denominator == 0 ? 0 : 1, denominator, note,
-                    descriptionOnly: effects.Length == 0);
+                    denominator == 0 ? 0 : 1, denominator, note);
                 return skill;
             }
 
-            SkillData Defense(string id, string label, int cost, Effect effect = null, string note = "",
+            SkillData Defense(string id, string label, int cost, Effect effect, string note = "",
                 SkillTrigger trigger = SelfHealthAtOrBelow, TargetRule target = Self, int denominator = 2)
                 => Skill(id + "-def", label, trigger, target, cost, denominator, note,
-                    effect == null ? Array.Empty<Effect>() : new[] { effect });
+                    new[] { effect });
 
             SkillData Ult(string id, string label, TargetRule target, Effect effect, string note = "", Effect second = null)
                 => Skill(id + "-ult", label, ManaFull, target, 0, 0, note,
-                    effect == null ? Array.Empty<Effect>() : second == null ? new[] { effect } : new[] { effect, second });
+                    second == null ? new[] { effect } : new[] { effect, second });
 
             UnitData Unit(string id, string label, BoardRow row, int hp, int attack, int armor, int speed,
                 int mana = 0, string basic = "Attaque", SkillData defense = null, SkillData ult = null,
@@ -115,14 +114,14 @@ namespace RogueLikeGame.EditorTools
                 Defense("brok", "Mur de terre", 20, Shield(15), "Tous les voisins au lieu d’un seul.", target: SelfAndAdjacentAllies),
                 Ult("brok", "Tourbillon enragé", EnemyFrontRow, Damage(8)), 2, Race.Dwarf, Element.Earth);
             var thierry = Unit("thierry", "Thierry", Front, 45, 5, 0, 6, 50, "Coup de lance",
-                Defense("thierry", "Roulade", 15, note: "Annuler le prochain coup."),
+                Defense("thierry", "Roulade", 15, new Effect(EffectKind.NegateNextHit)),
                 Ult("thierry", "Charge de Razolnilas", EnemyColumn, Damage(12)), 1, Race.Wombrat, Element.Earth);
-            Unit("ignaf", "Ignaf", Front, 90, 10, 2, 3, 70, "Poing de roche",
-                Defense("ignaf", "Peau de roche", 20, note: "+4 armure pendant 40 tics."),
-                Ult("ignaf", "Éboulement d’Onyxguard", EnemyFrontRow, Damage(6), second: new Effect(EffectKind.Stun, 20)), 3, Race.Giant, Element.Earth);
+            Unit("ignaf", "Ignaf", Front, 96, 11, 2, 3, 70, "Poing de roche",
+                Defense("ignaf", "Peau de roche", 20, new Effect(EffectKind.ArmorBuff, 4, durationTicks: 40)),
+                Ult("ignaf", "Éboulement d’Onyxguard", EnemyFrontRow, Damage(8), second: new Effect(EffectKind.Stun, 20)), 3, Race.Giant, Element.Earth);
             Unit("haraald", "Haraald", Front, 55, 3, 2, 4, 50, "Coup de bouclier",
-                Defense("haraald", "Provocation", 15, note: "Allié adjacent à mi-vie : attirer les coups uniques pendant 40 tics.",
-                    trigger: AllyHealthAtOrBelow),
+                Defense("haraald", "Provocation", 15, new Effect(EffectKind.Taunt, 40),
+                    trigger: AdjacentAllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
             Unit("invite", "L’Invité", Front, 48, 4, 1, 5, 50, "Coup de couvert",
                 Defense("invite", "Drap épais", 15, Shield(10)),
@@ -143,7 +142,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("idole", "Reflet poli", 20, Shield(14)),
                 Ult("idole", "Face à face", EnemyHighestAttack, new Effect(EffectKind.Charm, 40), "Le plus gros bras ennemi frappe son propre reflet."),
                 3, Race.None, Element.Crystallization);
-            Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 120, "Pichenette",
+            Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
                 Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(22), "Lent à se réveiller, puis frappe tout le monde."),
                 3, Race.Human, Element.Celestial);
@@ -184,7 +183,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("bibliothecaire", "Reliure cuir", 15, Shield(12)),
                 Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40)),
                 3, Race.None, Element.Void);
-            Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 120, "Étincelle",
+            Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 90, "Étincelle",
                 Defense("canon", "Blindage", 15, Shield(14)),
                 Ult("canon", "Rayon d’éther", EnemyColumn, Damage(34)),
                 3, Race.None, Element.Destruction);
@@ -230,31 +229,33 @@ namespace RogueLikeGame.EditorTools
                 onDeath: Skill("cultiste-mort", "Dernier don", OnDeath, AllyAll, 0, 0, "Double le don de mana gobelin.",
                     new Effect(EffectKind.ManaGain, 15)));
             Unit("nox", "Nox", Front, 50, 8, 0, 6, 50, "Dague du Néant",
-                Defense("nox", "Voix intérieure", 20, note: "Annuler le premier coup mortel.", trigger: FirstDamageTaken, denominator: 0),
+                Defense("nox", "Voix intérieure", 20, new Effect(EffectKind.NegateNextHit), trigger: LethalHit, denominator: 0),
                 Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, steal: 5);
             Unit("dorchadas", "Dorchadas", Back, 35, 6, 0, 5, 60, "Trait d’ombre",
-                Defense("dorchadas", "Silence", 20, note: "Annuler la première ultime reçue.", trigger: FirstDamageTaken, denominator: 0),
-                Ult("dorchadas", "Voile noir", EnemyRanged, Damage(10), "Cible proche au lieu du maximum de mana.",
-                    new Effect(EffectKind.ManaDrain, int.MaxValue)), 2, Race.Human, Element.Void);
-            Unit("crocs", "Crocs-de-Suie", Back, 30, 5, 0, 5, 50, "Bombe artisanale",
-                Defense("crocs", "Fumigène", 15, note: "Se cacher pendant 24 tics."),
-                Ult("crocs", "Grand pétard", EnemySplash, Damage(5), "Manque le supplément de 5 au centre."),
+                Defense("dorchadas", "Silence", 20, new Effect(EffectKind.NegateNextUltimate), trigger: FirstEnemyUltimate, denominator: 0),
+                Ult("dorchadas", "Voile noir", EnemyHighestMana, Damage(10),
+                    second: new Effect(EffectKind.ManaDrain, int.MaxValue)), 2, Race.Human, Element.Void);
+            Unit("crocs", "Crocs-de-Suie", Back, 34, 6, 0, 5, 50, "Bombe artisanale",
+                Defense("crocs", "Fumigène", 15, new Effect(EffectKind.Stealth, 24)),
+                Ult("crocs", "Grand pétard", EnemySplash, new Effect(EffectKind.Damage, 10, scope: EffectScope.PrimaryTarget),
+                    second: new Effect(EffectKind.Damage, 5, scope: EffectScope.SecondaryTargets)),
                 1, Race.Goblin, Element.Void);
             Unit("brikk", "Brikk la Clé", Back, 40, 5, 0, 5, 60, "Clé à molette lancée",
                 Defense("brikk", "Réparation", 20, Heal(15), "Sans restriction de voisinage.", AllyHealthAtOrBelow, AllyMostWounded),
-                Ult("brikk", "Piège à ressort", EnemyMelee, null, "Après la prochaine attaque de mêlée : 8 dégâts et 30 tics d’étourdissement."),
+                Ult("brikk", "Piège à ressort", EnemyMelee, Damage(8), second: new Effect(EffectKind.Stun, 30)),
                 2, Race.Hobgoblin, Element.Earth);
             Unit("dagslys", "Dagslys", Back, 35, 4, 0, 5, 60, "Rayon de lumière",
                 Defense("dagslys", "Prière", 20, Heal(20), "Cible la plus blessée.", AllyHealthAtOrBelow, AllyMostWounded, 3),
-                Ult("dagslys", "Aube", AllyAll, Heal(12), "Manque +6 avec Dorchadas."), 2, Race.Human, Element.Celestial);
+                Ult("dagslys", "Aube", AllyAll, Heal(12)), 2, Race.Human, Element.Celestial);
             Unit("miguel", "Miguel Karolos", Back, 45, 5, 0, 5, 70, "Chanson moqueuse",
-                Defense("miguel", "Esquive de comptoir", 10, note: "Annuler le premier coup.", trigger: FirstDamageTaken, denominator: 0),
+                Defense("miguel", "Esquive de comptoir", 10, new Effect(EffectKind.NegateNextHit), trigger: FirstHitReceived, denominator: 0),
                 Ult("miguel", "Appel des profondeurs", AllyAll, new Effect(EffectKind.Summon, summonUnit: spawn),
-                    "Placement moteur, pas de double soin si plateau plein.", Heal(8)),
-                3, Race.Human, Element.Abyssal, start: 10, note: "Malus de 2 en attaque absent.");
+                    second: Heal(8)),
+                3, Race.Human, Element.Abyssal, start: 10);
             Unit("auron", "Aurun Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
                 Defense("auron", "Garde du Faucon", 20, Shield(20)),
-                Ult("auron", "Essence partagée", EnemyMelee, Damage(14), "Manque le soin de 10 à l’allié le plus blessé."),
+                Ult("auron", "Essence partagée", EnemyMelee, Damage(14),
+                    second: new Effect(EffectKind.Heal, 10, scope: EffectScope.Self)),
                 race: Race.Human, element: Element.Celestial);
 
             var warrior = Unit("guerrier", "Squelette guerrier", Front, 30, 5, 1, 4);
@@ -264,10 +265,10 @@ namespace RogueLikeGame.EditorTools
             Unit("spectre", "Spectre (Restant)", Front, 40, 6, 0, 5, 80, steal: 10,
                 ult: Ult("spectre", "Plainte", EnemyFrontRow, Damage(5)));
             Unit("alchimiste", "Alchimiste de l’Église", Back, 30, 3, 0, 5, 40,
-                ult: Ult("alchimiste", "Élixir noir", AllyAll, Heal(10), "Manque +3 attaque cumulable."));
+                ult: Ult("alchimiste", "Élixir noir", AllyAll, Heal(10), second: new Effect(EffectKind.AttackBuff, 3)));
             Unit("ysold", "Ysold la succube", Back, 140, 7, 1, 5, 60, "Baiser volé",
                 Defense("ysold", "Voile de séduction", 20, Shield(25)),
-                Ult("ysold", "Charme", EnemyRanged, null, "Changer le camp de l’unité de plus forte attaque pendant 40 tics."),
+                Ult("ysold", "Charme", EnemyHighestAttack, new Effect(EffectKind.Charm, 40)),
                 start: 20, steal: 5, manaPerHitTaken: 2);
             Unit("varimas", "Varimas, duc des Haukke", Back, 300, 10, 2, 5, 80, "Main du joueur d’échecs",
                 Defense("varimas", "Roque", 20, Shield(30), "Sans échange avec la Tour d’os."),

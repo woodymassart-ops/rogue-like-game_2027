@@ -531,6 +531,7 @@ namespace RogueLikeGame.UI
         {
             if (skill == null) return "";
             var parts = new System.Collections.Generic.List<string>();
+            int lastTarget = -1;
             foreach (var effect in skill.Effects)
             {
                 int amount = unit.Attack * effect.Percent / 100 + effect.Flat;
@@ -542,22 +543,27 @@ namespace RogueLikeGame.UI
                     EffectKind.Shield => "bouclier de " + amount,
                     EffectKind.Stun => "étourdit " + effect.Flat + " tics",
                     EffectKind.ManaGain => "+" + effect.Flat + " mana",
-                    EffectKind.ManaDrain => "retire " + effect.Flat + " mana",
+                    EffectKind.ManaDrain => effect.Flat == int.MaxValue ? "vide la jauge de mana" : "retire " + effect.Flat + " mana",
                     EffectKind.ManaSteal => "vole " + effect.Flat + " mana",
                     EffectKind.SwapRows => "échange ses rangs",
                     EffectKind.Summon => "invoque " + (effect.Count > 1 ? effect.Count + " × " : "") + (effect.SummonUnit?.Name ?? "un allié"),
                     EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
                     EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
-                    EffectKind.Taunt => "attire les coups",
-                    EffectKind.Stealth => "se cache",
-                    EffectKind.Charm => "charme",
+                    EffectKind.Taunt => $"attire les coups pendant {effect.Flat} tics",
+                    EffectKind.Stealth => $"se cache pendant {effect.Flat} tics",
+                    EffectKind.Charm => $"charme pendant {effect.Flat} tics",
                     EffectKind.NegateNextHit => "annule le prochain coup",
                     EffectKind.NegateNextUltimate => "annule la prochaine Ultime",
                     _ => ""
                 };
                 if (part.Length == 0) continue;
-                if (effect.Scope == EffectScope.Self && skill.Targeting != TargetRule.Self) part += " sur soi";
+                if (effect.Scope == EffectScope.Self && skill.Targeting != TargetRule.Self)
+                {
+                    if (effect.Kind != EffectKind.Summon) part += " sur soi";
+                }
+                else if (effect.Scope == EffectScope.PrimaryTarget) part += " à la cible principale";
                 else if (effect.Scope == EffectScope.SecondaryTargets) part += " aux voisins";
+                else lastTarget = parts.Count;
                 parts.Add(part);
             }
             string target = skill.Targeting switch
@@ -582,8 +588,9 @@ namespace RogueLikeGame.UI
                 TargetRule.EnemyBackRowLowestHealth => "à l’ennemi arrière le plus faible",
                 _ => ""
             };
+            if (lastTarget >= 0 && target.Length > 0) parts[lastTarget] += " " + target;
             string text = parts.Count == 0 ? "" : char.ToUpper(parts[0][0]) + string.Join(", ", parts).Substring(1)
-                + (target.Length > 0 ? " " + target : "") + (skill.ExtraTargets > 0 ? " (+" + skill.ExtraTargets + " cible)" : "") + ".";
+                + (skill.ExtraTargets > 0 ? " (+" + skill.ExtraTargets + " cible)" : "") + ".";
             if (_database != null && _database.FindById(unit.Id + "-ult") is RogueLikeGame.Data.SkillData data
                 && data.DisplayName == skill.Name && !string.IsNullOrWhiteSpace(data.Limitations))
                 text = (text.Length > 0 ? text + " " : "") + data.Limitations.Trim();

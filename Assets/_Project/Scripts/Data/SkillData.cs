@@ -40,7 +40,8 @@ namespace RogueLikeGame.Data
         protected override void CheckFields(List<string> errors, HashSet<GameEntry> path)
         {
             if (!Defined(Trigger) || !Defined(Targeting)) errors.Add($"{Id} : déclencheur ou cible inconnus.");
-            bool health = Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.AllyHealthAtOrBelow;
+            bool health = Trigger == SkillTrigger.SelfHealthAtOrBelow || Trigger == SkillTrigger.AllyHealthAtOrBelow
+                || Trigger == SkillTrigger.AdjacentAllyHealthAtOrBelow;
             if (health ? ThresholdNumerator <= 0 || ThresholdNumerator > ThresholdDenominator
                        : ThresholdNumerator != 0 || ThresholdDenominator != 0)
                 errors.Add($"{Id} : seuil de PV incompatible avec le déclencheur.");

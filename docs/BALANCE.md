@@ -2,9 +2,7 @@
 
 Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#réglages-appliqués) pour la courbe de revenus et les résultats de #065.
 
-Tenu par l'agent `balance-designer`. Version **v1** du 2026-12-12 (tâche #032, partie chiffrage).
-Statut : **proposition**, à valider par Woody, puis à vérifier par l'outil de simulation et le playtest (#033).
-Périmètre : **prototype solo** — Aurun, 10 unités, 3 synergies, le Manoir des Haukke en 7 rounds (`docs/GDD.md` §9).
+Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
 Légende : **[Règle ajoutée]** = le GDD ne disait rien ou laissait « à équilibrer » ; j'ai choisi le plus simple. À confirmer par le `game-designer`.
 
@@ -15,7 +13,7 @@ Légende : **[Règle ajoutée]** = le GDD ne disait rien ou laissait « à équi
 ### 1.1 Contraintes
 - **Entiers uniquement.** Aucune décimale, ni dans le combat, ni dans l'économie. Les probabilités sont des entiers **sur 100**. Les divisions sont des **divisions entières arrondies vers le bas** (7 / 2 = 3).
 - Tout doit se calculer **à la main** avec une feuille et un crayon : peu de formules, des nombres petits (PV de 20 à 300, attaques de 3 à 13).
-- Hasard : seulement la boutique et la règle locale du Manoir (tirés de la graine). **Aucun hasard en combat** au prototype (pas de coup critique, pas d'esquive aléatoire).
+- Les tirages utilisent des flux déterministes issus de la graine. Les esquives de Thierry, Miguel et Nox dépendent de leur déclencheur et du mana disponible.
 
 ### 1.2 Dégâts
 ```
@@ -59,7 +57,6 @@ Une unité de corps à corps placée au rang arrière frappe quand même le rang
 | Dégâts, soins, boucliers, vol de mana, statistiques d'invocation des compétences | ×1 | **×2** | **×4** |
 | Durées (étourdissement, provocation, cache, charme…) | base | **+10 tics** | **+20 tics** |
 | Bonus d'armure temporaire (Peau de roche) | +4 | +6 | +8 |
-| Malus d'attaque infligé (Chanson moqueuse) | −2 | −3 | −4 |
 | Armure, vitesse, mana max, coût du Défensif | inchangés | inchangés | inchangés |
 
 *Pourquoi ×2 (et non ×1,8 comme dans d'autres jeux)* : entier, calculable de tête, et une ★★ coûte 3 achats mais **une seule case** du plateau ; le ×2 récompense la fusion sans écraser le jeu. Depuis la 0.7 (#042), la ★★★ est atteignable à tous les coûts sur une run longue (réserve et simulation au §4.2).
@@ -77,86 +74,63 @@ Un camp dont l'IF vaut le double de l'autre gagne en général nettement. L'IF i
 
 ## 2. Unités
 
-### 2.1 Tableau des statistiques (★)
-Rang : A = avant, R = arrière. Portée : CàC = corps à corps (vise le rang avant ennemi), Dist = à distance (vise par défaut la cible en face au rang avant).
+### 2.1 Catalogue à ★
 
-| # | Unité | Race / élément | Rang | Coût | PV | Atq | Arm | V (D) | Portée | Mana max | Coût Déf. | DPT | IF seul |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Raider Brok | Nain / Terre | A | 2 | 60 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 18 |
-| 2 | Thierry | Wombrat / Terre | A | 1 | 45 | 5 | 0 | 6 (20) | CàC | 50 | 15 | 30 | 13 |
-| 3 | Ignaf Silarrosse | Géant / Terre | A | 3 | 90 | 10 | 2 | 3 (40) | CàC | 70 | 20 | 30 | 27 |
-| 4 | Haraald Féfroi | Nain / Terre | A | 1 | 55 | 3 | 2 | 4 (30) | CàC | 50 | 15 | 12 | 6 |
-| 5 | Nox | Gobelin / Néant | A | 3 | 50 | 8 | 0 | 6 (20) | CàC | 50 | 20 | 48 | 24 |
-| 6 | Dorchadas | Humain / Néant | R | 2 | 35 | 6 | 0 | 5 (24) | Dist | 60 | 20 | 30 | 10 |
-| 7 | Crocs-de-Suie | Gobelin / Néant | R | 1 | 30 | 5 | 0 | 5 (24) | Dist | 50 | 15 | 25 | 7 |
-| 8 | Brikk la Clé | Hobgobelin / Terre | R | 2 | 40 | 5 | 0 | 5 (24) | Dist | 60 | 20 | 25 | 10 |
-| 9 | Dagslys | Humain / Céleste | R | 2 | 35 | 4 | 0 | 5 (24) | Dist | 60 | 20 | 20 | 7 |
-| 10 | Miguel Karolos | Humain / Abyssal | R | 3 | 45 | 5 | 0 | 5 (24) | Dist | 70 | 10 | 25 | 11 |
-| H | **Aurun Steinhart** (héros) | Humain / Céleste | A | — | 70 | 6 | 1 | 5 (24) | CàC | 60 | 20 | 30 | 21 |
+Le générateur compte **34 recrues achetables** (les 33 du roster JDR et Seredon), dont 9 à 1 lueur, 12 à 2 et 13 à 3. Le rang est celui conseillé. La dernière colonne indique le coût en mana du Défensif. Miguel commence avec 10 mana, les autres avec 0 avant bonus.
 
-Mana : **+10 par Offensif, +5 par coup reçu** pour toutes ces unités (aucune exception au prototype). Mana de départ 0, sauf **Miguel : 10** (pour que son Défensif marche dès le premier coup).
+| Coût | Recrue | Race | Élément | Rang | PV | ATQ | Armure | Vitesse | Mana max | Déf. |
+|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | Thierry | Wombrat | Terre | Avant | 45 | 5 | 0 | 6 | 50 | 15 |
+| 1 | Haraald | Nain | Terre | Avant | 55 | 3 | 2 | 4 | 50 | 15 |
+| 1 | L’Invité | Esprit | Néant | Avant | 48 | 4 | 1 | 5 | 50 | 15 |
+| 1 | Rayât | Humain | Nature | Arrière | 30 | 5 | 0 | 6 | 50 | 10 |
+| 1 | Tronc vivant | — | Nature | Avant | 58 | 4 | 2 | 3 | 50 | 15 |
+| 1 | Harpie | — | Céleste | Arrière | 32 | 5 | 0 | 6 | 55 | 15 |
+| 1 | Tavernier | Humain | Flamme | Avant | 50 | 4 | 1 | 4 | 60 | 15 |
+| 1 | Kobold mineur | Gobelin | Terre | Avant | 36 | 3 | 1 | 4 | 50 | 15 |
+| 1 | Crocs-de-Suie | Gobelin | Néant | Arrière | 34 | 6 | 0 | 5 | 50 | 15 |
+| 2 | Raider Brok | Nain | Terre | Avant | 60 | 6 | 1 | 5 | 60 | 20 |
+| 2 | Fée | Esprit | Nature | Arrière | 36 | 5 | 0 | 6 | 60 | 15 |
+| 2 | Elena | Humain | Terre | Avant | 62 | 4 | 2 | 4 | 60 | 15 |
+| 2 | Porte parlante | — | Cristallisation | Avant | 78 | 3 | 3 | 3 | 60 | 15 |
+| 2 | Tavernière | Humain | Flamme | Arrière | 46 | 4 | 1 | 4 | 65 | 15 |
+| 2 | Herdoick | Nain | Terre | Arrière | 42 | 4 | 1 | 4 | 60 | 15 |
+| 2 | Peikko | Hobgobelin | Destruction | Arrière | 38 | 6 | 0 | 5 | 70 | 15 |
+| 2 | Ricksack | Humain | Céleste | Arrière | 40 | 4 | 0 | 5 | 60 | 15 |
+| 2 | Frère repenti | Gobelin | Abyssal | Arrière | 34 | 5 | 0 | 5 | 60 | 15 |
+| 2 | Dorchadas | Humain | Néant | Arrière | 35 | 6 | 0 | 5 | 60 | 20 |
+| 2 | Brikk la Clé | Hobgobelin | Terre | Arrière | 40 | 5 | 0 | 5 | 60 | 20 |
+| 2 | Dagslys | Humain | Céleste | Arrière | 35 | 4 | 0 | 5 | 60 | 20 |
+| 3 | Ignaf | Géant | Terre | Avant | 96 | 11 | 2 | 3 | 70 | 20 |
+| 3 | Elise | Gobelin esprit | Poison | Arrière | 48 | 7 | 0 | 6 | 60 | 15 |
+| 3 | L’Idole | — | Cristallisation | Arrière | 40 | 5 | 0 | 4 | 90 | 20 |
+| 3 | Simple Paul | Humain | Céleste | Arrière | 45 | 4 | 0 | 3 | 90 | 20 |
+| 3 | Toltaak | Dragon | Destruction | Avant | 85 | 9 | 1 | 4 | 80 | 20 |
+| 3 | Façonneur ailé | — | Céleste | Arrière | 44 | 5 | 0 | 4 | 85 | 15 |
+| 3 | Bibliothécaire | — | Néant | Arrière | 42 | 5 | 0 | 5 | 65 | 15 |
+| 3 | Canon à éther | — | Destruction | Arrière | 48 | 7 | 1 | 3 | 90 | 15 |
+| 3 | Seredon | Humain | Céleste | Avant | 80 | 6 | 2 | 4 | 80 | 20 |
+| 3 | Ipapip | Gnome | Cristallisation | Arrière | 36 | 6 | 0 | 5 | 80 | 20 |
+| 3 | Le Nalthevos | — | Gravité | Avant | 95 | 7 | 3 | 3 | 80 | 20 |
+| 3 | Nox | Gobelin | Néant | Avant | 50 | 8 | 0 | 6 | 50 | 20 |
+| 3 | Miguel Karolos | Humain | Abyssal | Arrière | 45 | 5 | 0 | 5 | 70 | 10 |
 
-*Pourquoi ces valeurs* : les unités de l'arrière ont un IF plus faible parce qu'elles sont protégées et portent les compétences les plus utiles (soins, vol de mana, zone, invocation). Les coût 3 ont l'IF le plus haut (Ignaf, Nox) ou la compétence la plus forte (Miguel). Haraald est faible en dégâts mais il est le meilleur protecteur à coût 1. Nox est le seul inspiré des chiffres D100 « gros dégâts, peu de PV » ; Ignaf reprend le géant lent et massif ; Raider le guerrier solide et équilibré.
+Aurun Steinhart est le héros hors boutique (Humain, Céleste, avant, 70 PV, 6 ATQ, 1 armure, vitesse 5, mana 60, Défensif 20). Son passif donne 20 mana de départ aux porteurs d’objet.
 
-### 2.2 Compétences chiffrées (★ / ★★ / ★★★)
+### 2.2 Ajustements #111
 
-**1. Raider Brok**
-- Offensif — *Coup de hache* : Atq à la cible CàC.
-- Défensif — *Mur de terre* : condition **sa moitié de PV** ; bouclier **15 / 30 / 60** sur lui et sur un voisin (allié adjacent du même rang le plus blessé ; à défaut, celui derrière lui).
-- Ultime — *Tourbillon enragé* : **8 / 16 / 32** à chaque ennemi du rang avant (s'il est vide : du rang arrière).
+- Simple Paul et le Canon à éther passent de 120 à 90 mana. À vitesse 3, sans autre gain ni dépense, ils chargent en 9 attaques au lieu de 12, soit 120 tics gagnés.
+- Crocs-de-Suie passe de 30 à 34 PV et de 5 à 6 ATQ. ATQ × vitesse passe de 25 à 30, à égalité avec Rayât. Grand pétard inflige 10 au centre au lieu de 5 et conserve 5 par voisin orthogonal. Chaque cible reçoit un seul coup.
+- Ignaf passe de 90 à 96 PV et de 10 à 11 ATQ. ATQ × vitesse passe de 30 à 33 contre 36 pour Toltaak. Son Ultime inflige 8 au lieu de 6 par ennemi à l’avant et garde 20 tics d’étourdissement. Toltaak frappe une colonne pour 20 par cible.
+- À mi-vie ou moins, Thierry annule le prochain coup, Ignaf gagne 4 armure pendant 40 tics et Crocs se cache 24 tics. Haraald provoque 40 tics quand un voisin tombe à mi-vie ou moins. Sous réserve du mana, Nox annule un coup mortel, Dorchadas bloque une Ultime qui le vise et Miguel esquive le premier coup.
+- Brikk frappe immédiatement au contact pour 8 dégâts et 30 tics d’étourdissement. Mors de fer à ★★★ inflige 36 dégâts et étourdit 50 tics, contre 32 et 50 avec la seule montée en étoiles. Les compétences complètes d’Éveil remplacent la compétence de base avant les bonus.
+- Voile noir cible le plus haut mana. Aube soigne tous les alliés de 12 sans condition de présence. Essence partagée inflige 14 au contact et rend 10 PV à Aurun. L’Alchimiste soigne son camp de 10 et lui donne +3 ATQ cumulable. Ysold charme la plus forte attaque pendant 40 tics.
 
-**2. Thierry**
-- Offensif — *Coup de lance* : Atq à la cible CàC.
-- Défensif — *Roulade* : condition **sa moitié de PV** ; annule entièrement le **prochain coup** reçu.
-- Ultime — *Charge de Razolnilas* : **12 / 24 / 48** à l'ennemi avant **et** à l'ennemi arrière de la colonne de sa cible.
+### Mesure reproductible
 
-**3. Ignaf Silarrosse**
-- Offensif — *Poing de roche* : Atq à la cible CàC.
-- Défensif — *Peau de roche* : condition **sa moitié de PV** ; armure **+4 / +6 / +8** pendant **40 / 50 / 60** tics.
-- Ultime — *Éboulement d'Onyxguard* : **6 / 12 / 24** et étourdissement **20 / 30 / 40** tics à chaque ennemi du rang avant.
+Dans EditMode, lancer explicitement `RunSimulation.BalanceReport`. La constante `BalanceSeeds` dans `BalanceReport.cs` vaut 1 000. Le bot raisonnable joue seul contre le Rival de niveau 1 sur les graines 1 à N, sans Contres ni Pactes. Le fichier `Builds/balance-report.txt` donne les victoires et le round moyen atteint. Chaque recrue déployée et chaque famille active compte une fois par partie au dernier combat, même en cas de mort. Le banc et les invocations sont exclus. Un tiret indique un échantillon vide. Les taux décrivent les compositions du bot et ne mesurent pas l’effet causal d’une recrue.
 
-**4. Haraald Féfroi**
-- Offensif — *Coup de bouclier* : Atq à la cible CàC.
-- Défensif — *Provocation* : condition **un allié adjacent (orthogonal) passe à la moitié de ses PV** ; pendant **40 / 50 / 60** tics, toutes les attaques et compétences **à cible unique** des ennemis le visent.
-- Ultime — *Rempart* : bouclier **10 / 20 / 40** sur chaque allié du rang avant (lui compris).
-
-**5. Nox**
-- Offensif — *Dague du Néant* : Atq à la cible CàC, **vole 5 / 10 / 20 mana**.
-- Défensif — *Voix intérieure* : condition **le premier coup qui le mettrait à 0 PV** ; ce coup est annulé.
-- Ultime — *Annihilation téléportée* : **20 / 40 / 80** à l'ennemi qui a le **moins de PV actuels** (tous rangs ; égalité : colonne la plus à gauche, rang avant d'abord). Nox revient ensuite sur sa case. [Règle ajoutée]
-
-**6. Dorchadas**
-- Offensif — *Trait d'ombre* : Atq à distance.
-- Défensif — *Silence* : condition **la première Ultime ennemie qui le touche** ; ses effets sur Dorchadas sont annulés.
-- Ultime — *Voile noir* : **10 / 20 / 40** et **vide le mana** de l'ennemi qui en a le plus (s'il n'y en a aucun avec du mana : la cible en face).
-
-**7. Crocs-de-Suie**
-- Offensif — *Bombe artisanale* : Atq à distance.
-- Défensif — *Fumigène* : condition **sa moitié de PV** ; **caché 24 / 34 / 44** tics (les attaques à cible unique choisissent une autre cible s'il en existe une ; les zones le touchent).
-- Ultime — *Grand pétard* : **10 / 20 / 40** sur sa cible et **5 / 10 / 20** sur les cases orthogonalement voisines (gauche, droite, autre rang même colonne).
-
-**8. Brikk la Clé**
-- Offensif — *Clé à molette lancée* : Atq à distance.
-- Défensif — *Réparation* : condition **un allié adjacent (invocation comprise) passe à la moitié de ses PV** ; soin **15 / 30 / 60**.
-- Ultime — *Piège à ressort* : le **prochain ennemi qui fait une attaque au corps à corps** subit, après son attaque, **8 / 16 / 32** dégâts et un étourdissement de **30 / 40 / 50** tics. Les pièges se cumulent (un piège par attaque). [Règle ajoutée : il n'y a pas de déplacement au prototype, « qui avance » devient « qui attaque au corps à corps ».]
-
-**9. Dagslys**
-- Offensif — *Rayon de lumière* : Atq à distance.
-- Défensif — *Prière* : condition **un allié passe au tiers de ses PV** ; soin **20 / 40 / 80** sur cet allié.
-- Ultime — *Aube* : soin **12 / 24 / 48** sur tous les alliés ; **+6 / +12 / +24** si **Dorchadas** est sur le plateau au début du combat (lien fraternel).
-
-**10. Miguel Karolos**
-- Offensif — *Chanson moqueuse* : Atq à distance ; la cible a **−2 / −3 / −4 en attaque** jusqu'à la fin du combat (non cumulable : seul le malus le plus fort compte ; attaque minimum 1).
-- Défensif — *Esquive de comptoir* : condition **le premier coup qui le vise** ; ce coup est annulé (coût 10, mana de départ 10).
-- Ultime — *Appel des profondeurs* : invoque un **Rejeton des profondeurs** (PV **30 / 60 / 120**, Atq **5 / 10 / 20**, Arm 1, V 5, CàC, sans mana) sur la case libre la plus à gauche du rang avant (sinon du rang arrière ; s'il n'y a aucune case libre, le soin est doublé), puis soin **8 / 16 / 32** sur tous les alliés.
-
-**H. Aurun Steinhart (héros)** — il ne fusionne pas ; il progressera aux grandes haltes (hors prototype). Les compétences de combat du héros ne sont pas dans le GDD : proposition simple. [Règle ajoutée]
-- Offensif — *Épée d'argent* : Atq à la cible CàC.
-- Défensif — *Garde du Faucon* : condition **sa moitié de PV** ; bouclier **20**.
-- Ultime — *Essence partagée* : **14** à sa cible et soin **10** sur l'allié qui a perdu le plus de PV.
-- Passif : les unités qui portent un objet commencent le combat avec **+20 mana**.
-- Pouvoir actif (préparation, **gratuit, une fois par round**) — *Lien d'essence* : anime un objet équipé ; il devient un **Objet animé** pour le prochain combat (PV **20**, Atq **4**, Arm **1**, V 4, CàC, sans mana), placé par le joueur sur une case libre. Si l'objet est une vraie relique : **+10 PV, +2 Atq**. Le porteur garde son objet. L'Objet animé est une invocation : il ne compte ni dans la limite d'unités ni pour la victoire.
-- **Objet de départ** : Aurun commence la run avec la **Broche du Faucon doré** (aucun bonus, invendable), pour que *Lien d'essence* serve dès le round 1 — sinon il n'aurait aucun objet avant le round 7. [Règle ajoutée]
+Les compteurs couvrent tous les combats joués, reprises comprises. Chaque événement Combo compte une fois. Détour, Bis et Relève comptent dès la consommation de la charge alliée, y compris sans case libre, sans mana manquant ou sans voisin.
 
 ### 2.3 Reliques du prototype (butin de l'élite, choix de 1 parmi 3)
 | Relique | Effet |
@@ -168,23 +142,39 @@ Une unité porte au plus 3 objets. Retirer ou déplacer un objet en préparation
 
 ---
 
-## 3. Synergies du prototype
+## 3. Familles et combinaisons
 
-Une synergie compte les unités **différentes** (deux Thierry = 1). Aurun compte pour Humain / Céleste (inactives au prototype).
-Paliers adaptés au prototype : Néant et Peuple gobelin n'ont que **3** unités, donc paliers **2 / 3** au lieu de 2 / 4 / 6. [Règle ajoutée, le GDD laisse les paliers « à équilibrer »]
+Une recrue déployée compte une seule fois par identifiant, sur les deux plateaux alliés réunis. Le palier supérieur remplace le précédent. Aurun reste compté pour le Halo et les combinaisons dans cette version, en attente de la décision de Woody.
 
-| Synergie | Unités | Palier | Effet |
-|---|---|---|---|
-| **Terre** | Brok, Thierry, Ignaf, Haraald, Brikk | **2** | Les unités Terre **du rang avant** commencent le combat avec un bouclier de **8** |
-| | | **4** | Ce bouclier passe à **18** |
-| **Néant** | Nox, Dorchadas, Crocs-de-Suie | **2** | Les Offensifs des unités Néant visent **le rang arrière ennemi en priorité** (en face, puis le plus proche) et **volent 3 mana** |
-| | | **3** | Vol de **6 mana** et **+2 Atq** pour les unités Néant |
-| **Peuple gobelin** | Nox, Crocs-de-Suie, Brikk | **2** | Les gobelins commencent avec **10 mana** ; quand un gobelin allié tombe, **tous les alliés** gagnent **15 mana** |
-| | | **3** | **20 mana** au départ ; **30 mana** à la mort d'un gobelin allié |
+| Famille | Membres | Effet |
+|---|---|---|
+| Terre | Élément Terre | À 2 / 4, les Terre à l’avant commencent avec 8 / 18 de bouclier. |
+| Néant | Élément Néant | À 2 / 3, les Offensifs Néant privilégient l’arrière et volent 3 / 6 mana en plus du vol de base. À 3, +2 ATQ. Le pacte Souffle supprime le vol additionnel. |
+| Peuple gobelin | Gobelins, Hobgobelins et Gobelins esprits | À 2 / 3, chaque membre gagne 10 / 20 mana initial et donne 15 / 30 mana aux alliés à sa mort. |
+| Esprits du manoir | Esprits et Gobelins esprits | À 2, Vexation ramène le premier Esprit tombé à 1 PV et demi-attaque. |
+| Céleste | Élément Céleste | À 2 / 3, Halo donne à chaque Céleste 10 / 20 de bouclier et autant de mana au départ. |
+| Atelier de Gromvir | Herdoick, Peikko, Ipapip, Le Nalthevos, Porte, Canon | À 2, Remontage donne 25 mana à l’allié devant chaque membre arrière au départ. |
+| La Chope salée | Brok, Miguel, Tavernier, Ricksack, Tavernière | À 2, Tournée soigne les voisins de 6 PV après le premier Offensif de chaque membre. |
+| Reflets | Dorchadas, Dagslys, Miguel, Idole, Simple Paul, Façonneur | À 2, Bis donne une demi-jauge à un Reflet autre que le lanceur après une Ultime alliée, une fois par combat. |
+| Ordre du Dernier Rempart | Haraald, Ricksack, Elena, Rayât, Toltaak, Simple Paul | À 2, Relève donne 10 de bouclier aux voisins du premier membre frappé. |
+| Gardiens du Labyrinthe | Porte, Tronc, Harpie, Façonneur, Tavernière, Bibliothécaire, Canon | À 2, Détour laisse le premier allié hors invocation frappé mortellement à 1 PV et le déplace vers la case libre la plus proche si possible. Le Silence est exclu. |
 
-*Pourquoi* : Terre 4 est le « mur » (4 × 18 = 72 PV de bouclier au rang avant) mais coûte 4 cases sur 6. Néant est le contre des Ultimes ennemies (Ysold, Varimas, spectres) : avec 2 unités Néant qui frappent la même cible, son mana monte environ **deux fois moins vite** (voir simulation 4). Le vol de mana n'a aucun effet sur un ennemi sans mana (squelettes, slimes). Peuple gobelin récompense les sacrifices du rang arrière et accélère les Ultimes.
+### Combinaisons d’Ultimes
 
----
+Une Ultime alliée hors invocation visant au moins un adversaire sans protection peut recevoir l’assistance d’un autre allié vivant compatible, hors invocation et charme. Priorité au partenaire de l’autre joueur. Les dégâts gagnent la moitié de leur valeur après armure, arrondie à l’entier inférieur. L’effet secondaire vise la première cible adverse non protégée, sauf indication contraire.
+
+| Paire | Combinaison | Effet supplémentaire |
+|---|---|---|
+| Nature + Flamme | Brasier | Coup de 6 |
+| Poison + Flamme | Vapeurs | Coup de 6 sur la cible et ses voisins |
+| Terre + Gravité | Éboulement | Étourdissement de 20 tics |
+| Néant + Céleste | Éclipse | Vol de 15 mana |
+| Néant + Abyssal | Gouffre | Retire le bouclier restant |
+| Cristallisation + Destruction | Éclats | 30 % des PV retirés sur le premier voisin admissible |
+| Cristallisation + Flamme | Fonte | −2 armure |
+| Terre + Nature | Racines | Étourdissement de 20 tics |
+| Céleste + Flamme | Aurore | Rend la moitié des PV retirés à l’allié non charmé ayant perdu le plus de PV |
+| Abyssal + Poison | Corruption | Divise les soins reçus par deux |
 
 ## 4. Économie
 
@@ -206,7 +196,7 @@ Revenu typique d'un joueur qui gagne : 6, 6, 8, 9, 10, 11, 12 → **environ 62 l
 ### 4.2 Boutique
 | Paramètre | Valeur |
 |---|---|
-| Taille de l'offre | **5** unités |
+| Taille de l'offre | **6 offres** par joueur |
 | Relance | **1** lueur |
 | Verrouillage | gratuit |
 | Banc | **6** places |
@@ -215,9 +205,11 @@ Revenu typique d'un joueur qui gagne : 6, 6, 8, 9, 10, 11, 12 → **environ 62 l
 | Vente ★★ | **2 × coût** (coût 1 → 2, coût 2 → 4, coût 3 → 6) |
 | Vente ★★★ | **6 × coût** |
 
+**Rotation** — La graine sélectionne 6 recrues par coût au départ, soit 18 identifiants en réserve commune. Le flux dédié `rotation` met les stocks des autres recrues à zéro.
+
 **Réserve commune** (exemplaires de chaque unité) : coût 1 → **14**, coût 2 → **12**, coût 3 → **11** (0.7, #042 ; avant : 10 / 8 / 6, ce qui rendait la ★★★ impossible aux coûts 2 et 3, puisqu'elle demande 9 exemplaires). Marge au-delà des 9 exemplaires, pour les copies retenues par l'allié ou par son étal en duo : 5, 3 et 2. Une unité vendue retourne dans la réserve (une ★★ rend 3 exemplaires, une ★★★ 9).
 
-**Simulation de la ★★★** (#042, moteur réel, 200 graines, run longue de 22 rounds ; test EditMode `ThreeStarsAreReachableAtEveryCost`). Le bot vise une unité, monte l'avant-poste au rang 2, 3 ou 5 selon le coût visé, achète chaque copie vue et relance avec le reste. Chaque round, il consacre d'abord la moitié de ses lueurs au reste de l'équipe. En duo, l'allié chasse une autre unité du même coût. Résultats avec 14 / 12 / 11 :
+**Mesure historique de la ★★★ avant rotation** (#042, moteur réel, 200 graines, run longue de 22 rounds ; test EditMode `ThreeStarsAreReachableAtEveryCost`). Le bot vise une unité, monte l'avant-poste au rang 2, 3 ou 5 selon le coût visé, achète chaque copie vue et relance avec le reste. Chaque round, il consacre d'abord la moitié de ses lueurs au reste de l'équipe. En duo, l'allié chasse une autre unité du même coût. Résultats avec 14 / 12 / 11 :
 
 | Unité visée | ★★★ avant le round 22 (solo / duo) | Round médian | ★★★ avant le round 7 |
 |---|---|---|---|
@@ -236,14 +228,15 @@ Avec 70 % des lueurs consacrées au reste de l'équipe, la ★★★ de coût 3 
 | 2 | **3** | 5 | 60 | 35 | 5 |
 | 3 | **4** | 7 | 45 | 40 | 15 |
 | 4 | **5** | 8 | 30 | 45 | 25 |
-| 5 (max prototype) | **6** | 10 | 20 | 45 | 35 |
+| 5 (maximum sur 7 rounds) | **6** | 10 | 20 | 45 | 35 |
+| 6 (campagne longue) | **7** | 12 | 15 | 40 | 45 |
 
 (Les trois dernières colonnes : chances sur 100 de chaque coût en boutique.)
 
-« Il monte aussi un peu tout seul » (GDD §6.3) : **le coût de la prochaine montée baisse de 1 à chaque préparation** où l'on ne monte pas (minimum 1). [Règle ajoutée : plus simple qu'une barre d'expérience, et calculable de tête.]
+« Il monte aussi un peu tout seul » (GDD §6.3) : **le coût de la prochaine montée baisse de 1 à chaque préparation** où l'on ne monte pas (minimum 1, ou 6 pour accéder au rang 6). [Règle ajoutée : plus simple qu'une barre d'expérience, et calculable de tête.]
 Exemple : montée au rang 2 au round 2 = 5 − 1 = **4** ; au rang 3 au round 3 = 7 ; au rang 4 au round 5 = 8 − 1 = 7 ; au rang 5 au round 7 = 10 − 1 = 9. Total ≈ 27 lueurs, soit ~40 % du revenu de la run.
 
-Plateau au rang 5 : 6 unités + Aurun + Objet animé = **8 cases**, le plateau 2 × 4 est plein.
+Le plateau offre deux rangs de cinq cases par joueur. Au rang 6, sept recrues et Aurun occupent huit cases.
 
 ---
 
@@ -424,7 +417,7 @@ Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4
 - Compétences de combat d'Aurun, Broche du Faucon doré de départ, Objet animé.
 - Paliers 2 / 3 pour Néant et Peuple gobelin au prototype.
 - Montée de l'avant-poste par coût dégressif (−1 par round) au lieu d'une expérience.
-- Piège de Brikk : « qui attaque au corps à corps » au lieu de « qui avance ».
+- Piège de Brikk (#111) déclenché immédiatement au contact.
 - Limite de durée en tics (et non en nombre d'actions).
 - Règle locale du Manoir : 50 chances sur 100 qu'une colonne ennemie s'inverse (rounds 2 à 6).
 

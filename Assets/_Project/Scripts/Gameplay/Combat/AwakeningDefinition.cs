@@ -14,7 +14,7 @@ namespace RogueLikeGame.Gameplay.Combat
     /// - DurationBonus : tics ajoutés à chaque effet à durée de la compétence ;
     /// - ExtraEffects : effets ajoutés à la fin (EffectScope.AdjacentAllies pour un bonus aux voisins) ;
     /// - StartingMana : mana au début du combat (plafonné à la jauge) ;
-    /// - GrantedSkill : compétence complète posée si l'emplacement est vide (compétence encore descriptive).
+    /// - GrantedSkill : compétence complète qui remplace celle de base avant les bonus.
     /// </summary>
     public sealed class AwakeningDefinition
     {
@@ -78,7 +78,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>La compétence modifiée ; null si l'emplacement est vide et que l'Éveil n'en pose aucune.</summary>
         public SkillDefinition Apply(SkillDefinition skill)
         {
-            skill = skill ?? GrantedSkill;
+            skill = GrantedSkill ?? skill;
             if (skill == null)
                 return null;
 

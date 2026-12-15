@@ -182,6 +182,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Assert.That(shields.Count, Is.EqualTo(1), "Une seule relève par combat.");
             Assert.That(shields[0].Target, Is.EqualTo(Index(result, "voisin")));
             Assert.That(shields[0].Value, Is.EqualTo(CombatFamilies.ReleveShield));
+            Assert.IsTrue(result.PlayerTriggers.Releve);
         }
 
         [Test]
@@ -200,6 +201,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
                 var hits = OfType(result, CombatEventType.Damage);
                 var moves = OfType(result, CombatEventType.PositionChanged);
                 bool active = second == "tronc";
+                Assert.AreEqual(active, result.PlayerTriggers.Detour, second);
                 Assert.That(hits[0].Target, Is.EqualTo(Index(result, "allie")));
                 Assert.That(hits[0].After, Is.EqualTo(active ? 1 : 0), second);
                 Assert.That(hits.Skip(1).All(hit => hit.After == 0), Is.True, second);
@@ -226,6 +228,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var gains = OfType(result, CombatEventType.ManaChanged).FindAll(e =>
                 e.Actor == Index(result, "dagslys") && e.Target == Index(result, "miguel"));
             Assert.That(gains.Count, Is.EqualTo(1), "Un seul Bis par combat.");
+            Assert.IsTrue(result.PlayerTriggers.Bis);
             Assert.That(gains[0].Value, Is.EqualTo(50));
         }
     }

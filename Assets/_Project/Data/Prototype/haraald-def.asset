@@ -14,12 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SkillData
   <Id>k__BackingField: haraald-def
   <DisplayName>k__BackingField: Provocation
-  <Trigger>k__BackingField: 4
+  <Trigger>k__BackingField: 5
   <Targeting>k__BackingField: 0
   <ManaCost>k__BackingField: 15
   <ThresholdNumerator>k__BackingField: 1
   <ThresholdDenominator>k__BackingField: 2
-  <Limitations>k__BackingField: "Alli\xE9 adjacent \xE0 mi-vie : attirer les coups uniques pendant 40 tics."
-  _effects: []
-  <IsDescriptionOnly>k__BackingField: 1
+  <Limitations>k__BackingField: 
+  _effects:
+  - <Kind>k__BackingField: 11
+    <Scope>k__BackingField: 0
+    <Percent>k__BackingField: 0
+    <Flat>k__BackingField: 40
+    <SummonUnit>k__BackingField: {fileID: 0}
+    _count: 1
+    _stars: 1
+    _durationTicks: 0
+    _placement: 0
+    _countsForVictory: 0
+  <IsDescriptionOnly>k__BackingField: 0
   _interval: 0

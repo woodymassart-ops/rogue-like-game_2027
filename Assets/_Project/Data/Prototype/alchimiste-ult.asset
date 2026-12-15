@@ -19,7 +19,7 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: Manque +3 attaque cumulable.
+  <Limitations>k__BackingField: 
   _effects:
   - <Kind>k__BackingField: 1
     <Scope>k__BackingField: 0
@@ -28,6 +28,17 @@ MonoBehaviour:
     <SummonUnit>k__BackingField: {fileID: 0}
     _count: 1
     _stars: 1
+    _durationTicks: 0
+    _placement: 0
+    _countsForVictory: 0
+  - <Kind>k__BackingField: 9
+    <Scope>k__BackingField: 0
+    <Percent>k__BackingField: 0
+    <Flat>k__BackingField: 3
+    <SummonUnit>k__BackingField: {fileID: 0}
+    _count: 1
+    _stars: 1
+    _durationTicks: 0
     _placement: 0
     _countsForVictory: 0
   <IsDescriptionOnly>k__BackingField: 0

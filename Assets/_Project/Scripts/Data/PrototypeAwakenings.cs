@@ -6,7 +6,7 @@ namespace RogueLikeGame.Data
     /// <summary>
     /// Éveils du roster de la 0.7 (#042, atelier 2026-12-12 §1.3) : deux Éveils (★★) et une Ultime transcendée (★★★)
     /// par recrue. Ce ne sont que des données : AwakeningDefinition les interprète (leviers paramétriques).
-    /// Les compétences encore descriptives reçoivent une version moteur par l'Éveil qui les modifie (GrantedSkill).
+    /// Une compétence complète (GrantedSkill) remplace la compétence de base avant les bonus de l’Éveil.
     /// Chiffres : intention, à revoir par le balance-designer (BALANCE §4.4).
     /// </summary>
     public static class PrototypeAwakenings
@@ -320,7 +320,7 @@ namespace RogueLikeGame.Data
                 Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
                 Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12) }),
                 Make("brikk.3", SkillSlot.Ultimate, granted: new SkillDefinition("Piège à ressort", SkillTrigger.ManaFull,
-                        TargetRule.EnemyMelee, new[] { SkillEffect.Damage(0, 12), SkillEffect.Stun(30) }))),
+                        TargetRule.EnemyMelee, new[] { SkillEffect.Damage(0, 36), SkillEffect.Stun(50) }))),
 
             ["dagslys"] = new Set(
                 Make("dagslys.1", SkillSlot.Offensive, TargetRule.EnemyHighestAttack),

@@ -28,6 +28,7 @@ MonoBehaviour:
     <SummonUnit>k__BackingField: {fileID: 0}
     _count: 1
     _stars: 1
+    _durationTicks: 0
     _placement: 0
     _countsForVictory: 0
   - <Kind>k__BackingField: 11
@@ -37,6 +38,7 @@ MonoBehaviour:
     <SummonUnit>k__BackingField: {fileID: 0}
     _count: 1
     _stars: 1
+    _durationTicks: 0
     _placement: 0
     _countsForVictory: 0
   <IsDescriptionOnly>k__BackingField: 0

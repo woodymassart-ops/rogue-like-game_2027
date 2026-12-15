@@ -14,12 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SkillData
   <Id>k__BackingField: nox-def
   <DisplayName>k__BackingField: "Voix int\xE9rieure"
-  <Trigger>k__BackingField: 3
+  <Trigger>k__BackingField: 6
   <Targeting>k__BackingField: 0
   <ManaCost>k__BackingField: 20
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: Annuler le premier coup mortel.
-  _effects: []
-  <IsDescriptionOnly>k__BackingField: 1
+  <Limitations>k__BackingField: 
+  _effects:
+  - <Kind>k__BackingField: 14
+    <Scope>k__BackingField: 0
+    <Percent>k__BackingField: 0
+    <Flat>k__BackingField: 0
+    <SummonUnit>k__BackingField: {fileID: 0}
+    _count: 1
+    _stars: 1
+    _durationTicks: 0
+    _placement: 0
+    _countsForVictory: 0
+  <IsDescriptionOnly>k__BackingField: 0
   _interval: 0

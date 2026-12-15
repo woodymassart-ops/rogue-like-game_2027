@@ -22,7 +22,7 @@ MonoBehaviour:
   <Attack>k__BackingField: 7
   <Armor>k__BackingField: 1
   <Speed>k__BackingField: 3
-  <MaxMana>k__BackingField: 120
+  <MaxMana>k__BackingField: 90
   <StartingMana>k__BackingField: 0
   <ManaPerAttack>k__BackingField: -1
   <ManaPerHitTaken>k__BackingField: -1

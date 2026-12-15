@@ -63,7 +63,8 @@ namespace RogueLikeGame.Gameplay.Combat
     public sealed class CombatResult
     {
         internal CombatResult(CombatOutcome outcome, CombatEndReason endReason, int actionCount, long endTime,
-            IReadOnlyList<CombatEvent> events, IReadOnlyList<CombatUnitInfo> units)
+            IReadOnlyList<CombatEvent> events, IReadOnlyList<CombatUnitInfo> units,
+            (bool Detour, bool Bis, bool Releve) playerTriggers)
         {
             Outcome = outcome;
             EndReason = endReason;
@@ -71,6 +72,7 @@ namespace RogueLikeGame.Gameplay.Combat
             EndTime = endTime;
             Events = events;
             Units = units;
+            PlayerTriggers = playerTriggers;
             Fingerprint = CombatFingerprint.Compute(events);
         }
 
@@ -82,6 +84,9 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Instant (tics) de fin : dernière action ou vague, ou TimeLimit pour un nul à la limite.</summary>
         public long EndTime { get; }
+
+        /// <summary>Charges de famille consommées côté joueur, même sans déplacement ou voisin.</summary>
+        public (bool Detour, bool Bis, bool Releve) PlayerTriggers { get; }
 
         public IReadOnlyList<CombatEvent> Events { get; }
 

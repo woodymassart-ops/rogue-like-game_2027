@@ -23,28 +23,28 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _created.Clear();
         }
 
-        [TestCase(1, "5055E5D93D5610EF")]
-        [TestCase(2, "0AC3C5045E7FD640")]
-        [TestCase(3, "6AF8C66D5DE8B3BA")]
-        [TestCase(4, "4E4411BFAC4E5A20")]
-        [TestCase(5, "AAFC2838037877F3")]
-        [TestCase(6, "7363A092480457E0")]
-        [TestCase(7, "38C2ECCF80227D33")]
-        [TestCase(8, "B58306EAF6A71910")]
-        [TestCase(9, "7776AB3F13C4C0A0")]
-        [TestCase(10, "6D5B894DBEBD54D4")]
-        [TestCase(11, "AEBDE2BA431A1A4F")]
-        [TestCase(12, "C4BD5B588AD23DA4")]
-        [TestCase(13, "B7A522D1C07CCE1C")]
-        [TestCase(14, "624AA7202D0F262A")]
-        [TestCase(15, "36A406C1B9C74E44")]
-        [TestCase(16, "CD218B64D6210E59")]
-        [TestCase(17, "7F7F16A697F0D316")]
-        [TestCase(18, "A7FEA3A346E86386")]
-        [TestCase(19, "B6796DDAF1552EB2")]
-        [TestCase(20, "642B7D7B3E248CFF")]
-        [TestCase(21, "4E679348530FBF89")]
-        [TestCase(22, "1A09A3B10D8D65B7")]
+        [TestCase(1, "AFDA6E74048FA034")]
+        [TestCase(2, "78DAA507C6F92738")]
+        [TestCase(3, "0EF8852C9756F4A0")]
+        [TestCase(4, "05E91D934E9DC593")]
+        [TestCase(5, "14060535D7EC1A21")]
+        [TestCase(6, "68C6447C6F31C133")]
+        [TestCase(7, "5745AA9203D17200")]
+        [TestCase(8, "BBAABE18CA638660")]
+        [TestCase(9, "6E89D1430D76F577")]
+        [TestCase(10, "4A0D8122EF7EEF93")]
+        [TestCase(11, "3F41651A8C85A5D0")]
+        [TestCase(12, "C117832BE9557030")]
+        [TestCase(13, "B51E1B1428FB9167")]
+        [TestCase(14, "52A172E7CDD82157")]
+        [TestCase(15, "84E0ADB38C4F0D1F")]
+        [TestCase(16, "78424365993881AF")]
+        [TestCase(17, "D20E8453ADC9C30E")]
+        [TestCase(18, "4D20C4814F02FE86")]
+        [TestCase(19, "C003EB8E62C7D503")]
+        [TestCase(20, "B35C0DA618E1AD2B")]
+        [TestCase(21, "0688D48EDFAE6C85")]
+        [TestCase(22, "BFDD71DC2C824D37")]
         public void PresetMatchesPrototype(int round, string fingerprint)
         {
             var placements = BalanceTeam.Manor(round).Build(_database);
@@ -109,10 +109,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
             cell.Id = "ignaf";
             cell.Stars = 3;
             var promoted = team.Build(_database)[0].Definition;
-            Assert.That(promoted.Attack, Is.EqualTo(40));
-            Assert.That(promoted.Ultimate.Effects[0].Flat, Is.EqualTo(24));
+            Assert.That(promoted.Attack, Is.EqualTo(44));
+            Assert.That(promoted.Ultimate.Effects[0].Flat, Is.EqualTo(32));
             Assert.That(promoted.Ultimate.Effects[1].Flat, Is.EqualTo(40));
-            Assert.That(((UnitData)_database.FindById("ignaf")).Attack, Is.EqualTo(10));
+            Assert.That(((UnitData)_database.FindById("ignaf")).Attack, Is.EqualTo(11));
         }
     }
 }
