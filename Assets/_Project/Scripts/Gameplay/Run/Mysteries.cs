@@ -337,7 +337,7 @@ namespace RogueLikeGame.Gameplay.Run
             return null;
         }
 
-        private CommandResult ResolveMystery(RunState s, Command cmd)
+        private CommandResult ResolveMystery(RunState s, Command cmd, bool validateOnly = false)
         {
             var e = s.Events;
             var players = s.Players;
@@ -391,6 +391,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (n == 20 && a == 2 && b == 2 && s.Veil <= 4) return Fail("Voile insuffisant.");
 
+            if (validateOnly) return Success();
             var decision = new MysteryDecision
             {
                 Round = s.Round, First = a, Second = b, VetoMask = mask, Winner = winner,

@@ -21,11 +21,11 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         private static UnitDefinition Recruit(string id) => Unit(id, 20, 10, maxMana: 50,
             ultimate: Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(0, 5)));
 
-        private static RunEngine Engine(int copies = 12) => new RunEngine(new[]
+        private static RunEngine Engine(int copies = 12, int finalRound = 7) => new RunEngine(new[]
         {
             new CatalogUnit(Recruit("a"), 1, copies, new[] { Bounce, Guard }, Storm),
             new CatalogUnit(Recruit("plain"), 1, copies)
-        }, Unit("hero", 500, 50));
+        }, Unit("hero", 500, 50), finalRound: finalRound);
 
         private static RunEnemy Mob(int column = 0) =>
             new RunEnemy(new UnitPlacement(Unit("mob", 1, 0), CombatSide.Enemy, BoardRow.Front, column), 1);
@@ -48,6 +48,111 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             state.Players[player].Offers[0] = id;
             state.Players[player].Lueurs = 50;
             return engine.Apply(state, Command.Buy(player, state.Round, 0, id));
+        }
+
+        [Test]
+        public void AbsentPartnerAwakensVotesDeploysAndAdvancesRound()
+        {
+            var engine = Engine(finalRound: 22);
+            var state = engine.Create(5, 2);
+            state.Round = 8;
+            var p = state.Players[1];
+            p.Units.Clear();
+            Give(state, 1, "a", 1, 2);
+            p.Units[0].PendingAwakening = true;
+
+            void Apply(Command command)
+            {
+                var result = engine.Apply(state, command);
+                Assert.IsTrue(result.Success, result.Error);
+            }
+
+            Apply(engine.NextAbsentCommand(state, 1));
+            Assert.AreEqual(1, p.Units[0].Awakening);
+            foreach (var voter in state.Players)
+                voter.Choices = new[] { Pact.Credit, Pact.Mask, Pact.Breath };
+            Apply(new Command { Kind = CommandKind.ChoosePact, PlayerId = 0, Round = 8, Slot = 1 });
+            Assert.AreEqual(1, engine.NextAbsentCommand(state, 1).Slot);
+            for (int i = 0; i < 6 && !p.Ready; i++)
+                Apply(engine.NextAbsentCommand(state, 1));
+            Assert.AreEqual(Pact.Mask, p.Pacts.Single());
+            Assert.IsFalse(p.Units[0].OnBench);
+            Assert.IsTrue(p.Ready);
+            Apply(Command.Ready(0, 8));
+            Assert.AreEqual(RunPhase.Combat, state.Phase);
+            var combat = CombatSimulator.Run(engine.BuildCombatSetup(state, new[] { Mob() }));
+            Assert.IsTrue(engine.ApplyCombatResult(state, combat).Success);
+            Assert.AreEqual(9, state.Round);
+        }
+
+        [Test]
+        public void AbsentPartnerMakesRoomForFirstAvailableRelic()
+        {
+            var engine = Engine();
+            var state = engine.Create(5, 2);
+            var p = state.Players[1];
+            for (int i = 0; i < RunEngine.ChestSize; i++)
+                p.Chest.Add(new ItemInstance { Id = "lame", InstanceId = state.NextItemId++ });
+            p.RelicPending = true;
+            p.Loot.AddRange(new[] { "sceau", "orbe" });
+            for (int i = 0; i < 3; i++)
+                Assert.IsTrue(engine.Apply(state, engine.NextAbsentCommand(state, 1)).Success);
+            Assert.IsTrue(p.Ready);
+            Assert.AreEqual("sceau", p.Chest.Last().Id);
+            Assert.AreEqual("lame", p.Units[0].Items.Single().Id);
+        }
+
+        [Test]
+        public void AbsentPartnerBuysWhenEvenTheBenchIsEmpty()
+        {
+            var engine = Engine();
+            var state = engine.Create(5, 2);
+            var p = state.Players[1];
+            p.Units.Clear();
+            p.Lueurs = 1;
+            for (int i = 0; i < 3; i++)
+                Assert.IsTrue(engine.Apply(state, engine.NextAbsentCommand(state, 1)).Success);
+            Assert.IsTrue(p.Ready);
+            Assert.IsFalse(p.Units.Single().OnBench);
+        }
+
+        [Test]
+        public void AbsentPartnerFollowsNewDoorAfterReady()
+        {
+            var engine = new RunEngine(new[] { new CatalogUnit(Recruit("a"), 1, 14) },
+                Unit("hero", 500, 50), finalRound: 22, rival: new RivalSettings(Recruit, 1));
+            var state = engine.Create(5, 2);
+            state.Rival.OtherTeams = new[] { new RivalTeam() };
+            Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, 1)).Success);
+            for (int i = 0; i < 3; i++)
+                Assert.IsTrue(engine.Apply(state, engine.NextAbsentCommand(state, 1)).Success);
+            Assert.AreEqual(1, state.Rival.Votes[1]);
+            Assert.IsTrue(state.Players[1].Ready);
+            Assert.IsNull(engine.NextAbsentCommand(state, 1));
+        }
+
+        [Test]
+        public void AbsentPartnerSharesMysteryVoteWithoutMutatingState()
+        {
+            var engine = new RunEngine(new[] { new CatalogUnit(Recruit("a"), 1, 14) },
+                Unit("hero", 500, 50), finalRound: 22, rival: new RivalSettings(Recruit, 1));
+            var state = engine.Create(5, 2);
+            state.Events.Pending = 4;
+            var command = engine.MysteryWithAbsentPartner(state, 2, 0, null, null, null);
+            Assert.AreEqual(4, state.Events.Pending);
+            Assert.AreEqual(2, command.Column);
+            Assert.IsTrue(engine.Apply(state, command).Success);
+            Assert.AreEqual(0, state.Events.Pending);
+        }
+
+        [Test]
+        public void AbsentPartnerAlreadyReadyNeedsNoCommand()
+        {
+            var engine = Engine();
+            var state = engine.Create(5, 2);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
+            Assert.IsNull(engine.NextAbsentCommand(state, 1));
         }
 
         [Test]

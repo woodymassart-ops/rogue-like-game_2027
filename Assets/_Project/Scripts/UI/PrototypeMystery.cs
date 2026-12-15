@@ -12,6 +12,15 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui)
             {
+                // Le moteur valide les deux décisions ensemble, exclusivement au siège 0.
+                if (ui._session.Run.Remote && ui.Me == 1)
+                {
+                    ui.ClearPage();
+                    var waiting = ui.KitWindow(ui._session.Page, "menu");
+                    ui._netStatus = Text(waiting, "Votre hôte règle la rencontre pour vous deux.", "copy");
+                    ui.Click(waiting, "Retour au menu", ui.Title, "choice");
+                    return;
+                }
                 int n = ui.State.Events.Pending, player = 0, mask = 0;
                 var choices = new int[2];
                 var gifts = new int[2];
@@ -154,10 +163,13 @@ namespace RogueLikeGame.UI
                 void Pick(int c)
                 {
                     choices[player] = c;
-                    if (duo && player == 0) { player = 1; Render(); return; }
+                    if (duo && player == 0 && !ui._partnerGone) { player = 1; Render(); return; }
                     int veil = ui.State.Veil;
                     var before = ui.State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
-                    var result = ui._session.Run.Send(Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations));
+                    var command = ui._partnerGone
+                        ? ui._session.Run.Engine.MysteryWithAbsentPartner(ui.State, choices[0], mask, gifts, targets, donations)
+                        : Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations);
+                    var result = ui._session.Run.Send(command);
                     if (!result.Success) { player = mask = 0; Render(result.Error); return; }
                     ui.MysteryResult(card[0],n,before,veil);
                 }

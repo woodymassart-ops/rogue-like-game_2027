@@ -17,8 +17,19 @@ namespace RogueLikeGame.UI
         private LockstepPeer _peer;
         private IMessageLink _netLink;
         private bool _partnerGone;
+        private bool? _previousBackground;
+        private int _onlineAttempt;
+        private int _coveredRound, _coveredLog;
+        private string _coverError;
         private bool _autoPlay;
         private Label _netStatus;
+
+        private int BeginOnline()
+        {
+            _previousBackground = Application.runInBackground;
+            Application.runInBackground = true;
+            return _onlineAttempt;
+        }
 
         private void OnlineMenu()
         {
@@ -42,12 +53,13 @@ namespace RogueLikeGame.UI
         private async void HostOnline(string codeFile)
         {
             CloseOnline();
+            int attempt = BeginOnline();
             _netStatus.text = "Connexion aux services Unity…";
             try
             {
                 var link = await RelayLink.Host();
+                if (attempt != _onlineAttempt) { link.Close(); return; }
                 _netLink = link;
-                Debug.Log("[Coop] code " + link.JoinCode);
                 if (codeFile != null) System.IO.File.WriteAllText(codeFile, link.JoinCode);
                 ulong seed = TitleSeed();
                 StartOnlineRun(seed, host: true);
@@ -61,6 +73,7 @@ namespace RogueLikeGame.UI
             }
             catch (Exception e)
             {
+                if (attempt != _onlineAttempt) return;
                 Debug.LogWarning("Coop en ligne (hôte) : " + e);
                 if (_netStatus != null) _netStatus.text = "Impossible de créer la partie : vérifiez la connexion Internet.";
                 CloseOnline();
@@ -75,10 +88,13 @@ namespace RogueLikeGame.UI
                 _netStatus.text = "Le code fait 6 caractères.";
                 return;
             }
+            int attempt = BeginOnline();
             _netStatus.text = "Connexion à la partie…";
             try
             {
-                _netLink = await RelayLink.Join(code);
+                var link = await RelayLink.Join(code);
+                if (attempt != _onlineAttempt) { link.Close(); return; }
+                _netLink = link;
                 CreateRun(1, 2, onlineSeat: 1); // l'empreinte du catalogue ne dépend pas de la graine
                 _peer = new LockstepPeer(false, _netLink, Application.version, State.CatalogFingerprint, 0,
                     command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State));
@@ -99,6 +115,7 @@ namespace RogueLikeGame.UI
             }
             catch (Exception e)
             {
+                if (attempt != _onlineAttempt) return;
                 Debug.LogWarning("Coop en ligne (invité) : " + e);
                 _netStatus.text = "Impossible de rejoindre : code inconnu ou connexion coupée.";
                 CloseOnline();
@@ -155,7 +172,7 @@ namespace RogueLikeGame.UI
             Wire(_peer);
             _peer.PartnerJoined += () =>
             {
-                if (_partnerGone) { _partnerGone = false; Notice("Votre allié est de retour."); return; }
+                if (_partnerGone) { _partnerGone = false; _coverError = null; Notice("Votre allié est de retour."); return; }
                 Prepare();
             };
             _session.Run.Link = _peer;
@@ -175,12 +192,13 @@ namespace RogueLikeGame.UI
             };
             peer.Disconnected += () =>
             {
-                _partnerGone = true;
+                _partnerGone = peer.IsHost;
+                _coveredRound = -1;
+                Notice(peer.IsHost
+                    ? "Votre allié s’est déconnecté. Il peut revenir avec le même code ; vous pouvez continuer, ses choix seront automatiques."
+                    : peer.Refusal ?? "La connexion avec l’hôte est coupée. Revenez au menu.");
                 CoverAbsentPartner();
                 if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
-                Notice(peer.IsHost
-                    ? "Votre allié s’est déconnecté. Il peut revenir avec le même code ; sinon, continuez : ses tours seront passés."
-                    : peer.Refusal ?? "La connexion avec l’hôte est coupée. Revenez au menu.");
             };
         }
 
@@ -188,16 +206,33 @@ namespace RogueLikeGame.UI
         private void OnNetApplied(Command command, CommandResult result)
         {
             if (command == null) { Notice("L’hôte a refusé cette action."); RefreshPreparation(true); return; }
+            if (command.Kind == CommandKind.ResolveMystery) { Prepare(); return; }
+            if (command.Kind == CommandKind.ObserveMystery) { OpenMystery(); return; }
             if (command.PlayerId == Me) { AfterSend(command, result); return; }
             if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
             else if (State.Phase == RunPhase.Preparation && _replay == null) RefreshPreparation(true);
         }
 
-        /// <summary>Hôte seul, allié parti : son « Prêt » est passé pour que la partie continue.</summary>
         private void CoverAbsentPartner()
         {
             if (_peer == null || !_peer.IsHost || !_partnerGone || State.Phase != RunPhase.Preparation) return;
-            if (!State.Players[1].Ready) _peer.SubmitFor(1, Command.Ready(1, State.Round));
+            // Le journal change à chaque commande acceptée. Ne pas répéter un refus à chaque image.
+            if (_coveredRound == State.Round && _coveredLog == _peer.Log.Count) return;
+            _coveredRound = State.Round;
+            _coverError = null;
+            // Une commande par Éveil et une marge pour les autres décisions, jusqu’au Prêt.
+            int budget = State.Players[1].Units.Count + 10;
+            while (State.Phase == RunPhase.Preparation && _partnerGone)
+            {
+                var command = _session.Run.Engine.NextAbsentCommand(State, 1);
+                if (command == null) break;
+                if (--budget < 0) { _coverError = "Trop de décisions successives."; break; }
+                var result = _peer.SubmitFor(1, command);
+                if (!result.Success) { _coverError = result.Error; break; }
+            }
+            _coveredLog = _peer.Log.Count;
+            if (_coverError != null)
+                Notice("Votre allié absent ne peut pas se préparer. " + _coverError);
         }
 
         private void Notice(string text)
@@ -206,10 +241,21 @@ namespace RogueLikeGame.UI
             else if (_netStatus != null) _netStatus.text = text;
         }
 
-        private void PumpOnline() => _peer?.Pump();
+        private void PumpOnline()
+        {
+            _peer?.Pump();
+            if (!_partnerGone || State.Phase != RunPhase.Preparation) return;
+            CoverAbsentPartner();
+            if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
+        }
 
         private void CloseOnline()
         {
+            _onlineAttempt++;
+            if (_previousBackground.HasValue) Application.runInBackground = _previousBackground.Value;
+            _previousBackground = null;
+            _partnerGone = false;
+            _coverError = null;
             _netLink?.Close();
             _netLink = null;
             _peer = null;

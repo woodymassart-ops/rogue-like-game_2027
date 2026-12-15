@@ -239,6 +239,7 @@ namespace RogueLikeGame.UI
 
         private void OnDestroy()
         {
+            CloseOnline();
             if (_panel != null) _restorePanel?.Invoke();
             foreach (var asset in _temporaryData) Destroy(asset);
             foreach (var frame in _animationFrames) Destroy(frame);

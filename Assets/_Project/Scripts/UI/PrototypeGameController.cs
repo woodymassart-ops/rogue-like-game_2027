@@ -385,7 +385,7 @@ namespace RogueLikeGame.UI
                     handover = true;
                 }
             }
-            if (command.Kind == CommandKind.Ready && _session.Run.Remote) CoverAbsentPartner();
+            if (_partnerGone) CoverAbsentPartner();
             if (State.Phase == RunPhase.Combat) BeginReplay();
             else
             {
@@ -517,6 +517,7 @@ namespace RogueLikeGame.UI
         private void FocusPreparation()
         {
             int pending = Array.FindIndex(State.Players, p => p.Choices.Length > 0 && p.PactVote == 0);
+            if (_session.Run.Remote) pending = Player.Choices.Length > 0 && Player.PactVote == 0 ? Me : -1;
             if (pending >= 0)
             {
                 ShowPacts(pending);
@@ -586,7 +587,8 @@ namespace RogueLikeGame.UI
             }
             Drop(_shop, Sell);
             bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
-            _notice = Text(side, Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
+            _notice = Text(side, _coverError != null ? "Votre allié absent ne peut pas se préparer. " + _coverError :
+                Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
             var ready = Click(side, "", PressReady, "primary readyButton");
             Text(ready, T("ui.ready.button"), "readyCaption");
             if (FreePlaces > 0)
