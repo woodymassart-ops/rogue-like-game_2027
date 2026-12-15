@@ -152,6 +152,7 @@ namespace RogueLikeGame.UI
             if (_replay != null && !_shooting && _relicOverlay == null) UpdateReplay();
             else if (_replay == null) _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
+            UpdateUnitBubble();
         }
 
         private void UpdateReplay()
@@ -498,7 +499,7 @@ namespace RogueLikeGame.UI
                 var info = _session.Run.Combat.Units[p.Id];
                 var bearer = Bearer(info);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
-                Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy);
+                Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy, unitBubble: true);
                 // Barres au-dessus de la tête : vie (bouclier en surimpression), mana, états.
                 var overhead = Box(content, "overhead");
                 var life = Box(overhead, "track pip");

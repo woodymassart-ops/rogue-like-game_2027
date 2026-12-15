@@ -511,7 +511,8 @@ namespace RogueLikeGame.UI
                             StarRow(marks, unit.Stars, 2);
                         }
                         ui.RivalDots(cell, enemy);
-                        ui.Inspect(cell, unit, enemy: enemy);
+                        ui.Inspect(cell, unit, enemy: enemy, unitBubble: true,
+                            onBubbleInspect: () => { if (ui._lesson == Lesson.Preview) ui.Observe(false); });
                         cell.RegisterCallback<ClickEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
                         cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
                     }
@@ -575,6 +576,7 @@ namespace RogueLikeGame.UI
             _allyTiles.Clear();
             _unitCells.Clear();
             _allies.Clear();
+            PruneUnitBubbles();
             foreach (int i in DepthOrder(Columns))
                 foreach (var rank in Ranks) Slot(_allies, rank, i, false);
             var side = _guide;
@@ -593,6 +595,7 @@ namespace RogueLikeGame.UI
             TeamLine(side);
             RefreshRival();
             _reserve.Clear();
+            PruneUnitBubbles();
             var columns = Box(_reserve, "row stockColumns");
             var units = Box(columns, "stockColumn");
             StockHeading(units, "Sword", Bench, RunEngine.BenchSize, "Banc");
@@ -667,12 +670,12 @@ namespace RogueLikeGame.UI
                     Badge(cell, partner, instanceId: unit.InstanceId);
                     Rank(cell, unit);
                     Dots(cell, unit);
-                    Inspect(cell, partner);
+                    Inspect(cell, partner, unitBubble: true);
                 }
                 return;
             }
-            cell.RegisterCallback<NavigationSubmitEvent>(_ => Select());
-            Drag(cell, unit, Select);
+            cell.RegisterCallback<NavigationSubmitEvent>(_ => { _selectedByKeyboard = true; Select(); });
+            Drag(cell, unit, () => { _selectedByKeyboard = false; Select(); });
             Drop(cell, Move);
             _moveTargets[cell] = Placement;
             if (unit == null)
@@ -691,7 +694,7 @@ namespace RogueLikeGame.UI
             var def = _session.Run.Engine.PreparedDefinition(State, unit, owner);
             bool misplaced = !bench && unit.Row != Preferred(unit);
             Inspect(cell, def, false, unit == _session.Selected && !_session.JustBought && !_shooting,
-                bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null);
+                bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null, unitBubble: true);
             Badge(cell, def, instanceId: unit.InstanceId);
             Rank(cell, unit);
             Dots(cell, unit, true);

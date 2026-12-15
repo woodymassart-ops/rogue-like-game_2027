@@ -119,13 +119,21 @@ namespace RogueLikeGame.UI
             _tip = _mobile ? Add(root, new ScrollView(), "tip") : Box(root, "tip");
             if (!_mobile) _tip.pickingMode = PickingMode.Ignore;
             OnSizeChanged(_tip, PositionTip);
+            SetupUnitBubble(root);
             HideTip();
             root.RegisterCallback<PointerDownEvent>(e =>
             {
                 _longPress = null;
+                if (e.button == 1 && !_mobile)
+                {
+                    HideTip(keepBubble: true);
+                    if (HandleUnitRightClick(e.position)) e.StopPropagation();
+                    return;
+                }
+                if (UnitBubbleOpen && _unitBubble.worldBound.Contains(e.position)) return;
                 if (_mobile && _owner != null && _tip.worldBound.Contains(e.position)) return;
                 if (_purchase != null && _purchase.worldBound.Contains(e.position)) return;
-                HideTip();
+                HideTip(keepBubble: UnitBubbleOpen);
                 if (_drawerOpen && _rival?.panel != null && !_rival.worldBound.Contains(e.position) &&
                     _rivalBody?.worldBound.Contains(e.position) != true)
                     ShowRival(false);
@@ -146,6 +154,14 @@ namespace RogueLikeGame.UI
             var panelRoot = root.panel.visualTree;
             void Cancel(NavigationCancelEvent e)
             {
+                if (UnitBubbleOpen || _tipPinned)
+                {
+                    HideUnitBubble();
+                    HideTip();
+                    _longPress = null;
+                    e.StopPropagation();
+                    return;
+                }
                 HideTip();
                 _longPress = null;
                 if (_mapOverlay != null)
@@ -204,6 +220,7 @@ namespace RogueLikeGame.UI
                 if (!Mathf.Approximately(_panel.scale, scale)) _panel.scale = scale;
                 BoardSafeRect = SafeAreaPanel.Board(new Rect(0, 0, safe.width / _pixels, safe.height / _pixels), false);
                 PlaceDecor(screen);
+                FrameBoard();
                 viewport.EnableInClassList("safeClip", safe != new Rect(Vector2.zero, screen));
                 SetBounds(viewport, safe.xMin / _pixels, (screen.y - safe.yMax) / _pixels,
                     safe.width / _pixels, safe.height / _pixels);
@@ -250,8 +267,9 @@ namespace RogueLikeGame.UI
         private void ClearPage()
         {
             HideTip();
+            _unitBubbles.Clear();
             ClearDiscoveryBanner();
-            _stage = _runeFloor = _highlights = null;
+            _stage = _foregroundLayer = _runeFloor = _highlights = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
             _session.Page.RemoveFromClassList("salon");
@@ -550,13 +568,15 @@ namespace RogueLikeGame.UI
                     Mathf.Clamp(y, top, Mathf.Max(top, bottom - size.y)));
         }
 
-        private void HideTip()
+        private void HideTip(bool keepBubble = false)
         {
             _raisedOffer?.RemoveFromClassList("raisedOffer");
             _purchase?.RemoveFromHierarchy();
             _purchase = _raisedOffer = null;
             _owner = null;
+            _tipPinned = false;
             _tip.style.display = DisplayStyle.None;
+            if (!keepBubble) HideUnitBubble();
         }
 
         /// <param name="note">Ligne d'alerte (rang déconseillé) ajoutée en tête.</param>
@@ -664,9 +684,9 @@ namespace RogueLikeGame.UI
 
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
-            RogueLikeGame.Gameplay.Run.RunEnemy enemy = default)
+            RogueLikeGame.Gameplay.Run.RunEnemy enemy = default, bool unitBubble = false, System.Action onBubbleInspect = null)
         {
-            return Tooltip(source, tap, selected, () =>
+            var openDetails = Tooltip(source, tap, selected, () =>
             {
                 var heading = Box(_tip, "row");
                 Icon(heading, unit.Element.ToString());
@@ -760,7 +780,9 @@ namespace RogueLikeGame.UI
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
                 Text(_tip, Story(unit.Id, "bio"), "detail wrap");
-            });
+            }, suppressMouseOverlay: unitBubble);
+            if (unitBubble) RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect);
+            return openDetails;
         }
 
         private static void TerrainTipHeader(VisualElement parent, TerrainKind kind)
@@ -784,7 +806,7 @@ namespace RogueLikeGame.UI
             Text(row, help, "gold wrap detail grow");
         }
 
-        private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill)
+        private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill, bool suppressMouseOverlay = false)
         {
             void Show()
             {
@@ -804,9 +826,10 @@ namespace RogueLikeGame.UI
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
                 else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 _tip.style.display = DisplayStyle.Flex;
+                _tip.BringToFront();
                 PositionTip(_tip.layout.size);
             }
-            void Leave() { if (_owner == source) HideTip(); }
+            void Leave() { if (_owner == source && !_tipPinned) HideTip(keepBubble: UnitBubbleOpen); }
             if (_mobile)
             {
                 IVisualElementScheduledItem hold = null;
@@ -833,16 +856,25 @@ namespace RogueLikeGame.UI
                 source.RegisterCallback<PointerLeaveEvent>(_ => Cancel());
                 source.RegisterCallback<DetachFromPanelEvent>(_ => Cancel());
             }
-            source.RegisterCallback<PointerEnterEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Show(); });
-            source.RegisterCallback<PointerLeaveEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Leave(); });
+            if (!suppressMouseOverlay)
+            {
+                source.RegisterCallback<PointerEnterEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Show(); });
+                source.RegisterCallback<PointerLeaveEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Leave(); });
+            }
             source.RegisterCallback<DetachFromPanelEvent>(_ => Leave());
             if (tap)
             {
                 source.focusable = true;
-                source.RegisterCallback<ClickEvent>(_ => Show());
-                source.RegisterCallback<NavigationSubmitEvent>(_ => Show());
+                if (!suppressMouseOverlay) source.RegisterCallback<ClickEvent>(_ => Show());
+                source.RegisterCallback<NavigationSubmitEvent>(_ =>
+                {
+                    HideUnitBubble();
+                    _tipPinned = false;
+                    Show();
+                });
             }
-            if (selected && !_mobile) source.schedule.Execute(Show);
+            if (selected && !_mobile && (!suppressMouseOverlay || _selectedByKeyboard))
+                source.schedule.Execute(Show);
             if (!_mobile) source.RegisterCallback<BlurEvent>(_ => Leave());
             return Open;
         }

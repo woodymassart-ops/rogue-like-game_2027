@@ -135,7 +135,7 @@ namespace RogueLikeGame.UI
                 // Le camp qui agit passe devant, pour que la ruée ne passe pas sous les silhouettes d'en face.
                 (caster.Side == CombatSide.Enemy ? _enemyCamp : _allyCamp)?.BringToFront();
                 _highlights.BringToFront();
-                _foreground.BringToFront();
+                if (_foreground.parent == _stage) _foreground.BringToFront();
                 _fx?.BringToFront();
                 CloseCutIn();
                 if (_strike.Slot == SkillSlot.Ultimate)
@@ -151,7 +151,7 @@ namespace RogueLikeGame.UI
                 _strike = null;
                 _allyCamp?.BringToFront();
                 _highlights.BringToFront();
-                _foreground.BringToFront();
+                if (_foreground.parent == _stage) _foreground.BringToFront();
                 _fx?.BringToFront();
             }
         }

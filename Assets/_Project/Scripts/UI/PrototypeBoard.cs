@@ -6,7 +6,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private VisualElement _stage, _decor, _foreground, _runeFloor, _highlights, _thread, _moon;
+        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _runeFloor, _highlights, _thread, _moon;
         private Image _wall, _far;
         private float _look, _angle, _stageStart;
         private int _zoom = 2;
@@ -15,7 +15,14 @@ namespace RogueLikeGame.UI
 
         private void FrameBoard()
         {
-            if (!_mobile || _stage == null) return;
+            if (_stage == null) return;
+            if (!_mobile)
+            {
+                _stage.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+                _stage.style.scale = new Scale(new Vector3(PresentationMath.DesktopBoardScale, PresentationMath.DesktopBoardScale, 1));
+                if (_foregroundLayer != null) _foregroundLayer.style.scale = _decor.style.scale;
+                return;
+            }
             // Le plateau a sa propre origine. Les runes, les cibles et les effets suivent la même transformation.
             var area = _preparingBoard ? BoardSafeRect :
                 Rect.MinMaxRect(0, 76, _session.Page.style.width.value.value, _session.Page.style.height.value.value - 48);
@@ -68,6 +75,8 @@ namespace RogueLikeGame.UI
             SetBounds(_decor, (screen.x / _pixels - 1280) / 2, (screen.y / _pixels - 720) / 2, 1280, 720);
             var target = new Scale(new Vector3(scale, scale, 1));
             if (!_decor.style.scale.value.Equals(target)) _decor.style.scale = target;
+            if (!_mobile && _foregroundLayer != null && !_foregroundLayer.style.scale.value.Equals(target))
+                _foregroundLayer.style.scale = target;
             if (_wall == null) BuildDecor();
         }
 
@@ -268,7 +277,15 @@ namespace RogueLikeGame.UI
             _highlights = Camp(board, "lights");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
             foreach (var cell in _terrain) DrawTerrain(cell);
-            board.Add(_foreground);
+            if (_mobile) board.Add(_foreground);
+            else
+            {
+                _foregroundLayer = Box(_session.Page, "plateau");
+                _foregroundLayer.pickingMode = PickingMode.Ignore;
+                _foregroundLayer.PlaceInFront(board);
+                _foregroundLayer.style.scale = _decor.style.scale;
+                _foregroundLayer.Add(_foreground);
+            }
             if (_duo && preparation) Text(board, "<color=#3ddcdc>◆ J1</color>    <color=#ff8c42>◆ J2</color>", "laneKey");
             return board;
         }
@@ -281,7 +298,7 @@ namespace RogueLikeGame.UI
             if (_highlights != null && _highlights.parent == plateau)
             {
                 _highlights.BringToFront();
-                _foreground.BringToFront();
+                if (_foreground.parent == plateau) _foreground.BringToFront();
             }
             return camp;
         }

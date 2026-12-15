@@ -4,7 +4,7 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 
 ## Typographie
 
-- **Pixelify Sans** © 2021 [The Pixelify Sans Project Authors](https://github.com/eifetx/Pixelify-Sans), sous [licence SIL Open Font License 1.1](../Assets/_Project/UI/Fonts/OFL-PixelifySans.txt).
+- **Pixelify Sans** © 2021 [The Pixelify Sans Project Authors](https://github.com/eifetx/Pixelify-Sans), sous [licence SIL Open Font License 1.1](../Assets/_Project/UI/Fonts/OFL-PixelifySans.txt). Glyphe C majuscule retouché pour le jeu le 15/12 (modification permise par l’OFL, aucun nom réservé déclaré).
 - **Manor Symbols** — six symboles pixel dessinés pour le jeu (→ ▲ ▼ ○ ● ★).
 
 ## Son

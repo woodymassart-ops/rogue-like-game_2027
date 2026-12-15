@@ -106,6 +106,13 @@ namespace RogueLikeGame.UI
                     ghost = Box(_session.Page, "ghost onboard");
                     Portrait(ghost, unit.Id);
                     line = Text(ghost, "", "roleLine");
+                    if (!_mobile)
+                    {
+                        float s = PresentationMath.DesktopBoardScale;
+                        ghost.style.scale = new Scale(new Vector3(s, s, 1));
+                        line.style.scale = new Scale(new Vector3(1f / s, 1f / s, 1));
+                        line.style.transformOrigin = new TransformOrigin(0, 0);
+                    }
                     BeginRoleHints(unit);
                 }
                 var hovered = _destinations.FindLast(x => HitSlot(x, pos));

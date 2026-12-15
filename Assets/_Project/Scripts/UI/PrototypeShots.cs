@@ -69,6 +69,18 @@ namespace RogueLikeGame.UI
         private void CheckCombatLayout()
         {
             CheckZones(_banner, _actorHud, _forecast, _menuButton.parent, _log, _speeds);
+            if (!_mobile)
+            {
+                foreach (var slot in _slots)
+                {
+                    var rect = slot.Cell.worldBound;
+                    if (rect.width <= 0 || rect.height <= 0) continue;
+                    if (rect.Overlaps(_banner.worldBound) || rect.Overlaps(_actorHud.worldBound) ||
+                        rect.Overlaps(_forecast.worldBound) || rect.Overlaps(_log.worldBound) ||
+                        rect.Overlaps(_speeds.worldBound))
+                        throw new InvalidOperationException("Case de combat masquée par le HUD.");
+                }
+            }
             foreach (var tile in _timeline.Children())
             {
                 var tag = tile.Q<Label>(className: "turnMark");
@@ -83,13 +95,12 @@ namespace RogueLikeGame.UI
             if (_mobile && _drawerOpen && _rivalBody != null)
                 CheckZones(_rivalBody, _forecast, _reserve, _shop, _guide);
             if (_purchase != null) CheckZones(_purchase, _shop);
-            if (_mobile)
-            {
-                foreach (var cell in _allyTiles.Select(tile => (VisualElement)tile.Cell).Concat(_enemyTiles.Values))
-                    if (cell.worldBound.Overlaps(_shop.worldBound) || cell.worldBound.Overlaps(_reserve.worldBound) ||
-                        cell.worldBound.Overlaps(_guide.worldBound))
-                        throw new InvalidOperationException("Case masquée par la réserve, Prêt ou l’étal.");
-            }
+            foreach (var cell in _allyTiles.Select(tile => (VisualElement)tile.Cell).Concat(_enemyTiles.Values))
+                if (cell.worldBound.Overlaps(_shop.worldBound) || cell.worldBound.Overlaps(_reserve.worldBound) ||
+                    cell.worldBound.Overlaps(_guide.worldBound) ||
+                    (!_mobile && (cell.worldBound.Overlaps(_banner.worldBound) || cell.worldBound.Overlaps(_forecast.worldBound) ||
+                        cell.worldBound.Overlaps(_synergyList.worldBound))))
+                    throw new InvalidOperationException("Case masquée par la réserve, Prêt ou l’étal.");
             foreach (var card in _offerCards)
                 if (card.worldBound.xMax > _shop.worldBound.xMax + 1 || card.Query<Label>().ToList().Any(l => l.isElided))
                     throw new InvalidOperationException("Débordement sur une offre : " +
@@ -206,6 +217,19 @@ namespace RogueLikeGame.UI
                         var effectIcons = _stage.Query<Image>(className: "effectIcon").ToList();
                         if (effectIcons.Count == 0 || effectIcons.Any(i => i.image == null))
                             throw new InvalidOperationException("Icônes d’effets sur la durée absentes sur les unités");
+                    }
+                    if (!_mobile && name is "03b-bulle-allie" or "03c-bulle-ennemi" or "04g-bulle-combat")
+                    {
+                        if (!UnitBubbleOpen)
+                            throw new InvalidOperationException("Bulle de clic droit absente");
+                        CheckZones(_unitBubble);
+                        var details = _unitBubble.Q<Button>(className: "unitBubbleDetails");
+                        if (details == null || details.isElided ||
+                            _unitBubble.Query<Label>().ToList().Any(l => l.isElided))
+                            throw new InvalidOperationException("Bulle de clic droit incomplète ou tronquée");
+                        if (name == "04g-bulle-combat" &&
+                            _unitBubble.Query<Image>(className: "effectIcon").ToList().Count == 0)
+                            throw new InvalidOperationException("Icônes d’effets absentes dans la bulle de combat");
                     }
                     if (name == "02m-nouveau-bandeau")
                     {
@@ -419,6 +443,21 @@ namespace RogueLikeGame.UI
             Send(Command.Move(0, State.Round, _session.Selected.InstanceId, 1, BoardRow.Front, false));
             if (Deployed == 0) { Application.Quit(1); yield break; }
             yield return Capture("03-placement");
+            if (!_mobile)
+            {
+                var allyCell = _allyTiles.FirstOrDefault(t => t.Unit != null && !t.Unit.Hero)?.Cell
+                    ?? _allyTiles.First(t => t.Unit != null).Cell;
+                if (!OpenUnitBubbleFor(allyCell)) { Fail("bulle allié impossible"); yield break; }
+                yield return null;
+                UpdateUnitBubble();
+                yield return Capture("03b-bulle-allie");
+                var enemyCell = _enemyTiles.Values.FirstOrDefault(c => _unitBubbles.Any(e => e.Source == c));
+                if (enemyCell == null || !OpenUnitBubbleFor(enemyCell)) { Fail("bulle ennemi impossible"); yield break; }
+                yield return null;
+                UpdateUnitBubble();
+                yield return Capture("03c-bulle-ennemi");
+                HideUnitBubble();
+            }
             Send(Command.Ready(0, State.Round));
             if (_replay == null) { Application.Quit(1); yield break; }
             int halfway = _session.Run.Combat.Events.Count / 2;
@@ -542,6 +581,7 @@ namespace RogueLikeGame.UI
             Place("haraald", 6);
             Place("brikk", 7);
             Prepare();
+            yield return capture("03d-camera-duo");
             void Dismiss()
             {
                 _session.Page.parent.Q(className: "veil")?.RemoveFromHierarchy();
@@ -783,6 +823,21 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return capture("04f-effets");
+            if (!_mobile)
+            {
+                var afflicted = _replay.Pieces.FirstOrDefault(p => !p.Dead &&
+                    Enumerable.Range((int)EffectKind.Poison, (int)EffectKind.FrostWard - (int)EffectKind.Poison + 1)
+                        .Any(k => p.Counters[k] > 0));
+                if (afflicted == null || !OpenUnitBubbleForActor(afflicted.Id))
+                {
+                    Fail("bulle de combat avec effets impossible");
+                    yield break;
+                }
+                yield return null;
+                UpdateUnitBubble();
+                yield return capture("04g-bulle-combat");
+                HideUnitBubble();
+            }
             FinishReplay();
         }
 

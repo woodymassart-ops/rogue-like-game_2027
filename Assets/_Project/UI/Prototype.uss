@@ -1075,3 +1075,78 @@
 }
 .compactHud .discoveryBody { font-size: 13px; }
 .compactHud .action.discoveryClose { width: 48px; }
+
+/* #127 · Bulle d'info compacte au clic droit au-dessus de la tête d'une unité. */
+.unitBubble {
+    position: absolute;
+    width: 300px;
+    padding: 8px 10px;
+    background-color: rgba(20, 14, 42, 0.96);
+    border-width: 2px;
+    border-color: var(--ally);
+    border-radius: 6px;
+}
+.unitBubble.foe { border-color: var(--enemy); }
+.unitBubbleHead { justify-content: space-between; flex-wrap: wrap; margin-bottom: 3px; }
+.unitBubbleName {
+    color: var(--gold);
+    -unity-font-style: bold;
+    font-size: var(--body);
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+.unitBubbleStats { flex-shrink: 0; margin-left: 6px; }
+.unitBubbleStats .icon { width: 15px; height: 15px; margin-right: 2px; }
+.unitBubbleStat {
+    font-size: 15px;
+    color: var(--cream);
+    -unity-font-style: bold;
+    margin: 0 5px 0 0;
+    padding: 0;
+    white-space: nowrap;
+}
+.unitBubbleMeta {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 4px 0;
+    padding: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.unitBubbleSkill {
+    color: var(--cream);
+    font-size: 14px;
+    margin: 0 0 5px 0;
+    padding: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.unitBubbleEffects { flex-wrap: wrap; margin-bottom: 5px; }
+.unitBubbleEffectChip {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 4px 2px 0;
+    padding: 1px 5px 1px 3px;
+    background-color: rgba(12, 9, 26, 0.92);
+    border-width: 1px;
+    border-color: #4b4466;
+    border-radius: 4px;
+}
+.unitBubbleEffectText {
+    font-size: 13px;
+    margin: 0 0 0 3px;
+    padding: 0;
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+.unitBubbleFooter { justify-content: flex-end; margin-top: 2px; }
+.action.unitBubbleDetails {
+    min-height: 32px;
+    height: 32px;
+    min-width: 88px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 14px;
+}
+.compactHud .action.unitBubbleDetails { min-height: 44px; height: 44px; }

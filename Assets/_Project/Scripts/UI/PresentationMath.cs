@@ -21,6 +21,58 @@ namespace RogueLikeGame.UI
         public static bool Shake(bool reduced, bool heavy, bool ultimate) => !reduced && (heavy || ultimate);
         public static bool Flash(bool reduced, bool hit) => !reduced && hit;
 
+        /// <summary>
+        /// Échelle du plateau sur PC (1280×720) : recule légèrement la caméra (+14,9 % de champ) pour dégager les unités
+        /// du HUD (boutique, réserve, Prêt) en solo comme en duo, sans recadrer les décors.
+        /// </summary>
+        public const float DesktopBoardScale = 0.87f;
+
+        /// <summary>Calcule l'emprise d'un rectangle du plateau après mise à l'échelle autour du centre (640, 360).</summary>
+        public static (float xMin, float yMin, float xMax, float yMax) ScaleBoardRect(
+            float xMin, float yMin, float xMax, float yMax, float scale = DesktopBoardScale,
+            float pivotX = 640f, float pivotY = 360f) =>
+            (pivotX + (xMin - pivotX) * scale, pivotY + (yMin - pivotY) * scale,
+             pivotX + (xMax - pivotX) * scale, pivotY + (yMax - pivotY) * scale);
+
+        /// <summary>
+        /// Positionne une bulle d'info compacte centrée au-dessus de la tête d'une unité, en restant dans la zone
+        /// visible : bascule sous les pieds si elle touche le haut de l'écran.
+        /// </summary>
+        public static (float x, float y, bool below) PlaceUnitBubble(
+            float anchorCenterX, float headTopY, float feetBottomY,
+            float bubbleWidth, float bubbleHeight,
+            float safeMinX, float safeMinY, float safeMaxX, float safeMaxY,
+            float margin = 8f)
+        {
+            float maxX = Math.Max(safeMinX, safeMaxX - bubbleWidth);
+            float x = Math.Max(safeMinX, Math.Min(anchorCenterX - bubbleWidth * 0.5f, maxX));
+            float aboveY = headTopY - bubbleHeight - margin;
+            bool below = aboveY < safeMinY;
+            float y = below ? feetBottomY + margin : aboveY;
+            float maxY = Math.Max(safeMinY, safeMaxY - bubbleHeight);
+            y = Math.Max(safeMinY, Math.Min(y, maxY));
+            return (x, y, below);
+        }
+
+        /// <summary>Extrait la première phrase d'une description de compétence (pour la bulle compacte).</summary>
+        public static string FirstSentence(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            string trimmed = text.Trim();
+            int end = trimmed.Length;
+            for (int i = 0; i < trimmed.Length; i++)
+            {
+                char c = trimmed[i];
+                if (c == '\n' || c == '\r') { end = i; break; }
+                if ((c == '.' || c == '!' || c == '?') && (i + 1 == trimmed.Length || char.IsWhiteSpace(trimmed[i + 1])))
+                {
+                    end = i + 1;
+                    break;
+                }
+            }
+            return trimmed.Substring(0, end).Trim();
+        }
+
         // --- Rythme du combat (secondes à ×1 ; ×2 et ×4 divisent par la vitesse) ---
 
         /// <summary>Durée de l'élan : anticipation (0 à 0,3 s) puis frappe ou vol du projectile (jusqu'à 0,6 s).</summary>
