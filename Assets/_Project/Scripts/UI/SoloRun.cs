@@ -87,7 +87,7 @@ namespace RogueLikeGame.UI
         /// <summary>Applique une commande déjà ordonnée (locale, ou reçue de l'hôte en ligne).</summary>
         public CommandResult Apply(Command command)
         {
-            var result = _engine.Apply(State, command);
+            var result = _engine.Apply(State, command, online: Remote);
             if (result.Success && State.Phase == RunPhase.Combat)
                 Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Enemies));
             return result;

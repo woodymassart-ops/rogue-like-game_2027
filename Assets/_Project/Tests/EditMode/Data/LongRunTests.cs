@@ -101,6 +101,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _assets.Clear();
         }
 
+        [TestCase(6, 100)]
+        [TestCase(8, 65)]
+        [TestCase(14, 100)]
+        [TestCase(15, 91)]
+        [TestCase(22, 100)]
+        public void DuoHealthAdjustmentPreservesAttackAndBossRounds(int round, int expectedHealth)
+        {
+            var unit = new UnitDefinition("test", "Test", Race.None, Element.None, 100, 10, 5);
+            var line = RunPlan.Long22[round];
+            var solo = line.EnemyDefinition(unit, 1);
+            var duo = line.EnemyDefinition(unit, 1, 2);
+            Assert.AreEqual(line.EnemyPercent, solo.MaxHealth);
+            Assert.AreEqual(expectedHealth, duo.MaxHealth);
+            Assert.AreEqual(solo.Attack, duo.Attack);
+        }
+
         [Test]
         public void LongRunPlan_HasTwentyTwoRounds()
         {

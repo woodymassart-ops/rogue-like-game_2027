@@ -611,6 +611,9 @@ namespace RogueLikeGame.UI
             bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
             _notice = Text(side, _coverError != null ? "Votre allié absent ne peut pas se préparer. " + _coverError :
                 Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
+            if (_session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed &&
+                State.Rival.DoorConfirmations == 3 && string.IsNullOrEmpty(_notice.text))
+                _notice.text = $"Carte · Moi : salle {State.Rival.Votes[Me] + 1} · Allié : salle {State.Rival.Votes[1 - Me] + 1}";
             var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
             Text(ready, Player.Ready ? "En attente…" : T("ui.ready.button"), "readyCaption");
             if (FreePlaces > 0)

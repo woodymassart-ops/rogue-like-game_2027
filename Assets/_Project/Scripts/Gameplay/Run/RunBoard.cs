@@ -77,9 +77,9 @@ namespace RogueLikeGame.Gameplay.Run
             return result;
         }
 
-        // Duo : 6 unités par joueur au maximum (5 recrues + le héros), demande de Woody après le test du 15/12.
+        // Duo : 5 unités par joueur au maximum (4 recrues + le héros), demande de Woody après le test du 15/12.
         public static int RecruitCapacity(int players, int rank) =>
-            players == 2 ? System.Math.Min(5, rank + 1) : rank + 1;
+            players == 2 ? System.Math.Min(4, rank + 1) : rank + 1;
 
         private static CommandResult Move(RunState state, PlayerState player, RunUnit unit, Command c)
         {

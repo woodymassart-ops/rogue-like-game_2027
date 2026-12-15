@@ -14,6 +14,47 @@ namespace RogueLikeGame.UI
         private VisualElement _field;
         private VisualElement _speeds;
         private int _speed = 1;
+        private Button _onlineSpeed, _onlineSkip;
+
+        private void RefreshPlayback()
+        {
+            if (_peer == null || _replay == null || _onlineSpeed == null) return;
+            _speed = _peer.PlaybackSpeed;
+            _onlineSpeed.text = $"Moi ×{_peer.MySpeed} · Allié ×{_peer.AllySpeed}\nCombat ×{_speed}";
+            _onlineSkip.text = _peer.WantsSkip ? "En attente de l'allié (1/2)" :
+                _peer.AllyWantsSkip ? "Passer (1/2)" : "Passer »";
+            _onlineSkip.tooltip = _peer.WantsSkip ? "Cliquer pour annuler" : "Passer avec votre allié";
+            if (_peer.SkipAgreed) FinishReplay();
+        }
+
+        private void BuildPlaybackControls()
+        {
+            if (_peer != null && !_partnerGone)
+            {
+                _onlineSpeed = Click(_speeds, "", () =>
+                    _peer.ChooseSpeed(_peer.MySpeed == 4 ? 1 : _peer.MySpeed * 2), "battleSkip");
+                _onlineSpeed.style.width = 196;
+                _onlineSpeed.tooltip = "Changer ma vitesse · ×1, ×2, ×4";
+                _onlineSkip = Click(_speeds, "", _peer.ToggleSkip, "battleSkip");
+                _onlineSkip.style.width = 240;
+                RefreshPlayback();
+                return;
+            }
+            foreach (int speed in new[] { 1, 2, 4 })
+            {
+                var button = Click(_speeds, "", () =>
+                {
+                    _audio.Play(Sound.UiClick, pitch: speed == 1 ? .94f : speed == 2 ? 1.06f : 1.19f);
+                    _speed = speed;
+                    foreach (var segment in _speeds.Query<Button>(className: "segment").ToList())
+                        segment.EnableInClassList("current", (int)segment.userData == speed);
+                }, "segment", quiet: true);
+                button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
+                button.userData = speed;
+                button.EnableInClassList("current", speed == _speed);
+            }
+            Click(_speeds, T("ui.combat.skip") + " »", FinishReplay, "battleSkip");
+        }
         private float _remaining;
         private VisualElement _timeline, _actorHud;
         private System.Action _animate;
@@ -70,21 +111,8 @@ namespace RogueLikeGame.UI
                 ui.PrepareStrikes(board);
                 ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
-                foreach (int speed in new[] { 1, 2, 4 })
-                {
-                    var button = ui.Click(ui._speeds, "", () =>
-                    {
-                        ui._audio.Play(Sound.UiClick, pitch: speed == 1 ? .94f : speed == 2 ? 1.06f : 1.19f);
-                        ui._speed = speed;
-                        foreach (var segment in ui._speeds.Query<Button>(className: "segment").ToList())
-                            segment.EnableInClassList("current", (int)segment.userData == speed);
-                    }, "segment", quiet: true);
-                    button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
-                    button.userData = speed;
-                    button.EnableInClassList("current", speed == ui._speed);
-                }
-                ui.Click(ui._speeds, T("ui.combat.skip") + " »", ui.FinishReplay, "battleSkip");
                 ui._replay = new CombatReplay(ui._session.Run.Combat);
+                ui.BuildPlaybackControls();
                 ui.CloseCutIn();
                 if (cursor == 0) ui.AdvanceReplay();
                 else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
@@ -279,7 +307,7 @@ namespace RogueLikeGame.UI
                     Send(Command.ChooseDoor(Me, next - 1, index));
                     if (_session.Run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
                 }), "grow door");
-                plate.EnableInClassList("chosen", rival.SelectedDoor == index);
+                plate.EnableInClassList("chosen", (!_session.Run.Remote || rival.DoorAgreed) && rival.SelectedDoor == index);
                 var room = _session.Run.Engine.Map(State)[next].Doors[index];
                 bool announced = room == RoomKind.Mystery && _session.Run.Engine.FollowUp(State,next) != 0;
                 Text(plate, announced ? "?! Suite" : RoomName(room), "doorName");

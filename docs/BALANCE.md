@@ -841,3 +841,22 @@ Bot raisonnable, Rival 1, arbre vide, graines 1 à 1 000 par niveau. Deux exécu
 | 17–22 | 15, 31, 20, 30, 18, 23 |
 
 Round moyen atteint 16,77. La base reste dans la cible de 35 à 45 %. Chaque round dès le cinquième compte des défaites. Les pics aux rounds 6 et 14 persistent. Les taux décroissent à chaque Menace, avec une baisse maximale de 12,9 points au passage à 2. Le duo reste à mesurer.
+
+
+## #126 · Duo à cinq unités par joueur · 15/12/2026
+
+Chaque joueur déploie son héros et au plus quatre recrues. Les rangs 1, 2 et 3 ouvrent respectivement deux, trois et quatre places de recrue. Les rangs suivants conservent ce plafond. La progression solo reste inchangée.
+
+**Entretien avec Rival.** Le barème actuel reste de 3 lueurs par unité ★★★ déployée chez son propriétaire, avec 4 lueurs protégées avant bonus. Le banc et l’épargne restent exclus. Ce coût suit déjà le nombre d’unités concernées.
+
+**Difficulté.** Sur les graines 1 201 à 1 400, le passage de six à cinq unités fait tomber les victoires de 35 à 11. Ramener uniquement les boss de 160 % à 130 % de PV donne encore 11 victoires. Le réglage retenu conserve les combats de boss et l’acte 1. Aux rounds 8–13 et 15–21, le coefficient de PV des vagues fixes et du Rival en duo passe à 65 % du coefficient normal du round, arrondi à l’entier inférieur avant application aux PV. L’attaque reste inchangée.
+
+Comparaison hors Unity avec le simulateur existant `RunSimulation.Campaign`, bot raisonnable en duo libre, Rival niveau 1, relais actif, graines 1 201 à 2 200.
+
+| Configuration | Arrivées au duc | Victoires sur 1 000 |
+|---|---:|---:|
+| Six unités, référence 0.50.0 | 187 | 186 |
+| Cinq unités, coefficient à 70 % hors boss dès l’acte 2 | 152 | 143 |
+| Cinq unités, coefficient à 65 % hors boss dès l’acte 2 | 187 | 174 |
+
+Le réglage retrouve le nombre d’arrivées au duc avec 1,2 point de victoire en moins. Ces simulations utilisent les choix du bot en duo local. Vérifier en duo humain le ressenti des actes 2 et 3 et le dernier combat.

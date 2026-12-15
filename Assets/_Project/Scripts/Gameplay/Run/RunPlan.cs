@@ -29,13 +29,15 @@ namespace RogueLikeGame.Gameplay.Run
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
         public int EnemyPercent => Round >= 15 && Round <= 21 ? 140 + (Round - 15) * 4 : 100;
 
-        public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars)
+        public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars, int players = 1)
         {
             var u = RunEngine.AtStars(unit, stars);
             int percent = EnemyPercent;
-            if (percent == 100) return u;
-            int Scale(int value) => (int)Math.Min(int.MaxValue, (long)value * percent / 100);
-            return new UnitDefinition(u.Id, u.Name, u.Race, u.Element, Scale(u.MaxHealth), Scale(u.Attack),
+            // #126 : compenser la cinquième recrue retirée sans toucher aux combats de boss.
+            int healthPercent = players == 2 && Round >= 8 && !Boss ? percent * 65 / 100 : percent;
+            if (percent == 100 && healthPercent == 100) return u;
+            int Scale(int value, int rate) => (int)Math.Min(int.MaxValue, (long)value * rate / 100);
+            return new UnitDefinition(u.Id, u.Name, u.Race, u.Element, Math.Max(1, Scale(u.MaxHealth, healthPercent)), Scale(u.Attack, percent),
                 u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive,
                 u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow, u.Periodic, u.OnDeath,
                 u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
@@ -158,7 +160,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             foreach (var (row, column, id, stars) in Wave(round, players))
             {
-                var definition = this[round].EnemyDefinition(lookup(id), stars);
+                var definition = this[round].EnemyDefinition(lookup(id), stars, players);
                 if (players == 2 && IsBoss(id)) definition = DuoBoss(definition);
                 int weight = IsBoss(id) ? 0 : id == "ysold" ? 2 * stars + 1 : stars;
                 yield return new RunEnemy(new UnitPlacement(definition, CombatSide.Enemy, row, column), weight);

@@ -63,6 +63,9 @@ namespace RogueLikeGame.UI
                 bool duo = ui.State.Players.Length == 2 &&
                     (exits.Count > 1 || target.Doors[exits[0]] == RoomKind.Merchant);
                 bool online = ui._peer != null;
+                bool agreement = online && exits.Count > 1;
+                bool waiting = false;
+                int confirmations = rival.DoorConfirmations;
                 int player = online ? ui.Me : 0;
                 var votes = (int[])rival.Votes.Clone();
                 var vetoes = (bool[])rival.Vetoes.Clone();
@@ -117,14 +120,22 @@ namespace RogueLikeGame.UI
                 merchant = ui.Click(footer, "", () => { buys[player] = !buys[player]; Refresh(); }, "grow");
                 confirm = ui.Click(footer, "Confirmer", () =>
                 {
-                    if (!ui._mapMoving) ui.StartCoroutine(Travel());
+                    if (ui._mapMoving) return;
+                    if (agreement)
+                    {
+                        waiting = true;
+                        ui.Send(Command.ChooseDoor(player, ui.State.Round, choice));
+                        Refresh();
+                        return;
+                    }
+                    ui.StartCoroutine(Travel());
                 }, "primary grow", quiet: true);
 
                 System.Collections.IEnumerator Travel()
                 {
                     ui._mapMoving = true;
                     panel.SetEnabled(false);
-                    choice = votes[Mathf.Max(0, rival.WinningPlayer(votes, vetoes))];
+                    if (!agreement) choice = votes[Mathf.Max(0, rival.WinningPlayer(votes, vetoes))];
                     Refresh();
                     // Le pion marche le long du couloir : petits bonds, empreintes dorées, puis arrivée marquée.
                     const float walk = 1.25f;
@@ -164,7 +175,7 @@ namespace RogueLikeGame.UI
                     for (int i = 0; i < votes.Length; i++)
                     {
                         if ((online && i != player) || ui.State.Players[i].Ready) continue;
-                        if (votes[i] != rival.Votes[i] || vetoes[i] != rival.Vetoes[i])
+                        if (!agreement && (votes[i] != rival.Votes[i] || vetoes[i] != rival.Vetoes[i]))
                             ui.Send(Command.ChooseDoor(i, ui.State.Round, votes[i], vetoes[i]));
                         bool order = target.Doors[votes[i]] == RoomKind.Merchant && buys[i];
                         if (order != ui.State.Players[i].BuyAtMerchant) ui.Send(Command.ToggleMerchant(i, ui.State.Round));
@@ -203,7 +214,7 @@ namespace RogueLikeGame.UI
                         int index = j;
                         bool accessible = column == target && exits.Contains(j);
                         var node = accessible
-                            ? ui.Click(lane, "", () => { votes[player] = choice = index; Refresh(); }, "mapRoom")
+                            ? ui.Click(lane, "", () => { waiting = false; votes[player] = choice = index; Refresh(); }, "mapRoom")
                             : Box(lane, "mapRoom");
                         node.style.left = Length.Percent(50 + (2 * j + 1 - column.Doors.Count) * 10);
                         nodes[i, j] = node;
@@ -241,8 +252,16 @@ namespace RogueLikeGame.UI
                     if (online && duo)
                     {
                         int other = 1 - player;
-                        if (votes[other] != rival.Votes[other] || vetoes[other] != rival.Vetoes[other])
+                        if (agreement && waiting && rival.DoorAgreed && rival.Votes[player] == choice)
                         {
+                            votes[other] = choice;
+                            ui.StartCoroutine(Travel());
+                            return;
+                        }
+                        if (confirmations != rival.DoorConfirmations || votes[other] != rival.Votes[other] ||
+                            vetoes[other] != rival.Vetoes[other])
+                        {
+                            confirmations = rival.DoorConfirmations;
                             votes[other] = rival.Votes[other];
                             vetoes[other] = rival.Vetoes[other];
                             Refresh();
@@ -304,7 +323,8 @@ namespace RogueLikeGame.UI
                     {
                         foreach (int j in exits)
                         for (int p = 0; p < 2; p++)
-                            markers[j, p].style.display = votes[p] == j ? DisplayStyle.Flex : DisplayStyle.None;
+                            markers[j, p].style.display = votes[p] == j &&
+                                (!agreement || p == player || rival.DoorConfirmed(p)) ? DisplayStyle.Flex : DisplayStyle.None;
                     }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
@@ -313,7 +333,17 @@ namespace RogueLikeGame.UI
                     var owner = ui.State.Players[player];
                     purse.text = $"    {owner.Lueurs} lueurs";
                     bool buy = buys[player];
-                    if (duo)
+                    if (agreement)
+                    {
+                        int other = 1 - player;
+                        string ally = rival.DoorConfirmed(other) ? $"salle {votes[other] + 1}" : "en attente";
+                        string status = waiting ? "En attente de l'allié" : "Confirmez la même salle";
+                        switcher.text = $"Moi · salle {choice + 1}    Allié · {ally}\n{status}";
+                        confirm.text = waiting ? "En attente…" : "Confirmer";
+                        confirm.SetEnabled(!waiting && !owner.Ready);
+                        veto.style.display = DisplayStyle.None;
+                    }
+                    else if (duo)
                     {
                         int winner = rival.WinningPlayer(votes, vetoes);
                         string Vote(int i) => $"J{i + 1} · salle {votes[i] + 1}" + (vetoes[i] ? " (veto)" : "");

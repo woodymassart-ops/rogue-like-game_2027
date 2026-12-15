@@ -89,6 +89,15 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.AreEqual(RunPhase.Combat, host.State.Phase);
             Assert.AreEqual(RunPhase.Combat, guest.State.Phase);
             Assert.AreEqual(host.Combat.Fingerprint, guest.Combat.Fingerprint);
+            // Les commandes de préparation sont suspendues pendant la lecture.
+            h.ChooseSpeed(4);
+            g.ChooseSpeed(2);
+            g.ToggleSkip();
+            Pump();
+            Assert.AreEqual(2, h.PlaybackSpeed);
+            Assert.AreEqual(2, g.PlaybackSpeed);
+            Assert.IsTrue(h.AllyWantsSkip);
+            Assert.IsFalse(h.SkipAgreed);
             var a = new CombatReplay(host.Combat);
             var b = new CombatReplay(guest.Combat);
             while (a.Step()) { Assert.IsTrue(b.Step()); Assert.AreEqual(a.Cursor, b.Cursor); }
@@ -102,7 +111,9 @@ namespace RogueLikeGame.Tests.EditMode.Network
         public void DuoLimitsRecruitsAndPreservesSoloProgression()
         {
             Assert.AreEqual(2, RunEngine.RecruitCapacity(2, 1));
-            Assert.AreEqual(5, RunEngine.RecruitCapacity(2, 6)); // 5 recrues + le héros = 6 unités
+            Assert.AreEqual(3, RunEngine.RecruitCapacity(2, 2));
+            Assert.AreEqual(4, RunEngine.RecruitCapacity(2, 3));
+            Assert.AreEqual(5, 1 + RunEngine.RecruitCapacity(2, 6)); // héros compris
             Assert.AreEqual(7, RunEngine.RecruitCapacity(1, 6));
         }
 
@@ -124,18 +135,18 @@ namespace RogueLikeGame.Tests.EditMode.Network
             (duo.HostLink, duo.GuestLink) = MemoryLink.Pair();
             duo.Host = _engine.Create(seed, 2);
             duo.HostPeer = new LockstepPeer(true, duo.HostLink, "v", duo.Host.CatalogFingerprint, seed,
-                c => _engine.Apply(duo.Host, c), null, () => LockstepPeer.Checksum(duo.Host));
+                c => _engine.Apply(duo.Host, c, online: true), null, () => LockstepPeer.Checksum(duo.Host));
             duo.GuestPeer = new LockstepPeer(false, duo.GuestLink, guestVersion, duo.Host.CatalogFingerprint, 0,
                 c =>
                 {
-                    var r = _engine.Apply(duo.Guest, c);
+                    var r = _engine.Apply(duo.Guest, c, online: true);
                     guestDrift?.Invoke(duo.Guest);
                     return r;
                 }, null, () => LockstepPeer.Checksum(duo.Guest));
             duo.GuestPeer.Welcomed += (s, log) =>
             {
                 duo.Guest = _engine.Create(s, 2);
-                foreach (var c in log) _engine.Apply(duo.Guest, c);
+                foreach (var c in log) _engine.Apply(duo.Guest, c, online: true);
                 duo.GuestPeer.Resume(log.Count);
             };
             duo.HostPeer.Desynced += duo.Desyncs.Add;
@@ -282,7 +293,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [Test]
-        public void LateJoinReplaysThirdRoomAndTiedVote()
+        public void LateJoinReplaysThirdRoomAgreement()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
@@ -290,8 +301,8 @@ namespace RogueLikeGame.Tests.EditMode.Network
             var duo = Start(1202);
             // Avant la poignée de main, l'hôte enregistre les deux votes et le combat.
             Assert.IsTrue(duo.HostPeer.Submit(Command.ChooseDoor(0, 1, 2)).Success);
-            Assert.IsTrue(duo.HostPeer.SubmitFor(1, Command.ChooseDoor(1, 1, 0)).Success);
-            int expected = duo.Host.Rival.TiePlayer == 0 ? 2 : 0;
+            Assert.IsTrue(duo.HostPeer.SubmitFor(1, Command.ChooseDoor(1, 1, 2)).Success);
+            const int expected = 2;
             Assert.IsTrue(duo.HostPeer.Submit(Command.Ready(0, 1)).Success);
             Assert.IsTrue(duo.HostPeer.SubmitFor(1, Command.Ready(1, 1)).Success);
             duo.Pump();
@@ -302,6 +313,101 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 Assert.AreEqual(expected, state.CurrentRoom);
             }
             Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest));
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [Test]
+        public void PlaybackUsesLowerSpeedAndTwoRevocableVotes()
+        {
+            var duo = Start(42);
+            duo.Pump();
+            var host = duo.HostPeer;
+            var guest = duo.GuestPeer;
+            host.Submit(Command.Ready(0, 1));
+            guest.Submit(Command.Ready(1, 1));
+            duo.Pump();
+            Assert.AreEqual(RunPhase.Combat, duo.Host.Phase);
+            int count = host.Log.Count;
+            duo.HostLink.Inject($"PLAY|{count - 1}|0");
+            duo.Pump();
+            Assert.IsFalse(host.AllyWantsSkip);
+            host.ChooseSpeed(4);
+            Assert.AreEqual(1, host.PlaybackSpeed);
+            guest.ChooseSpeed(2);
+            duo.Pump();
+            Assert.AreEqual(4, guest.AllySpeed);
+            Assert.AreEqual(2, host.AllySpeed);
+            Assert.AreEqual(2, host.PlaybackSpeed);
+            Assert.AreEqual(2, guest.PlaybackSpeed);
+            guest.ChooseSpeed(4);
+            duo.Pump();
+            Assert.AreEqual(4, guest.PlaybackSpeed);
+            host.ChooseSpeed(1);
+            guest.ToggleSkip();
+            duo.Pump();
+            Assert.AreEqual(1, guest.PlaybackSpeed);
+            Assert.IsTrue(guest.WantsSkip && host.AllyWantsSkip);
+            Assert.IsFalse(host.SkipAgreed || guest.SkipAgreed);
+            guest.ToggleSkip();
+            duo.Pump(); // L'hôte a reçu le retrait avant de voter.
+            host.ToggleSkip();
+            duo.Pump();
+            Assert.IsFalse(host.SkipAgreed || guest.SkipAgreed);
+            Assert.IsTrue(host.WantsSkip && !guest.WantsSkip);
+            guest.ToggleSkip();
+            duo.Pump();
+            Assert.IsTrue(host.SkipAgreed && guest.SkipAgreed);
+            Assert.AreEqual(count, guest.Log.Count);
+            Assert.AreEqual(count, host.Log.Count);
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [Test]
+        public void LocalDuoStillResolvesDifferentDoors()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var engine = PrototypeManor.CreateEngine(db, 22, rival);
+            var state = engine.Create(1202, 2);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 1, 2)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(1, 1, 0)).Success);
+            int expected = state.Rival.TiePlayer == 0 ? 2 : 0;
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(1, 1)).Success);
+            var result = CombatSimulator.Run(engine.BuildCombatSetup(state));
+            Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+            Assert.AreEqual(expected, state.CurrentRoom);
+        }
+
+        [Test]
+        public void OnlineForkRequiresTwoExplicitMatchingChoices()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            _engine = PrototypeManor.CreateEngine(db, 22, rival);
+            var duo = Start(1202);
+            duo.Pump();
+            var host = duo.HostPeer;
+            var guest = duo.GuestPeer;
+            Assert.IsFalse(host.Submit(Command.Ready(0, 1)).Success);
+            Assert.IsFalse(host.Submit(Command.ChooseDoor(0, 1, 2, true)).Success);
+            Assert.IsTrue(host.Submit(Command.ChooseDoor(0, 1, 0)).Success);
+            Assert.IsFalse(host.Submit(Command.Ready(0, 1)).Success);
+            Assert.IsFalse(host.SubmitFor(1, Command.ChooseDoor(1, 1, 0)).Success);
+            guest.Submit(Command.ChooseDoor(1, 1, 2));
+            guest.Submit(Command.Ready(1, 1));
+            duo.Pump();
+            Assert.IsFalse(duo.Host.Players[1].Ready);
+            Assert.IsFalse(host.Submit(Command.Ready(0, 1)).Success);
+            CollectionAssert.AreEqual(new[] { 0, 2 }, duo.Guest.Rival.Votes);
+            Assert.IsTrue(host.Submit(Command.ChooseDoor(0, 1, 2)).Success);
+            duo.Pump();
+            Assert.IsTrue(duo.Host.Rival.DoorAgreed && duo.Guest.Rival.DoorAgreed);
+            Assert.IsTrue(host.Submit(Command.Ready(0, 1)).Success);
+            guest.Submit(Command.Ready(1, 1));
+            duo.Pump();
+            Assert.AreEqual(RunPhase.Combat, duo.Guest.Phase);
+            Assert.AreEqual(0, duo.Host.Rival.DoorConfirmations);
             Assert.IsEmpty(duo.Desyncs);
         }
 

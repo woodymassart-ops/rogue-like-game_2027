@@ -609,7 +609,7 @@ namespace RogueLikeGame.Gameplay.Run
             return stars switch { 1 => Math.Max(1, cost - 1), 2 => cost * 2, 3 => cost * 6, _ => 0 };
         }
 
-        public CommandResult Apply(RunState state, Command command)
+        public CommandResult Apply(RunState state, Command command, bool online = false)
         {
             if (state == null || state.Phase != RunPhase.Preparation) return new CommandResult(CommandError.Phase, "Préparation fermée.");
             var check = CheckCompatibility(state);
@@ -831,12 +831,20 @@ namespace RogueLikeGame.Gameplay.Run
                     if ((uint)command.Amount > 1 || command.Amount == 1 &&
                         (state.Rival.DoorCount < 2 || !state.Rival.CanVeto(command.PlayerId)))
                         return new CommandResult(CommandError.Offer, "Veto indisponible.");
+                    if (online)
+                    {
+                        if (command.Amount != 0)
+                            return new CommandResult(CommandError.Ally, "Le chemin se choisit ensemble.");
+                        state.Rival.DoorConfirmations |= 1 << command.PlayerId;
+                    }
                     state.Rival.Vetoes[command.PlayerId] = command.Amount == 1;
                     if (Map(state.Seed)[state.Round + 1].Doors[command.Slot] != RoomKind.Merchant)
                         p.BuyAtMerchant = false;
                     state.Rival.Votes[command.PlayerId] = command.Slot;
                     break;
                 case CommandKind.Ready:
+                    if (online && state.Rival != null && !state.Rival.DoorAgreed)
+                        return new CommandResult(CommandError.Ally, "Confirmez tous les deux la même salle sur la carte.");
                     if (p.Units.Any(x => x.PendingAwakening))
                         return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
                     if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
@@ -848,7 +856,11 @@ namespace RogueLikeGame.Gameplay.Run
                         if (!reward.Success) return reward;
                     }
                     p.Ready = true;
-                    if (state.Players.All(x => x.Ready)) state.Phase = RunPhase.Combat;
+                    if (state.Players.All(x => x.Ready))
+                    {
+                        if (online && state.Rival != null) state.Rival.DoorConfirmations = 0;
+                        state.Phase = RunPhase.Combat;
+                    }
                     break;
                 default:
                     return new CommandResult(CommandError.UnknownCommand, "Commande inconnue.");

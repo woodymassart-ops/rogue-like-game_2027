@@ -187,6 +187,11 @@ namespace RogueLikeGame.UI
         /// <summary>Le premier appui du round avec des places libres et un banc occupé rappelle les places ; le second part.</summary>
         private void PressReady()
         {
+            if (_session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed)
+            {
+                OpenMap();
+                return;
+            }
             if (FreePlaces > 0 && Bench > 0 && _remindedRound != State.Round)
             {
                 _remindedRound = State.Round;

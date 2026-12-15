@@ -23,6 +23,10 @@ namespace RogueLikeGame.Gameplay.Run
         public RivalSide[] Alternative = Array.Empty<RivalSide>();
         public RivalTeam[] OtherTeams = Array.Empty<RivalTeam>();
         public int[] Votes;
+        // En ligne, la première sortie présélectionnée ne vaut pas confirmation.
+        public int DoorConfirmations;
+        public bool DoorConfirmed(int seat) => (DoorConfirmations & (1 << seat)) != 0;
+        public bool DoorAgreed => DoorCount <= 1 || (DoorConfirmations == 3 && Votes[0] == Votes[1]);
         public bool[] Vetoes = new bool[2], Spent = new bool[2];
         public int TiePlayer, Interest, RaisedRound;
         public string Causes = "", LastCombatCauses = "";

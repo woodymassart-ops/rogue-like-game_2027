@@ -54,7 +54,49 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 2;
+        public const int Protocol = 3;
+
+        // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
+        // distingue aussi deux essais du même round. Seul l'hôte valide les clics.
+        private readonly int[] _speeds = { 1, 1 };
+        private int _skipMask;
+        public int MySpeed => _speeds[Seat];
+        public int AllySpeed => _speeds[1 - Seat];
+        public int PlaybackSpeed => Math.Min(MySpeed, AllySpeed);
+        public bool WantsSkip => (_skipMask & (1 << Seat)) != 0;
+        public bool AllyWantsSkip => (_skipMask & (1 << (1 - Seat))) != 0;
+        public bool SkipAgreed => _skipMask == 3;
+        public event Action PlaybackChanged;
+
+        public void ChooseSpeed(int speed)
+        {
+            if (!ValidSpeed(speed)) throw new ArgumentOutOfRangeException(nameof(speed));
+            RequestPlayback(speed);
+        }
+
+        public void ToggleSkip() => RequestPlayback(0);
+
+        private static bool ValidSpeed(int speed) => speed == 1 || speed == 2 || speed == 4;
+
+        private void RequestPlayback(int value)
+        {
+            if (!Partner) return;
+            if (IsHost) ChangePlayback(0, value);
+            else _link.Send(FormattableString.Invariant($"PLAY|{_log.Count}|{value}"));
+        }
+
+        private void ChangePlayback(int seat, int value)
+        {
+            if (SkipAgreed) return;
+            if (value == 0) _skipMask ^= 1 << seat;
+            else if (ValidSpeed(value)) _speeds[seat] = value;
+            else return;
+            SendPlayback();
+            PlaybackChanged?.Invoke();
+        }
+
+        private void SendPlayback() => _link.Send(FormattableString.Invariant(
+            $"PLAYBACK|{_log.Count}|{_speeds[0]}|{_speeds[1]}|{_skipMask}"));
         public int Threat { get; private set; }
         public HeroTree HostTree { get; private set; }
         public HeroTree GuestTree { get; private set; }
@@ -124,7 +166,7 @@ namespace RogueLikeGame.Network
         /// <summary>Hôte seul : joue une commande à la place d'un siège (allié parti).</summary>
         public CommandResult SubmitFor(int seat, Command command)
         {
-            if (!IsHost) return CommandResult.Pending();
+            if (!IsHost || Partner) return CommandResult.Pending();
             command.PlayerId = seat;
             return Order(command);
         }
@@ -140,6 +182,8 @@ namespace RogueLikeGame.Network
             {
                 _wasOpen = false;
                 Partner = false;
+                _skipMask = 0;
+                _speeds[1 - Seat] = 1;
                 Disconnected?.Invoke();
             }
         }
@@ -196,6 +240,7 @@ namespace RogueLikeGame.Network
 
         private void AfterApply(int seq, Command command)
         {
+            _skipMask = 0;
             if (_checksum == null) return;
             string sum = _checksum();
             _mine[seq] = sum;
@@ -235,6 +280,7 @@ namespace RogueLikeGame.Network
                             HostTree = HostTree, GuestTree = GuestTree };
                         _link.Send(Join("WELCOME", Seed.ToString(CultureInfo.InvariantCulture), JsonUtility.ToJson(log)));
                         Partner = true;
+                        SendPlayback();
                         PartnerJoined?.Invoke();
                     }
                     break;
@@ -259,6 +305,23 @@ namespace RogueLikeGame.Network
                 case "REFUSE" when !IsHost:
                     Refusal = part.Length > 1 ? Rest(part, 1) : "Refusé.";
                     _link.Close();
+                    break;
+                case "PLAY" when IsHost && Partner && part.Length == 3:
+                    if (part[1] == _log.Count.ToString(CultureInfo.InvariantCulture) &&
+                        int.TryParse(part[2], NumberStyles.None, CultureInfo.InvariantCulture, out int value))
+                        ChangePlayback(1, value);
+                    break;
+                case "PLAYBACK" when !IsHost && Partner && part.Length == 5:
+                    // Le CMD du second Prêt peut précéder ce message dans le même lot.
+                    Flush();
+                    if (part[1] != _log.Count.ToString(CultureInfo.InvariantCulture) ||
+                        !int.TryParse(part[2], out int hostSpeed) || !ValidSpeed(hostSpeed) ||
+                        !int.TryParse(part[3], out int guestSpeed) || !ValidSpeed(guestSpeed) ||
+                        !int.TryParse(part[4], out int mask) || (uint)mask > 3) break;
+                    _speeds[0] = hostSpeed;
+                    _speeds[1] = guestSpeed;
+                    _skipMask = mask;
+                    PlaybackChanged?.Invoke();
                     break;
                 case "REQ" when IsHost && part.Length >= 2:
                     var request = FromJson(Rest(part, 1));

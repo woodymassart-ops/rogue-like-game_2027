@@ -179,7 +179,14 @@ namespace RogueLikeGame.UI
             Wire(_peer);
             _peer.PartnerJoined += () =>
             {
-                if (_partnerGone) { _partnerGone = false; _coverError = null; Notice("Votre allié est de retour."); return; }
+                if (_partnerGone)
+                {
+                    _partnerGone = false;
+                    _coverError = null;
+                    if (_replay != null) { _speeds.Clear(); BuildPlaybackControls(); }
+                    Notice("Votre allié est de retour.");
+                    return;
+                }
                 Prepare();
             };
             _session.Run.Link = _peer;
@@ -188,6 +195,7 @@ namespace RogueLikeGame.UI
         private void Wire(LockstepPeer peer)
         {
             peer.Applied += OnNetApplied;
+            peer.PlaybackChanged += RefreshPlayback;
             peer.Applied += (c, r) => Debug.Log($"[Coop] appliquée {(c == null ? "refus" : c.Kind.ToString())} J{(c?.PlayerId ?? -1) + 1} · journal {peer.Log.Count}");
             peer.PartnerJoined += () =>
             {
@@ -209,6 +217,11 @@ namespace RogueLikeGame.UI
                 if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 _session.Page.SetEnabled(true);
                 _partnerGone = peer.IsHost;
+                if (_partnerGone && _replay != null)
+                {
+                    _speeds.Clear();
+                    BuildPlaybackControls();
+                }
                 _coveredRound = -1;
                 Notice(peer.IsHost
                     ? "Votre allié s’est déconnecté. Il peut revenir avec le même code ; vous pouvez continuer, ses choix seront automatiques."
@@ -260,6 +273,11 @@ namespace RogueLikeGame.UI
             {
                 var command = _session.Run.Engine.NextAbsentCommand(State, 1);
                 if (command == null) break;
+                if (command.Kind == CommandKind.Ready && State.Rival != null && !State.Rival.DoorAgreed)
+                {
+                    if (!State.Rival.DoorConfirmed(0)) break;
+                    command = Command.ChooseDoor(1, State.Round, State.Rival.Votes[0]);
+                }
                 if (--budget < 0) { _coverError = "Trop de décisions successives."; break; }
                 var result = _peer.SubmitFor(1, command);
                 if (!result.Success) { _coverError = result.Error; break; }

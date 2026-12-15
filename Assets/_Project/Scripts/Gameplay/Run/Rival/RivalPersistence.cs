@@ -24,7 +24,7 @@ namespace RogueLikeGame.Gameplay.Run
             var team = round == state.Round + 1 ? rival.Preview(round, index) : rival.Teams.Single(t => t.Round == round);
             return team.Cells.Select(c => new RunEnemy(new UnitPlacement(Plan[round].EnemyDefinition(resolve(c.Id),
                 Math.Min(3, c.Stars + (round == state.Round && state.Events.EnemyStar[c.Column / ColumnsPerPlayer] &&
-                    team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0))),
+                    team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0)), state.Players.Length),
                 CombatSide.Enemy, c.Row, c.Column), c.Id == "ysold" ? 2 * c.Stars + 1 : c.Stars,
                 items: Array.AsReadOnly(c.Items), ghost: c.Ghost)).ToArray();
         }
