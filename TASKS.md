@@ -1,3 +1,7 @@
+> **#129 · Murs R6 et R14 lissés · Codex, relu par Claude · Fait (0.54.0)** — `codex/129-murs-r6-r14`
+> - PV et ATQ des vagues R6/R7/R14/R22 à 80/135/95/109 %. Hors Unity sur 1 000 graines par mode, solo 423 → 426 victoires, duo 174 → 159. 41 cas ciblés réussis. Presets et équipe de référence inchangés.
+> - Claude, lancer EditMode et BalanceReport (406–446 victoires solo). Comparer R6/R14 et R7/R22, vérifier R15 ordinaire et le report au R17 en duo #126. Voir docs/BALANCE.md.
+
 > **#128 · Carte : Plan du manoir et scènes des salles · Codex, relu par Claude · Fait (0.53.0, + ligature « fi » de la police désactivée)** — `codex/128-plan-manoir`, décision de Woody du 15/12.
 > - Plan par étage, brouillard, parcours coudé, quatre scènes Antigravity et script Pillow. Marchand, Repos et Trésor sont illustrés avant confirmation sur le plan. Mystère est aussi illustré dans la rencontre. Moteur et accord #126 inchangés. Voir GDD et CREDITS (déclaration Steam).
 > - Roslyn hors Unity et 9 tests .NET réussis (brouillard, placement, empreintes duo, 6 tests ManorMap). Pour Claude, lancer EditMode dont les quatre chargements de textures, puis PrototypeShots en 1280×720 et 1920×1080. Vérifier `22-carte`, `22b-deplacement`, `22c-itineraire`, `23-veto`, `128-acte2-*`, `24-promesse`, `32-pnj` et `29-double-suite`. Contrôler le focus, le défilement, le trajet et l’accord en ligne. Aucune capture produite ici (Unity et jeu exclus).

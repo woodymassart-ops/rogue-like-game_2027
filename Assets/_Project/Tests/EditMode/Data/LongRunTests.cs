@@ -101,11 +101,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _assets.Clear();
         }
 
-        [TestCase(6, 100)]
+        // #129 : PV après application du coefficient de vague, avant le bonus du boss duo.
+        [TestCase(6, 80)]
+        [TestCase(7, 135)]
         [TestCase(8, 65)]
-        [TestCase(14, 100)]
+        [TestCase(14, 95)]
         [TestCase(15, 91)]
-        [TestCase(22, 100)]
+        [TestCase(22, 109)]
         public void DuoHealthAdjustmentPreservesAttackAndBossRounds(int round, int expectedHealth)
         {
             var unit = new UnitDefinition("test", "Test", Race.None, Element.None, 100, 10, 5);

@@ -27,7 +27,15 @@ namespace RogueLikeGame.Gameplay.Run
                 timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
         public bool Hand => Boss;
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
-        public int EnemyPercent => Round >= 15 && Round <= 21 ? 140 + (Round - 15) * 4 : 100;
+        public int EnemyPercent => Round switch
+        {
+            6 => 80,
+            7 => 135,
+            14 => 95,
+            >= 15 and <= 21 => 140 + (Round - 15) * 4,
+            22 => 109,
+            _ => 100
+        };
 
         public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars, int players = 1)
         {

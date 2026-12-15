@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.53.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.54.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Codex + Claude | **0.54.0 livrée** : murs R6 (74→49 défaites) et R14 (100→80) lissés, difficulté reportée sur les boss R7 et R22 ; solo 42,6 % |
 | 15/12 | Codex + Claude | **0.53.0 livrée** : carte en Plan du manoir avec brouillard, illustrations des salles sans combat, bug « ConArmer » corrigé |
 | 15/12 | Antigravity + Claude | **0.52.0 livrée** : bulle d'info au clic droit au-dessus de l'unité, caméra plus large, police (C majuscule) corrigée |
 | 15/12 | Codex + Claude | **0.51.0 livrée** : duo à 5 unités par joueur, vitesse, Passer et chemin d'un commun accord (retours du test duo réussi du 15/12) |

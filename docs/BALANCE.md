@@ -860,3 +860,23 @@ Comparaison hors Unity avec le simulateur existant `RunSimulation.Campaign`, bot
 | Cinq unités, coefficient à 65 % hors boss dès l’acte 2 | 187 | 174 |
 
 Le réglage retrouve le nombre d’arrivées au duc avec 1,2 point de victoire en moins. Ces simulations utilisent les choix du bot en duo local. Vérifier en duo humain le ressenti des actes 2 et 3 et le dernier combat.
+
+## #129 · Lissage des rounds 6 et 14 · 15/12/2026
+
+Seuls les coefficients de PV et d’ATQ après les étoiles changent dans `RoundPlan.EnemyPercent`. Ils concernent les vagues fixes et le Rival. Le réglage local épargne les autres apparitions d’Ysold et conserve les 18 dégâts d’Index maudit. Les règles duo #126 restent identiques. Le plan classe R14 comme mini-boss et R15 comme vague ordinaire de l’acte 3. La compensation porte donc sur le Chandelier-Mère et le duc.
+
+| Round | Coefficient avant → après | Défaites solo | Défaites duo |
+|---|---:|---:|---:|
+| 6 | 100 → 80 % | 74 → 49 | 23 → 16 |
+| 7 | 100 → 135 % | 8 → 56 | 0 → 1 |
+| 14 | 100 → 95 % | 100 → 80 | 370 → 301 |
+| 15 | 140 % inchangé | 9 → 9 | 11 → 12 |
+| 17 | 148 % inchangé | 15 → 27 | 38 → 69 |
+| 22 | 100 → 109 % | 23 → 68 | 13 → 45 |
+
+Comparaison .NET hors Unity, base générée en mémoire, `RunSimulation.Play`, bot raisonnable, Rival 1, Menace 0, dernière défaite de chaque partie. Solo 1–1 000, duo libre avec relais 1 201–2 200. Le fichier local `Builds/balance-report.txt` avant modification indique 426 victoires solo, 73 pertes au R6 et 107 au R14. La référence recalculée ci-dessus reproduit #121. Utiliser les mêmes conditions avant et après pour mesurer les écarts.
+
+- Solo, 423 → 426 victoires (+0,3 point). R6 et R14 passent ensemble de 174/577 à 129/574 défaites (30,2 → 22,5 %). R7 et R22 passent de 31 à 124. Les autres rounds cumulent 372 → 321 défaites. Un essai à 95/120/95/110 % donnait seulement 398 victoires et encore 66 pertes au R6.
+- Duo, 174 → 159 victoires (−1,5 point). R6 et R14 passent de 393/826 à 317/841 défaites (47,6 → 37,7 %). Le report est partiel, avec 187 → 204 arrivées au duc et une hausse au R17. R14 reste le principal obstacle en duo.
+
+**Contrôle Claude.** Relancer BalanceReport sur 1 000 graines. Viser 406 à 446 victoires solo, vérifier la baisse aux R6 et R14, la hausse aux R7 et R22 et l’absence de pic au R15. Rejouer le duo #126 séparément et surveiller surtout R14, R17, les arrivées au duc et les victoires.

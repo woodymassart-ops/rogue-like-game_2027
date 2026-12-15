@@ -209,7 +209,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
             var result = Fight();
             var change = result.Events.Single(e => e.Type == CombatEventType.PhaseChanged);
-            Assert.AreEqual(boss.MaxHealth / 2, change.Value3);
+            // #129 : le seuil est en pourcentage ; avec les PV mis à l’échelle, le coup qui le franchit tombe juste en dessous.
+            Assert.That(change.Value3, Is.InRange(boss.MaxHealth / 2 - attacker.Attack, boss.MaxHealth / 2));
             var after = result.Events.SkipWhile(e => e.Type != CombatEventType.PhaseChanged);
             if (round == 7)
                 Assert.IsTrue(after.Any(e => e.Type == CombatEventType.EffectApplied && e.Effect == EffectKind.Burn &&
