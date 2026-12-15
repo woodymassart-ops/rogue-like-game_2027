@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#110 · Combinaisons et familles visibles · Codex, relu par Claude · Fait (0.35.0)** — Les Ultimes alliées affichent leur nom et, en cas de combinaison, le partenaire, la combinaison et le bonus de +50 %. Le bandeau reste lisible à vitesse ×4 et en mode effets réduits.
+> - **Combat et son** — Assistance si au moins un adversaire échappe aux protections. Combo reste accolé à SkillUsed pour le replay. Deux variantes de sons Kenney existants distinguent Assistance et palier de famille.
+> - **Préparation** — Les dix familles du générateur ont chacune une icône. Les fiches listent les familles, les paires élémentaires et un partenaire possible, plateau avant banc, deux joueurs inclus.
+> - **Vérifications** — Compilation C# hors éditeur et 105 cas de combat et audio réussis sous .NET. Dix PNG distincts sur disque. À vérifier dans Unity : suite EditMode avec chargement des icônes, captures 1280 × 720, vitesse ×4, effets réduits et écoute des sons.
+
 > **#109 · Coop en ligne prête pour le test à deux PC · Codex, relu par Claude · Fait (0.34.0)** — L’hôte et l’invité restent actifs en arrière-plan dès la connexion, attente comprise. À la fermeture, à l’annulation ou en cas d’échec, le jeu restaure la valeur précédente.
 > - **Allié absent** — L’hôte enregistre les commandes du siège 1 dans le journal lockstep jusqu’au Prêt. Il traite les Éveils, le butin, les reliques, les pactes, les portes et le plateau vide. Un refus affiche la raison et suspend les essais jusqu’au prochain changement. La reprise en main cesse au retour de l’allié.
 > - **Mystères** — Le moteur exige une commande commune du siège 0. En l’absence de l’allié, il vérifie les deux choix ensemble avant envoi, en privilégiant le vote de l’hôte pour les choix communs.

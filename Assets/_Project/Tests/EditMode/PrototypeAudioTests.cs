@@ -60,7 +60,7 @@ namespace RogueLikeGame.Tests.EditMode
                 [ShieldGained] = CmbShieldGain, [ManaChanged] = None, [Stunned] = CmbStun,
                 [PositionChanged] = None, [Summoned] = CmbSummon, [UnitDied] = CmbDeathUnit,
                 [SilenceTick] = CmbSilenceTick, [CombatEnded] = CmbEnd, [DefensiveFailed] = None,
-                [StatChanged] = None, [StatusApplied] = None, [EffectNegated] = StsNegated, [Combo] = UltCast
+                [StatChanged] = None, [StatusApplied] = None, [EffectNegated] = StsNegated, [Combo] = Assistance
             };
             foreach (CombatEventType type in Enum.GetValues(typeof(CombatEventType)))
                 Assert.AreEqual(expected[type], PrototypeAudio.Cue(Event(type)), type.ToString());
@@ -79,6 +79,15 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.AreEqual(UltReady, PrototypeAudio.Cue(Event(ManaChanged, 1, after: 5), mana: 5));
             Assert.AreEqual(StsCharm, PrototypeAudio.Cue(Event(StatusApplied, (int)CombatStatus.Charm)));
             Assert.AreEqual(CmbDeathEnemy, PrototypeAudio.Cue(Event(UnitDied), enemy: true));
+        }
+
+        [TestCase(Assistance, CmbSummon, 1.32f)]
+        [TestCase(FamilyTier, RunGlimmer, .76f)]
+        public void DistinctCuesReuseKenneyTakes(Sound cue, Sound source, float pitch)
+        {
+            Assert.AreEqual((source, pitch), PrototypeAudio.Variation(cue));
+            for (int i = 1; i <= PrototypeSoundBank.Takes; i++)
+                Assert.IsTrue(System.IO.File.Exists(PrototypeAudioGenerator.KenneyPath(source, i)));
         }
 
         [Test]

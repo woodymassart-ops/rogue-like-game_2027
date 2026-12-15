@@ -36,7 +36,7 @@ namespace RogueLikeGame.UI
                 case CombatEventType.CombatEnded: return CmbEnd;
                 case CombatEventType.StatusApplied: return e.Status == CombatStatus.Charm ? StsCharm : None;
                 case CombatEventType.EffectNegated: return StsNegated;
-                case CombatEventType.Combo: return UltCast;
+                case CombatEventType.Combo: return Assistance;
                 case CombatEventType.StatChanged:
                 case CombatEventType.DefensiveFailed:
                 case CombatEventType.PositionChanged:
@@ -238,6 +238,13 @@ namespace RogueLikeGame.UI
             Play(impact, speed);
         }
 
+        public static (Sound Clip, float Pitch) Variation(Sound sound) => sound switch
+        {
+            Assistance => (CmbSummon, 1.32f),
+            FamilyTier => (RunGlimmer, .76f),
+            _ => (sound, 1f)
+        };
+
         private static bool Hit(Sound s) => (s >= CmbHitLight && s <= CmbHitSilence) || s == UltImpact;
         private static bool Death(Sound s) => s == CmbDeathEnemy || s == CmbDeathUnit;
         private static int Priority(Sound s) => s switch
@@ -279,8 +286,9 @@ namespace RogueLikeGame.UI
             voice.Stop();
             bool ui = s == UiClick || s == UiHover;
             voice.outputAudioMixerGroup = _bank.Group(ui ? 3 : 2);
-            voice.clip = _bank.Clip(s, take);
-            voice.pitch = 1 + (2 * Draw() - 1) * (Hit(s) ? .08f : .04f);
+            var variation = Variation(s);
+            voice.clip = _bank.Clip(variation.Clip, take);
+            voice.pitch = variation.Pitch + (2 * Draw() - 1) * (Hit(s) ? .08f : .04f);
             float gain = ui ? (s == UiHover ? .1f : .398f) : s >= ShopBuy ? .708f : .5f;
             voice.volume = gain * Mathf.Pow(10, (Draw() - .5f) * .15f) * (speed > 1 && Hit(s) ? .6f : 1);
             voice.Play();

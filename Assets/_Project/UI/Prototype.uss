@@ -339,6 +339,11 @@
 .ending .endTitle { font-size: var(--title); -unity-text-align: middle-center; }
 
 /* Combat : couche d'effets et cut-in d'Ultime. */
+.ultimateNotice {
+    position: absolute; top: 0; left: 24%; right: 24%; align-items: center; padding: 5px 12px;
+    background-color: rgba(17,12,38,0.96); border-bottom-width: 3px; border-color: #ffda83;
+}
+.ultimateNotice .wrap { max-width: 100%; -unity-text-align: middle-center; margin: 0; }
 .cutIn { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .cutVeil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(6,4,18,0.66); }
 .cutBand {
@@ -640,6 +645,8 @@
 .prepMenu .action { flex-shrink: 0; }
 .historyLines { width: 724px; height: 440px; }
 .historyLine { width: 690px; white-space: normal; margin-bottom: 8px; }
+.tip.recruitTip { width: 460px; padding: 12px; }
+.tip.recruitTip .detail { margin-top: 1px; margin-bottom: 1px; }
 .tip.shortTip { min-height: 0; }
 
 .forecast { position: absolute; top: 0; left: 416px; width: 424px; height: 72px; }

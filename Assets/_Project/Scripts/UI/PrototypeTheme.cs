@@ -591,6 +591,24 @@ namespace RogueLikeGame.UI
         }
 
         /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
+        private void RecruitAffinities(UnitDefinition unit)
+        {
+            var families = Synergies.Where(s => SynergyView.Belongs(s, unit))
+                .Select(s => UiText.Name("synergy." + s.Id + ".name", s.DisplayName)).ToArray();
+            Text(_tip, T("ui.inspect.families", families.Length > 0 ? string.Join(", ", families) : T("ui.none")), "detail wrap");
+
+            var pairs = UltimateCombos.Compatible(unit.Element).ToArray();
+            if (pairs.Length == 0) return;
+            var options = pairs.Select(pair => ElementName(pair.Element) + " (" + T("ui.combo." + pair.Combo) + ")");
+            Text(_tip, T("ui.inspect.combos", string.Join(", ", options)), "detail wrap");
+            if (_session.Run == null) return;
+            var partner = State.Players.SelectMany((player, owner) => player.Units
+                    .Select(u => (u.OnBench, Unit: _session.Run.Engine.DefinitionOf(u, owner))))
+                .OrderBy(x => x.OnBench).Select(x => x.Unit)
+                .FirstOrDefault(ally => pairs.Any(pair => pair.Element == ally.Element));
+            if (partner != null) Text(_tip, T("ui.inspect.partner", partner.Name), "detail wrap gold");
+        }
+
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
             RogueLikeGame.Gameplay.Run.RunEnemy enemy = default)
@@ -630,6 +648,11 @@ namespace RogueLikeGame.UI
                 Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (unit.Ultimate?.Name ?? T("ui.none")), "detail");
                 string ultText = SkillText(unit, unit.Ultimate);
                 if (ultText.Length > 0) Text(_tip, ultText, "detail wrap");
+                if (_replay == null && enemy.Placement == null)
+                {
+                    if (!_mobile) _tip.AddToClassList("recruitTip");
+                    RecruitAffinities(unit);
+                }
                 if (piece != null)
                 {
                     Text(_tip, T("ui.combat.hp_line", piece.Health, piece.Maximum, piece.Mana, piece.Shield), "detail");
@@ -668,6 +691,7 @@ namespace RogueLikeGame.UI
             {
                 if (_mobile && _purchase != null) HideTip();
                 _owner = source;
+                _tip.RemoveFromClassList("recruitTip");
                 _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
                 _tip.Clear();
                 fill();

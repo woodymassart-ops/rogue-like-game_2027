@@ -442,9 +442,12 @@ namespace RogueLikeGame.Gameplay.Combat
             Targeting.Select(skill, caster, _units, targets, _time);
             Emit(CombatEventType.SkillUsed, caster.Id, targets.Count > 0 ? targets[0].Id : -1, (int)slot, targets.Count, 0);
 
-            var combo = slot == SkillSlot.Ultimate ? FindCombo(caster) : UltimateCombo.None;
+            int announcement = _events.Count;
             long damage = 0;
             List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, targets) : null;
+            var combo = slot == SkillSlot.Ultimate && targets.Exists(u =>
+                u.IsAlive && u.Side != caster.Side && warded?.Contains(u) != true)
+                ? FindCombo(caster, announcement) : UltimateCombo.None;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
             foreach (SkillEffect effect in skill.Effects)

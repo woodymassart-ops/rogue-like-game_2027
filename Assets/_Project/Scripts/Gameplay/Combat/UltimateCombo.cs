@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace RogueLikeGame.Gameplay.Combat
@@ -18,15 +18,18 @@ namespace RogueLikeGame.Gameplay.Combat
         Corruption = 10
     }
 
-    internal sealed partial class CombatRun
+    public static class UltimateCombos
     {
-        /// <summary>Éclipse : 1,5 action de mana (BALANCE §1.4 : +10 par action), volée à la cible et rendue au lanceur.</summary>
-        internal const int EclipseMana = 15;
+        public static IEnumerable<(Element Element, UltimateCombo Combo)> Compatible(Element element)
+        {
+            foreach (Element other in System.Enum.GetValues(typeof(Element)))
+            {
+                var combo = Pair(element, other);
+                if (combo != UltimateCombo.None) yield return (other, combo);
+            }
+        }
 
-        /// <summary>Éboulement et Racines : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
-        internal const int ComboStunTicks = 20;
-
-        private static UltimateCombo Pair(Element a, Element b)
+        public static UltimateCombo Pair(Element a, Element b)
         {
             if ((int)a > (int)b) (a, b) = (b, a);
             return (a, b) switch
@@ -44,8 +47,17 @@ namespace RogueLikeGame.Gameplay.Combat
                 _ => UltimateCombo.None
             };
         }
+    }
 
-        private UltimateCombo FindCombo(CombatUnit caster)
+    internal sealed partial class CombatRun
+    {
+        /// <summary>Éclipse : 1,5 action de mana (BALANCE §1.4 : +10 par action), volée à la cible et rendue au lanceur.</summary>
+        internal const int EclipseMana = 15;
+
+        /// <summary>Éboulement et Racines : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
+        internal const int ComboStunTicks = 20;
+
+        private UltimateCombo FindCombo(CombatUnit caster, int announcement)
         {
             if (caster.Side != CombatSide.Player || caster.IsSummon) return UltimateCombo.None;
 
@@ -54,7 +66,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (var ally in Allies())
             {
                 if (ally == caster || ally.IsSummon || ally.IsCharmed(_time)) continue;
-                var pair = Pair(caster.Definition.Element, ally.Definition.Element);
+                var pair = UltimateCombos.Pair(caster.Definition.Element, ally.Definition.Element);
                 if (pair == UltimateCombo.None) continue;
 
                 // Conserver le premier choix local jusqu'au premier partenaire de l'autre joueur.
@@ -65,7 +77,9 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (remote) break;
             }
             if (partner != null)
-                Emit(CombatEventType.Combo, caster.Id, partner.Id, (int)combo, 0, 0);
+                // Le replay lit l'assistance juste après SkillUsed, avant les défensifs et protections.
+                _events.Insert(announcement, new CombatEvent(CombatEventType.Combo, _actionIndex, _time,
+                    caster.Id, partner.Id, (int)combo, 0, 0, 0));
             return combo;
         }
 

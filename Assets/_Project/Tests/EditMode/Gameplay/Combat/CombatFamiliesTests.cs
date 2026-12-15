@@ -26,6 +26,58 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         }
 
         [Test]
+        public void CompatibleElementsMatchEveryPairInBothDirections()
+        {
+            var pairs = new[]
+            {
+                (Element.Flame, Element.Nature, UltimateCombo.Brasier),
+                (Element.Flame, Element.Poison, UltimateCombo.Vapeurs),
+                (Element.Earth, Element.Gravity, UltimateCombo.Eboulement),
+                (Element.Void, Element.Celestial, UltimateCombo.Eclipse),
+                (Element.Void, Element.Abyssal, UltimateCombo.Gouffre),
+                (Element.Crystallization, Element.Destruction, UltimateCombo.Eclats),
+                (Element.Crystallization, Element.Flame, UltimateCombo.Fonte),
+                (Element.Nature, Element.Earth, UltimateCombo.Racines),
+                (Element.Celestial, Element.Flame, UltimateCombo.Aurore),
+                (Element.Poison, Element.Abyssal, UltimateCombo.Corruption)
+            };
+            var expected = pairs.Concat(pairs.Select(p => (p.Item2, p.Item1, p.Item3)));
+            var actual = System.Enum.GetValues(typeof(Element)).Cast<Element>()
+                .SelectMany(e => UltimateCombos.Compatible(e).Select(p => (e, p.Element, p.Combo)));
+            Assert.That(actual, Is.EquivalentTo(expected));
+        }
+
+        [Test]
+        public void OnlyAnExposedEnemyAllowsAssistance()
+        {
+            CombatResult CastAgainst(TargetRule rule, bool extraEnemy)
+            {
+                var ward = Defensive(SkillTrigger.FirstEnemyUltimate, TargetRule.Self, 0, SkillEffect.NegateNextUltimate());
+                var ult = Skill(SkillTrigger.ManaFull, rule, SkillEffect.Damage(0, 20));
+                var caster = Unit("caster", 400, 1, maxMana: 100, startingMana: 100, ultimate: ult);
+                var mate = new UnitDefinition("mate", "mate", Race.Human, Element.Gravity, 100, 1, 1, 0, 0, 0, 0);
+                var board = new List<UnitPlacement>
+                {
+                    Place(caster, CombatSide.Player, BoardRow.Front, 0),
+                    Place(mate, CombatSide.Player, BoardRow.Front, 1),
+                    Place(Unit("ward", 100, 0, defensive: ward), CombatSide.Enemy, BoardRow.Front, 0)
+                };
+                if (extraEnemy) board.Add(Place(Foe(), CombatSide.Enemy, BoardRow.Front, 1));
+                return Run(Rules(timeLimit: 30), board.ToArray());
+            }
+
+            var blocked = CastAgainst(TargetRule.EnemyAll, false);
+            Assert.That(OfType(blocked, CombatEventType.EffectNegated).Single().Status, Is.EqualTo(CombatStatus.UltimateWard));
+            Assert.That(OfType(blocked, CombatEventType.Combo), Is.Empty);
+            Assert.That(OfType(CastAgainst(TargetRule.Self, false), CombatEventType.Combo), Is.Empty);
+
+            var partial = CastAgainst(TargetRule.EnemyAll, true);
+            var cast = partial.Events.SkipWhile(e => e.Type != CombatEventType.SkillUsed || e.Slot != SkillSlot.Ultimate);
+            Assert.That(cast.ElementAt(1).Type, Is.EqualTo(CombatEventType.Combo));
+            Assert.That(OfType(partial, CombatEventType.Damage).Single().Amount, Is.EqualTo(30));
+        }
+
+        [Test]
         public void CompatiblePartnerAddsHalfTheUltimateDamage()
         {
             int Hit(Element partner) => OfType(Cast(partner), CombatEventType.Damage).First().Amount;

@@ -45,6 +45,7 @@ namespace RogueLikeGame.UI
         /// <summary>Lanceur de l'action en cours, conservé pendant ses impacts jusqu'au tour suivant ; -1 sinon.</summary>
         public int Caster { get; private set; } = -1;
         public Piece Assistant { get; private set; }
+        public string AssistanceText => Assistant == null ? null : T("ui.combat.assist", Assistant.Unit.Name, ComboName);
         public string ComboName { get; private set; }
         public SkillSlot CastSlot { get; private set; }
         private readonly List<int> _castTargets = new List<int>();
@@ -178,7 +179,7 @@ namespace RogueLikeGame.UI
                 case Combo:
                     Assistant = p;
                     ComboName = T("ui.combo." + (UltimateCombo)e.Value);
-                    messages.Add(T("ui.combat.assist", p.Unit.Name, ComboName));
+                    messages.Add(AssistanceText);
                     break;
                 case Damage:
                     _struck.Add(e.Target);

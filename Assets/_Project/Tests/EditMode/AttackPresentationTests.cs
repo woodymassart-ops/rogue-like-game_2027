@@ -11,6 +11,19 @@ namespace RogueLikeGame.Tests.EditMode
     public sealed class AttackPresentationTests
     {
         [Test]
+        public void EveryFamilyHasADistinctManorIcon()
+        {
+            var families = UnityEditor.AssetDatabase.FindAssets("t:SynergyData", new[] { "Assets/_Project/Data/Prototype" })
+                .Select(guid => UnityEditor.AssetDatabase.LoadAssetAtPath<SynergyData>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid)))
+                .ToArray();
+            Assert.That(families.Length, Is.GreaterThanOrEqualTo(9));
+            var icons = families.Select(PrototypeGameController.FamilyIcon).ToArray();
+            Assert.That(icons, Is.Unique);
+            foreach (var icon in icons)
+                Assert.That(Resources.Load<Texture2D>("Manor/" + icon), Is.Not.Null, icon);
+        }
+
+        [Test]
         public void CutInShortensWithSpeedAndDisappearsAtFourOrReduced()
         {
             Assert.That(PresentationMath.CutInSeconds(1, false), Is.EqualTo(.8f).Within(1e-4));

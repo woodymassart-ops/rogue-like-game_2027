@@ -81,8 +81,17 @@ namespace RogueLikeGame.UI
             foreach (string change in changes) Text(list, change, "detail");
         }
 
-        private static string FamilyIcon(SynergyData synergy) =>
-            synergy.Element == Element.None ? "Rarity" : synergy.Element.ToString();
+        public static string FamilyIcon(SynergyData synergy) => synergy.Id switch
+        {
+            "atelier" => "Sword",
+            "chope" => "Rest",
+            "gobelins" => "PlanTreasure",
+            "esprits" => "Night",
+            "labyrinthe" => "PlanMystery",
+            "ordre" => "Shield",
+            "reflets" => "Mana",
+            _ => synergy.Element.ToString()
+        };
 
         private void Families(VisualElement main)
         {
@@ -160,7 +169,7 @@ namespace RogueLikeGame.UI
 
         private void Celebrate(SynergyLine line)
         {
-            _audio.Play(Sound.UltReady);
+            _audio.Play(Sound.FamilyTier);
             if (!_familyRows.TryGetValue(line.Data, out var row)) return;
             row.AddToClassList("pulse");
             if (_reduced)

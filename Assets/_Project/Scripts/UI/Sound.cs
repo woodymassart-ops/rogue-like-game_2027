@@ -39,6 +39,8 @@ namespace RogueLikeGame.UI
         RunRoundLoss,
         ShopLock,
         ShopUnlock,
-        Preparation, Combat, Titre, Boss, Victory, Defeat
+        Preparation, Combat, Titre, Boss, Victory, Defeat,
+        // Variantes de prises existantes, hors des indices sérialisés de la banque.
+        Assistance, FamilyTier
     }
 }
