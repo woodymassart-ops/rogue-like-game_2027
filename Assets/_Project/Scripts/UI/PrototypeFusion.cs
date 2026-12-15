@@ -187,7 +187,6 @@ namespace RogueLikeGame.UI
                 var option = options[i];
                 var card = Add(row, new Button(() =>
                 {
-                    _audio.Play(Sound.UiClick);
                     CloseAwakening();
                     Send(Command.ChooseAwakening(Me, State.Round, unit.InstanceId, slot));
                 }), "action awakeningCard");

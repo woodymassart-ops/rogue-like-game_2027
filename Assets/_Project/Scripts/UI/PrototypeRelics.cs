@@ -57,7 +57,7 @@ namespace RogueLikeGame.UI
                         Click(RelicModal, "Continuer", () => { CloseRelic(); FocusPreparation(); }, "primary");
                     }
                     else FocusPreparation();
-                }, "awakeningCard relicCard");
+                }, "awakeningCard relicCard", quiet: true);
                 if (_mobile)
                 {
                     card.style.paddingLeft = card.style.paddingRight = 5;
@@ -102,7 +102,7 @@ namespace RogueLikeGame.UI
             int? picked = null;
             var footer = Box(modal, "row relicFooter");
             var later = Click(footer, T("ui.awakening.later"), CloseRelic, "choice later");
-            var confirm = Click(footer, "Choisis un objet", () => _confirmRelic?.Invoke(), "primary relicConfirm");
+            var confirm = Click(footer, "Choisis un objet", () => _confirmRelic?.Invoke(), "primary relicConfirm", quiet: true);
             confirm.SetEnabled(false);
             _pickRelic = relic =>
             {
@@ -144,7 +144,7 @@ namespace RogueLikeGame.UI
             var row = Box(modal, "row bearers");
             foreach (var unit in Player.Units.OrderBy(u => u.OnBench).ThenBy(u => u.Row).ThenBy(u => u.Column))
             {
-                var card = Click(row, "", () => { CloseRelic(); Equip(item, unit); }, "bearer");
+                var card = Click(row, "", () => { CloseRelic(); Equip(item, unit); }, "bearer", quiet: true);
                 Portrait(card, unit.Id);
                 Text(card, _session.Run.Engine.DefinitionOf(unit, Me).Name, "name count");
                 Text(card, (unit.OnBench ? "Banc " : RowName(unit.Row) + " ") + (unit.Column + 1), "gold");
@@ -342,13 +342,13 @@ namespace RogueLikeGame.UI
             Text(_detail, def.Description, "detail");
             _preview = Box(_detail, "comparison");
             Text(_preview, "Choisissez une unité du plateau ou du banc.", "detail");
-            if (!Player.Chest.Contains(item)) Click(_detail, "Ranger dans la Malle", ReturnItem, "itemOption");
-            if (State.Players.Length > 1) Click(_detail, "Donner à l’allié", () => FromChest(item, true), "itemOption");
+            if (!Player.Chest.Contains(item)) Click(_detail, "Ranger dans la Malle", ReturnItem, "itemOption", quiet: true);
+            if (State.Players.Length > 1) Click(_detail, "Donner à l’allié", () => FromChest(item, true), "itemOption", quiet: true);
             var actions = Box(_detail, "row controls");
             _equipButton = Click(actions, "Confirmer", () =>
             {
                 if (_hoverUnit != null) Equip(_held, _hoverUnit);
-            }, "primary grow");
+            }, "primary grow", quiet: true);
             _equipButton.SetEnabled(false);
             Click(actions, "Annuler", () => ClearItem());
             OnSizeChanged(_detail, _ => PlaceEquipment());
@@ -468,7 +468,7 @@ namespace RogueLikeGame.UI
             Text(modal, question, "title wrap center");
             var row = Box(modal, "row relicFooter");
             var cancel = Click(row, "Annuler", CloseRelic, "choice later");
-            Click(row, label, () => { CloseRelic(); accept(); }, "primary relicConfirm");
+            Click(row, label, () => { CloseRelic(); accept(); }, "primary relicConfirm", quiet: true);
             modal.schedule.Execute(() => cancel.Focus());
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
         }

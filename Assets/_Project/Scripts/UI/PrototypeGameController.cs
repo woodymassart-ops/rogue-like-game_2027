@@ -232,9 +232,9 @@ namespace RogueLikeGame.UI
 
         private static Label Text(VisualElement parent, string text, string classes = "copy") =>
             Add(parent, new Label(text), classes);
-        private Button Click(VisualElement parent, string text, Action action, string classes = "grow")
+        private Button Click(VisualElement parent, string text, Action action, string classes = "grow", bool quiet = false)
         {
-            var button = Add(parent, new Button(() => { _audio.Play(Sound.UiClick); action(); })
+            var button = Add(parent, new Button(() => { if (!quiet) _audio.Play(Sound.UiClick); action(); })
                 { text = text }, "action " + classes);
             if (!Application.isMobilePlatform)
                 button.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
@@ -299,7 +299,7 @@ namespace RogueLikeGame.UI
             }
             if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
             {
-                var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle");
+                var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle", quiet: true);
                 mapButton.tooltip = "Carte du manoir : choisir la prochaine salle";
             }
             _menuButton = Click(hud, "", PreparationMenu, "menuToggle");
@@ -369,7 +369,8 @@ namespace RogueLikeGame.UI
                     or CommandError.Ally or CommandError.Relic ? result.Error : Preparation.Error(result.Code);
                 return;
             }
-            _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
+            int fusionStars = result.Fusions.Count > 0 ? result.Fusions.Max(f => f.Stars) : 0;
+            _audio.CommandSound(command.Kind, fusionStars);
             if (command.Kind == CommandKind.ToggleLock)
                 _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
             _session.Selected = null;
@@ -608,7 +609,7 @@ namespace RogueLikeGame.UI
             bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
             _notice = Text(side, _coverError != null ? "Votre allié absent ne peut pas se préparer. " + _coverError :
                 Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
-            var ready = Click(side, "", PressReady, "primary readyButton");
+            var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
             Text(ready, Player.Ready ? "En attente…" : T("ui.ready.button"), "readyCaption");
             if (FreePlaces > 0)
                 Text(ready, _mobile ? (FreePlaces == 1 ? "1 libre" : $"{FreePlaces} libres") :
@@ -718,7 +719,7 @@ namespace RogueLikeGame.UI
             }
             void ActionPrice(string symbol, string label, int price, Action action, CommandError error, string help)
             {
-                var button = Click(bar, "", action, "marketAction");
+                var button = Click(bar, "", action, "marketAction", quiet: true);
                 Glyph(button, symbol);
                 if (!_mobile) Text(button, label, "grow");
                 if (price >= 0)
@@ -767,9 +768,9 @@ namespace RogueLikeGame.UI
                         "ui.board.front" : "ui.board.back"), "detail");
                     if (error != CommandError.None) Text(_purchase, Preparation.Error(error), "detail");
                     var actions = Box(_purchase, "row");
-                    Click(actions, $"Acheter {data.Cost}", Purchase, "primary grow").SetEnabled(error == CommandError.None);
+                    Click(actions, $"Acheter {data.Cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
-                        () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow").SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
+                        () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     OnSizeChanged(_purchase, size =>
                     {
                         if (_raisedOffer != card) return;
@@ -778,7 +779,7 @@ namespace RogueLikeGame.UI
                             Mathf.Max(0, _shop.layout.y - size.y - 10));
                     });
                 }
-                var buy = Click(card, "", _mobile ? (Action)Preview : Purchase, "buySurface");
+                var buy = Click(card, "", _mobile ? (Action)Preview : Purchase, "buySurface", quiet: !_mobile);
                 var tags = T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element));
                 bool front = data.RecommendedRow == BoardRow.Front;
                 var show = Inspect(buy, def, false, preview: id, note: tags + " · " +
@@ -798,7 +799,7 @@ namespace RogueLikeGame.UI
                 buy.EnableInClassList("expensive", !credit && Player.Lueurs < data.Cost);
                 if (!_mobile)
                 {
-                    var padlock = Click(card, "", () => Send(Command.ToggleLock(Me, State.Round, slot)), "padlock");
+                    var padlock = Click(card, "", () => Send(Command.ToggleLock(Me, State.Round, slot)), "padlock", quiet: true);
                     Glyph(padlock, Player.Locked[i] ? PrototypeGlyphs.Lock : "unlock", 2);
                     padlock.SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     padlock.tooltip = T(Player.Locked[i] ? "ui.shop.unlock" : "ui.shop.lock");

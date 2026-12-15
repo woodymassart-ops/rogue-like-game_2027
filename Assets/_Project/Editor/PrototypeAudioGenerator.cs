@@ -112,10 +112,14 @@ namespace RogueLikeGame.EditorTools
         private static bool Stale()
         {
             var bank = AssetDatabase.LoadAssetAtPath<PrototypeSoundBank>(BankPath);
-            for (var sound = Sound.CmbStart; bank && sound <= Sound.Defeat; sound++)
-                for (int take = 1; take <= (ActMusic(sound) ? PrototypeSoundBank.Takes : 1); take++)
+            if (!bank || bank.ClipCount != ((int)Sound.Defeat + 1) * PrototypeSoundBank.Takes) return true;
+            for (var sound = Sound.CmbStart; sound <= Sound.Defeat; sound++)
+            {
+                int count = ActMusic(sound) ? PrototypeSoundBank.Takes : sound >= Sound.Preparation ? 1 : PrototypeSoundBank.Takes;
+                for (int take = 1; take <= count; take++)
                     if (AssetDatabase.GetAssetPath(bank.Clip(sound, take - 1)) != ClipPath(sound, take))
                         return true;
+            }
             return false;
         }
 

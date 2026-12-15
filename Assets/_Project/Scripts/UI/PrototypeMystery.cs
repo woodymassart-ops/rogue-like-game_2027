@@ -30,6 +30,7 @@ namespace RogueLikeGame.UI
                 var card = Stories[n-1];
                 int resident = RunEngine.Resident(n);
                 int rep = resident == 0 ? 0 : RunEngine.Reputation(ui.State.Events,resident);
+                ui._audio.Play(Sound.MetaPage, forcedTake: 2);
                 Render();
 
                 void Render(string error = "")
@@ -68,12 +69,14 @@ namespace RogueLikeGame.UI
                                 var result = ui._session.Run.Send(Command.Observe(player,ui.State.Round));
                                 if (result.Success)
                                 {
+                                    ui._audio.CommandSound(CommandKind.ObserveMystery);
                                     // Le premier votant peut revoir son choix si son allié observe.
                                     player = 0;
                                     mask = 0;
                                 }
+                                else ui._audio.Play(Sound.ShopDenied);
                                 Render(result.Success ? "" : result.Error);
-                            },"eventChoice").SetEnabled(p.Lueurs > 0);
+                            },"eventChoice", quiet: true).SetEnabled(p.Lueurs > 0);
                         }
                         else Text(scroll,ui.State.Events.Observer == player+1
                             ? "Tu as payé une lueur. Ton allié voit le secret."
@@ -139,12 +142,12 @@ namespace RogueLikeGame.UI
                         if (n == 20 || n == 12 && c == 3) label += " · " + (c == 1 || n == 12 ? gift + " → " : "") +
                             (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
                         string reason = ui._session.Run.Engine.Blocked(ui.State,player,c,gifts[player],targets[player],donations[player]);
-                        var button = ui.Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice");
+                        var button = ui.Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice", quiet: true);
                         button.SetEnabled(reason == null);
                     }
                     if (error.Length > 0) Text(panel,error,"error center");
                     var footer = Box(panel,"row");
-                    ui.Click(footer,"Partir",() => Pick(0));
+                    ui.Click(footer,"Partir",() => Pick(0), quiet: true);
                     if (duo && RunEngine.Shared(n))
                     {
                         int bit = 1 << player;
@@ -163,14 +166,15 @@ namespace RogueLikeGame.UI
                 void Pick(int c)
                 {
                     choices[player] = c;
-                    if (duo && player == 0 && !ui._partnerGone) { player = 1; Render(); return; }
+                    if (duo && player == 0 && !ui._partnerGone) { ui._audio.Play(Sound.UiClick); player = 1; Render(); return; }
                     int veil = ui.State.Veil;
                     var before = ui.State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
                     var command = ui._partnerGone
                         ? ui._session.Run.Engine.MysteryWithAbsentPartner(ui.State, choices[0], mask, gifts, targets, donations)
                         : Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations);
                     var result = ui._session.Run.Send(command);
-                    if (!result.Success) { player = mask = 0; Render(result.Error); return; }
+                    if (!result.Success) { ui._audio.Play(Sound.ShopDenied); player = mask = 0; Render(result.Error); return; }
+                    ui._audio.CommandSound(CommandKind.ResolveMystery);
                     ui.MysteryResult(card[0],n,before,veil);
                 }
             }

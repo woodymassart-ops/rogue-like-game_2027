@@ -48,6 +48,7 @@ namespace RogueLikeGame.UI
             public static void Show(PrototypeGameController ui)
             {
                 if (ui._mapOverlay != null || ui.State.Events.Pending != 0) return;
+                ui._audio.Play(Sound.MetaPage, forcedTake: 0);
                 ui.HideTip();
                 ui._session.Page.SetEnabled(false);
                 ui._mapOverlay = Box(ui._session.Page.parent, "veil");
@@ -117,7 +118,7 @@ namespace RogueLikeGame.UI
                 confirm = ui.Click(footer, "Confirmer", () =>
                 {
                     if (!ui._mapMoving) ui.StartCoroutine(Travel());
-                }, "primary grow");
+                }, "primary grow", quiet: true);
 
                 System.Collections.IEnumerator Travel()
                 {

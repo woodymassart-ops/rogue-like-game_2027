@@ -57,7 +57,9 @@ namespace RogueLikeGame.UI
             foreach (string tip in score.Tips) Text(panel, "• " + tip, "detail scoreTip");
 
             var profile = _shooting ? CampProfile.New() : ReadCamp();
+            int prevMaxThreat = profile?.MaxThreat ?? 0;
             bool paid = profile != null && profile.Settle(_session.Run.RunId, State);
+            bool newThreat = paid && profile.MaxThreat > prevMaxThreat;
             if (profile == null || (!_shooting && paid && !WriteCamp(profile)))
             {
                 Text(panel, "Archives non versées · profil indisponible", "error");
@@ -66,6 +68,39 @@ namespace RogueLikeGame.UI
             if (!_shooting) ForgetSave();
             string receipt = paid ? $"+{profile.LastGain} Archives" : $"+{score.Archives} Archives déjà versées";
             Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
+
+            if (_shooting) return;
+            float baseDelay = State.Phase == RunPhase.Lost ? 2.2f : 1.8f;
+            _audio.Schedule(Sound.MetaPage, baseDelay, forcedTake: 0);
+            if (!paid)
+            {
+                _audio.Schedule(Sound.FamilyTier, baseDelay + .15f);
+                return;
+            }
+            int gain = profile.LastGain;
+            int step = Math.Max(1, gain / 10);
+            int ticks = Math.Min(10, Math.Max(1, (gain + step - 1) / step));
+            for (int k = 0; k < ticks; k++)
+            {
+                float pitch = ticks == 1 ? 1f : Mathf.Lerp(1f, 1f / .76f, k / (float)(ticks - 1));
+                _audio.Schedule(Sound.FamilyTier, baseDelay + .15f + k * .09f, pitch);
+            }
+            float finalDelay = baseDelay + .15f + ticks * .09f + .1f;
+            if (newThreat) _audio.Schedule(Sound.BoardRankUp, finalDelay);
+            else _audio.Schedule(Sound.RunGlimmer, finalDelay, 1.26f, 2f);
+            float endAt = Time.unscaledTime + finalDelay;
+            bool skipped = false;
+            panel.RegisterCallback<PointerDownEvent>(_ =>
+            {
+                if (skipped || Time.unscaledTime >= endAt) return;
+                skipped = true;
+                _audio.CancelScheduled(Sound.MetaPage);
+                _audio.CancelScheduled(Sound.FamilyTier);
+                _audio.CancelScheduled(Sound.BoardRankUp);
+                _audio.CancelScheduled(Sound.RunGlimmer);
+                if (newThreat) _audio.Play(Sound.BoardRankUp);
+                else _audio.Play(Sound.RunGlimmer, pitch: 1.26f, gainDb: 2f);
+            });
         }
 
         private void DepartSolo()
@@ -143,8 +178,8 @@ namespace RogueLikeGame.UI
 
                 var feet = DomainPaths.Node(open.HasValue ? (int)open.Value : DomainPaths.Center);
                 var route = new Queue<Point>();
-                bool left = false, wasMoving = false;
-                int nearby = -1, shortcut = -1;
+                bool left = false, wasMoving = false, leftFoot = false;
+                int nearby = -1, shortcut = -1, lastStepSign = 0;
                 // Raccourci graphique V1 : sprite unique retourné en attendant la marche à quatre directions.
                 var anim = ui.AnimationsFor("auron");
                 var hero = Picture(world, anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>("PrototypeUnits/auron_0"), 0, 0);
@@ -164,6 +199,7 @@ namespace RogueLikeGame.UI
 
                 void Close()
                 {
+                    ui._audio.Play(Sound.MetaDoorClose);
                     open = null;
                     drawer.style.display = DisplayStyle.None;
                     world.SetEnabled(true);
@@ -195,7 +231,7 @@ namespace RogueLikeGame.UI
                         if (!ok) p = ReadCamp() ?? p;
                         Refresh(ok ? "" : "Écriture impossible");
                     }, message, depart);
-                    ui.Click(drawer, "Revenir au domaine", Close, "choice");
+                    ui.Click(drawer, "Revenir au domaine", Close, "choice", quiet: true);
                     ui._menuBack = Close;
                     drawer.schedule.Execute(() => drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First()?.Focus());
                 }
@@ -213,6 +249,7 @@ namespace RogueLikeGame.UI
                     nearby = door;
                     prompt.style.display = door < 0 ? DisplayStyle.None : DisplayStyle.Flex;
                     if (door < 0) return;
+                    ui._audio.Play(Sound.UiHover, pitch: .8f, gainDb: 6f);
                     var pos = DomainPaths.Node(door);
                     prompt.style.left = Mathf.Clamp(pos.X - 210, 0, DomainPaths.Width - 420);
                     prompt.style.top = pos.Y - 148;
@@ -224,6 +261,7 @@ namespace RogueLikeGame.UI
                 void Enter()
                 {
                     if (nearby < 0 || open.HasValue || Sites[nearby].notice != null) return;
+                    ui._audio.Play(Sound.MetaDoorOpen);
                     route.Clear();
                     open = (CampPlace)nearby;
                     Refresh();
@@ -319,6 +357,17 @@ namespace RogueLikeGame.UI
                     }
                     if (Mathf.Abs(feet.X - before.X) > .01f) left = feet.X < before.X;
                     wasMoving = Point.DistanceSquared(before, feet) > .001f;
+                    if (wasMoving)
+                    {
+                        int stepSign = Mathf.Sin(Time.unscaledTime * 12f) >= 0f ? 1 : -1;
+                        if (lastStepSign != 0 && stepSign != lastStepSign)
+                        {
+                            leftFoot = !leftFoot;
+                            ui._audio.Play(Sound.MetaStep, pitch: leftFoot ? .98f : 1.02f);
+                        }
+                        lastStepSign = stepSign;
+                    }
+                    else lastStepSign = 0;
                     Draw(wasMoving);
                 }
 
@@ -389,8 +438,13 @@ namespace RogueLikeGame.UI
                         };
                         var button = Click(row, $"{effect} · {status}", () =>
                         {
-                            if (rank == current + 1 && p.Buy(branch)) save(true);
-                        }, "choice grow");
+                            if (rank == current + 1 && p.Buy(branch))
+                            {
+                                _audio.Play(Sound.ItemEquip, gainDb: 2f);
+                                _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
+                                save(true);
+                            }
+                        }, "choice grow", quiet: true);
                         bool available = current + 1 == rank && cost <= p.Archives;
                         button.EnableInClassList("primary", available);
                         button.EnableInClassList("unavailable", !available && current < rank);
@@ -402,7 +456,19 @@ namespace RogueLikeGame.UI
                 }
                 Add(panel, hint, "center wrap");
                 Click(panel, $"Réinitialiser gratuitement · +{p.Tree.Refund} Archives",
-                    () => { p.ResetTree(); save(false); }, "choice").SetEnabled(p.Tree.Refund > 0);
+                    () =>
+                    {
+                        int ranks = p.Tree.Blade + p.Tree.Guard + p.Tree.Veil;
+                        p.ResetTree();
+                        _audio.Play(Sound.MetaPage, forcedTake: 1);
+                        int chimes = Math.Min(6, ranks);
+                        for (int k = 0; k < chimes; k++)
+                        {
+                            float pitch = chimes == 1 ? 1f : Mathf.Lerp(1.3f, .85f, k / (float)(chimes - 1));
+                            _audio.Schedule(Sound.RunGlimmer, .07f * (k + 1), pitch);
+                        }
+                        save(false);
+                    }, "choice", quiet: true).SetEnabled(p.Tree.Refund > 0);
             }
             else if (tab == CampPlace.Gate)
             {
@@ -411,13 +477,24 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i <= 5; i++)
                 {
                     int level = i;
-                    Click(levels, i.ToString(), () => { if (p.ChooseThreat(level)) save(false); },
-                        (i == p.Threat ? "primary" : "choice") + " grow").SetEnabled(i <= p.MaxThreat);
+                    Click(levels, i.ToString(), () =>
+                    {
+                        if (p.ChooseThreat(level))
+                        {
+                            _audio.Play(Sound.ThreatSet, pitch: 1f - .04f * level);
+                            save(false);
+                        }
+                    }, (i == p.Threat ? "primary" : "choice") + " grow", quiet: true).SetEnabled(i <= p.MaxThreat);
                 }
                 if (p.Threat == 0) Text(panel, Constraints[0], "gold center");
                 for (int i = 1; i <= 5; i++)
                     Text(panel, $"{i}   {Constraints[i]}", i <= p.Threat ? "gold wrap" : "muted wrap");
-                Click(panel, $"Partir · Menace {p.Threat}", depart, "primary");
+                Click(panel, $"Partir · Menace {p.Threat}", () =>
+                {
+                    depart();
+                    _audio.Play(Sound.MetaDoorOpen, pitch: .9f);
+                    _audio.Schedule(Sound.RunReady, .2f);
+                }, "primary", quiet: true);
             }
             else
             {

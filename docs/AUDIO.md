@@ -217,12 +217,14 @@ Avec les variations, la liste P1 représente **environ 90 à 100 clips courts** 
 
 Un combat automatique peut produire 30 à 80 événements par round ; il ne doit pas devenir une bouillie.
 - **Limite de polyphonie** : 16 voix pour les effets de combat ; au-delà, les plus faibles (priorité la plus basse, puis les plus anciennes) sont coupées.
-- **Plafond par type** : pas plus de 3 `hit_*` simultanés ; 2 `heal` ; 1 `death` toutes les 80 ms (les morts simultanées se fondent en une).
-- **Priorité de voix** : Ultime > critique > mort > parade > impact lourd > impact léger > soin, bouclier, mana.
-- **Variation** : tirage sans répéter le dernier clip ; hauteur ± 4 % (± 8 % pour les impacts) ; volume ± 1,5 dB.
-- **Fenêtre de fusion** : si plusieurs `Damage` d'une même zone (`TargetCount` > 1) tombent dans le même instant, on joue **un** impact de zone, plus fort, pas N impacts.
-- **Vitesse x2 ou x4** : les sons secondaires (`mana`, `turn_tick`, `unit_place`) sont coupés ; le son des impacts passe de 100 % à 60 % du volume.
-- **Pas de son pour** les ticks de mana ordinaires, l'étourdissement répété sur une même cible (une fois par seconde) ni les `UnitPlaced` hors du premier affichage.
+- **Plafond par type** : pas plus de 3 `hit_*` simultanés ; 2 `heal` ; 2 voix d'effet (`StsAfflict`, `StsBoon`, `StsFreeze`) simultanées et 1 son d'effet par étape de `Replay` ; 1 `death` ordinaire toutes les 80 ms (les morts simultanées se fondent en une ; `CmbDeathBoss` contourne la fenêtre) ; 1 tick d'effet toutes les 0,25 s en x1 (0,5 s en x2, aucun en x4) sans jamais voler de voix.
+- **Priorité de voix** : définie explicitement par son dans `PrototypeAudio.Spec(Sound)` (1 à 10) : boss / fin de run (10) > retours du joueur, Ultime, perte de Voile (9) > critique, combinaison (8) > morts (7) > parade, gel, Silence (6) > impact lourd (5) > impact léger, bouclier (4) > soin, étourdissement, invocation, jauge pleine (3) > effets posés, stats, déplacements, Ronces (2) > ticks, pas (1).
+- **Variation** : tirage sans répéter le dernier clip ; hauteur ± 4 % (± 6 % pour les impacts, ± 5 % sur la couche métal du critique, ± 3 % pour les effets, ± 10 % pour les pas, 0 % pour les combinaisons et lueurs) ; volume ± 0,75 dB (± 1 dB sur les combinaisons).
+- **Fenêtre de fusion** : si plusieurs `Damage` d'une même zone (`TargetCount` > 1) tombent dans le même instant, on joue **un** impact de zone, pas N impacts (les Ronces `ThornHit` ne fusionnent pas avec l'impact principal).
+- **Vitesse x2 ou x4** (`CueGate`) : en x2, impacts légers/lourds/bouclier à -3 dB, bouclier gagné/stats/déplacements à -3 dB, ticks à 1 / 0,5 s, jauge pleine joueur seulement ; en x4, impacts légers/lourds/bouclier à -5 dB (1 / 0,12 s au plus), soin seulement si > 15 % PV max, aucun effet posé sauf Gel et Charme, aucun tick ni bouclier gagné ni stat ni déplacement, jauge pleine joueur seulement. Budget en x4 : 10 départs/s dont 4 réservés aux priorités ≥ 7 ; **critique, mort, Ultime, combinaison, deuxième phase, mort de boss et Silence ne sont jamais coupés ni atténués**.
+- **Régulateur de densité** (`CueGate`) : compte les départs de combat sur les 3 dernières secondes ; au-delà de 18, -2 dB sur les priorités ≤ 3 et un impact léger sur deux ignoré ; retour à la normale sous 12.
+- **Ducking non cumulatif** : le ducking le plus profond en cours gagne (Ultime -4 dB, fusion ★★ -4, ★★★ -5, rang -3, combinaison -3, deuxième phase -6, mort de boss -8 ; attaque ~80 ms, relâche ~0,5 s).
+- **Pas de son pour** les effets déjà actifs sur une cible (cumul/rafraîchissement), les effets/statuts/boucliers/stats de mise en place (`ActionIndex == 0`), l'événement miroir du Lien d'âme, les ticks de mana ordinaires, l'étourdissement répété sur une même cible (1 s) ni les `UnitPlaced`.
 
 ---
 
@@ -373,7 +375,7 @@ La génération par **IA** pour la musique ou les effets reste possible **seulem
 
 | Fichier | Source / auteur | Licence | Date | Preuve | Attribution requise ? |
 |---|---|---|---|---|---|
-| `Assets/_Project/Audio/SFX/Kenney/*.ogg` (98 fichiers, détail au §7) | Kenney (www.kenney.nl), packs Digital Audio, Impact Sounds, Interface Sounds, Music Jingles, RPG Audio, UI Audio | CC0 1.0 | 2026-12-12 | `Assets/_Project/Audio/SFX/Kenney/LICENSE-Kenney.txt` | Non (crédit de courtoisie dans `docs/CREDITS.md`) |
+| `Assets/_Project/Audio/SFX/Kenney/*.ogg` (134 fichiers : 98 en #046 + 36 en #123, détail au §7) | Kenney (www.kenney.nl), packs Digital Audio, Impact Sounds, Interface Sounds, Music Jingles, RPG Audio, UI Audio | CC0 1.0 | 2026-12-12, 2026-12-15 | `Assets/_Project/Audio/SFX/Kenney/LICENSE-Kenney.txt` | Non (crédit de courtoisie dans `docs/CREDITS.md`) |
 
 ---
 
@@ -424,13 +426,15 @@ Woody a autorisé les packs **Kenney sous licence CC0** (2026-12-12) : `digital-
 
 **Niveaux** : gain linéaire seulement (aucune compression, aucun filtre, canaux et fréquence conservés, réencodage Vorbis q6), calculé par famille pour viser un RMS cible avec une crête plafonnée à -1 dBFS et un gain limité à ±12 dB : impacts et combat -18 dBFS, retours du joueur (boutique, plateau, run) -16, interface -20, jingles -16. Les sons très percussifs restent sous la cible (plafond de crête). Le `loudnorm` d'ffmpeg n'a pas été utilisé : il est peu fiable sur des sons de moins de 0,4 s et passe en mode dynamique, ce qui modifie le son.
 
-**Restent en synthé** les effets `CmbSwingLight` et `CmbEnd` ainsi que les jingles.
+**Restent en synthé** les effets `CmbSwingLight` et `CmbEnd` (tous les autres effets et les jingles ont des fichiers Kenney CC0, soit 47 effets + 2 jingles = 134 fichiers `.ogg` depuis la tâche #123).
+
+**Évolution #123 (audit 0.47.0, 2026-12-15)** : 13 nouveaux effets ajoutés dans la banque (`StsAfflict`, `StsBoon`, `StsFreeze`, `CmbBossPhase`, `CmbDeathBoss`, `CmbCombo`, `BoardRankUp`, `ItemEquip`, `ItemDrop`, `MetaStep`, `MetaDoorOpen`, `MetaDoorClose`, `MetaPage`, soit 35 nouveaux fichiers), 1 prise ajoutée (`shop_buy_03.ogg`) et 2 prises faibles remplacées (`shop_buy_01.ogg` et `shop_reroll_01.ogg`, coupées avec fondu de 40 ms et normalisées). 10 variantes sans fichier ajoutées après `FamilyTier` (`RegenTick`, `ThornHit`, `AwakeningChosen`, `StarThree`, `ThreatSet`, `PartnerReady`, `GiftReceived`, `StatUp`, `StatDown`, `Shift`). Les remplacements P2-14 (`cmb_start`, `cmb_heal`, `cmb_summon`, `cmb_death_unit`, `ult_ready`, `ult_cast`) restent en attente de validation à l'oreille par Woody.
 
 ## 8. Musiques intégrées (#051)
 
 Les quatre boucles 8-bit ont été générées par IA en local avec ACE-Step 1.5 (code et poids sous licence MIT). Contenu à déclarer sur Steam.
-Dans `Audio/Music/`, le titre utilise `mus_titre.ogg`, la préparation `mus_preparation.ogg` et le combat `mus_combat.ogg`. Au dernier round, `mus_boss.ogg` remplace le thème de combat dès le début du replay.
-Deux sources du bus Music assurent un fondu enchaîné de 1,5 s sous le même ducking. Au résultat, la boucle s’éteint en 1 s sous le jingle éventuel.
+Dans `Audio/Music/`, le titre utilise `mus_titre.ogg`, la préparation `mus_preparation.ogg` (et `_acte2/3.ogg`) et le combat `mus_combat.ogg` (et `_acte2/3.ogg`). Au dernier round (et aux mini-boss/boss), `mus_boss.ogg` remplace le thème de combat dès le début du replay.
+Deux sources du bus Music assurent un fondu enchaîné de 1,5 s sous le même ducking. Depuis la #123, `PrototypeAudio.ThemeTrimDb` ramène chaque thème à -16 LUFS par code (sans modifier les fichiers : boss -3,9 dB ; combat acte 1 -1,4, acte 2 -2,8, acte 3 -2,6 ; préparation acte 1 +0,8, acte 2 +0,9, acte 3 +0,4 ; titre 0) avant le gain de -10 dB. Au résultat, la boucle s’éteint en 1 s sous le jingle éventuel (-4 dB).
 
 | Effet (`Sound`) | Fichiers (`SFX/Kenney/`) | Sources Kenney | Pack | Famille, gain |
 |---|---|---|---|---|
@@ -451,9 +455,9 @@ Deux sources du bus Music assurent un fondu enchaîné de 1,5 s sous le même du
 | `UltReady` | ult_ready_01.ogg, ult_ready_02.ogg, ult_ready_03.ogg | highUp.ogg, pepSound3.ogg, phaserUp2.ogg | digital-audio | combat, -6.3, -6.8, -0.2 dB |
 | `UltCast` | ult_cast_01.ogg, ult_cast_02.ogg, ult_cast_03.ogg | zap1.ogg, zap2.ogg, zapTwoTone.ogg | digital-audio | combat, -5.8, -7.4, -7.8 dB |
 | `UltImpact` | ult_impact_01.ogg, ult_impact_02.ogg, ult_impact_03.ogg | impactMining_000.ogg, impactMining_001.ogg, impactMining_004.ogg | impact-sounds | impact, 0.1, -0.0, -0.1 dB |
-| `ShopBuy` | shop_buy_01.ogg, shop_buy_02.ogg | handleCoins.ogg, handleCoins2.ogg | rpg-audio | feedback, -1.2, 9.7 dB |
+| `ShopBuy` | shop_buy_01.ogg, shop_buy_02.ogg, shop_buy_03.ogg | handleCoins.ogg (0–0,35 s), handleCoins2.ogg, handleCoins2.ogg (0–0,35 s) | rpg-audio | feedback, -1.3, 9.7, 9.7 dB |
 | `ShopSell` | shop_sell_01.ogg, shop_sell_02.ogg, shop_sell_03.ogg | impactTin_medium_000.ogg, impactTin_medium_002.ogg, impactTin_medium_004.ogg | impact-sounds | feedback, -0.0, 0.1, 0.2 dB |
-| `ShopReroll` | shop_reroll_01.ogg, shop_reroll_02.ogg, shop_reroll_03.ogg | bookFlip1.ogg, bookFlip3.ogg, bookFlip2.ogg | rpg-audio | feedback, -1.5, 3.6, 7.3 dB |
+| `ShopReroll` | shop_reroll_01.ogg, shop_reroll_02.ogg, shop_reroll_03.ogg | bookFlip3.ogg (0–0,30 s), bookFlip3.ogg, bookFlip2.ogg | rpg-audio | feedback, 3.6, 3.6, 7.3 dB |
 | `ShopDenied` | shop_denied_01.ogg, shop_denied_02.ogg, shop_denied_03.ogg | error_001.ogg, error_004.ogg, error_008.ogg | interface-sounds | feedback, -0.2, 0.3, -0.0 dB |
 | `BoardPickup` | board_pickup_01.ogg, board_pickup_02.ogg | pluck_001.ogg, pluck_002.ogg | interface-sounds | feedback, -1.4, -0.5 dB |
 | `BoardDrop` | board_drop_01.ogg, board_drop_02.ogg, board_drop_03.ogg | impactWood_light_000.ogg, impactWood_light_002.ogg, impactWood_light_004.ogg | impact-sounds | feedback, 0.1, 0.1, 0.2 dB |
@@ -468,9 +472,23 @@ Deux sources du bus Music assurent un fondu enchaîné de 1,5 s sous le même du
 | `RunRoundLoss` | run_round_loss_01.ogg, run_round_loss_02.ogg, run_round_loss_03.ogg | jingles_NES10.ogg, jingles_NES15.ogg, jingles_NES04.ogg | music-jingles | feedback, -0.7, -0.6, -2.2 dB |
 | `ShopLock` | shop_lock_01.ogg, shop_lock_02.ogg, shop_lock_03.ogg | close_001.ogg, close_002.ogg, close_003.ogg | interface-sounds | feedback, -1.2, 0.0, -0.9 dB |
 | `ShopUnlock` | shop_unlock_01.ogg, shop_unlock_02.ogg, shop_unlock_03.ogg | open_001.ogg, open_002.ogg, open_003.ogg | interface-sounds | feedback, -1.2, -0.1, -0.8 dB |
+| `StsAfflict` | sts_afflict_01.ogg, sts_afflict_02.ogg, sts_afflict_03.ogg | impactSoft_medium_000.ogg, impactSoft_medium_001.ogg, impactSoft_medium_002.ogg | impact-sounds | combat, -3.8, -3.2, -3.9 dB |
+| `StsBoon` | sts_boon_01.ogg, sts_boon_02.ogg, sts_boon_03.ogg | maximize_001.ogg, maximize_002.ogg, maximize_003.ogg | interface-sounds | combat, -5.0, -7.7, -0.1 dB |
+| `StsFreeze` | sts_freeze_01.ogg, sts_freeze_02.ogg, sts_freeze_03.ogg | impactGlass_medium_000.ogg, impactGlass_medium_002.ogg, impactGlass_medium_004.ogg | impact-sounds | combat, 0.0, -0.2, 0.2 dB |
+| `CmbBossPhase` | cmb_boss_phase_01.ogg, cmb_boss_phase_02.ogg, cmb_boss_phase_03.ogg | jingles_HIT03.ogg, jingles_HIT09.ogg, jingles_HIT10.ogg | music-jingles | combat, -2.1, -2.3, -2.2 dB |
+| `CmbDeathBoss` | cmb_death_boss_01.ogg, cmb_death_boss_02.ogg | jingles_HIT15.ogg, jingles_HIT11.ogg | music-jingles | combat, 0.4, -2.2 dB |
+| `CmbCombo` | cmb_combo_01.ogg, cmb_combo_02.ogg, cmb_combo_03.ogg | jingles_HIT00.ogg, jingles_HIT07.ogg, jingles_HIT08.ogg | music-jingles | combat, -2.2, -1.5, -1.5 dB |
+| `BoardRankUp` | board_rank_up_01.ogg, board_rank_up_02.ogg | confirmation_002.ogg, jingles_HIT14.ogg | interface-sounds, music-jingles | feedback, -1.1, -0.6 dB |
+| `ItemEquip` | item_equip_01.ogg, item_equip_02.ogg, item_equip_03.ogg | metalClick.ogg, metalLatch.ogg, beltHandle1.ogg | rpg-audio | feedback, 5.9, -2.1, 2.3 dB |
+| `ItemDrop` | item_drop_01.ogg, item_drop_02.ogg, item_drop_03.ogg | dropLeather.ogg, handleSmallLeather.ogg, handleSmallLeather2.ogg | rpg-audio | feedback, -0.9, 10.6, 12.0 dB |
+| `MetaStep` | meta_step_01.ogg, meta_step_02.ogg, meta_step_03.ogg | footstep_wood_000.ogg, footstep_wood_001.ogg, footstep_wood_002.ogg | impact-sounds | interface, -0.1, 0.0, -0.6 dB |
+| `MetaDoorOpen` | meta_door_open_01.ogg, meta_door_open_02.ogg | doorOpen_1.ogg, doorOpen_2.ogg | rpg-audio | feedback, -1.6, -2.1 dB |
+| `MetaDoorClose` | meta_door_close_01.ogg, meta_door_close_02.ogg | doorClose_1.ogg, doorClose_2.ogg | rpg-audio | feedback, -2.1, 1.4 dB |
+| `MetaPage` | meta_page_01.ogg, meta_page_02.ogg, meta_page_03.ogg | bookOpen.ogg, bookClose.ogg, question_001.ogg | rpg-audio, interface-sounds | feedback, 10.5, -1.9, -4.2 dB |
 | `Victory` | mus_victory_jingle.ogg | jingles_PIZZI02.ogg | music-jingles | jingle, -1.2 dB |
 | `Defeat` | mus_defeat_jingle.ogg | jingles_PIZZI01.ogg | music-jingles | jingle, -0.9 dB |
 
 ## Journal des modifications
 - 2026-12-12 — Création du document (tâche #017) — audio-designer.
 - 2026-12-12 — Sons Kenney CC0 pour 34 des 36 effets et les jingles de victoire et de défaite (§7, registre §4.5) (tâche #046) — audio-designer.
+- 2026-12-15 — Application du plan d'audit 0.47.0 : 13 nouveaux effets Kenney (+36 fichiers, 134 au total), 10 variantes sans fichier, table `Spec`, `CueGate`, règles x2/x4 et densité, `ThemeTrimDb`, fin de combat/run ordonnée, Domaine/carte/mystères/objets/coop (tâche #123) — Antigravity.

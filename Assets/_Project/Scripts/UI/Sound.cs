@@ -39,8 +39,23 @@ namespace RogueLikeGame.UI
         RunRoundLoss,
         ShopLock,
         ShopUnlock,
+        StsAfflict,
+        StsBoon,
+        StsFreeze,
+        CmbBossPhase,
+        CmbDeathBoss,
+        CmbCombo,
+        BoardRankUp,
+        ItemEquip,
+        ItemDrop,
+        MetaStep,
+        MetaDoorOpen,
+        MetaDoorClose,
+        MetaPage,
         Preparation, Combat, Titre, Boss, Victory, Defeat,
         // Variantes de prises existantes, hors des indices sérialisés de la banque.
-        Assistance, FamilyTier
+        Assistance, FamilyTier,
+        RegenTick, ThornHit, AwakeningChosen, StarThree, ThreatSet,
+        PartnerReady, GiftReceived, StatUp, StatDown, Shift
     }
 }

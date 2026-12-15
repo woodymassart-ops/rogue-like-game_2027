@@ -22,6 +22,7 @@ namespace RogueLikeGame.UI
         private int _coveredRound, _coveredLog;
         private string _coverError;
         private bool _autoPlay;
+        private bool _netAlertPlayed;
         private Label _netStatus;
 
         private int BeginOnline()
@@ -169,6 +170,7 @@ namespace RogueLikeGame.UI
             CreateRun(seed, 2, onlineSeat: host ? 0 : 1);
             _lesson = Lesson.Off;
             _partnerGone = false;
+            _netAlertPlayed = false;
             if (!host) { _session.Run.Link = _peer; return; }
             _peer = new LockstepPeer(true, _netLink, Application.version, State.CatalogFingerprint, seed,
                 command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
@@ -187,16 +189,24 @@ namespace RogueLikeGame.UI
         {
             peer.Applied += OnNetApplied;
             peer.Applied += (c, r) => Debug.Log($"[Coop] appliquée {(c == null ? "refus" : c.Kind.ToString())} J{(c?.PlayerId ?? -1) + 1} · journal {peer.Log.Count}");
-            peer.PartnerJoined += () => { Debug.Log("[Coop] allié connecté"); AutoBuy(); };
+            peer.PartnerJoined += () =>
+            {
+                _netAlertPlayed = false;
+                _audio.Play(Sound.RunReady, pitch: 1.12f);
+                Debug.Log("[Coop] allié connecté");
+                AutoBuy();
+            };
             peer.Welcomed += (s, l) => _session.Page.schedule.Execute(AutoBuy).ExecuteLater(500);
             peer.Welcomed += (s, l) => Debug.Log($"[Coop] bienvenue graine {s} · {l.Count} commandes");
             peer.Desynced += reason =>
             {
+                if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 Debug.LogError("[Coop] Désynchronisation : " + reason);
                 Notice("Désynchronisation détectée : " + reason + " Revenez au menu et recréez la partie.");
             };
             peer.Disconnected += () =>
             {
+                if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 _session.Page.SetEnabled(true);
                 _partnerGone = peer.IsHost;
                 _coveredRound = -1;
@@ -230,7 +240,11 @@ namespace RogueLikeGame.UI
                 AfterSend(command, result);
                 if (command.Kind == CommandKind.ChoosePact) FocusPreparation();
             }
-            else if (State.Phase == RunPhase.Preparation && _guide?.panel != null) RefreshPreparation(true);
+            else if (State.Phase == RunPhase.Preparation && _guide?.panel != null)
+            {
+                _audio.PartnerSound(command.Kind, toMe: true);
+                RefreshPreparation(true);
+            }
         }
 
         private void CoverAbsentPartner()

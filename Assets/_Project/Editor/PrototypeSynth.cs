@@ -64,6 +64,19 @@ namespace RogueLikeGame.EditorTools
             RunRoundLoss => new Patch("run_round_loss", 430, 294, 147, .1),
             ShopLock => new Patch("shop_lock", 90, 560, 200, .28),
             ShopUnlock => new Patch("shop_unlock", 110, 270, 650, .22),
+            StsAfflict => new Patch("sts_afflict", 220, 300, 140, .35),
+            StsBoon => new Patch("sts_boon", 260, 420, 880, .1, 1046),
+            StsFreeze => new Patch("sts_freeze", 300, 2400, 1800, .55, 3136),
+            CmbBossPhase => new Patch("cmb_boss_phase", 1200, 70, 45, .5, 220, 233),
+            CmbDeathBoss => new Patch("cmb_death_boss", 1500, 180, 40, .45, 392, 311, 262),
+            CmbCombo => new Patch("cmb_combo", 450, 260, 520, .2, 784, 1175),
+            BoardRankUp => new Patch("board_rank_up", 700, 392, 784, .05, 523, 587, 622, 784),
+            ItemEquip => new Patch("item_equip", 150, 1800, 900, .3, 2637),
+            ItemDrop => new Patch("item_drop", 180, 260, 120, .5),
+            MetaStep => new Patch("meta_step", 90, 140, 70, .8),
+            MetaDoorOpen => new Patch("meta_door_open", 600, 110, 160, .6),
+            MetaDoorClose => new Patch("meta_door_close", 350, 160, 60, .55),
+            MetaPage => new Patch("meta_page", 250, 900, 400, .9),
             _ => throw new ArgumentOutOfRangeException(nameof(sound))
         };
 

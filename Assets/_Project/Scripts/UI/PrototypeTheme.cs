@@ -485,12 +485,23 @@ namespace RogueLikeGame.UI
                 Text(row, labels[i], "copy");
                 var slider = Add(row, new SliderInt(0, 20)
                     { value = Mathf.RoundToInt(PrototypeAudio.Volume(bus) * 20) }, "grow");
+                bool dirty = false;
                 slider.RegisterValueChangedCallback(e =>
                 {
                     float volume = e.newValue / 20f;
                     PlayerPrefs.SetFloat(PrototypeAudio.Parameters[bus], volume);
                     _audio.Apply(bus, volume);
+                    dirty = true;
                 });
+                void Preview()
+                {
+                    if (!dirty) return;
+                    dirty = false;
+                    if (bus == 2) _audio.Play(Sound.CmbHitHeavy);
+                    else if (bus == 3) _audio.Play(Sound.UiClick);
+                }
+                slider.RegisterCallback<PointerUpEvent>(_ => Preview(), TrickleDown.TrickleDown);
+                slider.RegisterCallback<PointerCaptureOutEvent>(_ => Preview(), TrickleDown.TrickleDown);
             }
         }
 

@@ -166,7 +166,8 @@ namespace RogueLikeGame.UI
                 var result = _session.Run.Send(command);
                 if (result.Code == CommandError.Pending) { Close(); return; }
                 if (!result.Success) { Open(owner, index, result.Error); return; }
-                _audio.CommandSound(command.Kind, result.Fusions.Count > 0);
+                int fusionStars = result.Fusions.Count > 0 ? result.Fusions.Max(f => f.Stars) : 0;
+                _audio.CommandSound(command.Kind, fusionStars);
                 _session.Selected = null;
                 RefreshPreparation(true);
                 Open(_session.Run.Remote ? Me : next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
@@ -186,8 +187,8 @@ namespace RogueLikeGame.UI
                 var reply = Box(modal, "row");
                 void Reply(bool accept) => Act(Command.ReplyRelay(owner, round, gift.InstanceId, accept),
                     owner, accept ? "Recrue reçue" : "Offre refusée");
-                Click(reply, "Refuser", () => Reply(false), "grow choice").Focus();
-                Click(reply, "Accepter", () => Reply(true), "grow primary");
+                Click(reply, "Refuser", () => Reply(false), "grow choice", quiet: true).Focus();
+                Click(reply, "Accepter", () => Reply(true), "grow primary", quiet: true);
                 return;
             }
 
@@ -209,9 +210,9 @@ namespace RogueLikeGame.UI
                 bool wanted = player.RequestedCopy == unit.Id;
                 Click(actions, wanted ? "Retirer la demande" : "Chercher une copie",
                     () => Act(Command.RequestCopy(owner, round, wanted ? null : unit.Id), owner,
-                        wanted ? "Demande retirée" : "Copie signalée à l’allié"));
+                        wanted ? "Demande retirée" : "Copie signalée à l’allié"), quiet: true);
                 Click(actions, "Proposer", () => Act(Command.GiveUnit(owner, round, unit.InstanceId),
-                    1 - owner, null), "grow primary").SetEnabled(unit.OnBench && !unit.PendingAwakening && !player.RelayUsed);
+                    1 - owner, null), "grow primary", quiet: true).SetEnabled(unit.OnBench && !unit.PendingAwakening && !player.RelayUsed);
             }
             else Text(modal, "Aucune recrue disponible", "detail center");
             var footer = Box(modal, "row");
@@ -237,7 +238,7 @@ namespace RogueLikeGame.UI
             }
             var buttons = Box(modal, "row sellButtons");
             Click(buttons, T("ui.sell.cancel"), Close, "grow choice").Focus();
-            Click(buttons, "Déplacer", () => { Close(); Send(command); }, "grow primary");
+            Click(buttons, "Déplacer", () => { Close(); Send(command); }, "grow primary", quiet: true);
         }
 
         // La commande part seulement à l'expiration. Aucun état du moteur à restaurer.

@@ -74,10 +74,11 @@ namespace RogueLikeGame.UI
                 {
                     var button = ui.Click(ui._speeds, "", () =>
                     {
+                        ui._audio.Play(Sound.UiClick, pitch: speed == 1 ? .94f : speed == 2 ? 1.06f : 1.19f);
                         ui._speed = speed;
                         foreach (var segment in ui._speeds.Query<Button>(className: "segment").ToList())
                             segment.EnableInClassList("current", (int)segment.userData == speed);
-                    }, "segment");
+                    }, "segment", quiet: true);
                     button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
                     button.userData = speed;
                     button.EnableInClassList("current", speed == ui._speed);
@@ -262,7 +263,7 @@ namespace RogueLikeGame.UI
             if (State.Round >= _session.Run.Engine.FinalRound) return;
             int next = State.Round + 1;
             var panel = Box(side, "rivalPreview");
-            Click(panel, "Carte · round " + next, OpenMap, "choice");
+            Click(panel, "Carte · round " + next, OpenMap, "choice", quiet: true);
             var row = Box(panel, "row doors");
             var rival = State.Rival;
             var line = _session.Run.Engine.Plan[next];
@@ -272,7 +273,6 @@ namespace RogueLikeGame.UI
                 int index = team.Door;
                 var plate = Add(row, new Button(() =>
                 {
-                    _audio.Play(Sound.UiClick);
                     if (State.Players.Length == 2) { OpenMap(); return; }
                     Send(Command.ChooseDoor(Me, next - 1, index));
                     if (_session.Run.Engine.Map(State)[next].Doors[index] == RoomKind.Merchant) OpenMap();
@@ -623,7 +623,7 @@ namespace RogueLikeGame.UI
             _replay = null;
             int round = State.Round;
             var result = _session.Run.Finish();
-            _audio.Result(_session.Run.Combat.Outcome, _session.Run.VeilLost, _session.Run.Income);
+            _audio.Result(_session.Run.Combat.Outcome, _session.Run.VeilLost, _session.Run.Income, State.Phase);
             CloseCutIn();
             _strike = null;
             _animate = null;
