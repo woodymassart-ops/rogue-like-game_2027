@@ -11,7 +11,7 @@
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
 | 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.45.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
-| 🎮 **Woody** | Test en duo à deux PC (16/12) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
+| 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
 
@@ -19,7 +19,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
-| 1 | Test en duo à deux PC (aucun build pendant le test) | Woody + Claude | 16/12 |
+| 1 | Test en duo à deux PC avec un 2e joueur humain (aucun build pendant le test) | Woody + un ami | Date à fixer par Woody |
 | 2 | Prochain plan à établir : Domaine v2 (marche animée), bug de police « ConArmer », pic du round 14 | Claude + agents | Ensuite |
 
 ## L'équipe
