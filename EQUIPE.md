@@ -8,9 +8,9 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Prêt pour #118 Score → Archives + bilan de défaite | 🟢 Disponible | 15/12 | — |
+| 🤖 **Codex** | Prêt pour #119 répartition des éléments + simulation complétée | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.41.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.42.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (16/12) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -20,9 +20,8 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 | # | Quoi | Qui | Quand |
 |---|---|---|---|
 | 1 | Test en duo à deux PC (aucun build pendant le test) | Woody + Claude | 16/12 |
-| 2 | Lisibilité des cases de terrain (cases plus marquées, infobulle compacte) | Codex | Avec #118 |
-| 3 | #118 Score → Archives + bilan de défaite | Codex | Ensuite |
-| 4 | #119 répartition des éléments ; #120 progression unique ; Marque, Lien d'âme, Silence, Gel | Codex | Ensuite |
+| 2 | #119 répartition des éléments (≥ 3 recrues par élément) + simulation complétée | Codex | Ensuite |
+| 3 | #120 progression unique ; Marque, Lien d'âme, Silence, Gel | Codex | Ensuite |
 
 ## L'équipe
 
@@ -58,6 +57,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Codex + Claude | **0.42.0 livrée** : score de fin → Archives, bilan avec conseils, cases de terrain plus lisibles (#118) |
 | 15/12 | Codex + Claude | **0.41.0 livrée** : cases de terrain visibles (#117), 42,4 % de victoires du bot |
 | 15/12 | Codex + Claude | **0.40.0 livrée** : bestiaire élargi, mini-boss à deux phases, acte 3 renforcé (#116) |
 | 15/12 | Codex + Claude | **0.39.0 livrée** : effets sur la durée, accélération et ralentissement (#115) |

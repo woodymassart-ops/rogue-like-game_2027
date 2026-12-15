@@ -195,7 +195,9 @@ namespace RogueLikeGame.UI
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
-                            panel.Q<Label>("campReceipt")?.text.Contains("+18 Archives") != true)
+                            (panel.Q<Label>("campReceipt")?.text.Contains($"+{new RunScore(State).Archives} Archives") != true ||
+                             panel.Query<VisualElement>(className: "scoreLine").ToList().Count != 7 ||
+                             panel.Q<Label>("scoreTotal") == null || panel.Q<Label>(className: "scoreTip") == null))
                             throw new InvalidOperationException("Bilan du Domaine absent");
                         var buttons = panel.contentContainer.Query<Button>().ToList();
                         // Sur mobile, la fenêtre défile verticalement.
@@ -737,6 +739,8 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             _session.Run.Engine.AdvanceRival(State, _session.Run.Engine.FinalRound);
             State.Round = _session.Run.Engine.FinalRound;
+            State.MiniBossWins = 2;
+            State.EliteWins = 2;
             State.Veil = 1;
             SelectDecor(CurrentScene);
             Send(Command.Ready(0, State.Round));

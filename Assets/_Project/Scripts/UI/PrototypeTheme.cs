@@ -711,6 +711,7 @@ namespace RogueLikeGame.UI
                 _owner = source;
                 _tip.RemoveFromClassList("recruitTip");
                 _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
+                _tip.EnableInClassList("cellTip", source is RuneSlot);
                 _tip.Clear();
                 if (source is RuneSlot tile && tile.Terrain != TerrainKind.None)
                     Text(_tip, TerrainStyle(tile.Terrain).help, "gold wrap detail");

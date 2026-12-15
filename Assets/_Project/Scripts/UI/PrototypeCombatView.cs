@@ -632,8 +632,23 @@ namespace RogueLikeGame.UI
                 {
                     CombatOutcome.Victory => "victory", CombatOutcome.Draw => "draw", _ => "defeat"
                 };
+                if (ui.State.Phase is RunPhase.Won or RunPhase.Lost)
+                {
+                    bool won = ui.State.Phase == RunPhase.Won;
+                    panel.AddToClassList("ending");
+                    Text(panel, T(won ? "ui.victory.title" : "ui.defeat.title"), "title endTitle");
+                    int survivors = ui._session.Run.Combat.Units.Count(u =>
+                        u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive);
+                    string fact = won ? $"Voile restant {ui.State.Veil}" :
+                        $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
+                    Text(panel, $"Round {round}   ·   {fact}", "muted center");
+                    ui.CampReward(panel);
+                    var actions = Box(panel, "row endActions");
+                    ui.Click(actions, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "primary");
+                    ui.Click(actions, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
+                    return;
+                }
                 Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
-                if (ui.State.Phase is RunPhase.Won or RunPhase.Lost) ui.CampReward(panel);
                 if (!string.IsNullOrEmpty(ui.State.Rival?.ReturnId))
                     Text(panel, T(ui.State.Rival.BenchFull ? "revenant.full" : "revenant.back",
                         ui.DataFor(ui.State.Rival.ReturnId).DisplayName), "gold");
@@ -656,16 +671,6 @@ namespace RogueLikeGame.UI
                         if (ui._lesson == Lesson.Result) ui.CompleteTutorial();
                         ui.EnterPreparation();
                     }, "primary");
-                }
-                else
-                {
-                    string key = ui.State.Phase == RunPhase.Won ? "ui.victory." : "ui.defeat.";
-                    panel.AddToClassList("ending");
-                    Text(panel, T(key + "title"), "title endTitle");
-                    Text(panel, T(key + "body"), "detail wrap");
-                    Text(panel, T(key + "veil", ui.State.Veil), "muted");
-                    ui.Click(panel, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "primary");
-                    ui.Click(panel, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
                 }
             }
         }

@@ -3,6 +3,11 @@
 > **Validé par Woody** : le [roster JDR](docs/design/roster-jdr.md) (9 familles, 33 recrues, avec le Labyrinthe) ; les éléments FF et WoW sont repris en ajustant leurs noms ; Unity Gaming Services est lié au projet (Lobby, Relay, Authentication) ; les paquets réseau sont installés.
 > **En attente de Woody** : l'accès Discord ; la démo en coop locale ou en ligne ; 5 parties en duo avec de vraies paires.
 
+> **#118 · Score, Archives et bilan · Codex, relu par Claude · Fait (0.42.0)** — Bilan de victoire et de défaite, paiement commun au duo et conseils déterministes.
+> - **Règles** — [Barème et exemples](docs/BALANCE.md#118--score-et-archives--15-décembre-2026--codex). 8 Archives au R10 contre 20 pour la victoire de référence. Les anciennes sauvegardes ne comptent que les victoires spéciales enregistrées après la mise à jour.
+> - **Interface** — Sept lignes, total, reçu du Domaine et un à trois conseils. Cases teintées, contour coloré, icône de 28 px et infobulle ajustée au texte.
+> - **Vérifications** — Compilation C# hors Unity de Gameplay, Data, UI et des deux fichiers de tests. Six cas réussis sous .NET avec sérialisation de substitution. Claude doit relancer EditMode, contrôler 06-fin et 31b-terrain à 1280×720, vérifier le tactile et actualiser les empreintes laissées intactes.
+
 > **#117 · Cases de terrain · Codex, relu par Claude · Fait (0.41.0)** — 2 ou 3 cases déterministes par combat, des deux côtés. Les 13 Contres nomment les lots visibles. Déclenchements invisibles supprimés, Pactes conservés.
 > - **Règles** — [Sept effets, conversion des lots et courbe](docs/BALANCE.md#117--cases-de-terrain--15-décembre-2026--codex). L’effet suit l’occupant initial. Préparation et replay avec glyphes, infobulles et paliers de famille actualisés.
 > - **Courbe** — 424 victoires sur 1 000 (42,4 %), deux BalanceReport hors Unity identiques. Défaites continues du R5 au R22, 120 au R14 et 116 sur R15–21. Adversaires de #116 inchangés.

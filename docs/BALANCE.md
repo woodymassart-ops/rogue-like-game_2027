@@ -704,3 +704,24 @@ Comparaison hors Unity avec le code avant #094, sur les mêmes 1 000 graines (12
 | Duo | 582/1000 | 597/1000 | +1,5 point |
 
 Le premier essai à 25 % remplaçait aussi des cartes duo et donnait 55,4 % en duo (−2,8 points). Le réglage retenu préserve les cartes duo et les départs de chaîne. Les autres cartes laissent place à un PNJ une fois sur quatre en solo et une fois sur six en duo. Les deux écarts observés restent sous deux points. Ces mesures ne couvrent ni une stratégie systématique d’observation ni les choix humains.
+
+## #118 · Score et Archives · 15 décembre 2026 · Codex
+
+Le Domaine Steinhart verse **une Archive par tranche de 35 points entamée** à la fin de la partie. Le calcul entier `(score + 34) / 35` garantit un gain dès le premier round. Le reçu du profil utilise le même identifiant lors de la reprise. En duo, on additionne les ressources et les unités avant les plafonds et on verse une fois par profil.
+
+| Source commune | Points |
+|---|---:|
+| Round atteint, y compris le dernier joué | 20 × numéro du round |
+| Mini-boss vaincus | 40 chacun |
+| Boss final vaincu | 60 |
+| Élites vaincues | 10 chacune |
+| Lueurs conservées | 1 par lueur positive, 10 au maximum |
+| Unités trois étoiles présentes, réserve comprise | 10 chacune, 30 au maximum |
+| Victoire de la partie | 70 |
+
+Les combats spéciaux comptent uniquement en cas de victoire. Les tentatives ratées ne donnent aucun bonus. Les plafonds limitent la prime à l’épargne et aux fusions peu coûteuses. Sur une ancienne sauvegarde, les compteurs absents commencent à zéro.
+
+- **Défaite R10** avec un mini-boss, une élite, dix lueurs et aucune unité trois étoiles. 200 + 40 + 10 + 10 = 260 points, soit **8 Archives**.
+- **Victoire R22** avec deux mini-boss, le boss final, trois élites, dix lueurs et une unité trois étoiles. 440 + 80 + 60 + 30 + 10 + 10 + 70 = 700 points, soit **20 Archives**.
+
+Le rapport de 40 % repose sur ces parties de référence. La moyenne réelle reste à mesurer en playtest.

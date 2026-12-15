@@ -85,9 +85,7 @@ namespace RogueLikeGame.Gameplay.Run
             state.Reserve.First(x => x.Id == ghost.Id).Remaining += RivalTables.Copies(ghost.Stars);
         }
 
-        public TerrainCell[] TerrainFor(RunState state)
-        {
-            var room = state.Rival != null ? Map(state)[state.Round].Doors[state.CurrentRoom] :
+        private RoomKind CombatRoom(RunState state) => state.Rival != null ? Map(state)[state.Round].Doors[state.CurrentRoom] :
                 Plan[state.Round].Kind switch
                 {
                     RoundKind.FinalBoss => RoomKind.FinalBoss,
@@ -95,6 +93,10 @@ namespace RogueLikeGame.Gameplay.Run
                     RoundKind.Elite => RoomKind.Elite,
                     _ => RoomKind.Combat
                 };
+
+        public TerrainCell[] TerrainFor(RunState state)
+        {
+            var room = CombatRoom(state);
             return TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
                 ColumnsPerPlayer * state.Players.Length, state.Counters);
         }
@@ -371,6 +373,13 @@ namespace RogueLikeGame.Gameplay.Run
             if (state.Rival != null && state.Veil > 0) ResolveRevenant(state, won);
             if (won)
             {
+                // Une défaite peut aussi faire avancer la carte.
+                switch (CombatRoom(state))
+                {
+                    case RoomKind.MiniBoss: state.MiniBossWins++; break;
+                    case RoomKind.FinalBoss: state.BossWins++; break;
+                    case RoomKind.Elite: state.EliteWins++; break;
+                }
                 for (int i = 0; i < state.Players.Length; i++)
                     state.Players[i].Loot = PreviewLoot(state, i).Select(x => x.Id).ToList();
                 if (state.Round >= FinalRound)

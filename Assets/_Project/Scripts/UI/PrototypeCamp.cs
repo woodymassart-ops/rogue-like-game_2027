@@ -36,6 +36,23 @@ namespace RogueLikeGame.UI
 
         private void CampReward(VisualElement panel)
         {
+            var score = new RunScore(State);
+            void Line(string label, int points)
+            {
+                var row = Box(panel, "row scoreLine");
+                Text(row, label, "detail");
+                Text(row, points.ToString(), "gold");
+            }
+            Line("Round atteint", score.Round);
+            Line($"Mini-boss vaincus · {State.MiniBossWins}", score.MiniBosses);
+            Line($"Boss vaincus · {State.BossWins}", score.Bosses);
+            Line($"Élites vaincues · {State.EliteWins}", score.Elites);
+            Line($"Lueurs restantes · {score.RemainingLights} (max. 10 pts)", score.Lights);
+            Line($"Unités trois étoiles · {score.ThreeStars} (max. 30 pts)", score.Stars);
+            Line("Bonus de victoire", score.Victory);
+            Text(panel, $"Score {score.Total}   ·   1 Archive par tranche de 35 pts entamée", "gold center").name = "scoreTotal";
+            foreach (string tip in score.Tips) Text(panel, "• " + tip, "detail scoreTip");
+
             var profile = _shooting ? CampProfile.New() : ReadCamp();
             bool paid = profile != null && profile.Settle(_session.Run.RunId, State);
             if (profile == null || (!_shooting && paid && !WriteCamp(profile)))
@@ -44,7 +61,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             if (!_shooting) ForgetSave();
-            string receipt = paid ? $"+{profile.LastGain} Archives" : "Archives déjà versées";
+            string receipt = paid ? $"+{profile.LastGain} Archives" : $"+{score.Archives} Archives déjà versées";
             Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
         }
 

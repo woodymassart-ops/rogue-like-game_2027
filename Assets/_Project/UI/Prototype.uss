@@ -336,6 +336,12 @@
 /* Bilan : gains en icônes, titre de fin de partie. */
 .gains { justify-content: center; }
 .gainText { margin: 0 20px 0 4px; padding: 0; }
+.terrainBand { border-width: 4px; border-radius: 20px; }
+.summary.ending { width: 720px; max-width: 96%; padding: 26px 36px; justify-content: flex-start; }
+.ending .scoreLine { justify-content: space-between; min-height: 28px; border-bottom-width: 1px; border-bottom-color: #514266; }
+.ending .scoreTip { color: #87e8ef; margin: 2px 0; }
+.ending .endActions { justify-content: center; margin-top: 8px; }
+.ending .endActions .action { width: 46%; min-height: 48px; }
 .ending .endTitle { font-size: var(--title); -unity-text-align: middle-center; }
 
 /* Combat : couche d'effets et cut-in d'Ultime. */
@@ -836,6 +842,8 @@
 .compactHud .diamond { background-color: var(--gold); }
 .compactHud .purchase { position: absolute; width: 288px; padding: 6px; }
 .compactHud .purchase .action { font-size: var(--body); }
+.tip.cellTip { min-height: 0; justify-content: flex-start; }
+.compactHud .tip.cellTip { height: auto; max-height: 212px; }
 .compactHud .tip { min-height: 0; height: 212px; padding: 8px; }
 .compactHud .equipBubble { width: 244px; height: 176px; padding: 4px; }
 .compactHud .equipBubble .action { font-size: var(--body); }

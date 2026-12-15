@@ -638,6 +638,15 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Reject(Cmd(LevelUpOutpost));
         }
 
+        [TestCase(true, 1)]
+        [TestCase(false, 0)]
+        public void EliteScoreRequiresVictoryAndIgnoresDuplicateResult(bool win, int expected)
+        {
+            Start(6);
+            Resolve(win ? Enemy("elite") : Enemy("elite", 0, 100, 100, 10));
+            Assert.AreEqual(expected, _state.EliteWins);
+        }
+
         [Test]
         public void EliteRewardThenGuardianRetryAndWin()
         {

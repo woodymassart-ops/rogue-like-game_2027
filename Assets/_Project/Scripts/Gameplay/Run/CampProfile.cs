@@ -3,6 +3,57 @@ using System.Collections.Generic;
 
 namespace RogueLikeGame.Gameplay.Run
 {
+    // Barème #118, commun aux deux joueurs.
+    public sealed class RunScore
+    {
+        public readonly long RemainingLights;
+        public readonly int ThreeStars;
+        public readonly int Round, MiniBosses, Bosses, Elites, Lights, Stars, Victory;
+        public int Total => Round + MiniBosses + Bosses + Elites + Lights + Stars + Victory;
+        // Arrondi supérieur pour que même le premier round rapporte.
+        public int Archives => (Total + 34) / 35;
+        public IReadOnlyList<string> Tips { get; }
+
+        public RunScore(RunState run)
+        {
+            long lights = 0;
+            int stars = 0, bench = 0;
+            foreach (var player in run.Players)
+            {
+                // Un achat à crédit ne doit pas réduire le score.
+                lights += Math.Max(0, player.Lueurs);
+                foreach (var unit in player.Units)
+                {
+                    if (unit.Stars == 3) stars++;
+                    if (unit.OnBench && unit.Stars >= 2) bench++;
+                }
+            }
+
+            Round = run.Round * 20;
+            MiniBosses = run.MiniBossWins * 40;
+            Bosses = run.BossWins * 60;
+            Elites = run.EliteWins * 10;
+            RemainingLights = lights;
+            ThreeStars = stars;
+            Lights = (int)Math.Min(10, lights);
+            Stars = Math.Min(3, stars) * 10;
+            Victory = run.Phase == RunPhase.Won ? 70 : 0;
+
+            var tips = new List<string>(3);
+            if (lights > 10)
+                tips.Add($"{lights} lueurs restantes. Dépense le surplus avant le combat.");
+            if (bench > 0)
+                tips.Add("Une recrue renforcée est en réserve. Compare-la aux titulaires.");
+            if (run.Phase == RunPhase.Lost && run.Attempt > 0)
+                tips.Add($"Boss affronté {run.Attempt + 1} fois. Change ta première ligne entre les essais.");
+            if (tips.Count == 0)
+                tips.Add(stars == 0
+                    ? "Aucune unité trois étoiles. Achète des doublons pour fusionner."
+                    : "Protège tes unités trois étoiles des Ronces.");
+            Tips = tips;
+        }
+    }
+
     [Serializable]
     public sealed class CampProfile
     {
@@ -35,20 +86,12 @@ namespace RogueLikeGame.Gameplay.Run
                 Unlocked.TrueForAll(c => Price(c) >= 0);
         }
 
-        public static int Reward(int round, RunPhase phase)
-        {
-            if (phase != RunPhase.Won && phase != RunPhase.Lost) return 0;
-            // Les boss bloquent le passage. Une nouvelle tentative ne paie pas un second étage.
-            int cleared = phase == RunPhase.Won ? round : round - 1;
-            return 2 * (round / 3 + (cleared >= 7 ? 1 : 0) + (cleared >= 14 ? 1 : 0) + (cleared >= 22 ? 1 : 0));
-        }
-
         public bool Settle(string id, RunState run)
         {
             if (string.IsNullOrEmpty(id) || Paid.Contains(id) || run.Round < 1 || run.Round > 22 ||
                 run.Phase is not (RunPhase.Won or RunPhase.Lost)) return false;
             LastWin = run.Phase == RunPhase.Won;
-            LastGain = Reward(run.Round, run.Phase);
+            LastGain = new RunScore(run).Archives;
             Archives += LastGain;
             Paid.Add(id);
             return true;

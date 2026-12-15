@@ -305,17 +305,20 @@ namespace RogueLikeGame.UI
             bool enemy = cell.Side == CombatSide.Enemy;
             var feet = CaseFeet(enemy, cell.Row, cell.Column);
             var (glyph, color, _) = TerrainStyle(cell.Kind);
-            int half = _duo ? 35 : 50;
+            int half = _duo ? 42 : 60;
             var band = Box(_highlights, "terrainBand");
             band.pickingMode = PickingMode.Ignore;
             band.userData = cell;
-            SetBounds(band, feet.x * Logical - half, feet.y * Logical + 9, 2 * half, 5);
+            SetBounds(band, feet.x * Logical - half, feet.y * Logical - 20, 2 * half, 40);
             band.style.position = Position.Absolute;
-            band.style.backgroundColor = color;
-            var icon = Glyph(band, glyph);
+            band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
+            band.style.borderTopColor = band.style.borderBottomColor =
+                band.style.borderLeftColor = band.style.borderRightColor = color;
+            var icon = Glyph(band, glyph, 3);
             icon.style.position = Position.Absolute;
-            icon.style.left = enemy ? 2 * half - 18 : 0;
-            icon.style.top = -7;
+            icon.style.left = enemy ? 2 * half - 32 : 0;
+            icon.style.top = 9;
+            icon.style.width = icon.style.height = 28;
             icon.style.backgroundColor = color;
         }
 

@@ -24,6 +24,48 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 Assert.AreEqual(site == place || site == CampPlace.Fire ? 2 : 1, CampHub.Version(profile, site));
         }
 
+        [TestCase(10, RunPhase.Lost, 1, 0, 1, 0, 260, 8)]
+        [TestCase(22, RunPhase.Won, 2, 1, 3, 1, 700, 20)]
+        [TestCase(1, RunPhase.Lost, 0, 0, 0, 0, 30, 1)]
+        public void ScoreConvertsToArchives(int round, RunPhase phase, int mini, int boss,
+            int elites, int stars, int total, int gain)
+        {
+            var player = new PlayerState { Lueurs = 18 };
+            if (stars > 0) player.Units.Add(new RunUnit { Stars = 3 });
+            var run = new RunState { Round = round, Phase = phase, MiniBossWins = mini,
+                BossWins = boss, EliteWins = elites, Players = new[] { player } };
+            var score = new RunScore(run);
+            Assert.AreEqual(total, score.Total);
+            Assert.AreEqual(gain, score.Archives);
+            var profile = CampProfile.New();
+            Assert.IsTrue(profile.Settle("test", run));
+            Assert.AreEqual(gain, profile.Archives);
+        }
+
+        [Test]
+        public void DuoSharesOneReceiptAndTipsSurviveReload()
+        {
+            var run = new RunState { Round = 14, Attempt = 1, Phase = RunPhase.Lost, MiniBossWins = 1,
+                Players = new[] { new PlayerState { Lueurs = 8 }, new PlayerState { Lueurs = 10 } } };
+            run.Players[1].Units.Add(new RunUnit { Stars = 3, OnBench = true });
+            var score = new RunScore(run);
+            Assert.AreEqual(340, score.Total);
+            Assert.AreEqual(3, score.Tips.Count);
+            StringAssert.Contains("18 lueurs", score.Tips[0]);
+            StringAssert.Contains("réserve", score.Tips[1]);
+            StringAssert.Contains("2 fois", score.Tips[2]);
+            var profile = CampProfile.New();
+            Assert.IsTrue(profile.Settle("duo", run));
+            profile = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(profile));
+            run = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(run));
+            CollectionAssert.AreEqual(score.Tips, new RunScore(run).Tips);
+            Assert.IsTrue(profile.Migrate());
+            Assert.IsFalse(profile.Settle("duo", run));
+            Assert.AreEqual(10, profile.Archives);
+            Assert.AreEqual(10, profile.LastGain);
+            Assert.AreEqual(1, profile.Paid.Count);
+        }
+
         [Test]
         public void CircuitWrapsAndReverses()
         {
@@ -59,7 +101,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     Assert.AreEqual(run.RunId, resumed.RunId);
                     Assert.AreEqual(Front, resumed.Player.Camp.Talent);
                     Assert.AreEqual(2, resumed.Player.Units[0].Items.Count);
-                    resumed.State.Round = 9;
+                    resumed.State.Round = 10;
+                    resumed.State.MiniBossWins = 1;
+                    resumed.State.EliteWins = 1;
                     resumed.State.Phase = RunPhase.Lost;
                     Assert.AreEqual(i == 0, profile.Settle(resumed.RunId, resumed.State));
                     profile = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(profile));
@@ -68,6 +112,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 }
                 var another = Start();
                 another.State.Round = 22;
+                another.State.MiniBossWins = 2;
+                another.State.BossWins = 1;
+                another.State.EliteWins = 3;
                 another.State.Phase = RunPhase.Won;
                 Assert.IsTrue(profile.Settle(another.RunId, another.State));
                 Assert.AreEqual(28, profile.Archives);
