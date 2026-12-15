@@ -66,6 +66,22 @@ namespace RogueLikeGame.UI
                 "Auron à gauche · Ventes tactiques · Fusions")
         };
 
+        private static string RelicHint(ExpeditionRelic relic, HeroTree tree)
+        {
+            string name = Heroes.Name(tree.Hero);
+            return relic switch
+            {
+                ExpeditionRelic.SootFuse when tree.Hero != 0 && tree.Hero != 2 => "Recrutez des alliés qui infligent Brûlure.",
+                ExpeditionRelic.SootFuse when tree.Hero == 2 => "Peikko · Feu liquide ajoute Brûlure 3 sur 2 actions.",
+                ExpeditionRelic.GromvirWhistle when tree.Hero != 0 => "Invocations et Peuple gobelin",
+                ExpeditionRelic.SplitMirror when tree.Hero != 0 => name + " · Combinaisons et Reflets",
+                ExpeditionRelic.CrackedVial => name + " applique 3 doses de poison par attaque.",
+                ExpeditionRelic.ClockworkFrost => name + " ralentit les ennemis touchés par son Ultime.",
+                ExpeditionRelic.SurveyorCompass when tree.Hero == 2 => "Peikko · double l’effet de sa source.",
+                _ => ExpeditionCard(relic).hint.Replace("Auron", name)
+            };
+        }
+
         private static void RelicArt(VisualElement parent, ExpeditionRelic relic, int size)
         {
             var texture = PrototypeGlyphs.RelicIcon(relic);
@@ -111,7 +127,7 @@ namespace RogueLikeGame.UI
                 RelicArt(Box(card, "awakeningArt"), choices[i], 52);
                 Text(card, info.title, "gold name wrap center");
                 Text(card, info.effect, "wrap center");
-                Text(card, info.hint, "muted wrap center");
+                Text(card, RelicHint(choices[i], State.Players[seat].Tree), "muted wrap center");
             }
             modal.schedule.Execute(() => row.Q<Button>()?.Focus());
         }
@@ -133,7 +149,7 @@ namespace RogueLikeGame.UI
                     var info = ExpeditionCard(relic);
                     Text(_tip, info.title, "gold wrap");
                     Text(_tip, info.effect, "detail wrap");
-                    Text(_tip, info.hint, "detail wrap");
+                    Text(_tip, RelicHint(relic, Player.Tree), "detail wrap");
                 }
             });
         }
@@ -722,13 +738,13 @@ namespace RogueLikeGame.UI
             // Même ordre que RunCombat.StartBonuses, sans toucher à la liste du porteur.
             var deployed = State.Players.SelectMany(p => p.Units).Where(u => !u.OnBench);
             var tiers = RunEngine.SynergyTiers(DeployedDefinitions(), RuneMembers());
-            bool auron = deployed.Any(u => u.Hero && u.Id == "auron");
+            bool hasHero = deployed.Any(u => u.Hero);
             var settings = new CombatSettings(minimumDelay: 8);
             int[] Values(List<ItemInstance> loadout)
             {
                 int attack = def.Attack, hp = def.MaxHealth, armor = def.Armor, mana = def.StartingMana;
                 int advance = 0, recovery = 0, offensiveMana = def.ManaPerAttack ?? settings.ManaPerBasicAttack;
-                if (auron && loadout.Count > 0) mana += 20;
+                if (hasHero && loadout.Count > 0) mana += 20;
                 if (def.Element == Element.Void && tiers.abyss >= 3) attack += 2;
                 if (def.Race == Race.Goblin || def.Race == Race.Hobgoblin || def.Race == Race.GoblinSpirit)
                     mana += tiers.goblins >= 3 ? 20 : tiers.goblins >= 2 ? 10 : 0;

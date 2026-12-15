@@ -394,7 +394,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 actor.NextActionTime = _time + Delay(actor, actor.NormalUltimate
                     ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed, SpeedPercent(actor));
                 CastSkill(actor, actor.InPhaseTwo ? definition.PhaseTwo : definition.Ultimate, SkillSlot.Ultimate);
-                if (actor.IsAlive && definition.Id == "auron" && Has(actor, ExpeditionRelic.MadPendulum))
+                if (actor.IsAlive && definition.Principal && Has(actor, ExpeditionRelic.MadPendulum))
                     ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
                 if (actor.IsAlive && actor.HasRule(ItemRule.OverdriveGear))
                 {
@@ -571,7 +571,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
             }
 
-            if (slot == SkillSlot.Ultimate && caster.IsAlive && caster.Definition.Id == "auron" &&
+            if (slot == SkillSlot.Ultimate && caster.IsAlive && caster.Definition.Principal &&
                 Has(caster, ExpeditionRelic.ClockworkFrost))
                 foreach (var enemy in allTargets)
                     if (enemy.IsAlive && enemy.Side != caster.Side && warded?.Contains(enemy) != true)
@@ -659,7 +659,7 @@ namespace RogueLikeGame.Gameplay.Combat
                         break;
                     if (slot == SkillSlot.Offensive && source.Side != target.Side)
                     {
-                        if (source.Definition.Id == "auron")
+                        if (source.Definition.Principal)
                         {
                             if (Has(source, ExpeditionRelic.CrackedVial))
                                 ApplyLasting(source, target, SkillEffect.Lasting(EffectKind.Poison, 3, 3));
@@ -995,7 +995,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Count invocations, une par case libre ; les suivantes échouent sans événement si le camp est plein.</summary>
         private void Summon(CombatUnit caster, SkillEffect effect)
         {
-            if (caster.Definition.Id == "auron")
+            if (caster.Definition.Principal)
                 foreach (var unit in _units)
                     if (unit.IsAlive && unit.IsSummon && unit.SummonerId == caster.Id) return;
             for (int i = 0; i < effect.Count; i++)
@@ -1004,7 +1004,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 int column;
                 bool found = effect.Placement == SummonPlacement.LeftmostFrontRow
                     ? _board.TryFindFreeCell(caster.Side, BoardRow.Front, 0, out row, out column)
-                    : _board.TryFindFreeCell(caster.Side, caster.Definition.Id == "auron"
+                    : _board.TryFindFreeCell(caster.Side, caster.Definition.Principal
                         ? effect.SummonUnit.PreferredRow ?? caster.Row : caster.Row, caster.Column, out row, out column);
                 if (!found)
                     return;

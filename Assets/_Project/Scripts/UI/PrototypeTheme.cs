@@ -372,7 +372,9 @@ namespace RogueLikeGame.UI
 
         private void ContinueRun()
         {
-            if (!_session.Run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor))
+            if (!_session.Run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor,
+                (hero, partner) => Data.PrototypeManor.CreateEngine(_database, Gameplay.Run.RunPlan.Long22.Rounds.Count,
+                    new Gameplay.Run.RivalSettings(id => DataFor(id).ToDefinition()), hero, partner)))
             {
                 var panel = MenuPanel(TitleBack);
                 Text(panel, "Sauvegarde incompatible ou illisible.", "detail center");

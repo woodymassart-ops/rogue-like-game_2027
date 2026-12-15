@@ -265,13 +265,31 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void VialFollowsThePrincipalInsteadOfTheRecruitName()
+        {
+            var results = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < Heroes.Count; i++)
+            foreach (bool principal in new[] { false, true })
+            {
+                string id = Heroes.Id(i);
+                var unit = new UnitDefinition(id, id, Race.None, Element.Celestial, 100, 5, 6, principal: principal);
+                bool applied = Fight(ExpeditionRelic.CrackedVial, unit, new[] { Dummy("mur", 200) })
+                    .Events.Any(e => e.Type == CombatEventType.EffectApplied && e.Target == 1 &&
+                        e.Value == (int)EffectKind.Poison && e.Value2 == 3);
+                results.Add($"{id}/{principal}/{applied}");
+            }
+            Assert.AreEqual(string.Join(" ", Enumerable.Range(0, Heroes.Count).Select(i =>
+                $"{Heroes.Id(i)}/False/False {Heroes.Id(i)}/True/True")), string.Join(" ", results), string.Join(" ", results));
+        }
+
+        [Test]
         public void AuronSynergiesActivateForBurnPoisonAndHaste()
         {
             var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, SkillEffect.Damage(100));
             var auronFlame = new UnitDefinition("auron", "Auron", Race.None, Element.Flame, 100, 5, 6,
-                maxMana: 50, startingMana: 50, ultimate: ult);
+                maxMana: 50, startingMana: 50, ultimate: ult, principal: true);
             var auronCelestial = new UnitDefinition("auron", "Auron", Race.None, Element.Celestial, 100, 5, 6,
-                maxMana: 50, startingMana: 50, ultimate: ult);
+                maxMana: 50, startingMana: 50, ultimate: ult, principal: true);
             var wall = new[] { Dummy("mur", 200) };
 
             var burn = Fight(ExpeditionRelic.SootFuse, auronFlame, wall);

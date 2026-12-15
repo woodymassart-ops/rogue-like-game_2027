@@ -99,10 +99,19 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var rng = Stream(state, FormattableString.Invariant($"starter-relic/p{seat}"));
                 var cards = new ExpeditionRelic[count];
+                // Un seul axe favorisé au Seuil, sans tirage supplémentaire ni prêt en solo.
+                ExpeditionRelic? affinity = state.Round != 1 ? null : state.Players[seat].Tree.Hero switch
+                {
+                    1 => ExpeditionRelic.MadPendulum,
+                    2 => ExpeditionRelic.SurveyorCompass,
+                    3 => ExpeditionRelic.ClockworkFrost,
+                    _ => null
+                };
                 for (int i = 0; i < count; i++)
                 {
                     var choices = available.OrderBy(_ => rng.NextInt(1000000)).ToList();
-                    cards[i] = choices.OrderByDescending(Compatible)
+                    cards[i] = choices.OrderByDescending(r => i == 0 && r == affinity)
+                        .ThenByDescending(Compatible)
                         .ThenByDescending(r => !cards.Take(i).Any(c => Axis(c) == Axis(r))).First();
                     available.Remove(cards[i]);
                 }

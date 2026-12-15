@@ -96,7 +96,18 @@ namespace RogueLikeGame.Gameplay.Run
         public HeroTreeOption GetOption(int option) => option == 1 ? First : Second;
     }
 
-    /// <summary>Catalogue des 4 paliers de choix exclusifs d'Auron (#130), partagé par le moteur, l'UI et les tests.</summary>
+    /// <summary>Identifiants stables de profil et de réseau. Le zéro conserve Auron.</summary>
+    public static class Heroes
+    {
+        public const int Count = 4;
+        private static readonly string[] Ids = { "auron", "dagslys", "peikko", "dorchadas" };
+        public static string Id(int index) => Ids[index];
+        public static int Index(string id) => Array.IndexOf(Ids, id);
+        public static string Name(int index) => char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
+        public static int Runs(int index) => index * 2;
+        public static int Archives(int index) => index * 8;
+    }
+
     public static class HeroTreeCatalog
     {
         public static readonly HeroTreeTier[] Tiers =
@@ -119,11 +130,42 @@ namespace RogueLikeGame.Gameplay.Run
                 new HeroTreeOption(2, "Lien d’essence", "Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ)."))
         };
 
+        private static HeroTreeTier Tier(int rank, string title, string basis, string a, string first, string b, string second) =>
+            new HeroTreeTier(rank, title, basis, new HeroTreeOption(1, a, first), new HeroTreeOption(2, b, second));
+
+        private static readonly HeroTreeTier[][] Trees =
+        {
+            Tiers,
+            new[]
+            {
+                Tier(1, "Lumière", "Marque 10 %", "Œil solaire", "Marque 25 % pendant 2 actions.", "Rayon vital", "Chaque trait rend 2 PV à Dagslys."),
+                Tier(2, "Chasse", "À distance", "Arc tendu", "+1 ATQ.", "Traque", "Vise le plus fragile à l’arrière."),
+                Tier(3, "Prière", "Soin ciblé", "Endurance", "+8 PV.", "Ferveur", "+20 mana au départ."),
+                Tier(4, "Aube", "Soin collectif", "Aube radieuse", "Rend 14 PV à chaque allié.", "Chasse solaire", "16 dégâts en colonne et 12 PV pour Dagslys.")
+            },
+            new[]
+            {
+                Tier(1, "Réactif", "Poison 1", "Venin", "Poison 2 pendant 2 actions.", "Feu liquide", "Devient Flamme et brûle pour 2 pendant 2 actions."),
+                Tier(2, "Automate", "À distance", "Surpression", "+1 ATQ.", "Tir courbe", "Vise le plus fragile à l’arrière."),
+                Tier(3, "Terrain", "Inchangé", "Distillation", "Sa case devient une source.", "Fourneau", "Braises sur la case avant adverse de sa colonne."),
+                Tier(4, "Fioles", "Tourelle", "Nuage toxique", "16 dégâts de zone et Poison 3 sur 2 actions.", "Déflagration", "16 dégâts de zone et Brûlure 3 sur 2 actions.")
+            },
+            new[]
+            {
+                Tier(1, "Ombre", "Néant", "Lame fine", "+1 ATQ.", "Guet", "+20 mana au départ."),
+                Tier(2, "Traque", "Cible fragile", "Frappe vive", "+1 ATQ.", "Infiltration", "Vise le plus fragile à l’arrière."),
+                Tier(3, "Silence", "Annule un Ultime", "Cape", "+10 PV.", "Entrave", "Chaque coup retire 4 mana."),
+                Tier(4, "Voile", "Vide le mana", "Coup de grâce", "24 dégâts à la cible la plus faible.", "Larcin", "14 dégâts et vol de 20 mana à la cible la plus chargée.")
+            }
+        };
+
+        public static HeroTreeTier[] For(int hero) => Trees[hero];
+
         public static string Summary(HeroTree tree)
         {
             if (tree.Unlocked == 0) return "0/4 paliers";
             var active = new System.Collections.Generic.List<string>(HeroTree.TierCount);
-            foreach (var tier in Tiers)
+            foreach (var tier in For(tree.Hero))
             {
                 int choice = tree.Choice(tier.Tier);
                 if (choice is 1 or 2) active.Add(tier.GetOption(choice).Name);
@@ -139,7 +181,9 @@ namespace RogueLikeGame.Gameplay.Run
         // Un choix par palier. Les apports de mana de Flamme et d’Élan se cumulent.
         private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
         {
-            if (u == null || u.Race == Race.None && tree.ActiveCount == 0) return u;
+            if (u == null) return null;
+            if (u.Id is "dagslys" or "peikko" or "dorchadas") return Companion(u, tree);
+            if (u.Id != "auron" && u.Race == Race.None && tree.ActiveCount == 0) return u;
 
             var element = tree.Choice1 switch
             {
@@ -201,7 +245,63 @@ namespace RogueLikeGame.Gameplay.Run
             return new UnitDefinition(u.Id, u.Name, Race.None, element,
                 u.MaxHealth, attack, u.Speed, u.Armor, u.MaxMana, startingMana,
                 u.CritChancePercent, offensive, defensive, ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
-                preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+                preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, principal: true);
+        }
+
+        private static UnitDefinition Companion(UnitDefinition u, HeroTree tree)
+        {
+            bool hunter = u.Id == "dagslys", brewer = u.Id == "peikko";
+            int attack = u.Attack;
+            int health = u.MaxHealth;
+            if (!u.Principal)
+            {
+                if (hunter) attack += 2;
+                health += hunter ? 24 : brewer ? 35 : 30;
+            }
+            int mana = u.StartingMana;
+            var element = u.Element;
+            var ultimate = u.Ultimate;
+            var target = TargetRule.EnemyRanged;
+            var effects = new System.Collections.Generic.List<SkillEffect> { SkillEffect.Damage(100) };
+            if (hunter)
+            {
+                effects.Add(SkillEffect.Lasting(EffectKind.Mark, tree.Choice1 == 1 ? 25 : 10, 2));
+                if (tree.Choice1 == 2) effects.Add(SkillEffect.Heal(0, 2, EffectScope.Self));
+                if (tree.Choice3 == 1) health += 8;
+                if (tree.Choice3 == 2) mana += 20;
+                if (tree.Choice4 == 1) ultimate = new SkillDefinition("Aube radieuse", SkillTrigger.ManaFull,
+                    TargetRule.AllyAll, new[] { SkillEffect.Heal(0, 14) });
+                if (tree.Choice4 == 2) ultimate = new SkillDefinition("Chasse solaire", SkillTrigger.ManaFull,
+                    TargetRule.EnemyColumn, new[] { SkillEffect.Damage(0, 16), SkillEffect.Heal(0, 12, EffectScope.Self) });
+            }
+            else if (brewer)
+            {
+                if (tree.Choice1 == 2) element = Element.Flame;
+                effects.Add(SkillEffect.Lasting(tree.Choice1 == 2 ? EffectKind.Burn : EffectKind.Poison,
+                    tree.Choice1 == 0 ? 1 : 2, 2));
+                if (tree.Choice4 != 0) ultimate = new SkillDefinition(tree.Choice4 == 1 ? "Nuage toxique" : "Déflagration", SkillTrigger.ManaFull,
+                    TargetRule.EnemySplash, new[] { SkillEffect.Damage(0, 16),
+                        SkillEffect.Lasting(tree.Choice4 == 1 ? EffectKind.Poison : EffectKind.Burn, 3, 2) });
+            }
+            else
+            {
+                target = TargetRule.EnemyLowestHealth;
+                if (tree.Choice1 == 1) attack++;
+                if (tree.Choice1 == 2) mana += 20;
+                if (tree.Choice3 == 1) health += 10;
+                if (tree.Choice3 == 2) effects.Add(SkillEffect.ManaDrain(4));
+                if (tree.Choice4 == 1) ultimate = new SkillDefinition("Coup de grâce", SkillTrigger.ManaFull,
+                    TargetRule.EnemyLowestHealth, new[] { SkillEffect.Damage(0, 24) });
+                if (tree.Choice4 == 2) ultimate = new SkillDefinition("Larcin", SkillTrigger.ManaFull,
+                    TargetRule.EnemyHighestMana, new[] { SkillEffect.Damage(0, 14), SkillEffect.ManaSteal(20) });
+            }
+            if (tree.Choice2 == 1) attack++;
+            if (tree.Choice2 == 2) target = TargetRule.EnemyBackRowLowestHealth;
+            var offensive = new SkillDefinition(hunter ? "Trait solaire" : brewer ? "Fiole" : "Embuscade",
+                SkillTrigger.EveryTurn, target, effects.ToArray());
+            return new UnitDefinition(u.Id, u.Name, Race.None, element, health, attack, u.Speed, u.Armor,
+                u.MaxMana, Math.Min(mana, u.MaxMana), u.CritChancePercent, offensive, u.Defensive, ultimate,
+                u.ManaPerAttack, u.ManaPerHitTaken, BoardRow.Back, principal: true);
         }
 
         public static void ApplyTree(RunState state, int seat, HeroTree tree)
@@ -209,10 +309,14 @@ namespace RogueLikeGame.Gameplay.Run
             var player = state.Players[seat];
             if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Ready)
                 throw new InvalidOperationException("Préparation invalide.");
+            var principal = player.Units.Find(u => u.Hero);
+            int index = Heroes.Index(principal?.Id);
+            if (index >= 0 && tree.Hero != index)
+                throw new InvalidOperationException("Cet arbre appartient à un autre héros.");
             player.Tree = tree;
-            if (tree.Choice2 == 1)
+            if (tree.Choice2 == 1 || tree.Hero != 0)
             {
-                var hero = player.Units.Find(u => u.Hero && u.Id == "auron");
+                var hero = principal;
                 if (hero != null && !hero.OnBench && hero.Row == BoardRow.Front &&
                     !player.Units.Any(u => !u.OnBench && u.Row == BoardRow.Back && u.Column == hero.Column))
                     hero.Row = BoardRow.Back;
@@ -224,7 +328,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (!kit.Valid || state.Round != 1 || state.Phase != RunPhase.Preparation ||
                 index < 0 || index >= state.Players.Length) return false;
             var player = state.Players[index];
-            var hero = player.Units.Find(u => u.Hero && u.Id == "auron");
+            var hero = player.Units.Find(u => u.Hero);
             if (hero == null || player.Camp.Cost != 0 || player.Ready) return false;
             if (kit.Tool != 0)
             {

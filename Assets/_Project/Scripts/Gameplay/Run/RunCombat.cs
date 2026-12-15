@@ -210,9 +210,17 @@ namespace RogueLikeGame.Gameplay.Run
             var room = CombatRoom(state);
             var baseCells = TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
                 ColumnsPerPlayer * state.Players.Length, state.Counters, IsDiscoveryAct(state));
-            if (state.RelicPool == 0 || !state.Players.Any(p => p.ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)))
-                return baseCells;
             var cells = new List<TerrainCell>(baseCells);
+            foreach (var player in state.Players)
+            {
+                var alchemist = player.Units.Find(u => u.Hero && !u.OnBench && u.Id == "peikko");
+                if (alchemist == null || player.Tree.Choice3 == 0) continue;
+                bool spring = player.Tree.Choice3 == 1;
+                var side = spring ? CombatSide.Player : CombatSide.Enemy;
+                var row = spring ? alchemist.Row : BoardRow.Front;
+                cells.RemoveAll(t => t.Side == side && t.Row == row && t.Column == alchemist.Column);
+                cells.Add(new TerrainCell(side, row, alchemist.Column, spring ? TerrainKind.Spring : TerrainKind.Embers));
+            }
             for (int seat = 0; seat < state.Players.Length; seat++)
             {
                 if (!state.Players[seat].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)) continue;
@@ -262,9 +270,9 @@ namespace RogueLikeGame.Gameplay.Run
                 definition = new UnitDefinition(u.Id, u.Name, u.Race, u.Element, health, u.Attack,
                     u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive,
                     u.Defensive, u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow,
-                    u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+                    u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, u.Principal);
             }
-            if (!unit.Hero || unit.Id != "auron") return definition;
+            if (!unit.Hero) return definition;
             var player = state.Players[owner];
             return HeroDefinition(player.Camp.Customize(definition), player.Tree);
         }
@@ -393,7 +401,7 @@ namespace RogueLikeGame.Gameplay.Run
                         synergyPool.Add(WithElement(board[i].Definition, borrowedElements[i]));
             var (earth, abyss, goblins) = SynergyTiers(synergyPool, runeMembers);
             bool enemy = deployed == null;
-            bool auron = !enemy && deployed.Any(x => x.Hero && x.Id == "auron");
+            bool hasHero = !enemy && deployed.Any(x => x.Hero && Heroes.Index(x.Id) >= 0);
             // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 3, 20 et 20.
             int celestial = synergyPool.Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
                 + runeMembers.Count(x => x.Element == Element.Celestial);
@@ -427,14 +435,14 @@ namespace RogueLikeGame.Gameplay.Run
                     if (players[side].Pacts.Contains(Pact.Legacy)) mana = 0;
                     mana += events.Mana[side];
                     if (events.Bearer[side] == unit.InstanceId) mana += 20;
-                    if (auron && unit.Items.Count != 0) mana += 20;
+                    if (hasHero && unit.Items.Count != 0) mana += 20;
                     if (sources.Any(s => s.effects.Rule == ItemRule.GoldenScale))
                     {
                         int steps = Math.Min(8, Math.Max(0, players[side].Lueurs) / 6);
                         attack += steps;
                         health += 3 * steps;
                     }
-                    if (unit.Hero && unit.Id == "auron" && players[side].ExpeditionRelics.Contains(ExpeditionRelic.CoffinNail))
+                    if (unit.Hero && players[side].ExpeditionRelics.Contains(ExpeditionRelic.CoffinNail))
                         shield += 10;
                     if (leftmost[side] == unit)
                     {

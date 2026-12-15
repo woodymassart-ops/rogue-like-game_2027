@@ -2,7 +2,7 @@
 
 Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([#076](campement-carte-duo.md)) et les combinaisons ([#107](combos-elementaires.md)).
 
-> **État #130 · 15 décembre 2026 · Antigravity** — Le §4 décrit l’arbre d’Auron refondu en 4 paliers de choix exclusifs (2 options par palier, changement gratuit au Domaine, profil v4 avec migration v3 → v4). Le §10 décrit la Menace (#120). Les propositions de points d’expérience et de personnages supplémentaires restent au stade de conception.
+> **#137 · 15 décembre 2026 · Codex** — Quatre héros jouables, avec un arbre chacun. Le [roster validé par Woody](heros-jdr.md) précise les personnages prévus ensuite.
 
 ## 1. L'idée de Woody
 
@@ -19,19 +19,35 @@ Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([
 
 ## 3. Les héros
 
-Premier lot proposé : **3 héros**, chacun avec un élément, un rôle et une Ultime de base. Noms et personnages à choisir par Woody dans ses JDR.
+La Tente (Salle d’armes) permet de sélectionner un héros et de régler son arbre. Le Portail permet de changer de héros avant le départ. Le profil garde le dernier choix. Chaque seuil prend en compte les parties terminées, défaites comprises, ou les Archives cumulées, y compris les sommes déjà investies.
 
-| Héros | Élément de base | Rôle | Ultime de base | Combine avec |
-|---|---|---|---|---|
-| **Aurun Steinhart** (existant) | Céleste | Tir arrière, lances | (actuelle) | Néant, Flamme |
-| Héros 2 (à choisir, par exemple un personnage Terre) | Terre | Garde avant | Bouclier de colonne | Gravité, Nature |
-| Héros 3 (à choisir, par exemple un personnage Poison ou Néant) | Poison | Dégâts sur la durée | Nuage toxique | Flamme, Abyssal |
+| Héros | Accès | Rôle du titulaire | Affinité au Seuil |
+|---|---|---|---|
+| Auron Steinhart | Immédiat | Lances et protection, Céleste de base | Tirage habituel |
+| Dagslys Myrkhur | 2 parties ou 8 Archives | Chasseur céleste qui marque sa cible et soigne le groupe | Balancier fou |
+| Peikko | 4 parties ou 16 Archives | Alchimiste hobgobelin qui transforme les cases et lance des fioles | Compas d’arpenteur |
+| Dorchadas Myrkhur | 6 parties ou 24 Archives | Voleur du Néant qui contre un Ultime et vise les blessés | Givre d’horloge |
 
-Le héros reste **toujours posé** sur le plateau, comme Aurun aujourd'hui. Les autres héros se débloquent au Campement (par exemple au premier boss vaincu, puis avec des Archives).
+Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Auron est recruté ensuite.
+
+**Boutique.** Le titulaire reste sur le plateau. Les autres héros participent à la rotation normale des recrues de coût 2, même avant leur déblocage au Domaine. Ils gardent leurs compétences de recrues. La sélection exclut les deux titulaires en duo.
+
+**Duo.** Sur un écran, les deux sièges utilisent le même Domaine et choisissent deux héros distincts au Portail. Il faut donc avoir débloqué au moins Dagslys. En ligne, chacun apporte son propre arbre. L’invité choisit avant de rejoindre. En cas de doublon, il doit choisir un autre héros avant de réessayer. Le protocole 6 rejoue les choix initiaux à la reconnexion.
+
+**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des quatre arbres. Les profils antérieurs retrouvent Auron et ses choix après migration.
+
+| Palier | Dagslys | Peikko | Dorchadas |
+|---|---|---|---|
+| 1 · 4 Archives | Marque renforcée ou soin personnel | Poison ou Flamme et Brûlure | Attaque ou mana initial |
+| 2 · 8 Archives | Arc tendu ou Traque | Surpression ou Tir courbe | Frappe vive ou Infiltration |
+| 3 · 12 Archives | PV ou mana initial | Source sous Peikko ou braises en face, au premier rang | PV ou retrait de mana par coup |
+| 4 · 16 Archives | Soin collectif ou dégâts de colonne et soin personnel | Nuage toxique ou Déflagration | Coup de grâce ou vol de mana |
+
+Au deuxième palier, la première option donne +1 ATQ et la seconde vise la cible la plus faible du rang arrière. Dorchadas vole du mana avec Larcin. Le vol de Lueurs évoqué dans le brief reste une piste.
 
 ## 4. Salle d’armes · choix exclusifs (#130, refonte de #120)
 
-Auron Steinhart (identifiant **auron**, affiché « Aurun » dans le catalogue existant) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Auron sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Auron. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
+Auron Steinhart (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Auron sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Auron. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
 
 | Palier | Coût | Thème | Option 1 | Option 2 | Trait de base (si inactif) |
 |---:|---:|---|---|---|---|
@@ -80,8 +96,8 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 ## 7. Ce qu'il faut dans le moteur
 
 1. **Dégâts et soins sur la durée** (brûlure, poison, régénération) : un nouvel état par unité, appliqué à chaque tic, en entiers. Sert aussi à Brasier et Vapeurs (aujourd'hui simplifiés).
-2. **Héros multiples** : choix du héros au début de la partie (aujourd'hui Aurun est fixe), sauvegarde de la progression par héros.
-3. **Arbre de talents** : données (ScriptableObject par héros), application des nœuds au début de la partie, sans rien changer pendant le combat.
+2. **Héros multiples** réalisés dans #137, avec sauvegarde des choix par héros.
+3. **Arbres de talents** définis dans HeroTreeCatalog et appliqués à la préparation du combat.
 4. **Score et bilan** : calcul déterministe à la fin de la partie, écran de bilan, sauvegarde de l'expérience.
 
 ## 8. Ordre de production proposé
@@ -89,7 +105,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
 3. Arbre d’Auron réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
-4. Héros 2 et 3 (sprites, Ultimes, arbres), puis le choix du héros au Campement.
+4. Dagslys, Peikko et Dorchadas intégrés dans #137. Fab, Sœur Lysanne et Yunnah attendent leurs sprites.
 5. Tenues.
 
 ## 9. Autres améliorations de gameplay proposées

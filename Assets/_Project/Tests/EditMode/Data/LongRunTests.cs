@@ -48,6 +48,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [Test]
         public void Preview_BenchSwapSeparatesAwakenedNeighbourHealFromConditionalHeal()
         {
+            _engine = PrototypeManor.CreateEngine(_db, 22, hero: 2, partner: 0);
             var state = _engine.Create(17, 2);
             var neighbour = state.Players[1].Units.Single(u => u.Hero);
             var healer = new RunUnit { Id = "dagslys", Stars = 2, Awakening = 2,

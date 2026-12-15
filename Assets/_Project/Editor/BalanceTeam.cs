@@ -58,7 +58,7 @@ namespace RogueLikeGame.EditorTools
                     throw new InvalidOperationException("Nombre de colonnes insuffisant pour cette composition.");
                 if (!(database.FindById(cell.Id) is UnitData data))
                     throw new InvalidOperationException($"Unité absente de la base « {cell.Id} ».");
-                placements.Add(new UnitPlacement(Gameplay.Run.RunEngine.AtStars(data.ToDefinition(), cell.Stars), side, row, column));
+                placements.Add(new UnitPlacement(Gameplay.Run.RunEngine.AtStars(data.ToDefinition(principal: cell.Id == "auron"), cell.Stars), side, row, column));
             }
             if (placements.Select(p => p.Side).Distinct().Count() != 2)
                 throw new InvalidOperationException("Choisissez au moins une unité par camp.");

@@ -246,7 +246,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 int Health(int seat) => engine.PreparedDefinition(state,
                     state.Players[seat].Units.Single(u => u.Hero), seat).MaxHealth;
                 int first = Health(0), second = Health(1);
-                RunEngine.ApplyTree(state, 1, profile.RunTree);
+                RunEngine.ApplyTree(state, 1, profile.ForHero(1));
                 Assert.AreEqual(first, Health(0));
                 Assert.AreEqual(second * 121 / 100, Health(1));
                 Assert.AreEqual(second * 121 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");

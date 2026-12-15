@@ -119,7 +119,7 @@ namespace RogueLikeGame.UI
         {
             ("Portail du domaine", new Rect(663, 706, 238, 221), null),
             ("Chapelle", new Rect(181, 111, 212, 224), null),
-            ("Salle d'armes", new Rect(231, 359, 285, 186), null),
+            ("Tente · Salle d’armes", new Rect(231, 359, 285, 186), null),
             ("Bibliothèque", new Rect(1150, 98, 277, 335), null),
             ("Atelier de Gromvir", new Rect(112, 565, 383, 214), null),
             ("Manoir Steinhart", new Rect(528, 74, 512, 281), "Bientôt : choix du héros"),
@@ -199,11 +199,12 @@ namespace RogueLikeGame.UI
                 int nearby = -1, shortcut = -1, lastStepSign = 0, lastStepFrame = -1;
                 int facing = Mathf.Clamp(initialDirection, 0, PrototypeGlyphs.AuronWalkDirections.Length - 1);
                 float walkTime = 0f;
-                var walkFrames = LoadWalkFrames();
-                var anim = walkFrames == null ? ui.AnimationsFor("auron") : null;
+                int shown = p.Tree.Hero;
+                var walkFrames = shown == 0 ? LoadWalkFrames() : null;
+                var anim = walkFrames == null ? ui.AnimationsFor(Heroes.Id(shown)) : null;
                 Texture2D initialSprite = walkFrames != null
                     ? walkFrames[facing, forcedWalkFrame >= 0 ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection : PrototypeGlyphs.AuronWalkIdleFrame]
-                    : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>("PrototypeUnits/auron_0");
+                    : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(shown)}_0");
                 var hero = Picture(world, initialSprite, 0, 0);
                 hero.AddToClassList("domainHero");
                 int ax = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorX : anim?.anchor[0] ?? hero.image.width / 2;
@@ -238,7 +239,20 @@ namespace RogueLikeGame.UI
                 void Refresh(string message = "")
                 {
                     balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Menace {p.Threat}";
-                    loadout.text = $"Arbre d’Auron · {HeroTreeCatalog.Summary(p.Tree)}";
+                    loadout.text = $"{Heroes.Name(p.Tree.Hero)} · {HeroTreeCatalog.Summary(p.Tree)}";
+                    if (shown != p.Tree.Hero)
+                    {
+                        shown = p.Tree.Hero;
+                        walkFrames = shown == 0 ? LoadWalkFrames() : null;
+                        anim = ui.AnimationsFor(Heroes.Id(shown));
+                        hero.image = walkFrames != null ? walkFrames[facing, PrototypeGlyphs.AuronWalkIdleFrame]
+                            : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(shown)}_0");
+                        hero.style.width = hero.image.width;
+                        hero.style.height = hero.image.height;
+                        ax = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorX : anim?.anchor[0] ?? hero.image.width / 2;
+                        ay = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorY : anim?.anchor[1] ?? hero.image.height;
+                        hero.style.transformOrigin = new TransformOrigin(ax, ay);
+                    }
                     if (!open.HasValue) return;
                     var selected = open.Value;
                     Draw(false);
@@ -477,15 +491,67 @@ namespace RogueLikeGame.UI
             "Pactes et salles de boss à +20 % PV et +2 ATQ au total"
         };
 
+        private int _partnerHero = 1;
+
+        private void HeroSelector(VisualElement panel, CampProfile profile, Action refresh, bool duo)
+        {
+            int main = profile.Tree.Hero;
+            if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 1 : 0;
+            void Row(bool partner)
+            {
+                bool narrow = _mobile || panel.ClassListContains("onlineHeroes");
+                var row = Box(panel, "row");
+                if (duo) Text(row, partner ? "J2" : "J1", "gold center");
+                for (int i = 0; i < Heroes.Count; i++)
+                {
+                    if (narrow && i == 2) row = Box(panel, "row");
+                    int index = i;
+                    bool available = profile.Available(i);
+                    bool chosen = i == (partner ? _partnerHero : main);
+                    var button = Click(row, "", () =>
+                    {
+                        if (partner) _partnerHero = index;
+                        else if (!profile.SelectHero(index)) return;
+                        refresh();
+                    }, (chosen ? "primary" : "choice") + " grow", quiet: true);
+                    button.style.flexBasis = 0;
+                    button.style.flexDirection = FlexDirection.Row;
+                    var sprite = AnimationsFor(Heroes.Id(i))?.animations.idle.Sample(0)
+                        ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(i)}_0");
+                    if (sprite != null && !narrow)
+                    {
+                        var portrait = Add(button, new Image { image = sprite, scaleMode = ScaleMode.ScaleToFit,
+                            pickingMode = PickingMode.Ignore }, "heroPortrait");
+                        portrait.style.width = portrait.style.height = 40;
+                    }
+                    var label = Text(button, (chosen && available ? "✓ " : "") + Heroes.Name(i), "center wrap");
+                    label.pickingMode = PickingMode.Ignore;
+                    label.style.fontSize = 16;
+                    button.SetEnabled(available && (!partner || i != main));
+                }
+            }
+            Row(false);
+            if (duo) Row(true);
+            for (int i = 1; i < Heroes.Count; i++)
+                if (!profile.Available(i))
+                {
+                    Text(panel, $"{Heroes.Name(i)} après {Heroes.Runs(i)} parties ou {Heroes.Archives(i)} Archives cumulées.", "center wrap treeLead");
+                    break;
+                }
+        }
+
         private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save,
             string message, Action depart, bool duo = false)
         {
             if (message.Length > 0) Text(panel, message, "error");
+            // Le héros se choisit au Portail ; la Tente montre l'arbre du héros choisi (place limitée en 720p).
+            if (tab == CampPlace.Gate)
+                HeroSelector(panel, p, () => save(false), duo);
             if (tab == CampPlace.Tent)
             {
-                Text(panel, "Auron · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
+                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
                 var hint = new Label("Débloquez les paliers dans l’ordre (4, 8, 12, 16 Archives), puis changez d’option gratuitement.");
-                foreach (var tier in HeroTreeCatalog.Tiers)
+                foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
                 {
                     int tierIndex = tier.Tier;
                     bool unlocked = p.Tree.IsUnlocked(tierIndex);
@@ -598,13 +664,21 @@ namespace RogueLikeGame.UI
                     {
                         Text(_tip, info.title, "gold wrap");
                         Text(_tip, info.effect, "detail wrap");
-                        Text(_tip, info.hint, "detail wrap");
+                        Text(_tip, RelicHint(relic, p.Tree), "detail wrap");
                     });
                 }
                 Text(panel, "En duo, la Bibliothèque prête les reliques et objets moteurs manquants.", "detail center wrap");
             }
             else if (tab == CampPlace.Gate)
             {
+                string specialty = p.Tree.Hero switch
+                {
+                    1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
+                    2 => "Alchimiste · fioles de poison ou de feu et transformation du terrain",
+                    3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
+                    _ => "Lances d’argent · protection, Flamme ou Néant"
+                };
+                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · {specialty}", "center wrap treeLead");
                 Text(panel, $"Menace {p.Threat} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
                 var levels = Box(panel, "row");
                 for (int i = 0; i <= 5; i++)
@@ -628,7 +702,7 @@ namespace RogueLikeGame.UI
                     depart();
                     _audio.Play(Sound.MetaDoorOpen, pitch: .9f);
                     _audio.Schedule(Sound.RunReady, .2f);
-                }, "primary", quiet: true);
+                }, "primary", quiet: true).SetEnabled(!duo || p.Available(_partnerHero));
             }
             else
             {

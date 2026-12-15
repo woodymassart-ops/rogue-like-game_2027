@@ -180,7 +180,7 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0)
+        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false)
         {
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
@@ -205,13 +205,23 @@ namespace RogueLikeGame.UI
             bool discovery = forceDiscovery ?? (players == 1 && !pactShot && !guest && profile != null && profile.UseDiscovery(players, threat));
             int relicPool = _shooting ? shotRelicPool : players == 2 ? RunEngine.TotalRelics : profile?.RelicPool ?? 3;
             int enginePool = _shooting ? RunEngine.DefaultEnginePool(shotRelicPool) : players == 2 ? RunEngine.TotalEngineItems : profile?.EngineItemPool ?? 2;
-            _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
+            // Les deux pairs comparent le catalogue commun avant d’exclure les deux titulaires.
+            var first = handshake ? default : onlineSeat >= 0 ? _peer.HostTree : profile?.RunTree ?? default;
+            HeroTree? second = null;
+            if (players == 2)
+            {
+                int partner = _partnerHero == first.Hero || profile?.Available(_partnerHero) != true
+                    ? (first.Hero == 0 ? 1 : 0) : _partnerHero;
+                second = handshake ? new HeroTree { Hero = 1 } : onlineSeat >= 0 ? _peer.GuestTree :
+                    profile?.ForHero(partner) ?? new HeroTree { Hero = partner };
+            }
+            _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival,
+                first.Hero, second?.Hero), seed,
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
                 relicPool, enginePool);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
-            RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.RunTree ?? default);
-            if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
-            else if (players == 2 && onlineSeat < 0) RunEngine.ApplyTree(State, 1, profile?.RunTree ?? default);
+            RunEngine.ApplyTree(State, 0, first);
+            if (second.HasValue) RunEngine.ApplyTree(State, 1, second.Value);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement
@@ -771,11 +781,12 @@ namespace RogueLikeGame.UI
                 var card = _offerCards[i] = Box(row, "card offer");
                 if (string.IsNullOrEmpty(id)) { Text(card, T("ui.shop.soldout"), "muted"); continue; }
                 var data = DataFor(id);
+                int cost = _session.Run.Engine.GetCost(id);
                 var def = data.ToDefinition();
-                card.AddToClassList(data.Cost == 1 ? "common" : data.Cost == 2 ? "uncommon" : "rare");
+                card.AddToClassList(cost == 1 ? "common" : cost == 2 ? "uncommon" : "rare");
                 bool credit = Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
                     string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
-                var error = Preparation.Purchase(credit ? data.Cost : Player.Lueurs, data.Cost, Bench,
+                var error = Preparation.Purchase(credit ? cost : Player.Lueurs, cost, Bench,
                     Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1));
                 void Purchase()
                 {
@@ -793,7 +804,7 @@ namespace RogueLikeGame.UI
                         "ui.board.front" : "ui.board.back"), "detail");
                     if (error != CommandError.None) Text(_purchase, Preparation.Error(error), "detail");
                     var actions = Box(_purchase, "row");
-                    Click(actions, $"Acheter {data.Cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
+                    Click(actions, $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
                         () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     OnSizeChanged(_purchase, size =>
@@ -808,7 +819,7 @@ namespace RogueLikeGame.UI
                 var tags = T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element));
                 bool front = data.RecommendedRow == BoardRow.Front;
                 var show = Inspect(buy, def, false, preview: id, note: tags + " · " +
-                    UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)) + " · " + T(front ? "ui.board.front" : "ui.board.back") +
+                    UiText.Name("ui.shop.rarity." + cost, new string('◆', cost)) + " · " + T(front ? "ui.board.front" : "ui.board.back") +
                     (error == CommandError.None ? "" : "\n" + Preparation.Error(error)));
                 if (_shooting && _showOffer == null) _showOffer = _mobile ? (Action)Preview : show;
                 if (!_mobile) Text(buy, data.DisplayName, "ribbon");
@@ -820,8 +831,8 @@ namespace RogueLikeGame.UI
                 Text(traits, front ? "»" : "«", "gold");
                 var price = Box(info, "row price");
                 if (!_mobile) Icon(price, "Light");
-                price.Add(HudControls.Number(data.Cost.ToString()));
-                buy.EnableInClassList("expensive", !credit && Player.Lueurs < data.Cost);
+                price.Add(HudControls.Number(cost.ToString()));
+                buy.EnableInClassList("expensive", !credit && Player.Lueurs < cost);
                 if (!_mobile)
                 {
                     var padlock = Click(card, "", () => Send(Command.ToggleLock(Me, State.Round, slot)), "padlock", quiet: true);
@@ -832,7 +843,7 @@ namespace RogueLikeGame.UI
                 card.EnableInClassList("pinned", Player.Locked[i]);
                 var diamonds = Box(card, "row diamonds");
                 diamonds.pickingMode = PickingMode.Ignore;
-                for (int d = 0; d < data.Cost; d++) Box(diamonds, "diamond").pickingMode = PickingMode.Ignore;
+                for (int d = 0; d < cost; d++) Box(diamonds, "diamond").pickingMode = PickingMode.Ignore;
                 OfferFusion(card, id);
             }
         }

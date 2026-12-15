@@ -92,7 +92,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var caster = new UnitDefinition("mage", "Mage", Race.Human, Element.Void, 100, 1, 5, 0,
                 10, 10, 0, ultimate: ult);
             UnitPlacement Ally(string id, int column) => Place(
-                new UnitDefinition(id, id, Race.Human, Element.Celestial, 100, 1, 1, 0, 0, 0, 0),
+                new UnitDefinition(id, id, Race.Human, Element.Celestial, 100, 1, 1, 0, 0, 0, 0, principal: id == "auron"),
                 CombatSide.Player, BoardRow.Front, column);
             var board = new List<UnitPlacement>
             {

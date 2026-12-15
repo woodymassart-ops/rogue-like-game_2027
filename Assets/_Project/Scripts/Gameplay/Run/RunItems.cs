@@ -242,8 +242,8 @@ namespace RogueLikeGame.Gameplay.Run
 
         private static void Starter(RunState state, PlayerState player)
         {
-            var auron = player.Units.Find(u => u.Hero && u.Id == "auron");
-            if (auron != null) auron.Items.Add(NewItem(state, "broche"));
+            var hero = player.Units.Find(u => u.Hero && Heroes.Index(u.Id) >= 0);
+            if (hero != null) hero.Items.Add(NewItem(state, "broche"));
         }
 
         private static bool MigrateItems(RunState state)

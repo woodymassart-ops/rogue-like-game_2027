@@ -7,7 +7,7 @@ namespace RogueLikeGame.UI
 {
     public sealed class SoloRun
     {
-        private readonly RunEngine _engine;
+        private RunEngine _engine;
         private readonly Func<int, IEnumerable<RunEnemy>> _wave;
         public RunState State { get; private set; }
         // Siège local : 0 en solo ; en duo même écran il alterne, en ligne il est fixé par la connexion (#106).
@@ -35,16 +35,16 @@ namespace RogueLikeGame.UI
         {
             public RunState Run;
             public string Id;
-            public int Cursor;
+            public int Cursor, Seat;
             public Lesson Tutorial;
         }
 
         public Lesson SavedLesson { get; private set; }
 
         public string Save(int cursor = 0, Lesson tutorial = Lesson.Off) =>
-            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Id = RunId, Cursor = cursor, Tutorial = tutorial });
+            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Id = RunId, Seat = Seat, Cursor = cursor, Tutorial = tutorial });
 
-        public bool TryLoad(string json, out int cursor)
+        public bool TryLoad(string json, out int cursor, Func<int, int?, RunEngine> engineForHeroes = null)
         {
             cursor = 0;
             if (string.IsNullOrEmpty(json)) return false;
@@ -52,19 +52,33 @@ namespace RogueLikeGame.UI
             try { saved = UnityEngine.JsonUtility.FromJson<Checkpoint>(json); }
             catch (ArgumentException) { return false; }
             var state = saved?.Run;
-            if (state?.Players?.Length != State.Players.Length || state.Round > _engine.FinalRound ||
+            if (state?.Players?.Length is not (1 or 2) || (uint)saved.Seat >= state.Players.Length) return false;
+            var engine = _engine;
+            if (engineForHeroes != null)
+            {
+                foreach (var player in state.Players)
+                    if (player?.Tree.Valid != true) return false;
+                int first = state.Players[0].Tree.Hero;
+                int? second = state.Players.Length == 2 ? state.Players[1].Tree.Hero : (int?)null;
+                if (first == second) return false;
+                engine = engineForHeroes(first, second);
+            }
+            else if (state.Players.Length != State.Players.Length) return false;
+            if (state.Round > engine.FinalRound ||
                 state.Phase is not (RunPhase.Preparation or RunPhase.Combat) ||
-                !_engine.ValidateLoad(state).Success || saved.Cursor < 0 ||
-                state.Players[0].Ready != (state.Phase == RunPhase.Combat)) return false;
+                !engine.ValidateLoad(state).Success || saved.Cursor < 0 ||
+                Array.TrueForAll(state.Players, p => p.Ready) != (state.Phase == RunPhase.Combat)) return false;
 
             // Le journal est déterministe. Ne jamais appliquer le résultat avant la fin de la lecture.
             CombatResult combat = null;
             if (state.Phase == RunPhase.Combat)
             {
-                var enemies = state.Rival == null && _wave != null ? _wave(state.Round) : _engine.EnemiesOf(state);
-                combat = CombatSimulator.Run(_engine.BuildCombatSetup(state, enemies));
+                var enemies = state.Rival == null && _wave != null ? _wave(state.Round) : engine.EnemiesOf(state);
+                combat = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
             }
             if (saved.Cursor > (combat?.Events.Count ?? 0)) return false;
+            _engine = engine;
+            Seat = saved.Seat;
             State = state;
             // Une ancienne sauvegarde n'avait qu'un emplacement local, sans identifiant.
             RunId = string.IsNullOrEmpty(saved.Id) ? "legacy-" + state.Seed : saved.Id;

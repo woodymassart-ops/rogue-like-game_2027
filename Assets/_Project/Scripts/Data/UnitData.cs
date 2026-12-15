@@ -89,7 +89,9 @@ namespace RogueLikeGame.Data
                 if (skill != null) skill.Check(errors, path);
         }
 
-        public UnitDefinition ToDefinition()
+        public UnitDefinition ToDefinition() => ToDefinition(false);
+
+        public UnitDefinition ToDefinition(bool principal)
         {
             RequireValid();
             return new UnitDefinition(Id, DisplayName, Race, Element, MaxHealth, Attack, Speed,
@@ -98,7 +100,7 @@ namespace RogueLikeGame.Data
                 ManaPerAttack == -1 ? null : ManaPerAttack, ManaPerHitTaken == -1 ? null : ManaPerHitTaken,
                 periodic: Periodic == null ? null : Periodic.ToDefinition(),
                 onDeath: OnDeath == null ? null : OnDeath.ToDefinition(),
-                phaseTwo: PhaseTwo == null ? null : PhaseTwo.ToDefinition(), phaseThreshold: PhaseThreshold);
+                phaseTwo: PhaseTwo == null ? null : PhaseTwo.ToDefinition(), phaseThreshold: PhaseThreshold, principal: principal);
         }
     }
 }

@@ -123,7 +123,7 @@ namespace RogueLikeGame.Gameplay.Run
                 ItemSlot.Adornment, new ItemEffects { Rule = ItemRule.GoldenScale }, ItemRarity.RareEngine),
             new ItemDefinition("siphon_encre", "Siphon d’encre", "50 % du mana volé ou drainé devient des dégâts directs (max. 30) et du bouclier sur le porteur.",
                 ItemSlot.Weapon, new ItemEffects { Rule = ItemRule.InkSiphon }, ItemRarity.RareEngine),
-            new ItemDefinition("cachet_cameleon", "Cachet de cire caméléon", "Compte aussi comme l’élément du voisin de colonne (sinon d’Auron) pour synergies et Combinaisons.",
+            new ItemDefinition("cachet_cameleon", "Cachet de cire caméléon", "Compte aussi comme l’élément du voisin de colonne (sinon du héros) pour synergies et Combinaisons.",
                 ItemSlot.Adornment, new ItemEffects { Rule = ItemRule.ChameleonSeal }, ItemRarity.RareEngine)
         });
 

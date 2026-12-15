@@ -155,6 +155,19 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [Test]
+        public void DuplicatePrincipalIsRefusedBeforeStarting()
+        {
+            var (host, guest) = MemoryLink.Pair();
+            var tree = new HeroTree { Hero = 2 };
+            var server = new LockstepPeer(true, host, "v", "db", 77, c => default, tree: tree);
+            var client = new LockstepPeer(false, guest, "v", "db", 0, c => default, tree: tree);
+            server.Pump();
+            client.Pump();
+            Assert.IsTrue(!server.Partner && !client.Partner && client.Refusal?.Contains("Peikko") == true,
+                $"Hôte {server.Partner}, invité {client.Partner}, refus {client.Refusal}");
+        }
+
+        [Test]
         public void HostThreatAndBothTreesAreReplayedOnReconnect()
         {
             var (host, guest) = MemoryLink.Pair();
@@ -163,6 +176,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
             // #133 : chaque siège conserve son propre Domaine.
             first.DomainLevel = 7;
             second.DomainLevel = 2;
+            second.Hero = 1;
             var state = _engine.Create(77, 2, threat: 4);
             RunEngine.ApplyTree(state, 0, first);
             var server = new LockstepPeer(true, host, "v", "db", 77, c => _engine.Apply(state, c),
@@ -277,7 +291,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [System.Serializable]
-        private sealed class Wrapper { public Command[] Commands = new Command[0]; }
+        private sealed class Wrapper { public HeroTree GuestTree = new HeroTree { Hero = 1 }; public Command[] Commands = new Command[0]; }
 
         [Test]
         public void ProvokedDesyncIsDetected()

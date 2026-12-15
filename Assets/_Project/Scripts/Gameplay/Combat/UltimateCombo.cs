@@ -57,7 +57,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Éboulement : un peu moins que l'étourdissement du Kobold (25 tics).</summary>
         internal const int ComboStunTicks = 20;
 
-        private bool _aurunEclipseUsed;
+        private bool _heroEclipseUsed;
 
         private static UltimateCombo PairFor(CombatUnit caster, CombatUnit ally)
         {
@@ -93,11 +93,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 var pair = PairFor(caster, ally);
                 if (pair == UltimateCombo.None) continue;
 
-                if (_aurunEclipseUsed && pair == UltimateCombo.Eclipse &&
-                    (caster.Definition.Id == "auron" || ally.Definition.Id == "auron")) continue;
+                if (_heroEclipseUsed && pair == UltimateCombo.Eclipse &&
+                    (caster.Definition.Principal || ally.Definition.Principal)) continue;
 
-                // À propriétaire égal, préférer une recrue à Aurun. Départage dans l'ordre du plateau.
-                int priority = (Owner(ally) != Owner(caster) ? 2 : 0) + (ally.Definition.Id == "auron" ? 1 : 2);
+                // À propriétaire égal, préférer une recrue au héros. Départage dans l'ordre du plateau.
+                int priority = (Owner(ally) != Owner(caster) ? 2 : 0) + (ally.Definition.Principal ? 1 : 2);
                 if (priority <= best) continue;
                 best = priority;
                 partner = ally;
@@ -106,8 +106,8 @@ namespace RogueLikeGame.Gameplay.Combat
             }
             if (partner == null) return (UltimateCombo.None, null);
             if (combo == UltimateCombo.Eclipse &&
-                (caster.Definition.Id == "auron" || partner.Definition.Id == "auron"))
-                _aurunEclipseUsed = true;
+                (caster.Definition.Principal || partner.Definition.Principal))
+                _heroEclipseUsed = true;
 
             // Le replay lit l'assistance juste après SkillUsed, avant les défensifs et protections.
             _events.Insert(announcement, new CombatEvent(CombatEventType.Combo, _actionIndex, _time,

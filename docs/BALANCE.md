@@ -1,5 +1,22 @@
 # BALANCE — Chiffrage du prototype
 
+## #137 · Choix du héros principal · 15 décembre 2026 · Codex
+
+Chaque ligne utilise les mêmes 1 000 graines (1 à 1 000) en solo, Menace 0, sur 22 rounds. Le bot Raisonnable affronte le Rival de référence de #133. Le profil complet a 7 améliorations du Domaine et les 4 premières options (1/1/1/1), soit +41 % de PV pour le groupe. La simulation utilise des entiers. Les écarts en points sont calculés par rapport à Auron dans la même colonne.
+
+| Héros complet | Témoin sans reliques ni moteurs | Écart | Expédition avec 10 reliques et 10 moteurs disponibles | Écart |
+|---|---:|---:|---:|---:|
+| Auron | 466/1 000 (46,6 %) | — | 536/1 000 (53,6 %) | — |
+| Dagslys | 464/1 000 (46,4 %) | −0,2 | 507/1 000 (50,7 %) | −2,9 |
+| Peikko | 452/1 000 (45,2 %) | −1,4 | 571/1 000 (57,1 %) | +3,5 |
+| Dorchadas | 498/1 000 (49,8 %) | +3,2 | 549/1 000 (54,9 %) | +1,3 |
+
+**Témoins Auron inchangés.** Sans Découverte, reliques ni moteurs, le profil neuf gagne 86 parties (8,6 %) et le profil à mi-parcours 274 (27,4 %). Les six premiers achats de la séquence TDDTDDTDDTD donnent deux paliers et quatre améliorations.
+
+**Méthode.** Le test explicite RunSimulation.PrincipalWinRates exécute 10 000 parties et affiche les dix résultats ensemble. En expédition, le bot prend la première offre. La première carte du Seuil favorise le Balancier pour Dagslys, le Compas pour Peikko et le Givre pour Dorchadas quand ils sont disponibles. La Fiole fêlée en première position pour Peikko donnait 594 victoires (+5,8 points). Le Compas respecte la marge de 4 points et profite à sa Source. Cette comparaison porte sur la configuration indiquée, pas sur les 16 combinaisons par héros.
+
+**Réglages de base.** Avant le bonus de groupe, Dagslys a 59 PV et 6 ATQ, Peikko 73 PV et 6 ATQ, Dorchadas 65 PV et 6 ATQ. Les trois commencent à l’arrière. Auron conserve 70 PV et 6 ATQ. En boutique, les quatre valent 2 Lueurs quand ils sont recrutables. Le [détail des arbres](design/heros-et-progression.md#3-les-héros) précise les options et les seuils de déblocage.
+
 Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#réglages-appliqués) pour la courbe de revenus et les résultats de #065.
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.

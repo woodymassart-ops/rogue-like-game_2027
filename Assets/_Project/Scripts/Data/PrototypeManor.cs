@@ -12,14 +12,21 @@ namespace RogueLikeGame.Data
         /// <summary>BALANCE §4. Exemplaires de chaque unité dans la réserve commune, par coût (indice 0 inutilisé).</summary>
         public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11 };
 
-        public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7, RivalSettings rival = null)
+        public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7, RivalSettings rival = null,
+            int hero = 0, int? partner = null)
         {
-            var catalog = database.Entries.OfType<UnitData>().Where(u => u.Cost > 0).Select(u =>
+            if (hero == partner) throw new ArgumentException("Deux héros distincts sont nécessaires.");
+            UnitDefinition Principal(int index) => ((UnitData)database.FindById(Heroes.Id(index))).ToDefinition();
+            var first = Principal(hero);
+            var second = partner.HasValue ? Principal(partner.Value) : null;
+            var catalog = database.Entries.OfType<UnitData>().Where(u =>
+                (u.Cost > 0 || u.Id == "auron") && u.Id != first.Id && u.Id != second?.Id).Select(u =>
             {
                 var set = PrototypeAwakenings.For(u.Id);
-                return new CatalogUnit(u.ToDefinition(), u.Cost, ReserveCopies[u.Cost], set?.Awakenings, set?.Transcendence);
+                int cost = u.Id == "auron" ? 2 : u.Cost;
+                return new CatalogUnit(u.ToDefinition(), cost, ReserveCopies[cost], set?.Awakenings, set?.Transcendence);
             });
-            return new RunEngine(catalog, ((UnitData)database.FindById("auron")).ToDefinition(), finalRound: finalRound, rival: rival,
+            return new RunEngine(catalog, first, second, finalRound: finalRound, rival: rival,
                 items: database.Entries.OfType<ItemData>().Select(x => x.ToDefinition()));
         }
 

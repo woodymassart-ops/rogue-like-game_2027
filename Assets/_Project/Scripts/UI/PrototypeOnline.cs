@@ -44,13 +44,28 @@ namespace RogueLikeGame.UI
             var code = Add(panel, new TextField { maxLength = 6, value = "" }, "codeField");
             code.label = "Code";
             code.RegisterValueChangedCallback(e => code.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
+            var profile = ReadCamp();
+            if (profile != null)
+            {
+                var selection = Box(panel, "onlineHeroes");
+                void Refresh()
+                {
+                    selection.Clear();
+                    HeroSelector(selection, profile, () =>
+                    {
+                        if (!WriteCamp(profile)) profile = ReadCamp() ?? profile;
+                        Refresh();
+                    }, false);
+                }
+                Refresh();
+            }
             Click(panel, "Rejoindre", () => JoinOnline(code.value), "choice");
             _netStatus = Text(panel, "", "copy");
             Click(panel, "Retour", () => { CloseOnline(); Title(); }, "choice");
             FocusFirst();
         }
 
-        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); }, duo: true);
+        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); });
 
         private async void HostOnline(string codeFile)
         {
@@ -97,7 +112,7 @@ namespace RogueLikeGame.UI
                 var link = await RelayLink.Join(code);
                 if (attempt != _onlineAttempt) { link.Close(); return; }
                 _netLink = link;
-                CreateRun(1, 2, onlineSeat: 1); // l'empreinte du catalogue ne dépend pas de la graine
+                CreateRun(1, 2, onlineSeat: 1, handshake: true); // l'empreinte du catalogue ne dépend pas de la graine
                 _peer = new LockstepPeer(false, _netLink, Application.version, State.CatalogFingerprint, 0,
                     command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
                     tree: ReadCamp()?.RunTree ?? default);
@@ -167,15 +182,20 @@ namespace RogueLikeGame.UI
 
         private void StartOnlineRun(ulong seed, bool host)
         {
-            CreateRun(seed, 2, onlineSeat: host ? 0 : 1);
+            CreateRun(seed, 2, onlineSeat: host ? 0 : 1, handshake: host);
             _lesson = Lesson.Off;
             _partnerGone = false;
             _netAlertPlayed = false;
             if (!host) { _session.Run.Link = _peer; return; }
             _peer = new LockstepPeer(true, _netLink, Application.version, State.CatalogFingerprint, seed,
                 command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
-                State.Players[0].Tree, State.Threat);
-            _peer.GuestPrepared += tree => RunEngine.ApplyTree(State, 1, tree);
+                ReadCamp()?.RunTree ?? default, State.Threat);
+            _peer.GuestPrepared += tree =>
+            {
+                CreateRun(seed, 2, onlineSeat: 0);
+                _session.Run.Link = _peer;
+                _lesson = Lesson.Off;
+            };
             Wire(_peer);
             _peer.PartnerJoined += () =>
             {
@@ -197,8 +217,10 @@ namespace RogueLikeGame.UI
             peer.Applied += OnNetApplied;
             peer.PlaybackChanged += RefreshPlayback;
             peer.Applied += (c, r) => Debug.Log($"[Coop] appliquée {(c == null ? "refus" : c.Kind.ToString())} J{(c?.PlayerId ?? -1) + 1} · journal {peer.Log.Count}");
+            bool started = false;
             peer.PartnerJoined += () =>
             {
+                started = true;
                 _netAlertPlayed = false;
                 _audio.Play(Sound.RunReady, pitch: 1.12f);
                 Debug.Log("[Coop] allié connecté");
@@ -214,6 +236,8 @@ namespace RogueLikeGame.UI
             };
             peer.Disconnected += () =>
             {
+                // Une candidature refusée ne doit pas déclencher le remplacement de l’allié.
+                if (peer.IsHost && !started) return;
                 if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 _session.Page.SetEnabled(true);
                 _partnerGone = peer.IsHost;
@@ -297,6 +321,12 @@ namespace RogueLikeGame.UI
         {
             _peer?.Pump();
             if (_peer == null) return;
+            if (!_peer.IsHost && _peer.Refusal != null)
+            {
+                Notice(_peer.Refusal);
+                CloseOnline();
+                return;
+            }
             CoverAbsentPartner();
             if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
         }

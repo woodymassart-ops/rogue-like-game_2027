@@ -59,7 +59,7 @@ namespace RogueLikeGame.Gameplay.Run
     }
 
     /// <summary>
-    /// Arbre de choix exclusifs d'Auron (#130) : 4 paliers (4, 8, 12, 16 Archives),
+    /// Arbre de choix exclusifs du héros (#130, #137) : 4 paliers (4, 8, 12, 16 Archives),
     /// 2 options exclusives par palier (0 = trait de base, 1 = option 1, 2 = option 2),
     /// modifiables gratuitement au Domaine entre deux runs.
     /// Les champs Blade/Guard/Veil ne servent qu'à lire et migrer les sauvegardes v3 (#120).
@@ -77,6 +77,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int Unlocked;
         // Instantané par siège transmis avec les choix à la création de la partie.
         public int DomainLevel;
+        public int Hero;
         public int HealthBonus => 5 * Unlocked + 3 * DomainLevel;
         public int Choice1, Choice2, Choice3, Choice4;
 
@@ -84,7 +85,7 @@ namespace RogueLikeGame.Gameplay.Run
         public bool LegacyValid => (uint)Blade <= TierCount && (uint)Guard <= TierCount && (uint)Veil <= TierCount;
 
         public bool Valid =>
-            !HasLegacy && (uint)DomainLevel <= CampProfile.DomainMax &&
+            (uint)Hero < Heroes.Count && !HasLegacy && (uint)DomainLevel <= CampProfile.DomainMax &&
             (uint)Unlocked <= TierCount &&
             ValidChoice(1, Choice1) &&
             ValidChoice(2, Choice2) &&
@@ -171,7 +172,31 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
+
+        // Les Archives achètent les paliers du groupe. Chaque héros mémorise ses options.
+        public HeroTree[] Builds = new HeroTree[Heroes.Count];
+        public bool Available(int index) => (uint)index < Heroes.Count &&
+            ((Paid?.Count ?? 0) >= Heroes.Runs(index) || TotalArchives >= Heroes.Archives(index));
+
+        public HeroTree ForHero(int index)
+        {
+            var tree = index == Tree.Hero ? Tree : Builds[index];
+            tree.Hero = index;
+            tree.Unlocked = Tree.Unlocked;
+            tree.DomainLevel = Unlocked.Count;
+            return tree;
+        }
+
+        public bool SelectHero(int index)
+        {
+            if (!Available(index)) return false;
+            Builds[Tree.Hero] = Tree;
+            Tree = ForHero(index);
+            Tree.DomainLevel = 0;
+            return true;
+        }
+
         public int KnownRelics = 3;
         public int KnownEngineItems = 2;
 
@@ -291,7 +316,9 @@ namespace RogueLikeGame.Gameplay.Run
         public void ResetTree()
         {
             Archives += Tree.Refund;
-            Tree = default;
+            int hero = Tree.Hero;
+            Builds = new HeroTree[Heroes.Count];
+            Tree = new HeroTree { Hero = hero };
         }
 
         public bool ChooseThreat(int level)
@@ -318,7 +345,8 @@ namespace RogueLikeGame.Gameplay.Run
             KnownEngineItems is >= 2 and <= RunEngine.TotalEngineItems && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
-            Tree.DomainLevel == 0 && Tree.Valid &&
+            Tree.DomainLevel == 0 && Tree.Valid && Available(Tree.Hero) &&
+            Builds?.Length == Heroes.Count && Builds.All(t => t.Valid && t.Unlocked <= Tree.Unlocked) &&
             (uint)MaxThreat <= 5 && (uint)Threat <= MaxThreat && SeenTopicsMask >= 0;
 
         // La v1 ne conservait que le portefeuille et les reçus ; la v2 remboursait l'ancien campement ;
@@ -332,7 +360,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Kit = default;
                 Version = 2;
             }
-            if (Version is not (2 or 3 or 4 or 5 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+            if (Version is not (2 or 3 or 4 or 5 or 6 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
                 !Unlocked.TrueForAll(c => Price(c) >= 0) ||
                 (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
@@ -371,6 +399,12 @@ namespace RogueLikeGame.Gameplay.Run
                 KnownRelics = RelicPool;
                 KnownEngineItems = 2;
                 KnownEngineItems = EngineItemPool;
+                Version = 6;
+            }
+            if (Version == 6)
+            {
+                Builds = new HeroTree[Heroes.Count];
+                Tree.Hero = 0;
                 Version = CurrentVersion;
             }
             return Validate();

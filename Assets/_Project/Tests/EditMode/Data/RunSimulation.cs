@@ -523,6 +523,153 @@ namespace RogueLikeGame.Tests.EditMode.Data
             finally { _audit = null; }
         }
 
+        [Test]
+        public void PrincipalUnlocksAndLegacyChoicesSurviveSwitches()
+        {
+            var p = CampProfile.New();
+            var values = new List<string>();
+            for (int runs = 0; runs <= 6; runs++)
+            {
+                values.Add(string.Concat(Enumerable.Range(0, 4).Select(i => p.Available(i) ? "1" : "0")));
+                p.Paid.Add("partie-" + runs);
+            }
+            p = CampProfile.New();
+            p.Version = 6;
+            p.Builds = null;
+            p.Archives = 12;
+            p.Tree = HeroTree.WithChoices(2, 1, 2);
+            values.Add($"{p.Migrate()}/{p.Tree.Hero}/{p.Archives}/{p.Available(3)}");
+            p.SelectHero(2);
+            p.SelectOption(1, 2);
+            p = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(p));
+            values.Add($"{p.Migrate()}/{p.Tree.Hero}/{p.Tree.Choice1}/{p.Tree.Choice2}");
+            p.SelectHero(0);
+            values.Add($"{p.Tree.Choice1}/{p.Tree.Choice2}/{p.ForHero(2).Choice1}");
+            p.ResetTree();
+            values.Add($"{p.Archives}/{p.ForHero(2).ActiveCount}/{p.Validate()}");
+            Assert.AreEqual("1000 1000 1100 1100 1110 1110 1111 True/0/12/True True/2/2/0 1/2/2 24/0/True",
+                string.Join(" ", values), string.Join(" ", values));
+        }
+
+        [Test]
+        public void PrincipalCheckpointRestoresBothSeatsAfterProfileChange()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            RunEngine Engine(int first, int? second) => PrototypeManor.CreateEngine(db, 22, hero: first, partner: second);
+            var results = new List<string>();
+            foreach (int? partner in new int?[] { null, 3 })
+            {
+                var old = new UI.SoloRun(Engine(2, partner), 17, null, partner.HasValue ? 2 : 1)
+                    { Seat = partner.HasValue ? 1 : 0 };
+                var current = new UI.SoloRun(Engine(0, null), 31, null);
+                bool restored = current.TryLoad(old.Save(), out _, Engine);
+                results.Add($"{restored}/{current.Seat}/" + string.Join("+", current.State.Players.Select(p => p.Units.Single(u => u.Hero).Id)));
+            }
+            Assert.AreEqual("True/0/peikko True/1/peikko+dorchadas", string.Join(" ", results), string.Join(" ", results));
+        }
+
+        [Test]
+        public void PrincipalShopTreesAndDuo()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var results = new List<string>();
+            bool ok = true;
+            for (int index = 0; index < Heroes.Count; index++)
+            {
+                string id = Heroes.Id(index);
+                var engine = PrototypeManor.CreateEngine(db, 22, hero: index);
+                var pool = new HashSet<string>();
+                for (ulong seed = 1; seed <= 32; seed++)
+                    pool.UnionWith(engine.ShopPool(engine.Create(seed)));
+                string roster = string.Join(",", Enumerable.Range(0, 4).Select(Heroes.Id).Where(pool.Contains));
+                ok &= !pool.Contains(id) && roster.Split(',').Length == 3;
+                results.Add($"{id} · boutique {roster}");
+                foreach (string recruit in Enumerable.Range(0, 4).Select(Heroes.Id).Where(pool.Contains))
+                {
+                    var unit = engine.DefinitionOf(new RunUnit { Id = recruit, Stars = 1 }, 0);
+                    var original = ((UnitData)db.FindById(recruit)).ToDefinition();
+                    ok &= !unit.Principal && unit.Ultimate.Name == original.Ultimate.Name && engine.GetCost(recruit) == 2;
+                    results.Add($"{recruit} · {unit.Ultimate.Name} · {engine.GetCost(recruit)}");
+                }
+                var names = new HashSet<string>();
+                var affinity = new[] { ExpeditionRelic.SootFuse, ExpeditionRelic.MadPendulum,
+                    ExpeditionRelic.SurveyorCompass, ExpeditionRelic.ClockworkFrost };
+                for (int option = 1; option <= 2; option++)
+                {
+                    var state = engine.Create(7, relicPool: 10);
+                    var tree = HeroTree.WithChoices(4, option, option, option, option);
+                    tree.Hero = index;
+                    RunEngine.ApplyTree(state, 0, tree);
+                    var player = state.Players[0];
+                    var hero = player.Units.Single(u => u.Hero);
+                    var def = engine.PreparedDefinition(state, hero, 0);
+                    names.Add(def.Ultimate.Name);
+                    var load = engine.ValidateLoad(state);
+                    results.Add($"Offrande {player.RelicChoices[0]} · reprise {load.Code} · titulaire {def.Principal} · {tree.ActiveCount} choix");
+                    ok &= index == 0 || player.RelicChoices[0] == affinity[index];
+                    var tiles = engine.TerrainFor(state);
+                    bool terrain = index != 2 || tiles.Any(t => t.Column == hero.Column &&
+                        (option == 1 ? t.Kind == TerrainKind.Spring && t.Side == CombatSide.Player :
+                            t.Kind == TerrainKind.Embers && t.Side == CombatSide.Enemy));
+                    results.Add($"{id} · {option} · {hero.Id}/{hero.Row} · {def.Ultimate.Name} · terrain {terrain} · {HeroTreeCatalog.Summary(tree)}");
+                    ok &= hero.Id == id && !hero.OnBench && def.Principal && terrain &&
+                        HeroTreeCatalog.For(index).Length == 4 && tree.ActiveCount == 4 && load.Success;
+                    if (index == 1) ok &= def.Offensive.Effects.Any(e => e.Kind == EffectKind.Mark);
+                    if (index == 2) ok &= def.Offensive.Effects.Any(e => e.Kind == (option == 1 ? EffectKind.Poison : EffectKind.Burn));
+                    if (index == 3) ok &= def.Defensive.Effects.Any(e => e.Kind == EffectKind.NegateNextUltimate);
+                }
+                ok &= names.Count == 2;
+                for (int other = 0; other < Heroes.Count; other++)
+                {
+                    if (index == other)
+                    {
+                        bool refused = false;
+                        try { PrototypeManor.CreateEngine(db, hero: index, partner: other); }
+                        catch (ArgumentException) { refused = true; }
+                        ok &= refused;
+                        results.Add($"{id} doublon refusé {refused}");
+                        continue;
+                    }
+                    var duo = PrototypeManor.CreateEngine(db, 22, hero: index, partner: other);
+                    var run = duo.Create(7, 2);
+                    var ids = run.Players.Select(p => p.Units.Single(u => u.Hero).Id).ToArray();
+                    ok &= ids[0] == id && ids[1] == Heroes.Id(other) && !duo.ShopPool(run).Intersect(ids).Any();
+                    results.Add(string.Join(" + ", ids));
+                }
+            }
+            Assert.IsTrue(ok, string.Join("\n", results));
+        }
+
+        [Test, Explicit("Choix du héros · 6 profils sur 1 000 graines chacun")]
+        public void PrincipalWinRates()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            int Wins(int hero, int steps, int pool = 0)
+            {
+                var p = CampProfile.New();
+                p.Archives = 82;
+                p.SelectHero(hero);
+                for (int i = 0; i < steps; i++) Buy(p, i);
+                int wins = 0;
+                for (ulong seed = 1; seed <= 1000; seed++)
+                {
+                    _samples.Clear();
+                    _ratios.Clear();
+                    if (Play(db, seed, Bot.Raisonnable, rival: rival, tree: p.RunTree, relicPool: pool).Phase == RunPhase.Won) wins++;
+                }
+                return wins;
+            }
+            int fresh = Wins(0, 0), mid = Wins(0, 6);
+            var full = Enumerable.Range(0, Heroes.Count).Select(i => Wins(i, 11)).ToArray();
+            var expedition = Enumerable.Range(0, Heroes.Count).Select(i => Wins(i, 11, RunEngine.TotalRelics)).ToArray();
+            string report = $"Neuf {fresh}, mi-parcours {mid}, complets (témoin / expédition) " +
+                string.Join(", ", full.Select((n, i) => $"{Heroes.Name(i)} {n}/{expedition[i]}"));
+            Console.WriteLine(report);
+            bool Within(int[] wins) => wins.All(n => Math.Abs(n - wins[0]) <= 40);
+            Assert.IsTrue(fresh == 86 && mid == 274 && full[0] == 466 && Within(full) && Within(expedition), report);
+        }
+
         [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]
         public void AuronTreePowerBounds()
         {
@@ -638,7 +785,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
             HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
             int relicPool = -1, int engineItemPool = -1, string starterItem = null)
         {
-            var engine = PrototypeManor.CreateEngine(db, 22, rival);
+            int? partner = players == 2 ? (tree.Hero == 0 ? 1 : 0) : (int?)null;
+            RunEngine Engine() => PrototypeManor.CreateEngine(db, 22, rival, tree.Hero, partner);
+            var engine = Engine();
             int pool = relicPool >= 0 ? relicPool : (starter.HasValue || bot == Bot.Archetype ? RunEngine.TotalRelics : 0);
             var state = engine.Create(seed, players, challengeMode, threat, discovery, pool, engineItemPool);
             // Mesure conditionnelle sur les mêmes graines, même si la carte ne serait pas sortie.
@@ -652,7 +801,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
             if (!string.IsNullOrEmpty(starterItem))
                 state.Players[0].Chest.Add(new ItemInstance { InstanceId = state.NextItemId++, Id = starterItem });
             if (tree.HealthBonus > 0)
-                for (int i = 0; i < players; i++) RunEngine.ApplyTree(state, i, tree);
+                for (int i = 0; i < players; i++)
+                {
+                    var build = tree;
+                    build.Hero = state.Players[i].Tree.Hero;
+                    RunEngine.ApplyTree(state, i, build);
+                }
             if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
             int Gold() => state.Players.Sum(p => p.Lueurs);
             int income = Gold();
@@ -670,7 +824,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (reload && r == 15)
                 {
                     state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
-                    engine = PrototypeManor.CreateEngine(db, 22, rival);
+                    engine = Engine();
                     Assert.IsTrue(engine.ValidateLoad(state).Success);
                 }
                 for (int i = 0; i < players; i++)

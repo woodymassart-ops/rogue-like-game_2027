@@ -23,7 +23,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var data = _database.FindById(id) as UnitData;
             Assert.That(data, Is.Not.Null, id);
-            return data.ToDefinition();
+            return data.ToDefinition(principal: id == "auron");
         }
 
         private CombatResult Run(IEnumerable<UnitPlacement> placements)

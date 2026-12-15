@@ -15,8 +15,9 @@ namespace RogueLikeGame.Gameplay.Combat
             int? manaPerAttack = null, int? manaPerHitTaken = null,
             BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null,
             int stars = 1, AwakeningDefinition awakening = null,
-            SkillDefinition phaseTwo = null, int phaseThreshold = 50)
+            SkillDefinition phaseTwo = null, int phaseThreshold = 50, bool principal = false)
         {
+            Principal = principal;
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A unit needs an id.", nameof(id));
             if (maxHealth <= 0)
@@ -87,6 +88,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Identifiant stable (clé de données), distinct du nom affiché.</summary>
+        public bool Principal { get; }
         public string Id { get; }
 
         /// <summary>Étoiles de fusion (1 à 3), pour l'affichage (socle, frise) ; les statistiques sont déjà multipliées.</summary>
@@ -149,7 +151,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, startingMana,
                 CritChancePercent, offensive, defensive, ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, Stars, Awakening, PhaseTwo, PhaseThreshold);
+                Periodic, OnDeath, Stars, Awakening, PhaseTwo, PhaseThreshold, Principal);
         }
 
         /// <summary>Copie marquée pour l'affichage avec ses étoiles et son Éveil.</summary>
@@ -157,7 +159,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, StartingMana,
                 CritChancePercent, Offensive, Defensive, Ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, stars, awakening, PhaseTwo, PhaseThreshold);
+                Periodic, OnDeath, stars, awakening, PhaseTwo, PhaseThreshold, Principal);
         }
     }
 }

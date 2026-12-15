@@ -16,7 +16,7 @@ namespace RogueLikeGame.UI
             "tuto.04.preview", "tuto.05.ready", "tuto.06.timeline", "tuto.07.result" };
 
         private bool NoBudget => Current == Step.Buy &&
-            !Player.Offers.Any(id => !string.IsNullOrEmpty(id) && DataFor(id).Cost <= Player.Lueurs);
+            !Player.Offers.Any(id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);
 
         private void Observe(bool ally)
         {

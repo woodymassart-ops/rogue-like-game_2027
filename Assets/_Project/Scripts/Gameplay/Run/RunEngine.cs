@@ -36,6 +36,11 @@ namespace RogueLikeGame.Gameplay.Run
             _catalogHeroes = new[] { hero, secondHero ?? hero };
             // Les anciens catalogues signent aussi la race narrative.
             _heroes = Array.ConvertAll(_catalogHeroes, u => HeroDefinition(u, default));
+            // Les anciens appels sans sélection explicite gardent leur empreinte solo.
+            // En duo, le partenaire par défaut quitte le stock commun avant le premier tirage.
+            if (secondHero == null && Heroes.Index(hero?.Id) >= 0 &&
+                _catalog.TryGetValue(hero.Id == "auron" ? "dagslys" : "auron", out var alternate))
+                _heroes[1] = HeroDefinition(alternate.Definition, default);
             _items = ManorItems.All.ToDictionary(x => x.Id, StringComparer.Ordinal);
             if (items != null)
             {
@@ -316,7 +321,8 @@ namespace RogueLikeGame.Gameplay.Run
                     p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
                         (uint)u.GrantedCopies >= RivalTables.Copies(u.Stars) || !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
-                        (u.Hero ? _heroes[i]?.Id != u.Id : !_catalog.ContainsKey(u.Id)))) return invalid;
+                        (u.Hero ? _heroes[i]?.Id != u.Id ||
+                            (Heroes.Index(u.Id) >= 0 && p.Tree.Hero != Heroes.Index(u.Id)) : !_catalog.ContainsKey(u.Id)))) return invalid;
             }
             if (migrate)
             {
@@ -363,16 +369,23 @@ namespace RogueLikeGame.Gameplay.Run
                 Reserve = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
                     .Select(x => new Stock { Id = x.Definition.Id, Remaining = x.Copies }).ToArray()
             };
+            if (playerCount == 2 && _heroes[1] != null)
+                foreach (var stock in state.Reserve)
+                    if (stock.Id == _heroes[1].Id) stock.Remaining = 0;
             Rotate(state);
             for (int i = 0; i < playerCount; i++)
             {
                 var player = new PlayerState { UpgradeCost = RunPlan.Ranks[1].cost };
                 state.Players[i] = player;
                 if (_heroes[i] != null)
+                {
+                    player.Tree.Hero = Math.Max(0, Heroes.Index(_heroes[i].Id));
                     player.Units.Add(new RunUnit
                     {
-                        Id = _heroes[i].Id, Hero = true, InstanceId = state.NextUnitId++, Column = i * ColumnsPerPlayer
+                        Id = _heroes[i].Id, Hero = true, Row = player.Tree.Hero == 0 ? BoardRow.Front : BoardRow.Back,
+                        InstanceId = state.NextUnitId++, Column = i * ColumnsPerPlayer
                     });
+                }
                 Starter(state, player);
             }
             if (_rivalFingerprint != null)
@@ -551,13 +564,13 @@ namespace RogueLikeGame.Gameplay.Run
 
         /// <summary>Recrues autorisées en boutique au round courant.</summary>
         public IReadOnlyCollection<string> ShopPool(RunState state) =>
-            RotationIds(state.Seed, IsDiscoveryAct(state));
+            RotationIds(state.Seed, IsDiscoveryAct(state), state.Players.Length == 2 ? _heroes[1]?.Id : null);
 
-        internal HashSet<string> RotationIds(ulong seed, bool discoveryAct)
+        internal HashSet<string> RotationIds(ulong seed, bool discoveryAct, string excluded = null)
         {
             var rng = new Pcg32(seed, 0).Fork(discoveryAct ? "rotation-discovery" : "rotation");
             var ordered = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
-                .Where(x => x.Cost > 0);
+                .Where(x => x.Cost > 0 && x.Definition.Id != excluded);
             if (discoveryAct)
             {
                 var filtered = ordered.Where(x => IsDiscoveryUnit(x.Definition)).ToList();
@@ -583,7 +596,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (!state.Discovery)
             {
                 var rng = new Pcg32(state.Seed, 0).Fork("rotation");
-                foreach (var group in state.Reserve.Where(x => GetCost(x.Id) > 0).GroupBy(x => GetCost(x.Id)))
+                foreach (var group in state.Reserve.Where(x => x.Remaining > 0 && GetCost(x.Id) > 0).GroupBy(x => GetCost(x.Id)))
                 {
                     var stocks = group.ToList();
                     while (stocks.Count > RotationPerCost)

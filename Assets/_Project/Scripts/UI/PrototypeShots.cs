@@ -244,7 +244,7 @@ namespace RogueLikeGame.UI
                             _discoveryBanner.Q<Label>(className: "discoveryTag")?.text != DiscoveryBanners.TagLabel)
                             throw new InvalidOperationException("Bandeau « Nouveau » tronqué ou incomplet");
                     }
-                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace")
+                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-"))
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
@@ -260,7 +260,7 @@ namespace RogueLikeGame.UI
                                 b.worldBound.xMax > panel.worldBound.xMax + 1) ||
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
-                        if (name == "34c-arbre")
+                        if (name == "34c-arbre" || name.StartsWith("137-arbre-"))
                         {
                             var tiers = panel.Query<VisualElement>(className: "treeTier").ToList();
                             if (tiers.Count != HeroTree.TierCount)
@@ -550,7 +550,7 @@ namespace RogueLikeGame.UI
             _showOffer();
             yield return Capture("02b-info-unite");
             HideTip();
-            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && DataFor(id).Cost <= Player.Lueurs);
+            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);
             if (slot < 0) { Application.Quit(1); yield break; }
             Send(Command.Buy(0, State.Round, slot, Player.Offers[slot]));
             if (_session.Selected == null) { Application.Quit(1); yield break; }
@@ -702,7 +702,10 @@ namespace RogueLikeGame.UI
                 _session.Page.parent.Q(className: "veil")?.RemoveFromHierarchy();
                 _session.Page.SetEnabled(true);
             }
-            var move = Command.Move(0, State.Round, brok.InstanceId, 4, BoardRow.Front, false);
+            // #137 : en duo le partenaire par défaut est Dagslys ; on prend le premier déplacement de Brok qui change l'équipe.
+            var move = Enumerable.Range(0, RunEngine.ColumnsPerPlayer * 2)
+                .SelectMany(c => new[] { BoardRow.Front, BoardRow.Back }.Select(r => Command.Move(0, State.Round, brok.InstanceId, c, r, false)))
+                .FirstOrDefault(c => TeamChanges(c).Count > 0) ?? Command.Move(0, State.Round, brok.InstanceId, 4, BoardRow.Front, false);
             PreviewMove(move);
             yield return capture("18-jonction");
             Dismiss();
@@ -1059,6 +1062,17 @@ namespace RogueLikeGame.UI
             yield return capture("34c-arbre");
             Camp(demo, CampPlace.Gate);
             yield return capture("34d-menace");
+            demo.Archives = 40;
+            demo.UnlockTier(4, 2);
+            Camp(demo, CampPlace.Gate);
+            yield return capture("137-choix-heros");
+            for (int index = 0; index < Heroes.Count; index++)
+            {
+                demo.SelectHero(index);
+                for (int tier = 1; tier <= 4; tier++) demo.SelectOption(tier, tier % 2 + 1);
+                Camp(demo, CampPlace.Tent);
+                yield return capture("137-arbre-" + Heroes.Id(index));
+            }
         }
 
         /// <summary>
