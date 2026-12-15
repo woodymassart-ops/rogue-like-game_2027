@@ -104,6 +104,16 @@ namespace RogueLikeGame.Gameplay.Run
         public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner)
         {
             var definition = DefinitionOf(unit, owner);
+            int bonus = state.Players[owner].Tree.HealthBonus;
+            if (bonus > 0)
+            {
+                var u = definition;
+                int health = (int)Math.Min(int.MaxValue, (long)u.MaxHealth * (100 + bonus) / 100);
+                definition = new UnitDefinition(u.Id, u.Name, u.Race, u.Element, health, u.Attack,
+                    u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive,
+                    u.Defensive, u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow,
+                    u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold);
+            }
             if (!unit.Hero || unit.Id != "auron") return definition;
             var player = state.Players[owner];
             return HeroDefinition(player.Camp.Customize(definition), player.Tree);

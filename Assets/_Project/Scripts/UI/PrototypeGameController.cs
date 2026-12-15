@@ -205,9 +205,9 @@ namespace RogueLikeGame.UI
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
-            RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.Tree ?? default);
+            RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.RunTree ?? default);
             if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
-            else if (players == 2 && onlineSeat < 0) RunEngine.ApplyTree(State, 1, profile?.Tree ?? default);
+            else if (players == 2 && onlineSeat < 0) RunEngine.ApplyTree(State, 1, profile?.RunTree ?? default);
         }
 
         private static T Add<T>(VisualElement parent, T child, string classes) where T : VisualElement

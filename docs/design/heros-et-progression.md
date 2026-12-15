@@ -12,7 +12,7 @@ Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([
 
 ## 2. Principes
 
-1. **Ouvrir des choix plutôt que rendre plus fort.** L'arbre change la façon de jouer : élément, famille favorite, Ultime alternative, style de dégâts. Les bonus bruts (PV, attaque) restent rares et petits. Sinon le jeu devient facile après 20 parties et l'équilibrage casse.
+1. **Avancer après chaque partie.** Les achats renforcent le groupe. Les options permettent de changer de stratégie gratuitement.
 2. **Toute partie rapporte quelque chose**, même une défaite au round 3. C'est la réponse au problème « la défaite ne laisse rien » de [l'analyse 0.33](../QA/etat-du-jeu-0.33.md).
 3. **Le Campement est le lieu de la progression** : on y choisit son héros, on y dépense ses points de talent, on y change de tenue.
 4. **En duo, chaque joueur a son héros et sa progression.** Deux héros dont les éléments se combinent = l'Assistance entre les deux joueurs dès le début.
@@ -42,7 +42,15 @@ Auron Steinhart (identifiant **auron**, affiché « Aurun » dans le catalogue e
 
 La partie conserve les choix actifs au départ. L’arbre ne donne ni Lueurs ni relance gratuite. Flamme et Élan tactique réunis donnent 40 mana initial. La race du héros reste dans les textes et le catalogue ; le moteur l’ignore pour les familles raciales.
 
-**Équilibrage #131 · 15 décembre 2026 · Codex.** Sur les mêmes 1 000 graines solo Menace 0, la référence sans arbre reste à 42,6 %. De la 0.55.0 à #131, les écarts entre options isolées passent de 4,6 à 1,8 point pour l’élément, de 12 à 0,4 pour les lances, de 0,2 à 0,8 pour la garde et de 0,2 à 2,0 pour l’ultime. Les 16 builds complets passent de 33,4–48,3 % à **44,8–48,8 %**. Voir le [comparatif par option et par build](../BALANCE.md#arbre-dauron).
+### #133 · Progression du Domaine · 15 décembre 2026 · Codex
+
+Dans la Salle d’armes, chaque palier acquis ajoute 5 % de PV au héros et à ses recrues, même si son option est désactivée. Les sept améliorations du Domaine coûtent successivement 4, 4, 8, 6, 8, 6 et 6 Archives et ajoutent chacune 3 % de PV. Les bonus s’additionnent avant arrondi inférieur sur les PV après étoiles. Le maximum est de +41 %. Réinitialiser l’arbre retire ses bonus et rend les Archives correspondantes. Le Domaine reste acquis. En duo, chaque joueur apporte ses propres bonus à ses unités.
+
+Une défaite rapporte 1 Archive dès R1, 2 à R3, 4 à R10 et 8 à R22. Une victoire en rapporte 9. Le score et son multiplicateur de Menace restent affichés séparément. Les deux premières parties solo en Menace 0 conservent Découverte par défaut.
+
+Sur 1 000 graines en solo standard, le bot passe de 9,2 % de victoires à 26,0 % avec deux paliers et quatre améliorations, puis 45,7 % à pleine puissance. Les 82 Archives nécessaires représentent en moyenne 14,78 parties sur 100 parcours simulés. Voir les [mesures solo et duo](../BALANCE.md).
+
+**Historique de la version #131 · 15 décembre 2026 · Codex.** Sur les mêmes 1 000 graines solo Menace 0, la référence sans arbre reste à 42,6 %. De la 0.55.0 à #131, les écarts entre options isolées passent de 4,6 à 1,8 point pour l’élément, de 12 à 0,4 pour les lances, de 0,2 à 0,8 pour la garde et de 0,2 à 2,0 pour l’ultime. Les 16 builds complets passent de 33,4–48,3 % à **44,8–48,8 %**. Voir le [comparatif par option et par build](../BALANCE.md#arbre-dauron).
 
 **Migration des sauvegardes (profil v4)** : un profil v3 (#120) contenant d’anciens rangs `Lame / Égide / Voile` conserve toutes ses Archives dépensées : les rangs achetés deviennent autant de paliers débloqués (4, 8, 12, 16 Archives) avec l’option 1 sélectionnée par défaut, et tout surplus d’Archives dépensées sur les autres anciennes branches est reversé au portefeuille. Les sauvegardes de partie en cours avec un ancien arbre v3 migrent également proprement à la lecture (`ValidateLoad`). Le profil v2 continue de rembourser une seule fois les anciens achats du campement. La Salle d’armes concentre tous les achats.
 

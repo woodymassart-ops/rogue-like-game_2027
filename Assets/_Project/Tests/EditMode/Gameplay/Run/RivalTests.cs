@@ -1198,7 +1198,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.AreEqual(2,s.Rival.Sides.Length);
                 var enemies = e.EnemiesOf(s);
                 var line = e.Plan[s.Round];
-                if (line.Hand) Assert.That(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth, Is.InRange(48 * line.EnemyPercent / 100 - 2, 48 * line.EnemyPercent / 100)); // #129 : PV de la Main à l’échelle du round, arrondis
+                if (line.Hand) Assert.That(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth, Is.InRange(48 * line.PercentFor(2) / 100 - 2, 48 * line.PercentFor(2) / 100)); // #133 : PV de la Main à l’échelle du round, arrondis
                 else for (int j = 0; j < 2; j++)
                     Assert.IsTrue(enemies.Any(x => x.Placement.Column == j*5+2 && x.Placement.Row == line.Chief.row &&
                         x.Placement.Definition.Id == line.Chief.id));
@@ -1229,9 +1229,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    1765886696813377087UL, 12116563193159073163UL, 11400008115255695036UL,
-                    4173895924771431431UL, 9806042172099014653UL, 4786857362653930596UL, // #129 : élite R6
-                    rounds == 7 ? 17352373144721312294UL : 12935369145213623080UL // #129 R7 : boss final ou mini-boss, terrain différent
+                    13740921169785896869UL, 11356778937309382826UL, 11651470018916312100UL,
+                    6611757664498158536UL, 14769744486453529673UL, 4786857362653930596UL, // #133 : vagues initiales
+                    rounds == 7 ? 3303952819329342479UL : 7839965861875647629UL // #133 R7 : boss final ou mini-boss, terrain différent
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);

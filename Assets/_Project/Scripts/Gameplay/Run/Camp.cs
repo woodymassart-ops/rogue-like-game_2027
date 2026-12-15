@@ -207,7 +207,7 @@ namespace RogueLikeGame.Gameplay.Run
         public static void ApplyTree(RunState state, int seat, HeroTree tree)
         {
             var player = state.Players[seat];
-            if (!tree.Valid || state.Round != 1 || player.Tree.Refund != 0 || player.Ready)
+            if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Ready)
                 throw new InvalidOperationException("Préparation invalide.");
             player.Tree = tree;
             if (tree.Choice2 == 1)

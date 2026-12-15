@@ -100,7 +100,7 @@ namespace RogueLikeGame.UI
                 CreateRun(1, 2, onlineSeat: 1); // l'empreinte du catalogue ne dépend pas de la graine
                 _peer = new LockstepPeer(false, _netLink, Application.version, State.CatalogFingerprint, 0,
                     command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
-                    tree: ReadCamp()?.Tree ?? default);
+                    tree: ReadCamp()?.RunTree ?? default);
                 Wire(_peer);
                 _peer.Welcomed += (seed, log) =>
                 {

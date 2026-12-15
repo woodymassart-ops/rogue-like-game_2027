@@ -17,14 +17,15 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                var fingerprints = new[] { "AFDA6E74048FA034", "18FAA43F7DEF4FC6", "2E066F0A498CAEC7",
-                    "EDD2C2E40B6F8931", "01B764A1DF224241", "BA5F285A6B2F5C26", "2B5EB679C607FB9B" };
+                var fingerprints = new[] { "800F0797C7258CCF", "D807A5F6060A06DC", "70D8C54914E0F041", // #133
+                    "8135586BC99518E7", "CF26B87929E6EB56", "BA5F285A6B2F5C26", "CC3FF7654796C8A1" };
+                var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {
                     var players = BalanceTeam.Manor(round).Build(database).Where(p => p.Side == CombatSide.Player);
                     var enemies = PrototypeManor.Enemies(database, round).Select(e => e.Placement);
                     var result = CombatSimulator.Run(new CombatSetup(players.Concat(enemies), 22UL, database.Settings.ToDefinition()));
-                    Assert.That(result.Fingerprint.ToString("X16"), Is.EqualTo(fingerprints[round - 1]));
+                    actual[round - 1] = result.Fingerprint.ToString("X16");
                     var replay = new CombatReplay(result);
                     while (replay.Step()) { }
                     Assert.That(replay.Pieces.Count(), Is.EqualTo(result.Units.Count));
@@ -34,6 +35,8 @@ namespace RogueLikeGame.Tests.EditMode
                         Assert.That(piece.Dead, Is.EqualTo(!result.Units[piece.Id].IsAlive));
                     }
                 }
+                // Toutes les empreintes d'un coup, pour mettre à jour la liste en une passe après un réglage.
+                Assert.That(string.Join(", ", actual), Is.EqualTo(string.Join(", ", fingerprints)), "Empreintes : " + string.Join(" ", actual));
                 var solo = new SoloRun(PrototypeManor.CreateEngine(database), 17, r => PrototypeManor.Enemies(database, r));
                 while (solo.State.Phase == RunPhase.Preparation)
                 {

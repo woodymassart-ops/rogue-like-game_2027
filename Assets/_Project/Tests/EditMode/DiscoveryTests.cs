@@ -322,7 +322,8 @@ namespace RogueLikeGame.Tests.EditMode
             }
 
             Assert.Contains(DiscoveryTopic.Ultimate, shown);
-            Assert.Contains(DiscoveryTopic.ElementCombo, shown);
+            // #133 : la combinaison n'a lieu que si le combat dure assez ; la préparation la couvre déjà ci-dessus.
+            if (combat.Events.Any(e => e.Type == CombatEventType.Combo)) Assert.Contains(DiscoveryTopic.ElementCombo, shown);
             Assert.Contains(DiscoveryTopic.LastingEffect, shown);
             Assert.AreEqual(shown.Distinct().Count(), shown.Count, "Aucun bandeau ne doit s'afficher deux fois.");
         }

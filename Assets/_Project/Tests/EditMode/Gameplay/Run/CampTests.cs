@@ -209,7 +209,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     var hero = setup.Placements.First(x => x.Side == CombatSide.Player).Definition;
                     Assert.AreEqual(Race.None, hero.Race);
                     Assert.AreEqual(Element.Flame, hero.Element);
-                    Assert.AreEqual(baselineHero.MaxHealth, hero.MaxHealth);
+                    Assert.AreEqual(baselineHero.MaxHealth * 120 / 100, hero.MaxHealth); // #133
                     Assert.AreEqual(baselineHero.Attack - 1, hero.Attack);
                     Assert.AreEqual(baselineHero.Armor, hero.Armor);
                     Assert.AreEqual(0, hero.CritChancePercent);
@@ -222,6 +222,39 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 }
             }
             finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
+        }
+
+        [Test]
+        public void DomainSurvivesTreeResetAndRemainsSpecificToEachSeat()
+        {
+            var profile = CampProfile.New();
+            profile.Archives = 82;
+            while (profile.UnlockNextTier()) { }
+            while (profile.Unlock(profile.NextUpgrade)) { }
+            Assert.AreEqual(0, profile.Archives);
+            Assert.AreEqual(41, profile.RunTree.HealthBonus);
+            profile.ResetTree();
+            Assert.AreEqual(40, profile.Archives);
+            Assert.AreEqual(21, profile.RunTree.HealthBonus);
+            Assert.IsTrue(profile.Validate());
+
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var engine = PrototypeManor.CreateEngine(PrototypeGenerator.GenerateInMemory(assets), 22);
+                var state = engine.Create(17, 2);
+                int Health(int seat) => engine.PreparedDefinition(state,
+                    state.Players[seat].Units.Single(u => u.Hero), seat).MaxHealth;
+                int first = Health(0), second = Health(1);
+                RunEngine.ApplyTree(state, 1, profile.RunTree);
+                Assert.AreEqual(first, Health(0));
+                Assert.AreEqual(second * 121 / 100, Health(1));
+                Assert.AreEqual(second * 121 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");
+            }
+            finally
+            {
+                foreach (var asset in assets) UnityEngine.Object.DestroyImmediate(asset);
+            }
         }
 
         [Test]
@@ -255,7 +288,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     Assert.AreEqual(c2 == 1 ? BoardRow.Back : BoardRow.Front, unit.Row);
                     var def = engine.PreparedDefinition(s, unit, 0);
                     Assert.AreEqual(Race.None, def.Race);
-                    Assert.AreEqual(baseHero.MaxHealth, def.MaxHealth);
+                    Assert.AreEqual(baseHero.MaxHealth * 120 / 100, def.MaxHealth); // #133
                     Assert.LessOrEqual(def.Attack, baseHero.Attack);
                     Assert.AreEqual(baseHero.Armor, def.Armor);
                     Assert.AreEqual(baseHero.Speed, def.Speed);
@@ -348,8 +381,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 Assert.AreEqual(site == place || site == CampPlace.Fire ? 2 : 1, CampHub.Version(profile, site));
         }
 
-        [TestCase(10, RunPhase.Lost, 1, 0, 1, 0, 260, 8)]
-        [TestCase(22, RunPhase.Won, 2, 1, 3, 1, 700, 20)]
+        // #133 : progression par distance, indépendante du score.
+        [TestCase(10, RunPhase.Lost, 1, 0, 1, 0, 260, 4)]
+        [TestCase(22, RunPhase.Won, 2, 1, 3, 1, 700, 9)]
         [TestCase(1, RunPhase.Lost, 0, 0, 0, 0, 30, 1)]
         public void ScoreConvertsToArchives(int round, RunPhase phase, int mini, int boss,
             int elites, int stars, int total, int gain)
@@ -385,8 +419,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
             CollectionAssert.AreEqual(score.Tips, new RunScore(run).Tips);
             Assert.IsTrue(profile.Migrate());
             Assert.IsFalse(profile.Settle("duo", run));
-            Assert.AreEqual(10, profile.Archives);
-            Assert.AreEqual(10, profile.LastGain);
+            Assert.AreEqual(5, profile.Archives);
+            Assert.AreEqual(5, profile.LastGain);
             Assert.AreEqual(1, profile.Paid.Count);
         }
 
@@ -432,7 +466,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     Assert.AreEqual(i == 0, profile.Settle(resumed.RunId, resumed.State));
                     profile = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(profile));
                     Assert.IsTrue(profile.Migrate());
-                    Assert.AreEqual(8, profile.Archives);
+                    Assert.AreEqual(4, profile.Archives);
                 }
                 var another = Start();
                 another.State.Round = 22;
@@ -441,7 +475,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 another.State.EliteWins = 3;
                 another.State.Phase = RunPhase.Won;
                 Assert.IsTrue(profile.Settle(another.RunId, another.State));
-                Assert.AreEqual(28, profile.Archives);
+                Assert.AreEqual(13, profile.Archives);
             }
             finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
         }

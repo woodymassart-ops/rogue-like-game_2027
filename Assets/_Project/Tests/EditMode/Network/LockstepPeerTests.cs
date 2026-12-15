@@ -160,6 +160,9 @@ namespace RogueLikeGame.Tests.EditMode.Network
             var (host, guest) = MemoryLink.Pair();
             var first = HeroTree.WithChoices(4, 1, 2, 1, 2);
             var second = HeroTree.WithChoices(3, 2, 1, 2);
+            // #133 : chaque siège conserve son propre Domaine.
+            first.DomainLevel = 7;
+            second.DomainLevel = 2;
             var state = _engine.Create(77, 2, threat: 4);
             RunEngine.ApplyTree(state, 0, first);
             var server = new LockstepPeer(true, host, "v", "db", 77, c => _engine.Apply(state, c),

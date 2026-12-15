@@ -21,9 +21,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             int disagreements = 0;
-            // Le bot gagne environ 4 parties sur 10 : on prend la première graine qui atteint le duc.
+            // #133 : le profil neuf gagne environ une partie sur dix : on prend la première graine qui atteint le duc.
             RunState run = null;
-            for (ulong seed = 1203; seed < 1223 && (run == null || run.Round < 22); seed++)
+            for (ulong seed = 1203; seed < 1303 && (run == null || run.Round < 22); seed++)
                 run = Play(db, seed, Bot.Raisonnable, reload: true, rival: rival, players: players,
                     disagree: () => disagreements++);
             if (players == 2) Assert.Greater(disagreements, 0);
@@ -41,9 +41,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _audit = new Audit();
             try
             {
-                var run = Play(db, 1201, Bot.Adaptive, first, rival: rival, challengeMode: 2);
+                // #133 : graine qui atteint le rechargement de R15.
+                var run = Play(db, 1208, Bot.Adaptive, first, rival: rival, challengeMode: 2);
                 Assert.GreaterOrEqual(run.Round, 15);
-                Play(db, 1201, Bot.Adaptive, replay, true, rival, challengeMode: 2);
+                Play(db, 1208, Bot.Adaptive, replay, true, rival, challengeMode: 2);
                 CollectionAssert.AreEqual(first, replay);
             }
             finally
@@ -264,7 +265,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             double master = Measure(db, Bot.Raisonnable, 2);
             Measure(db, Bot.Paresseux, 1);
             double idiot = Measure(db, Bot.Idiot, 1);
-            Assert.That(smart, Is.InRange(.55, .65));
+            Assert.That(smart, Is.InRange(.05, .16));
             Assert.Greater(naive, smart);
             Assert.Greater(smart, master);
             Assert.AreEqual(0, idiot);
@@ -274,7 +275,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void SimulateDuo()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
-            Assert.That(Measure(db, Bot.Raisonnable, 1, 2), Is.InRange(.4, .7));
+            Assert.That(Measure(db, Bot.Raisonnable, 1, 2), Is.InRange(.04, .18));
             Measure(db, Bot.Paresseux, 1, 2);
             Assert.AreEqual(0, Measure(db, Bot.Idiot, 1, 2));
         }
@@ -441,8 +442,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var duo = Campaign(db, 2, first, count);
             var coordinated = Campaign(db, 2, first, count, coordinate: true);
             Assert.IsTrue(duo.Duo.All(n => n > 0) && duo.Gifts > 0 && duo.Vetoes > 0);
-            Assert.That(solo.Wins * 100, Is.InRange(55 * count, 65 * count));
-            Assert.That(duo.Wins * 100, Is.InRange(50 * count, 62 * count));
+            Assert.That(solo.Wins * 100, Is.InRange(4 * count, 18 * count));
+            Assert.That(duo.Wins * 100, Is.InRange(4 * count, 20 * count));
             Assert.LessOrEqual(coordinated.Wins * 100, 78 * count);
             Assert.LessOrEqual(Math.Abs(duo.Wins - solo.Wins) * 100, 10 * count);
         }
@@ -516,7 +517,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (kit.Cost == 0) baseline = wins;
                     string label = $"{talent}/{ultimate}/{tool}";
                     Console.WriteLine($"{label} {wins}/1000");
-                    Assert.That(wins, Is.InRange(550, Math.Min(650, baseline + 50)), label);
+                    Assert.That(wins, Is.InRange(Math.Max(0, baseline - 50), baseline + 50), label);
                 }
             }
             finally { _audit = null; }
@@ -529,6 +530,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             int Wins(HeroTree tree)
             {
+                // #133 : comparer les options avec le Domaine complet.
+                if (tree.Unlocked == 4) tree.DomainLevel = CampProfile.DomainMax;
                 int wins = 0;
                 for (ulong seed = 1; seed <= 1000; seed++)
                 {
@@ -541,7 +544,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 return wins;
             }
 
-            Assert.AreEqual(426, Wins(default), "Sans arbre");
+            Assert.AreEqual(92, Wins(default), "Sans arbre");
             for (int tier = 1; tier <= 4; tier++)
             {
                 int Isolated(int choice) => Wins(HeroTree.WithChoices(4,
@@ -555,18 +558,88 @@ namespace RogueLikeGame.Tests.EditMode.Data
             for (int c = 1; c <= 2; c++)
             for (int d = 1; d <= 2; d++)
                 Assert.That(Wins(HeroTree.WithChoices(4, a, b, c, d)),
-                    Is.InRange(440, 490), $"{a}/{b}/{c}/{d}");
+                    Is.InRange(420, 480), $"{a}/{b}/{c}/{d}");
+        }
+
+        // #133 : T = palier (option 1), D = prochain achat du Domaine.
+        private const string Purchases = "TDDTDDTDDTD";
+
+        private static bool Buy(CampProfile profile, int step) =>
+            Purchases[step] == 'T' ? profile.UnlockNextTier() : profile.Unlock(profile.NextUpgrade);
+
+        [Test, Explicit("Courbe #133 · profils fixes et progression avec Découverte")]
+        public void RogueliteCurve()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            RunState Simulate(ulong seed, CampProfile profile, int players, int threat, bool discovery)
+            {
+                _samples.Clear();
+                _ratios.Clear();
+                return Play(db, seed, Bot.Raisonnable, rival: rival, players: players,
+                    threat: threat, tree: profile.RunTree, discovery: discovery);
+            }
+
+            foreach (int players in new[] { 1, 2 })
+            {
+                int previous = 0;
+                foreach (var (name, steps, min, max) in new[]
+                    { ("Neuf", 0, 80, 120), ("Mi-parcours", 6, 250, 300), ("Complet", 11, 420, 480) })
+                {
+                    var profile = CampProfile.New();
+                    profile.Archives = 82;
+                    for (int i = 0; i < steps; i++) Assert.IsTrue(Buy(profile, i));
+                    for (int threat = 0; threat <= (steps == 11 && players == 1 ? 5 : 0); threat++)
+                    {
+                        int wins = 0, rounds = 0;
+                        for (ulong seed = 1; seed <= 1000; seed++)
+                        {
+                            var run = Simulate(seed, profile, players, threat, false);
+                            rounds += run.Round;
+                            if (run.Phase == RunPhase.Won) wins++;
+                        }
+                        Console.WriteLine($"{name} · J{players} M{threat} · {wins}/1000 · R{rounds / 1000.0:F3}");
+                        if (threat > 0) Assert.Less(wins, previous);
+                        else
+                        {
+                            Assert.Greater(wins, previous);
+                            if (players == 1) Assert.That(wins, Is.InRange(min, max));
+                            if (players == 1 && steps == 0) Assert.That(rounds, Is.InRange(10000, 12000));
+                        }
+                        previous = wins;
+                    }
+                }
+            }
+
+            var lengths = new List<int>();
+            for (int series = 0; series < 100; series++)
+            {
+                var profile = CampProfile.New();
+                int step = 0;
+                while (step < Purchases.Length)
+                {
+                    Assert.Less(profile.Paid.Count, 82);
+                    ulong seed = (ulong)(1 + series * 100 + profile.Paid.Count);
+                    var run = Simulate(seed, profile, 1, 0, profile.UseDiscovery());
+                    Assert.IsTrue(profile.Settle(seed.ToString(), run));
+                    while (step < Purchases.Length && Buy(profile, step)) step++;
+                }
+                Assert.AreEqual(41, profile.RunTree.HealthBonus);
+                lengths.Add(profile.Paid.Count);
+            }
+            Console.WriteLine($"100 parcours · {lengths.Average():F2} parties · {lengths.Min()} à {lengths.Max()}");
+            Assert.That(lengths.Average(), Is.InRange(12.0, 18.0));
         }
 
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
-            HeroTree tree = default)
+            HeroTree tree = default, bool discovery = false)
         {
             var engine = PrototypeManor.CreateEngine(db, 22, rival);
-            var state = engine.Create(seed, players, challengeMode, threat);
-            if (tree.Unlocked > 0)
+            var state = engine.Create(seed, players, challengeMode, threat, discovery);
+            if (tree.HealthBonus > 0)
                 for (int i = 0; i < players; i++) RunEngine.ApplyTree(state, i, tree);
             if (camp.Cost != 0) Assert.IsTrue(engine.PrepareCamp(state, camp));
             int Gold() => state.Players.Sum(p => p.Lueurs);

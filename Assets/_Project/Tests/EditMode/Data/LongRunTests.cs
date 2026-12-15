@@ -101,14 +101,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _assets.Clear();
         }
 
-        // #129 : PV après application du coefficient de vague, avant le bonus du boss duo.
+        // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
         [TestCase(6, 80)]
-        [TestCase(7, 135)]
-        [TestCase(8, 65)]
-        [TestCase(14, 95)]
-        [TestCase(15, 91)]
-        [TestCase(22, 109)]
-        public void DuoHealthAdjustmentPreservesAttackAndBossRounds(int round, int expectedHealth)
+        [TestCase(7, 147)]
+        [TestCase(8, 68)]
+        [TestCase(14, 75)]
+        [TestCase(15, 87)]
+        [TestCase(22, 107)]
+        public void DuoHealthAndAttackByRound(int round, int expectedHealth)
         {
             var unit = new UnitDefinition("test", "Test", Race.None, Element.None, 100, 10, 5);
             var line = RunPlan.Long22[round];
@@ -116,7 +116,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var duo = line.EnemyDefinition(unit, 1, 2);
             Assert.AreEqual(line.EnemyPercent, solo.MaxHealth);
             Assert.AreEqual(expectedHealth, duo.MaxHealth);
-            Assert.AreEqual(solo.Attack, duo.Attack);
+            int percent = round < 8 ? line.EnemyPercent : line.EnemyPercent * (round == 14 ? 75 : 85) / 100;
+            Assert.AreEqual(percent / 10, duo.Attack);
         }
 
         [Test]
@@ -137,7 +138,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.AreEqual(row.Round == 22 ? 15 : 2 * enemies.Length - (row.Boss ? 1 : 0), duo.Length);
                 if (!row.Boss) continue;
                 var boss = duo.Single(x => x.Weight == 0).Placement.Definition;
-                Assert.AreEqual(enemies.Single(x => x.Weight == 0).Placement.Definition.MaxHealth * 16 / 10, boss.MaxHealth);
+                Assert.AreEqual(row.EnemyDefinition(((UnitData)_db.FindById(boss.Id)).ToDefinition(), 1, 2).MaxHealth * 16 / 10, boss.MaxHealth);
                 if (boss.Id == "orsolf") Assert.AreEqual(528, boss.OnDeath.Effects.Single().SummonUnit.MaxHealth);
             }
         }

@@ -30,17 +30,25 @@ namespace RogueLikeGame.Gameplay.Run
         public int EnemyPercent => Round switch
         {
             6 => 80,
-            7 => 135,
-            14 => 95,
-            >= 15 and <= 21 => 140 + (Round - 15) * 4,
-            22 => 109,
-            _ => 100
+            7 => 147,
+            14 => 101,
+            >= 15 and <= 21 => 158 + (Round - 15) * 4,
+            22 => 127,
+            <= 5 => 120,
+            _ => 125
         };
+
+        // #133 : dès R8, ajuster aussi les attaques en duo et lisser le deuxième gardien.
+        public int PercentFor(int players)
+        {
+            if (players != 2 || Round < 8) return EnemyPercent;
+            return EnemyPercent * (Round == 14 ? 75 : 85) / 100;
+        }
 
         public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars, int players = 1)
         {
             var u = RunEngine.AtStars(unit, stars);
-            int percent = EnemyPercent;
+            int percent = PercentFor(players);
             // #126 : compenser la cinquième recrue retirée sans toucher aux combats de boss.
             int healthPercent = players == 2 && Round >= 8 && !Boss ? percent * 65 / 100 : percent;
             if (percent == 100 && healthPercent == 100) return u;

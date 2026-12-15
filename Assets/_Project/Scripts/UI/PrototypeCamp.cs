@@ -53,7 +53,7 @@ namespace RogueLikeGame.UI
             Line($"Lueurs restantes · {score.RemainingLights} (max. 10 pts)", score.Lights);
             Line($"Unités trois étoiles · {score.ThreeStars} (max. 30 pts)", score.Stars);
             Line("Bonus de victoire", score.Victory);
-            Text(panel, $"Score {score.Total} · Menace {State.Threat} ({score.Percent} %) · 35 pts / Archive", "gold center").name = "scoreTotal";
+            Text(panel, $"Score {score.Total} · Menace {State.Threat} ({score.Percent} %) · Archives · 1 + 1 tous les 3 rounds + 1 si victoire", "gold center wrap").name = "scoreTotal";
             foreach (string tip in score.Tips) Text(panel, "• " + tip, "detail scoreTip");
 
             var profile = _shooting ? CampProfile.New() : ReadCamp();
@@ -483,7 +483,7 @@ namespace RogueLikeGame.UI
             if (message.Length > 0) Text(panel, message, "error");
             if (tab == CampPlace.Tent)
             {
-                Text(panel, "Auron Steinhart · 1 choix actif par palier, modifiable gratuitement entre deux runs", "center wrap treeLead");
+                Text(panel, "Auron · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
                 var hint = new Label("Débloquez les paliers dans l’ordre (4, 8, 12, 16 Archives), puis changez d’option gratuitement.");
                 foreach (var tier in HeroTreeCatalog.Tiers)
                 {
@@ -550,7 +550,14 @@ namespace RogueLikeGame.UI
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
-                Add(panel, hint, "center wrap treeHint");
+                // #133 : la ligne du Domaine remplace l’aide (même hauteur, l’écran tient en 720p).
+                var upgrade = p.NextUpgrade;
+                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · Total groupe +{p.RunTree.HealthBonus} % PV";
+                if (upgrade == CampChoice.None) Text(panel, status, "gold center");
+                else Click(panel, $"{status} · +3 % pour {p.Price(upgrade)} Archives", () =>
+                {
+                    if (p.Unlock(upgrade)) save(false);
+                }, "choice", quiet: true).SetEnabled(p.Archives >= p.Price(upgrade));
                 Click(panel, $"Réinitialiser gratuitement · +{p.Tree.Refund} Archives",
                     () =>
                     {

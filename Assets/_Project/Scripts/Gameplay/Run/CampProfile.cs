@@ -12,8 +12,8 @@ namespace RogueLikeGame.Gameplay.Run
         public static int Multiplier(int threat) => 100 + 10 * threat;
         public readonly int Percent;
         public int Total => (Round + MiniBosses + Bosses + Elites + Lights + Stars + Victory) * Percent / 100;
-        // Arrondi supérieur pour que même le premier round rapporte.
-        public int Archives => (Total + 34) / 35;
+        // #133 : une Archive garantie, une tous les trois rounds et une pour la victoire.
+        public int Archives => 1 + Round / (20 * 3) + (Victory > 0 ? 1 : 0);
         public IReadOnlyList<string> Tips { get; }
 
         public RunScore(RunState run)
@@ -74,13 +74,16 @@ namespace RogueLikeGame.Gameplay.Run
 
         // Paliers débloqués (0 à 4) et option active par palier (0 = base, 1 ou 2).
         public int Unlocked;
+        // Instantané par siège transmis avec les choix à la création de la partie.
+        public int DomainLevel;
+        public int HealthBonus => 5 * Unlocked + 3 * DomainLevel;
         public int Choice1, Choice2, Choice3, Choice4;
 
         public bool HasLegacy => Blade != 0 || Guard != 0 || Veil != 0;
         public bool LegacyValid => (uint)Blade <= TierCount && (uint)Guard <= TierCount && (uint)Veil <= TierCount;
 
         public bool Valid =>
-            !HasLegacy &&
+            !HasLegacy && (uint)DomainLevel <= CampProfile.DomainMax &&
             (uint)Unlocked <= TierCount &&
             ValidChoice(1, Choice1) &&
             ValidChoice(2, Choice2) &&
@@ -170,6 +173,27 @@ namespace RogueLikeGame.Gameplay.Run
         public const int CurrentVersion = 4;
         public const int DiscoveryRuns = 2;
         public HeroTree Tree;
+        public const int DomainMax = 7;
+
+        public HeroTree RunTree
+        {
+            get
+            {
+                var tree = Tree;
+                tree.DomainLevel = Unlocked.Count;
+                return tree;
+            }
+        }
+
+        public CampChoice NextUpgrade
+        {
+            get
+            {
+                for (int i = 1; i <= DomainMax; i++)
+                    if (!Owns((CampChoice)i)) return (CampChoice)i;
+                return CampChoice.None;
+            }
+        }
         public int MaxThreat, Threat;
         public bool DiscoveryDisabled;
         public int SeenTopicsMask;
@@ -237,7 +261,8 @@ namespace RogueLikeGame.Gameplay.Run
         public bool Validate() =>
             Version == CurrentVersion && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
-            Unlocked.TrueForAll(c => Price(c) >= 0) && Tree.Valid &&
+            Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
+            Tree.DomainLevel == 0 && Tree.Valid &&
             (uint)MaxThreat <= 5 && (uint)Threat <= MaxThreat && SeenTopicsMask >= 0;
 
         // La v1 ne conservait que le portefeuille et les reçus ; la v2 remboursait l'ancien campement ;

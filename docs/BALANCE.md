@@ -4,6 +4,22 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
+## #133 · Courbe roguelite · 15 décembre 2026 · Codex
+
+Mesure hors Unity avec `RunSimulation.RogueliteCurve`, bot raisonnable, Rival 1, graines 1 à 1 000, Menace 0. Profils fixes avec la première option de chaque palier acquis, sans Découverte. En duo les sièges ont le même profil, sans coordination ni relais automatisé. Le round moyen inclut les victoires à R22.
+
+| Profil | Arbre + Domaine | PV du groupe | Victoires solo | Round moyen solo | Victoires duo | Round moyen duo |
+|---|---|---:|---:|---:|---:|---:|
+| Neuf | 0 + 0 | +0 % | 92 (9,2 %) | 11,21 | 92 (9,2 %) | 13,38 |
+| Mi-parcours | 2 + 4 | +22 % | 260 (26,0 %) | 14,72 | 138 (13,8 %) | 15,87 |
+| Complet | 4 + 7 | +41 % | 457 (45,7 %) | 17,73 | 202 (20,2 %) | 17,40 |
+
+**Vagues.** Les PV et attaques après étoiles passent à 120 % aux R1–5, 80 % à R6, 147 % à R7, 125 % aux R8–13, 101 % à R14, 158 à 182 % par pas de 4 aux R15–21 et 127 % à R22. Sur 1 000 départs solo neufs, 152 défaites à R6, 177 à R7 et 34 à R14. Avec tous les achats, ces nombres passent respectivement à 28, 14 et 45. En duo dès R8, appliquer 85 % du coefficient (75 % à R14) puis conserver les 65 % de PV hors boss de #126 et les 160 % des gardiens. Arrondi inférieur à chaque étape. Le duo reste plus difficile en fin de progression, avec 119 éliminations à R14 sur profil complet contre 199 dans un essai à 85 %. Sur ce même profil, R17 passe de 101 à 145 éliminations.
+
+**Déblocages.** 40 Archives pour les paliers, 42 pour le Domaine. Le simulateur achète dès que possible dans cet ordre, T pour un palier et D pour une amélioration du Domaine, T–D–D–T–D–D–T–D–D–T–D. La sixième dépense porte le total à 34 Archives. Sur 100 profils solo indépendants, graines de départ 1, 101, …, 9 901 puis graines consécutives, Découverte sur les deux premières parties, les onze achats prennent **14,78 parties** en moyenne (12 à 19). Chaque partie terminée donne 1 Archive, plus une par tranche de 3 rounds atteints et une pour la victoire. Le score reste distinct.
+
+**Options et Menaces.** Au maximum, les 16 combinaisons donnent 436 à 474 victoires. Les écarts isolés par palier sont de 2,5 / 0,6 / 0,5 / 0,3 points. En solo complet, les Menaces 1 à 5 donnent respectivement 450, 340, 228, 85 et 80 victoires sur 1 000. Les écarts M0–M1 et M4–M5 restent faibles sur cet échantillon.
+
 ## Arbre d’Auron
 
 **#131 · 15 décembre 2026 · Codex**
