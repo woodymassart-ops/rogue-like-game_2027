@@ -374,8 +374,9 @@ namespace RogueLikeGame.UI
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
                     }
-                    if (name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "23-veto" || name == "29-double-suite")
+                    if (name.StartsWith("132-") || name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "22c-itineraire" || name == "23-veto" || name == "29-double-suite")
                     {
+                        var graph = _mapOverlay.Q(className: "mapGraph");
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
                         var cut = _mapOverlay.Query<Button>().ToList().Where(b => b.resolvedStyle.display != DisplayStyle.None).Where(b =>
                                 b.isElided || b.worldBound.height < 43.9f || b.worldBound.width < 43.9f)
@@ -384,20 +385,31 @@ namespace RogueLikeGame.UI
                             .ToList();
                         if (rooms.Count == 0 || cut.Count > 0)
                             throw new InvalidOperationException($"Carte tronquée ({name}) : {string.Join(" ; ", cut)}");
-                        CheckZonesWithin(_mapOverlay.Q(className: "mapGraph").worldBound, rooms.ToArray());
+                        CheckZonesWithin(graph.worldBound, rooms.ToArray());
                         var pawn = _mapOverlay.Q(className: "mapPawn");
                         if (pawn.resolvedStyle.backgroundImage.texture == null ||
-                            _mapOverlay.Q(className: "mapGraph").resolvedStyle.backgroundImage.texture == null ||
+                            graph.resolvedStyle.backgroundImage.texture == null ||
                             rooms.Any(r => r.ClassListContains("fog")
                                 ? r.Q(className: "mapArt") != null || r.Q<Label>(className: "planUnknown")?.text != "?"
                                 : r.Q(className: "mapArt")?.resolvedStyle.backgroundImage.texture == null))
                             throw new InvalidOperationException("Illustration de carte absente");
+                        if (name.StartsWith("132-"))
+                        {
+                            float minW = rooms.Min(r => r.worldBound.width);
+                            float maxW = rooms.Max(r => r.worldBound.width);
+                            if (maxW - minW < 30f || graph.Query(className: "planDoor").ToList().Count < rooms.Count ||
+                                graph.Query(className: "mapRoundEdge").ToList().Count < 7)
+                                throw new InvalidOperationException($"Plan organique incomplet ({name})");
+                        }
                         if (name == "22-carte" || name == "22b-deplacement")
                         {
-                            var start = rooms.Single(r => r.ClassListContains("visited")).worldBound.center;
-                            var end = rooms.Single(r => r.ClassListContains("selectedRoom")).worldBound.center;
-                            var expected = name == "22-carte" ? start : (start + end) / 2;
-                            if (Vector2.Distance(pawn.worldBound.center, expected) > 2)
+                            var map = _session.Run.Engine.Map(State);
+                            var targetCol = map[State.Round + 1];
+                            var layout = ManorPlan.Build(map, targetCol.Act);
+                            var pt = layout.SamplePawnPath(targetCol.Local - 2, State.CurrentRoom, targetCol.Local - 1,
+                                State.Rival.Votes[0], name == "22-carte" ? 0f : 0.5f);
+                            var expected = graph.LocalToWorld(new Vector2(pt.X * graph.layout.width, pt.Y * graph.layout.height));
+                            if (Vector2.Distance(pawn.worldBound.center, expected) > 3)
                                 throw new InvalidOperationException("Pion hors trajet");
                         }
                     }
@@ -586,6 +598,7 @@ namespace RogueLikeGame.UI
                 yield return Capture("14-revenant");
                 OpenMap();
                 yield return Capture("22c-itineraire");
+                yield return Capture("132-plan-acte1");
                 CloseMap();
             }
             finally { _reduced = reduced; }
@@ -685,6 +698,26 @@ namespace RogueLikeGame.UI
                     throw new InvalidOperationException("Scène absente pour " + RoomName(kind));
                 CloseMap();
             }
+
+            // Capture #132 : Plan du manoir organique en Acte 2 (Bibliothèque, trajet coudé).
+            CreateRun(ReferenceSeed, 1);
+            _lesson = Lesson.Off;
+            var act2Map = _session.Run.Engine.Map(State);
+            var act2Route = new char[10];
+            for (int r = 0; r < 8; r++) act2Route[r] = '0';
+            var r8Exits = act2Map[8].Exits(0);
+            int curRoom = r8Exits[r8Exits.Count - 1];
+            act2Route[8] = (char)('0' + curRoom);
+            var r9Exits = act2Map[9].Exits(curRoom);
+            curRoom = r9Exits[0];
+            act2Route[9] = (char)('0' + curRoom);
+            State.Round = 10;
+            State.Route = new string(act2Route);
+            _session.Run.Engine.AdvanceRival(State, 11);
+            Prepare();
+            OpenMap();
+            yield return capture("132-plan-acte2");
+            CloseMap();
         }
 
         private RunUnit GiveUnit(string id, bool bench, BoardRow row, int column)
