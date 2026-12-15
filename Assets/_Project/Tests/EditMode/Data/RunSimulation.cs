@@ -522,6 +522,42 @@ namespace RogueLikeGame.Tests.EditMode.Data
             finally { _audit = null; }
         }
 
+        [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]
+        public void AuronTreePowerBounds()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            int Wins(HeroTree tree)
+            {
+                int wins = 0;
+                for (ulong seed = 1; seed <= 1000; seed++)
+                {
+                    _samples.Clear();
+                    _ratios.Clear();
+                    if (Play(db, seed, Bot.Raisonnable, rival: rival, tree: tree).Phase == RunPhase.Won)
+                        wins++;
+                }
+                Console.WriteLine($"{tree.Choice1}/{tree.Choice2}/{tree.Choice3}/{tree.Choice4} · {wins}/1000");
+                return wins;
+            }
+
+            Assert.AreEqual(426, Wins(default), "Sans arbre");
+            for (int tier = 1; tier <= 4; tier++)
+            {
+                int Isolated(int choice) => Wins(HeroTree.WithChoices(4,
+                    tier == 1 ? choice : 0, tier == 2 ? choice : 0,
+                    tier == 3 ? choice : 0, tier == 4 ? choice : 0));
+                Assert.LessOrEqual(Math.Abs(Isolated(1) - Isolated(2)), 30, $"Palier {tier}");
+            }
+
+            for (int a = 1; a <= 2; a++)
+            for (int b = 1; b <= 2; b++)
+            for (int c = 1; c <= 2; c++)
+            for (int d = 1; d <= 2; d++)
+                Assert.That(Wins(HeroTree.WithChoices(4, a, b, c, d)),
+                    Is.InRange(440, 490), $"{a}/{b}/{c}/{d}");
+        }
+
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,

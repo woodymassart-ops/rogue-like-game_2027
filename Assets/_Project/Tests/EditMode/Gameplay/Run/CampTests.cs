@@ -260,7 +260,14 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     Assert.AreEqual(baseHero.Armor, def.Armor);
                     Assert.AreEqual(baseHero.Speed, def.Speed);
                     Assert.AreEqual(0, def.CritChancePercent);
-                    Assert.LessOrEqual(def.StartingMana, baseHero.StartingMana + 15);
+                    int mana = baseHero.StartingMana + (c1 == 1 ? 25 : 0) + (c3 == 2 ? 15 : 0);
+                    Assert.AreEqual(System.Math.Min(def.MaxMana, mana), def.StartingMana);
+                    if (c2 == 1)
+                        Assert.AreEqual(c1 == 2 ? 2 : 4, def.Offensive.Effects[0].Flat);
+                    if (c3 == 1)
+                        Assert.AreEqual(14, def.Defensive.Effects[0].Flat);
+                    if (c4 == 1)
+                        Assert.AreEqual(14, def.Ultimate.Effects[0].Flat);
                     if (c3 == 2)
                         Assert.Less(def.Defensive.Effects[0].Flat, baseHero.Defensive.Effects[0].Flat);
                 }

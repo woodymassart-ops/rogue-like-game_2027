@@ -4,6 +4,50 @@ Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#ré
 
 Mise à jour #111 · Codex · 15 décembre 2026. La campagne complète dure 22 rounds. Les sections 2 à 4 décrivent le catalogue et la boutique actuels. Les calculs du premier Manoir sur 7 rounds (§5 à 10) et le journal daté restent des références historiques.
 
+## Arbre d’Auron
+
+**#131 · 15 décembre 2026 · Codex**
+
+Le bot Raisonnable joue en solo, Menace 0, avec le Rival de niveau 1 sur les graines 1 à 1 000. Chaque version cumule 25 000 parties sur les mêmes graines. Le témoin sans arbre reste à **426 victoires sur 1 000**. Les chiffres « avant » viennent d’une nouvelle mesure de la 0.55.0 sur les 1 000 graines. Le premier relevé de #130 portait sur 200 graines.
+
+### Options isolées
+
+Les trois autres paliers sont désactivés. Les écarts absolus sont exprimés en points de victoire.
+
+| Palier | Option 1 · avant → après | Option 2 · avant → après | Écart avant → après |
+|---|---|---|---:|
+| Élément | Flamme 42,3 → 45,1 % | Néant 46,9 → 46,9 % | 4,6 → 1,8 |
+| Lances | Portée 32,4 → 44,0 % | Braise 44,4 → 44,4 % | 12,0 → 0,4 |
+| Garde | Rempart 42,1 → 42,7 % | Élan 41,9 → 41,9 % | 0,2 → 0,8 |
+| Ultime | Jugement 42,3 → 44,5 % | Lien 42,5 → 42,5 % | 0,2 → 2,0 |
+
+Flamme passe de 0 à 25 mana initial, soit 40 avec Élan. Portée conserve 100 % de l’ATQ et ajoute 4 dégâts fixes avec Céleste ou Flamme, 2 avec Néant. À +4 pour tous, Néant et Portée dépassaient 53 % dans plusieurs essais. Rempart passe de 12 à 14 de bouclier et Jugement de 12 à 14 dégâts pour relever les combinaisons les plus faibles. Les coûts, la migration et les quatre options 2 restent inchangés.
+
+### Builds complets
+
+Les chiffres indiquent les choix dans l’ordre Élément / Lances / Garde / Ultime. L’écart entre extrêmes passe de 14,9 à **4,0 points**.
+
+| Choix | 0.55.0 | #131 |
+|---|---:|---:|
+| 1/1/1/1 | 33,4 % | 46,6 % |
+| 1/1/1/2 | 36,9 % | 46,8 % |
+| 1/1/2/1 | 35,3 % | 47,6 % |
+| 1/1/2/2 | 36,5 % | 46,8 % |
+| 1/2/1/1 | 40,9 % | 45,4 % |
+| 1/2/1/2 | 41,4 % | 45,5 % |
+| 1/2/2/1 | 42,3 % | 44,8 % |
+| 1/2/2/2 | 42,6 % | 45,3 % |
+| 2/1/1/1 | 38,8 % | 46,2 % |
+| 2/1/1/2 | 41,9 % | 48,8 % |
+| 2/1/2/1 | 41,2 % | 47,0 % |
+| 2/1/2/2 | 42,9 % | 48,6 % |
+| 2/2/1/1 | 45,1 % | 46,9 % |
+| 2/2/1/2 | 46,4 % | 46,8 % |
+| 2/2/2/1 | 45,2 % | 47,6 % |
+| 2/2/2/2 | 48,3 % | 48,3 % |
+
+Le test explicite `RunSimulation.AuronTreePowerBounds` contrôle le témoin, un écart maximal de 30 victoires par paire et 440 à 490 victoires par build complet. Ces bornes concernent ce bot et ces graines. Elles ne préjugent pas des résultats en duo ou aux Menaces supérieures.
+
 Légende : **[Règle ajoutée]** = le GDD ne disait rien ou laissait « à équilibrer » ; j'ai choisi le plus simple. À confirmer par le `game-designer`.
 
 ---

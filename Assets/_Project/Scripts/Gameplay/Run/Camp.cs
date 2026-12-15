@@ -103,19 +103,19 @@ namespace RogueLikeGame.Gameplay.Run
         {
             new HeroTreeTier(
                 1, "Élément", "Céleste",
-                new HeroTreeOption(1, "Flamme", "Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) au lieu de Céleste."),
+                new HeroTreeOption(1, "Flamme", "Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana."),
                 new HeroTreeOption(2, "Néant", "Auron devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
             new HeroTreeTier(
                 2, "Lances", "Mêlée (6 ATQ)",
-                new HeroTreeOption(1, "Lances de portée", "Rang arrière conseillé · ses lances visent l’arrière ennemi en priorité."),
+                new HeroTreeOption(1, "Lances de portée", "Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant)."),
                 new HeroTreeOption(2, "Lances de braise", "Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ).")),
             new HeroTreeTier(
                 3, "Garde", "Garde du Faucon",
-                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (12 bouclier) et provoque 20 tics."),
+                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (14 bouclier) et provoque 20 tics."),
                 new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier.")),
             new HeroTreeTier(
                 4, "Ultime", "Essence partagée",
-                new HeroTreeOption(1, "Jugement en ligne", "Ultime sur une colonne : 12 dégâts et Marque (2 actions), sans soin."),
+                new HeroTreeOption(1, "Jugement en ligne", "Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin."),
                 new HeroTreeOption(2, "Lien d’essence", "Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ)."))
         };
 
@@ -136,7 +136,7 @@ namespace RogueLikeGame.Gameplay.Run
     public sealed partial class RunEngine
     {
         // Les données et les textes conservent la race. Seule la copie de combat est neutre.
-        // L'arbre #130 ouvre 4 paliers de choix exclusifs (élément, lances, garde, Ultime), sans bonus cumulables.
+        // Un choix par palier. Les apports de mana de Flamme et d’Élan se cumulent.
         private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
         {
             if (u == null || u.Race == Race.None && tree.ActiveCount == 0) return u;
@@ -154,8 +154,9 @@ namespace RogueLikeGame.Gameplay.Run
             if (tree.Choice2 == 1)
             {
                 preferredRow = BoardRow.Back;
+                // Le bonus réduit avec Néant compense la synergie observée sur les builds complets (#131).
                 offensive = new SkillDefinition("Lances de portée", SkillTrigger.EveryTurn,
-                    TargetRule.EnemyBackRowFirst, new[] { SkillEffect.Damage(100) });
+                    TargetRule.EnemyBackRowFirst, new[] { SkillEffect.Damage(100, tree.Choice1 == 2 ? 2 : 4) });
             }
             else if (tree.Choice2 == 2)
             {
@@ -164,18 +165,18 @@ namespace RogueLikeGame.Gameplay.Run
                     TargetRule.EnemyMelee, new[] { SkillEffect.Damage(100), SkillEffect.Lasting(EffectKind.Burn, 1, 2) });
             }
 
-            int startingMana = u.StartingMana;
+            int startingMana = Math.Min(u.MaxMana, u.StartingMana + (tree.Choice1 == 1 ? 25 : 0));
             var defensive = u.Defensive;
             if (tree.Choice3 == 1)
             {
                 defensive = new SkillDefinition("Rempart du Domaine", SkillTrigger.SelfHealthAtOrBelow,
                     TargetRule.SelfAndAdjacentAllies,
-                    new[] { SkillEffect.Shield(0, 12), SkillEffect.Taunt(20, EffectScope.Self) },
+                    new[] { SkillEffect.Shield(0, 14), SkillEffect.Taunt(20, EffectScope.Self) },
                     manaCost: 20, thresholdNumerator: 1, thresholdDenominator: 2);
             }
             else if (tree.Choice3 == 2)
             {
-                startingMana = Math.Min(u.MaxMana, u.StartingMana + 15);
+                startingMana = Math.Min(u.MaxMana, startingMana + 15);
                 defensive = new SkillDefinition("Garde légère", SkillTrigger.SelfHealthAtOrBelow,
                     TargetRule.Self, new[] { SkillEffect.Shield(0, 10) },
                     manaCost: 20, thresholdNumerator: 1, thresholdDenominator: 2);
@@ -186,7 +187,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 ultimate = new SkillDefinition("Jugement en ligne", SkillTrigger.ManaFull,
                     TargetRule.EnemyColumn,
-                    new[] { SkillEffect.Damage(0, 12), SkillEffect.Lasting(EffectKind.Mark, 25, 2) });
+                    new[] { SkillEffect.Damage(0, 14), SkillEffect.Lasting(EffectKind.Mark, 25, 2) });
             }
             else if (tree.Choice4 == 2)
             {
