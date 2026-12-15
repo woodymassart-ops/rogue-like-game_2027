@@ -34,31 +34,40 @@ namespace RogueLikeGame.Gameplay.Combat
             _ => throw new ArgumentOutOfRangeException(nameof(counter))
         };
 
-        public static TerrainCell[] Draw(ulong seed, int round, int door, RoomKind room, int columns, Counter[] counters)
+        /// <summary>Deux terrains lisibles retenus en Acte 1 du mode Découverte (#125).</summary>
+        public static readonly TerrainKind[] DiscoveryTerrains = { TerrainKind.Altar, TerrainKind.Spring };
+
+        public static TerrainCell[] Draw(ulong seed, int round, int door, RoomKind room, int columns, Counter[] counters, bool discovery = false)
         {
             if (columns < 2) throw new ArgumentOutOfRangeException(nameof(columns));
             if (counters.Length > 3) throw new ArgumentOutOfRangeException(nameof(counters));
             var rng = new Pcg32(seed, 0).Fork(FormattableString.Invariant($"terrain/{round}/{door}/{(int)room}"));
             var cells = new TerrainCell[counters.Length == 3 || rng.NextBool() ? 3 : 2];
-            TerrainKind Theme() => room switch
+            TerrainKind Theme()
             {
-                RoomKind.FinalBoss or RoomKind.Elite => TerrainKind.Altar,
-                RoomKind.Mystery or RoomKind.Rest => TerrainKind.Spring,
-                RoomKind.MiniBoss => round == 7 ? TerrainKind.Embers : TerrainKind.Mist,
-                _ => round >= 15 ? (rng.NextBool() ? TerrainKind.Frost : TerrainKind.Thorns)
-                    : round >= 8 ? TerrainKind.Mist : TerrainKind.Altar
-            };
+                if (discovery) return room is RoomKind.Mystery or RoomKind.Rest ? TerrainKind.Spring : TerrainKind.Altar;
+                return room switch
+                {
+                    RoomKind.FinalBoss or RoomKind.Elite => TerrainKind.Altar,
+                    RoomKind.Mystery or RoomKind.Rest => TerrainKind.Spring,
+                    RoomKind.MiniBoss => round == 7 ? TerrainKind.Embers : TerrainKind.Mist,
+                    _ => round >= 15 ? (rng.NextBool() ? TerrainKind.Frost : TerrainKind.Thorns)
+                        : round >= 8 ? TerrainKind.Mist : TerrainKind.Altar
+                };
+            }
 
             for (int i = 0; i < cells.Length; i++)
             {
-                bool named = i < counters.Length;
+                bool named = !discovery && i < counters.Length;
                 Counter counter = named ? counters[i] : default;
                 bool enemy = named ? counter is Counter.Guard or Counter.Devour : rng.NextBool();
                 // Le dernier emplacement garantit la présence des deux camps.
                 if (i == cells.Length - 1 && cells[0].Side == cells[i - 1].Side)
                     enemy = cells[0].Side == CombatSide.Player;
                 var side = enemy ? CombatSide.Enemy : CombatSide.Player;
-                var kind = named ? Convert(counter) : rng.NextBool() ? Theme() : (TerrainKind)(1 + rng.NextInt(7));
+                var kind = named ? Convert(counter)
+                    : discovery ? (rng.NextBool() ? Theme() : DiscoveryTerrains[rng.NextInt(DiscoveryTerrains.Length)])
+                    : rng.NextBool() ? Theme() : (TerrainKind)(1 + rng.NextInt(7));
                 var row = named && counter is Counter.Guard or Counter.Reap or Counter.Hook ? BoardRow.Back :
                     named && counter is Counter.Break or Counter.Tide ? BoardRow.Front :
                     rng.NextBool() ? BoardRow.Front : BoardRow.Back;
@@ -68,7 +77,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 cells[i] = new TerrainCell(side, row, col, kind);
             }
             // Tenaille relie deux marques face à face, même dans un lot de trois.
-            int index = Array.IndexOf(counters, Counter.Column);
+            int index = discovery ? -1 : Array.IndexOf(counters, Counter.Column);
             if (index >= 0)
             {
                 var cell = cells[index];

@@ -274,11 +274,15 @@ namespace RogueLikeGame.Gameplay.Run
             return Commons[(rng.NextInt(Commons.Length) + option) % Commons.Length];
         }
 
-        private Stock Recruit(RunState s, bool goblin, string exclude = null) =>
-            s.Reserve.Where(x => x.Id != exclude && x.Remaining > 0 &&
-            (goblin ? GetCost(x.Id) == 1 && Goblin(_catalog[x.Id].Definition) : GetCost(x.Id) <= 2))
-            .OrderBy(x => x.Id, StringComparer.Ordinal).OrderBy(x =>
-                new Pcg32(s.Seed, 0).Fork("event/visitor/" + x.Id).NextUInt()).FirstOrDefault();
+        private Stock Recruit(RunState s, bool goblin, string exclude = null)
+        {
+            var allowed = s.Discovery ? RotationIds(s.Seed, IsDiscoveryAct(s)) : null;
+            return s.Reserve.Where(x => x.Id != exclude && x.Remaining > 0 &&
+                (allowed == null || allowed.Contains(x.Id)) &&
+                (goblin ? GetCost(x.Id) == 1 && Goblin(_catalog[x.Id].Definition) : GetCost(x.Id) <= 2))
+                .OrderBy(x => x.Id, StringComparer.Ordinal).OrderBy(x =>
+                    new Pcg32(s.Seed, 0).Fork("event/visitor/" + x.Id).NextUInt()).FirstOrDefault();
+        }
 
         private static int Price(MysteryState e, int c) => (e.Pending,c) switch
         {

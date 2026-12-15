@@ -207,6 +207,17 @@ namespace RogueLikeGame.UI
                         if (effectIcons.Count == 0 || effectIcons.Any(i => i.image == null))
                             throw new InvalidOperationException("Icônes d’effets sur la durée absentes sur les unités");
                     }
+                    if (name == "02m-nouveau-bandeau")
+                    {
+                        if (_discoveryBanner == null || _discoveryBanner.panel == null)
+                            throw new InvalidOperationException("Bandeau « Nouveau » absent");
+                        CheckZones(_discoveryBanner, _banner, _forecast, _menuButton.parent, _rival, _synergyList, _reserve, _shop, _guide);
+                        var close = _discoveryBanner.Q<Button>(className: "discoveryClose");
+                        if (close == null || close.isElided || close.worldBound.width < 43.9f || close.worldBound.height < 43.9f ||
+                            _discoveryBanner.Query<Label>().ToList().Any(l => l.isElided) ||
+                            _discoveryBanner.Q<Label>(className: "discoveryTag")?.text != DiscoveryBanners.TagLabel)
+                            throw new InvalidOperationException("Bandeau « Nouveau » tronqué ou incomplet");
+                    }
                     if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace")
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
@@ -391,6 +402,9 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");
+            ShowDiscoveryBanner(DiscoveryBanners.Describe(DiscoveryTopic.Terrain), autoHide: false);
+            yield return Capture("02m-nouveau-bandeau");
+            ClearDiscoveryBanner();
             PreparationMenu();
             yield return Capture("02-menu");
             CloseRelic();

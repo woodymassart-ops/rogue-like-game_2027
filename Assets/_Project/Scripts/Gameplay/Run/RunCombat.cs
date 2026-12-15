@@ -98,7 +98,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var room = CombatRoom(state);
             return TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
-                ColumnsPerPlayer * state.Players.Length, state.Counters);
+                ColumnsPerPlayer * state.Players.Length, state.Counters, IsDiscoveryAct(state));
         }
 
         public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner)

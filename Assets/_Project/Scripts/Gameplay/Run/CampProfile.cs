@@ -68,12 +68,40 @@ namespace RogueLikeGame.Gameplay.Run
         public int Refund => Spent(Blade) + Spent(Guard) + Spent(Veil);
     }
 
+    public enum DiscoveryTopic
+    {
+        ElementCombo = 0,
+        Terrain = 1,
+        LastingEffect = 2,
+        Ultimate = 3
+    }
+
     [Serializable]
     public sealed class CampProfile
     {
         public const int CurrentVersion = 3;
+        public const int DiscoveryRuns = 2;
         public HeroTree Tree;
         public int MaxThreat, Threat;
+        public bool DiscoveryDisabled;
+        public int SeenTopicsMask;
+
+        /// <summary>Vrai en solo, Menace 0, pour les deux premières runs du profil tant que l'option n'est pas coupée (#125).</summary>
+        public bool UseDiscovery(int players = 1, int? threat = null) =>
+            players == 1 && (threat ?? Threat) == 0 && !DiscoveryDisabled && (Paid?.Count ?? 0) < DiscoveryRuns;
+
+        public bool HasSeen(DiscoveryTopic topic) =>
+            (uint)topic <= (uint)DiscoveryTopic.Ultimate && (SeenTopicsMask & (1 << (int)topic)) != 0;
+
+        /// <summary>Enregistre la première apparition d'un système ; retourne vrai une seule fois par profil.</summary>
+        public bool MarkSeen(DiscoveryTopic topic)
+        {
+            if ((uint)topic > (uint)DiscoveryTopic.Ultimate) return false;
+            int bit = 1 << (int)topic;
+            if ((SeenTopicsMask & bit) != 0) return false;
+            SeenTopicsMask |= bit;
+            return true;
+        }
 
         public bool Buy(int branch)
         {
@@ -124,7 +152,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (Version is not (2 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
                 !Unlocked.TrueForAll(c => Price(c) >= 0) || !Tree.Valid ||
-                (uint)MaxThreat > 5 || (uint)Threat > MaxThreat) return false;
+                (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
             if (Version == 2)
             {
                 long refund = Archives;

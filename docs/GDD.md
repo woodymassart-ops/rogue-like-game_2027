@@ -135,6 +135,17 @@ Principe : **on débloque de la variété, pas de la puissance brute**. Une nouv
 
 En coop, chacun garde ses propres déblocages ; une run coop utilise **l'union** des déblocages des deux joueurs (le débutant profite de son ami expérimenté).
 
+### 3.4 Dévoilement progressif (mode Découverte)
+
+Pour éviter de submerger un joueur lors de ses toutes premières parties, une option **Découverte** allège l'**Acte 1** (rounds 1 à 7) tout en restant 100 % déterministe et désactivée par défaut côté moteur (aucun impact sur les simulations, empreintes ou parties confirmées) :
+
+| Aspect | Comportement en mode Découverte | Retour à la normale |
+|---|---|---|
+| **Activation automatique** | En **solo** uniquement, pour les **2 premières parties** réglées du profil tant que la **Menace est à 0**. | Coupée automatiquement dès la 3e partie, dès que la Menace passe au-dessus de 0, ou manuellement via la case à cocher (écran de Menace du Portail et menu Options en partie). Toujours désactivée en **duo** (local ou en ligne) et sur la graine du jour. |
+| **Boutique (Acte 1)** | Rotation déterministe (au plus 6 recrues par coût) restreinte à **4 familles lisibles** : **Terre**, **Céleste** (liée à Aurun), **Néant** et **Peuple gobelin**. | À partir de l'**Acte 2** (round 8), la boutique bascule sur la rotation complète habituelle (toutes les familles, au plus 6 recrues par coût). |
+| **Cases de terrain (Acte 1)** | Uniquement **2 terrains simples et positifs** : **Autel** (+20 % dégâts directs) et **Source** (régénération de 2 PV par action). | À partir de l'**Acte 2** (round 8), les 7 types de terrain habituels reprennent leur tirage normal. |
+| **Bandeaux « Nouveau »** | Un bandeau court (étiquette « Nouveau » + une phrase en français, bouton « OK » et fermeture automatique) s'affiche à la **première apparition** de chaque système : **Combinaison d'éléments**, **Case de terrain**, **Effet sur la durée** et **Ultime**. | Chaque sujet vu est mémorisé dans le profil méta (`CampProfile`) pour ne plus jamais revenir. |
+
 ---
 
 ## 4. Combat

@@ -90,6 +90,7 @@ namespace RogueLikeGame.UI
                 else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
                 ui.DrawFrame();
                 ui.BeginStrike();
+                ui.CheckCombatDiscovery();
                 ui._remaining = 2.5f;
                 ui._lesson = Preparation.CombatLesson(ui._lesson);
                 if (ui._lesson == Lesson.Timeline)
@@ -176,6 +177,7 @@ namespace RogueLikeGame.UI
             if (_flash) _nextFlash = Time.unscaledTime + .34f;
             DrawFrame();
             BeginStrike();
+            CheckCombatDiscovery();
             if (_replay.PhaseChangedThisStep) Announce("Deuxième phase !");
         }
 

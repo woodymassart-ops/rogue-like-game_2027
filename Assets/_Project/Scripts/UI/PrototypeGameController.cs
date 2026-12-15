@@ -180,11 +180,12 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1)
+        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null)
         {
             _announcedAct = 0;
             _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
+            ResetDiscoveryQueue();
             CloseCutIn();
             _strike = null;
             _animate = null;
@@ -200,8 +201,9 @@ namespace RogueLikeGame.UI
             var profile = _shooting ? null : ReadCamp();
             bool guest = onlineSeat == 1;
             int threat = guest ? _peer?.Threat ?? 0 : profile?.Threat ?? 0;
+            bool discovery = forceDiscovery ?? (players == 1 && !pactShot && !guest && profile != null && profile.UseDiscovery(players, threat));
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival), seed,
-                round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat);
+                round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
             RunEngine.ApplyTree(State, 0, guest ? _peer?.HostTree ?? default : profile?.Tree ?? default);
             if (guest) RunEngine.ApplyTree(State, 1, _peer?.GuestTree ?? default);
@@ -619,6 +621,7 @@ namespace RogueLikeGame.UI
                 ScheduleGuarded(ready, () => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
             if (economy) { _shop.Clear(); Shop(); }
             _shop.EnableInClassList("target", _lesson == Lesson.Buy && !NoBudget);
+            CheckPreparationDiscovery();
         }
 
         // Colonnes du camp lues depuis le moteur (une largeur par joueur).

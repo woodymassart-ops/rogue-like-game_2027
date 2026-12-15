@@ -250,6 +250,7 @@ namespace RogueLikeGame.UI
         private void ClearPage()
         {
             HideTip();
+            ClearDiscoveryBanner();
             _stage = _runeFloor = _highlights = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
@@ -266,6 +267,7 @@ namespace RogueLikeGame.UI
         private void Title()
         {
             CloseOnline();
+            ResetDiscoveryQueue();
             TitleScreen.Show(this);
         }
 
@@ -294,7 +296,7 @@ namespace RogueLikeGame.UI
                         if (saved) ForgetSave();
                         if (daily)
                         {
-                            ui.CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow));
+                            ui.CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow), forceDiscovery: false);
                             ui._lesson = Lesson.Off;
                         }
                         else
@@ -311,7 +313,7 @@ namespace RogueLikeGame.UI
                         else Play();
                     }
                     if (tutorial) Launch();
-                    else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch);
+                    else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch, duo: players == 2);
                 }
                 ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
                 ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
@@ -427,7 +429,7 @@ namespace RogueLikeGame.UI
                     Text(options, rule.title + " · " + rule.price + " " + rule.gain, "detail wrap center");
                 }
                 if (Player.Debt > 0) Text(options, $"Dette · {Player.Debt} lueurs", "gold center");
-                Options(options);
+                Options(options, includeDiscovery: true);
                 var row = Box(options, "row");
                 if (_session.Run.Combat != null) Click(row, "Journal", LastCombat);
                 var back = Click(row, "Retour", PreparationMenu);
@@ -477,7 +479,7 @@ namespace RogueLikeGame.UI
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => Back());
         }
 
-        private void Options(VisualElement menu)
+        private void Options(VisualElement menu, bool includeDiscovery = false)
         {
             string Caption() => T("ui.options.reduced_fx") + " · " + T(_reduced ? "ui.options.reduced_fx.on" : "ui.options.reduced_fx.off");
             Button toggle = null;
@@ -487,6 +489,12 @@ namespace RogueLikeGame.UI
                 PlayerPrefs.SetInt(ReducedKey, _reduced ? 1 : 0);
                 toggle.text = Caption();
             }, "choice");
+            if (includeDiscovery)
+            {
+                var profile = _shooting ? Gameplay.Run.CampProfile.New() : ReadCamp();
+                AddDiscoveryToggle(menu, profile, () => { if (!_shooting && profile != null) WriteCamp(profile); },
+                    State?.Players?.Length == 2);
+            }
             string[] labels = { "Général", "Musique", "Effets", "Interface" };
             for (int i = 0; i < labels.Length; i++)
             {

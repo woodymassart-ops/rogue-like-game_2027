@@ -1008,3 +1008,70 @@
 .campDrawer.progression Label { font-size: 18px; margin: 3px 0; white-space: normal; }
 .campDrawer.progression .action { margin: 3px; font-size: 17px; min-height: 46px; }
 .progression .unavailable { opacity: 0.65; }
+
+/* #125 · Dévoilement progressif : case à cocher et bandeau « Nouveau ». */
+.discoveryToggle {
+    margin: 6px 4px;
+    padding: 4px 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+.discoveryToggle .unity-toggle__input { align-items: center; }
+.discoveryToggle .unity-toggle__checkmark {
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    border-width: 2px;
+    border-color: var(--gold);
+    background-color: #19152d;
+}
+.discoveryToggle .unity-toggle__text, .discoveryToggle Label {
+    color: var(--cream);
+    font-size: var(--body);
+    white-space: normal;
+}
+.discoveryToggle:disabled { opacity: 0.62; }
+
+.discoveryBanner {
+    position: absolute;
+    top: 98px;
+    left: 276px;
+    right: 276px;
+    padding: 8px 12px;
+    align-items: center;
+    background-color: rgba(20, 14, 42, 0.96);
+    border-width: 2px;
+    border-color: var(--gold);
+    border-radius: 6px;
+}
+.discoveryCopy { margin-right: 10px; }
+.discoveryHead { margin-bottom: 3px; }
+.discoveryTag {
+    background-color: var(--gold);
+    color: var(--ink);
+    -unity-font-style: bold;
+    text-shadow: none;
+    padding: 1px 7px;
+    margin: 0 8px 0 0;
+    border-radius: 4px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.discoveryTitle { margin: 0; padding: 0; font-size: var(--body); -unity-text-align: middle-left; }
+.discoveryBody { margin: 0; padding: 0; color: var(--cream); font-size: 15px; -unity-text-align: middle-left; }
+.action.discoveryClose {
+    width: 60px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    flex-shrink: 0;
+}
+.compactHud .discoveryBanner {
+    top: 56px;
+    left: 186px;
+    right: 92px;
+    padding: 4px 8px;
+}
+.compactHud .discoveryBody { font-size: 13px; }
+.compactHud .action.discoveryClose { width: 48px; }

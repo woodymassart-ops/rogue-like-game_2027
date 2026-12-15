@@ -261,6 +261,7 @@ namespace RogueLikeGame.Gameplay.Run
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
                 id == (int)Counter.Guard + 1 || id == (int)Counter.Toll + 1;
             if ((uint)state.Threat > 5 || state.Threat > 0 && state.ChallengeMode != ChallengeFor(state.Threat) ||
+                state.Discovery && (state.Players.Length != 1 || state.Threat != 0 || state.ChallengeMode != 0) ||
                 state.Players.Any(p => p == null || !p.Tree.Valid) ||
                 (uint)state.ChallengeMode > 2 || state.Counters == null ||
                 !Family(state.ReservedFamily) || !Family(state.LastFamily) || !Family(state.RevealFamily) ||
@@ -318,16 +319,18 @@ namespace RogueLikeGame.Gameplay.Run
         public int VeilLimit(int threat) => Plan.VeilMax - (threat >= 1 ? 2 : 0);
         private static int ChallengeFor(int threat) => threat >= 5 ? 2 : threat >= 3 ? 1 : 0;
 
-        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0)
+        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false)
         {
             if ((uint)threat > 5) throw new ArgumentOutOfRangeException(nameof(threat));
             if (threat > 0) challengeMode = ChallengeFor(threat);
             if (playerCount != 1 && playerCount != 2)
                 throw new ArgumentOutOfRangeException(nameof(playerCount));
+            bool activeDiscovery = discovery && playerCount == 1 && threat == 0 && challengeMode == 0;
             var state = new RunState
             {
                 Version = CurrentVersion,
                 Threat = threat, Veil = VeilLimit(threat),
+                Discovery = activeDiscovery,
                 CatalogFingerprint = _rivalFingerprint ?? _fingerprint,
                 Seed = seed, ChallengeMode = challengeMode,
                 Players = new PlayerState[playerCount],
@@ -489,31 +492,82 @@ namespace RogueLikeGame.Gameplay.Run
         private void Fill(RunState state, PlayerState player)
         {
             var rng = new Pcg32(player.ShopRandom);
+            var allowed = state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
             for (int i = 0; i < player.Offers.Length; i++)
-                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost);
+                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed);
             player.ShopRandom = rng.GetState();
         }
 
         /// <summary>Roster tournant (choix de Woody, 0.32.0) : au plus 6 recrues par coût dans la boutique d'une partie (6 : Ignaf ★★★ sur 37 graines sur 40).</summary>
         public const int RotationPerCost = 6;
 
+        /// <summary>Quatre familles lisibles retenues en Acte 1 du mode Découverte (#125).</summary>
+        public static readonly string[] DiscoveryFamilies = { "terre", "celeste", "neant", "gobelins" };
+
+        /// <summary>Indique si une recrue appartient à l'une des quatre familles du mode Découverte.</summary>
+        public static bool IsDiscoveryUnit(UnitDefinition unit) => unit != null && (
+            unit.Element == Element.Earth ||
+            unit.Element == Element.Celestial ||
+            unit.Element == Element.Void ||
+            Goblin(unit));
+
+        /// <summary>Vrai pendant l'Acte 1 d'une partie en mode Découverte ; à partir de l'Acte 2 tout revient à la normale.</summary>
+        public bool IsDiscoveryAct(RunState state) => state != null && state.Discovery && Plan[state.Round].Act == 1;
+
+        /// <summary>Recrues autorisées en boutique au round courant.</summary>
+        public IReadOnlyCollection<string> ShopPool(RunState state) =>
+            RotationIds(state.Seed, IsDiscoveryAct(state));
+
+        internal HashSet<string> RotationIds(ulong seed, bool discoveryAct)
+        {
+            var rng = new Pcg32(seed, 0).Fork(discoveryAct ? "rotation-discovery" : "rotation");
+            var ordered = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
+                .Where(x => x.Cost > 0);
+            if (discoveryAct)
+            {
+                var filtered = ordered.Where(x => IsDiscoveryUnit(x.Definition)).ToList();
+                if (filtered.Count > 0) ordered = filtered;
+            }
+            var allowed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var group in ordered.GroupBy(x => x.Cost))
+            {
+                var ids = group.Select(x => x.Definition.Id).ToList();
+                while (ids.Count > RotationPerCost)
+                {
+                    int i = rng.NextInt(ids.Count);
+                    ids.RemoveAt(i);
+                }
+                foreach (var id in ids) allowed.Add(id);
+            }
+            return allowed;
+        }
+
         // shortcut: une copie rendue par un fantôme du Rival peut ramener une recrue hors rotation ; à revoir si ça se voit.
         private void Rotate(RunState state)
         {
-            var rng = new Pcg32(state.Seed, 0).Fork("rotation");
-            foreach (var group in state.Reserve.Where(x => GetCost(x.Id) > 0).GroupBy(x => GetCost(x.Id)))
+            if (!state.Discovery)
             {
-                var stocks = group.ToList();
-                while (stocks.Count > RotationPerCost)
+                var rng = new Pcg32(state.Seed, 0).Fork("rotation");
+                foreach (var group in state.Reserve.Where(x => GetCost(x.Id) > 0).GroupBy(x => GetCost(x.Id)))
                 {
-                    int i = rng.NextInt(stocks.Count);
-                    stocks[i].Remaining = 0;
-                    stocks.RemoveAt(i);
+                    var stocks = group.ToList();
+                    while (stocks.Count > RotationPerCost)
+                    {
+                        int i = rng.NextInt(stocks.Count);
+                        stocks[i].Remaining = 0;
+                        stocks.RemoveAt(i);
+                    }
                 }
+                return;
             }
+            var act1 = RotationIds(state.Seed, true);
+            var act2 = RotationIds(state.Seed, false);
+            foreach (var stock in state.Reserve)
+                if (!act1.Contains(stock.Id) && !act2.Contains(stock.Id))
+                    stock.Remaining = 0;
         }
 
-        internal static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string,int> price)
+        internal static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null)
         {
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
@@ -522,12 +576,12 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 int total = 0;
                 foreach (var stock in pool)
-                    if (price(stock.Id) == cost) total += stock.Remaining;
+                    if (price(stock.Id) == cost && (allowed == null || allowed.Contains(stock.Id))) total += stock.Remaining;
                 if (total == 0) continue;
                 int index = rng.NextInt(total);
                 foreach (var stock in pool)
                 {
-                    if (price(stock.Id) != cost) continue;
+                    if (price(stock.Id) != cost || (allowed != null && !allowed.Contains(stock.Id))) continue;
                     if (index < stock.Remaining)
                     {
                         stock.Remaining--;

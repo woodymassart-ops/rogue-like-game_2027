@@ -142,8 +142,8 @@ namespace RogueLikeGame.UI
             At(parent, new Image { image = texture, scaleMode = ScaleMode.StretchToFill }, x, y, texture.width, texture.height);
 
         private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null,
-            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null) =>
-            CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet);
+            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null, bool duo = false) =>
+            CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet, duo);
 
         private static class CampScreen
         {
@@ -163,7 +163,7 @@ namespace RogueLikeGame.UI
             }
 
             public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open, Action depart,
-                int initialDirection = 0, int forcedWalkFrame = -1, Point? startFeet = null)
+                int initialDirection = 0, int forcedWalkFrame = -1, Point? startFeet = null, bool duo = false)
             {
                 ui.ClearPage();
                 var p = demo ?? ReadCamp();
@@ -255,7 +255,7 @@ namespace RogueLikeGame.UI
                         bool ok = demo != null || WriteCamp(p);
                         if (!ok) p = ReadCamp() ?? p;
                         Refresh(ok ? "" : "Écriture impossible");
-                    }, message, depart);
+                    }, message, depart, duo);
                     ui.Click(drawer, "Revenir au domaine", Close, "choice", quiet: true);
                     ui._menuBack = Close;
                     drawer.schedule.Execute(() => drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First()?.Focus());
@@ -485,7 +485,7 @@ namespace RogueLikeGame.UI
         };
 
         private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save,
-            string message, Action depart)
+            string message, Action depart, bool duo = false)
         {
             if (message.Length > 0) Text(panel, message, "error");
             if (tab == CampPlace.Tent)
@@ -562,6 +562,7 @@ namespace RogueLikeGame.UI
                 if (p.Threat == 0) Text(panel, Constraints[0], "gold center");
                 for (int i = 1; i <= 5; i++)
                     Text(panel, $"{i}   {Constraints[i]}", i <= p.Threat ? "gold wrap" : "muted wrap");
+                AddDiscoveryToggle(panel, p, () => save(false), duo);
                 Click(panel, $"Partir · Menace {p.Threat}", () =>
                 {
                     depart();

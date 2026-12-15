@@ -161,6 +161,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int RevealFamily, RevealWins, RevealInterest;
         public int LastFamily, FamilyWins, ReservedFamily;
         public int Threat;
+        public bool Discovery;
         public int ChallengeMode; // 0 historique, 1 traits, 2 traits et pactes
         public Counter[] Counters = Array.Empty<Counter>();
         public int Version;

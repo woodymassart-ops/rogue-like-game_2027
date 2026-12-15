@@ -50,7 +50,7 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
-        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); });
+        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); }, duo: true);
 
         private async void HostOnline(string codeFile)
         {
