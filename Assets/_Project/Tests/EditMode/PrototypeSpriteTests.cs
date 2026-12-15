@@ -1,7 +1,10 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.EditorTools;
+using RogueLikeGame.Gameplay.Combat;
+using RogueLikeGame.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -60,6 +63,77 @@ namespace RogueLikeGame.Tests.EditMode
                 Assert.AreEqual(w, art.width, key);
                 Assert.AreEqual(h, art.height, key);
             }
+        }
+
+        [Test]
+        public void EveryLastingEffectAndTerrainKindHasLoadablePixelArtIcon()
+        {
+            static void CheckIcon(string key, Texture2D art, int expectedSize)
+            {
+                Assert.IsNotNull(art, key);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(art));
+                Assert.IsNotNull(importer, key);
+                Assert.AreEqual(FilterMode.Point, art.filterMode, key);
+                Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression, key);
+                Assert.IsFalse(importer.mipmapEnabled, key);
+                importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+                Assert.AreEqual(w, art.width, key);
+                Assert.AreEqual(h, art.height, key);
+                Assert.AreEqual(expectedSize, w, key);
+                Assert.AreEqual(expectedSize, h, key);
+            }
+
+            foreach (EffectKind kind in Enum.GetValues(typeof(EffectKind)))
+            {
+                if (kind < EffectKind.Poison || kind > EffectKind.FrostWard) continue;
+                string key = PrototypeGlyphs.EffectIconPath(kind);
+                Assert.IsNotNull(key, kind.ToString());
+                CheckIcon(key, PrototypeGlyphs.EffectIcon(kind), 32);
+            }
+
+            foreach (TerrainKind kind in Enum.GetValues(typeof(TerrainKind)))
+            {
+                if (kind == TerrainKind.None) continue;
+                string key = PrototypeGlyphs.TerrainIconPath(kind);
+                Assert.IsNotNull(key, kind.ToString());
+                CheckIcon(key, PrototypeGlyphs.TerrainIcon(kind), 64);
+            }
+        }
+
+        [Test]
+        public void AuronWalkHasSixteenUniformPixelArtFrames()
+        {
+            int count = 0;
+            int expectedWidth = 0, expectedHeight = 0;
+            foreach (string direction in PrototypeGlyphs.AuronWalkDirections)
+            for (int frame = 0; frame < PrototypeGlyphs.AuronWalkFramesPerDirection; frame++)
+            {
+                string key = PrototypeGlyphs.AuronWalkPath(direction, frame);
+                var art = PrototypeGlyphs.AuronWalk(direction, frame);
+                Assert.IsNotNull(art, key);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(art));
+                Assert.IsNotNull(importer, key);
+                Assert.AreEqual(FilterMode.Point, art.filterMode, key);
+                Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression, key);
+                Assert.IsFalse(importer.mipmapEnabled, key);
+                importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+                Assert.AreEqual(w, art.width, key);
+                Assert.AreEqual(h, art.height, key);
+                if (count == 0)
+                {
+                    expectedWidth = w;
+                    expectedHeight = h;
+                    Assert.Greater(expectedWidth, 0, key);
+                    Assert.Greater(expectedHeight, 0, key);
+                }
+                else
+                {
+                    Assert.AreEqual(expectedWidth, w, key);
+                    Assert.AreEqual(expectedHeight, h, key);
+                }
+                count++;
+            }
+            Assert.AreEqual(16, count);
         }
     }
 }

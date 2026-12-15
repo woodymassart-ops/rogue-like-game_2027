@@ -499,11 +499,50 @@ namespace RogueLikeGame.UI
             EffectKind.Poison => new Color32(135, 235, 88, 255),
             EffectKind.Burn => new Color32(255, 154, 54, 255),
             EffectKind.Corruption => new Color32(201, 140, 255, 255),
-            EffectKind.Regeneration => new Color32(255, 151, 213, 255),
+            EffectKind.Regeneration => new Color32(148, 245, 158, 255),
             EffectKind.Bleed => new Color32(255, 87, 90, 255),
             EffectKind.Haste => new Color32(255, 230, 78, 255),
+            EffectKind.Mark => new Color32(255, 108, 108, 255),
+            EffectKind.SoulLink => new Color32(219, 156, 255, 255),
+            EffectKind.Mute => new Color32(168, 168, 255, 255),
+            EffectKind.Freeze => new Color32(132, 232, 255, 255),
+            EffectKind.FrostWard => new Color32(196, 224, 245, 255),
             _ => new Color32(96, 182, 255, 255)
         };
+
+        private static string EffectFallbackGlyph(EffectKind kind) => kind switch
+        {
+            EffectKind.Haste => "▲",
+            EffectKind.Slow => "▼",
+            EffectKind.Mark => "!",
+            EffectKind.SoulLink => "=",
+            EffectKind.Mute => "M",
+            EffectKind.Freeze => "G",
+            EffectKind.FrostWard => "I",
+            EffectKind.Regeneration => "+",
+            _ => CombatReplay.EffectName(kind).Substring(0, 1)
+        };
+
+        private static VisualElement EffectIconElement(VisualElement parent, EffectKind kind, int size)
+        {
+            var art = PrototypeGlyphs.EffectIcon(kind);
+            if (art != null)
+            {
+                var image = Add(parent, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "effectIcon");
+                image.style.width = image.style.height = size;
+                image.style.flexShrink = 0;
+                if (kind == EffectKind.FrostWard) image.tintColor = new Color(.72f, .88f, 1f, .78f);
+                return image;
+            }
+            var fallback = Text(parent, EffectFallbackGlyph(kind), "count");
+            fallback.style.width = size;
+            fallback.style.height = size;
+            fallback.style.fontSize = Mathf.Max(11, size - 4);
+            fallback.style.marginLeft = fallback.style.marginRight = fallback.style.marginTop = fallback.style.marginBottom = 0;
+            fallback.style.paddingLeft = fallback.style.paddingRight = fallback.style.paddingTop = fallback.style.paddingBottom = 0;
+            fallback.style.color = EffectColor(kind);
+            return fallback;
+        }
 
         private void DrawEffects(VisualElement overhead, CombatReplay.Piece piece)
         {
@@ -513,29 +552,53 @@ namespace RogueLikeGame.UI
             {
                 int count = piece.Counters[(int)kind];
                 if (count == 0) continue;
-                int size = count >= 10 ? 24 : 18;
-                if (row == null || width + size > 56)
+                var art = PrototypeGlyphs.EffectIcon(kind);
+                if (art != null)
                 {
-                    row = Box(overhead, "effectRow");
-                    row.style.flexDirection = FlexDirection.Row;
-                    row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
-                    width = 0;
+                    int chipWidth = count >= 10 ? 34 : 28;
+                    if (row == null || width + chipWidth > 64)
+                    {
+                        row = Box(overhead, "effectRow");
+                        row.style.flexDirection = FlexDirection.Row;
+                        row.style.alignItems = Align.Center;
+                        row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
+                        width = 0;
+                    }
+                    var chip = Box(row, "row effectChip");
+                    chip.style.width = chipWidth;
+                    chip.style.height = 16;
+                    chip.style.alignItems = Align.Center;
+                    chip.style.justifyContent = Justify.Center;
+                    var icon = EffectIconElement(chip, kind, 16);
+                    icon.style.marginRight = 1;
+                    var badge = Text(chip, count.ToString(), "count");
+                    badge.style.width = count >= 10 ? 17 : 11;
+                    badge.style.height = 14;
+                    badge.style.fontSize = 12;
+                    badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
+                    badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
+                    badge.style.color = EffectColor(kind);
+                    width += chipWidth;
                 }
-                string icon = kind switch
+                else
                 {
-                    EffectKind.Haste => "▲", EffectKind.Slow => "▼",
-                    EffectKind.Mark => "!", EffectKind.SoulLink => "=", EffectKind.Mute => "M",
-                    EffectKind.Freeze => "G", EffectKind.FrostWard => "I",
-                    EffectKind.Regeneration => "+", _ => CombatReplay.EffectName(kind).Substring(0, 1)
-                };
-                var badge = Text(row, icon + count, "count");
-                badge.style.width = size;
-                badge.style.height = 14;
-                badge.style.fontSize = 12;
-                badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
-                badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
-                badge.style.color = EffectColor(kind);
-                width += size;
+                    int size = count >= 10 ? 24 : 18;
+                    if (row == null || width + size > 56)
+                    {
+                        row = Box(overhead, "effectRow");
+                        row.style.flexDirection = FlexDirection.Row;
+                        row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
+                        width = 0;
+                    }
+                    var badge = Text(row, EffectFallbackGlyph(kind) + count, "count");
+                    badge.style.width = size;
+                    badge.style.height = 14;
+                    badge.style.fontSize = 12;
+                    badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
+                    badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
+                    badge.style.color = EffectColor(kind);
+                    width += size;
+                }
             }
         }
 

@@ -14,10 +14,10 @@ namespace RogueLikeGame.UI
         // Cinq premières portes dans l'ordre de CampPlace, puis manoir et taverne.
         private static readonly Vector2[] Points =
         {
-            UV(780,830), UV(330,330), UV(399,540), UV(1290,430), UV(335,774),
+            UV(780,830), UV(330,330), UV(399,540), UV(1290,430), UV(446,760),
             UV(780,320), UV(1175,756),
             UV(780,546), UV(780,380), UV(780,686),
-            UV(615,546), UV(600,663), UV(545,671), UV(552,738), UV(425,779),
+            UV(615,546), UV(600,663), UV(545,671), UV(552,738), UV(500,752),
             UV(955,546), UV(970,670), UV(1040,726),
             UV(1050,546), UV(1090,442), UV(1060,380),
             UV(510,380), UV(445,345), UV(365,345),

@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.48.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.49.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 15/12 | Antigravity + Claude | **0.49.0 livrée** : 18 icônes d'effets et de cases, marche d'Auron en 4 directions dans le Domaine |
 | 15/12 | Antigravity + Claude | **0.48.0 livrée** : sound design refait d'après l'audit (premier lot de code d'Antigravity, en bac à sable) |
 | 15/12 | Claude | **0.47.0 livrée** : nouvelles musiques (versions B choisies par Woody) et une musique par acte (acte 2 B, acte 3 A) |
 | 15/12 | Codex + Claude | **0.46.0 livrée** : corrections du duo en ligne après le test de Woody, 6 unités par joueur en duo, code lisible (#122) |

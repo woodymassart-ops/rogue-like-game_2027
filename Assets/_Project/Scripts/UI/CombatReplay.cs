@@ -81,6 +81,7 @@ namespace RogueLikeGame.UI
         public long Time { get; private set; }
         public int Actor { get; private set; } = -1;
         public string Message { get; private set; }
+        public EffectKind? StepEffect { get; private set; }
         public CombatReplay(CombatResult result) => _result = result;
 
         public static IEnumerable<(int actor, long time, SkillSlot? slot)> Upcoming(
@@ -107,6 +108,7 @@ namespace RogueLikeGame.UI
         {
             if (Cursor == _result.Events.Count) return false;
             PhaseChangedThisStep = Ultimate = Casting = false;
+            StepEffect = null;
             Assistant = null;
             ComboName = null;
             _struck.Clear();
@@ -216,6 +218,8 @@ namespace RogueLikeGame.UI
                 case EffectEnded:
                     p.Counters[e.Value] = e.Value2;
                     p.Revision++;
+                    if (e.Type != EffectUpdated && e.Effect >= EffectKind.Poison && e.Effect <= EffectKind.FrostWard && !StepEffect.HasValue)
+                        StepEffect = e.Effect;
                     if (e.Type == EffectApplied)
                     {
                         string detail = e.Effect == EffectKind.Freeze ? " · passe son prochain tour"
@@ -226,6 +230,7 @@ namespace RogueLikeGame.UI
                     break;
                 case EffectTick:
                     p.Tick = e.Effect;
+                    if (e.Effect >= EffectKind.Poison && e.Effect <= EffectKind.FrostWard) StepEffect = e.Effect;
                     p.Health += e.Value2;
                     p.Shield -= e.Value3;
                     p.ShieldDelta -= e.Value3;

@@ -978,11 +978,15 @@
 }
 .clearing .destination:hover { border-bottom-color: var(--gold); }
 .doorPrompt, .domainHelp {
-    position: absolute; background-color: rgba(25,15,44,0.96); color: var(--gold);
-    border-radius: 6px; -unity-text-align: middle-center; padding: 6px;
+    position: absolute; background-color: rgba(12,7,24,0.96); color: #fff5d6;
+    border-width: 2px; border-color: #ffda83;
+    border-radius: 6px; -unity-text-align: middle-center; padding: 6px 10px;
+    -unity-font-style: bold;
+    -unity-text-outline: 1px #0d0718;
+    text-shadow: 2px 2px 0 #0d0718;
 }
-.doorPrompt { width: 420px; font-size: 23px; white-space: normal; }
-.domainHelp { bottom: 8px; left: 8px; font-size: 15px; }
+.doorPrompt { width: 430px; font-size: 25px; white-space: normal; }
+.domainHelp { bottom: 8px; left: 8px; font-size: 15px; border-width: 1px; }
 .compactHud .domainHelp { font-size: 12px; }
 
 /* #092 · Les contours suivent la simulation de préparation. */

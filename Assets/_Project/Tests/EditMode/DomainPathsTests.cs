@@ -49,5 +49,13 @@ namespace RogueLikeGame.Tests.EditMode
             var b = new Vector2(780, 485);
             Assert.That(DomainPaths.Route(a, b), Is.EqualTo(new[] { a, b }));
         }
+
+        [Test]
+        public void ForgeDoorStandsClearOfTheAnvil()
+        {
+            var forge = DomainPaths.Node(4);
+            Assert.That(forge.X, Is.GreaterThanOrEqualTo(420f), "Aurun ne doit pas s'arrêter sur l'enclume de la forge.");
+            Assert.That(DomainPaths.Project(forge), Is.EqualTo(forge));
+        }
     }
 }

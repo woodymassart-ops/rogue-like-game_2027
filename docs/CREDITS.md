@@ -13,3 +13,8 @@ Ressources externes utilisées dans le jeu. Le détail fichier par fichier et le
 
 ## Musique
 - Quatre musiques 8-bit générées par IA en local avec [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) (code et poids sous licence MIT). Le dossier `Audio/Music/` contient `mus_titre.ogg`, `mus_preparation.ogg`, `mus_combat.ogg` et `mus_boss.ogg`. Depuis la 0.47.0 : versions « lumineuses » (titre, préparation, combat, boss) et une préparation et un combat par acte (`mus_preparation_acte2/3.ogg`, `mus_combat_acte2/3.ogg`), choisies à l'écoute par Woody. Prompts dans `docs/sources/audio/gen_music.py`. Contenu à déclarer sur Steam.
+
+## Visuels générés par IA
+- **Antigravity** (images générées par IA, **contenu à déclarer sur Steam**) :
+  - **Icônes d'effets sur la durée et de cases de terrain** (#124) : planche source `docs/sources/art/antigravity/icones-effets-terrain.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 11 icônes 32×32 dans `Assets/_Project/Art/UI/Resources/Manor/Effects/` et 7 icônes 64×64 dans `Assets/_Project/Art/UI/Resources/Manor/Terrain/`.
+  - **Marche d'Auron à 4 directions dans le Domaine** (#124) : planche source `docs/sources/art/antigravity/auron-marche-4dir.png`, découpée par `docs/sources/art/antigravity/decouper_planches.py` en 16 images 80×72 dans `Assets/_Project/Art/Decor/Domaine/Resources/Domaine/Auron/`.

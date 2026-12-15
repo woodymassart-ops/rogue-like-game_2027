@@ -456,7 +456,17 @@ namespace RogueLikeGame.UI
             var replay = new CombatReplay(_session.Run.Combat);
             while ((_replay == null || replay.Cursor < _replay.Cursor) && replay.Step())
                 if (!string.IsNullOrEmpty(replay.Message))
-                    Text(history, T("ui.combat.tick", replay.Time) + " · " + replay.Message, "historyLine");
+                {
+                    string entry = T("ui.combat.tick", replay.Time) + " · " + replay.Message;
+                    if (replay.StepEffect is EffectKind effectKind)
+                    {
+                        var line = Box(history, "row historyLine");
+                        var icon = EffectIconElement(line, effectKind, 18);
+                        icon.style.marginRight = 6;
+                        Text(line, entry, "detail grow wrap");
+                    }
+                    else Text(history, entry, "historyLine");
+                }
             void Back()
             {
                 if (_replay == null) PreparationMenu();
@@ -681,7 +691,22 @@ namespace RogueLikeGame.UI
                 var special = unit.Periodic ?? unit.Defensive ?? unit.OnDeath;
                 if (special != null) Text(_tip, T("ui.combat.turn_special") + "  ·  " + special.Name, "detail");
                 var ultimate = piece?.CurrentUltimate ?? unit.Ultimate;
-                Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (ultimate?.Name ?? T("ui.none")), "detail wrap");
+                var ultEffects = ultimate?.Effects
+                    .Select(e => e.Kind)
+                    .Where(k => k >= EffectKind.Poison && k <= EffectKind.FrostWard)
+                    .Distinct()
+                    .ToArray();
+                if (ultEffects != null && ultEffects.Length > 0)
+                {
+                    var ultRow = Box(_tip, "row");
+                    foreach (var effectKind in ultEffects)
+                    {
+                        var icon = EffectIconElement(ultRow, effectKind, 18);
+                        icon.style.marginRight = 4;
+                    }
+                    Text(ultRow, T("ui.combat.turn_ult") + "  ·  " + ultimate.Name, "detail wrap grow");
+                }
+                else Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (ultimate?.Name ?? T("ui.none")), "detail wrap");
                 string ultText = SkillText(unit, ultimate);
                 if (ultText.Length > 0) Text(_tip, ultText, "detail wrap");
                 if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
@@ -694,7 +719,18 @@ namespace RogueLikeGame.UI
                 if (piece != null)
                 {
                     Text(_tip, T("ui.combat.hp_line", piece.Health, piece.Maximum, piece.Mana, piece.Shield), "detail");
-                    Text(_tip, piece.Status(_replay.Time), "detail");
+                    for (var kind = EffectKind.Poison; kind <= EffectKind.FrostWard; kind++)
+                    {
+                        int count = piece.Counters[(int)kind];
+                        if (count == 0) continue;
+                        var line = Box(_tip, "row effectTipRow");
+                        var icon = EffectIconElement(line, kind, 18);
+                        icon.style.marginRight = 6;
+                        var label = Text(line, $"{CombatReplay.EffectName(kind)} · {count}", "detail grow wrap");
+                        label.style.color = EffectColor(kind);
+                    }
+                    string status = piece.Status(_replay.Time);
+                    if (!string.IsNullOrEmpty(status)) Text(_tip, status, "detail");
                 }
                 if (bearer != null)
                 {
@@ -719,6 +755,27 @@ namespace RogueLikeGame.UI
             });
         }
 
+        private static void TerrainTipHeader(VisualElement parent, TerrainKind kind)
+        {
+            var (glyph, color, help) = TerrainStyle(kind);
+            var row = Box(parent, "row terrainTipRow");
+            var art = PrototypeGlyphs.TerrainIcon(kind);
+            if (art != null)
+            {
+                var icon = Add(row, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "terrainTipIcon");
+                icon.style.width = icon.style.height = 28;
+                icon.style.flexShrink = 0;
+                icon.style.marginRight = 8;
+            }
+            else
+            {
+                var fallback = Glyph(row, glyph, 2);
+                fallback.style.marginRight = 8;
+                fallback.style.backgroundColor = color;
+            }
+            Text(row, help, "gold wrap detail grow");
+        }
+
         private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill)
         {
             void Show()
@@ -734,7 +791,7 @@ namespace RogueLikeGame.UI
                 _tip.EnableInClassList("cellTip", source is RuneSlot);
                 _tip.Clear();
                 if (source is RuneSlot tile && tile.Terrain != TerrainKind.None)
-                    Text(_tip, TerrainStyle(tile.Terrain).help, "gold wrap detail");
+                    TerrainTipHeader(_tip, tile.Terrain);
                 fill();
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
                 else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;

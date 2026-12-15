@@ -314,12 +314,31 @@ namespace RogueLikeGame.UI
             band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
             band.style.borderTopColor = band.style.borderBottomColor =
                 band.style.borderLeftColor = band.style.borderRightColor = color;
-            var icon = Glyph(band, glyph, 3);
-            icon.style.position = Position.Absolute;
-            icon.style.left = enemy ? 2 * half - 32 : 0;
-            icon.style.top = 9;
-            icon.style.width = icon.style.height = 28;
-            icon.style.backgroundColor = color;
+            var art = PrototypeGlyphs.TerrainIcon(cell.Kind);
+            if (art != null)
+            {
+                var icon = Add(band, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "terrainIcon");
+                icon.style.position = Position.Absolute;
+                icon.style.left = enemy ? 2 * half - 38 : 2;
+                icon.style.top = 1;
+                icon.style.width = icon.style.height = 30;
+                icon.style.backgroundColor = new Color(.08f, .07f, .14f, .86f);
+                icon.style.borderTopColor = icon.style.borderBottomColor =
+                    icon.style.borderLeftColor = icon.style.borderRightColor = color;
+                icon.style.borderTopWidth = icon.style.borderBottomWidth =
+                    icon.style.borderLeftWidth = icon.style.borderRightWidth = 1;
+                icon.style.borderTopLeftRadius = icon.style.borderTopRightRadius =
+                    icon.style.borderBottomLeftRadius = icon.style.borderBottomRightRadius = 4;
+            }
+            else
+            {
+                var icon = Glyph(band, glyph, 3);
+                icon.style.position = Position.Absolute;
+                icon.style.left = enemy ? 2 * half - 32 : 0;
+                icon.style.top = 9;
+                icon.style.width = icon.style.height = 28;
+                icon.style.backgroundColor = color;
+            }
         }
 
         private sealed class RuneSlot : VisualElement

@@ -141,12 +141,29 @@ namespace RogueLikeGame.UI
         private static Image Picture(VisualElement parent, Texture2D texture, int x, int y) =>
             At(parent, new Image { image = texture, scaleMode = ScaleMode.StretchToFill }, x, y, texture.width, texture.height);
 
-        private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null) =>
-            CampScreen.Show(this, demo, open, depart ?? DepartSolo);
+        private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null,
+            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null) =>
+            CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet);
 
         private static class CampScreen
         {
-            public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open, Action depart)
+            private const float WalkFps = 8f;
+
+            private static Texture2D[,] LoadWalkFrames()
+            {
+                var frames = new Texture2D[PrototypeGlyphs.AuronWalkDirections.Length, PrototypeGlyphs.AuronWalkFramesPerDirection];
+                for (int d = 0; d < PrototypeGlyphs.AuronWalkDirections.Length; d++)
+                for (int f = 0; f < PrototypeGlyphs.AuronWalkFramesPerDirection; f++)
+                {
+                    var tex = PrototypeGlyphs.AuronWalk(PrototypeGlyphs.AuronWalkDirections[d], f);
+                    if (tex == null) return null;
+                    frames[d, f] = tex;
+                }
+                return frames;
+            }
+
+            public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open, Action depart,
+                int initialDirection = 0, int forcedWalkFrame = -1, Point? startFeet = null)
             {
                 ui.ClearPage();
                 var p = demo ?? ReadCamp();
@@ -176,15 +193,21 @@ namespace RogueLikeGame.UI
                 page.RegisterCallback<GeometryChangedEvent>(ResizeCamp);
                 Fit(page.contentRect.size);
 
-                var feet = DomainPaths.Node(open.HasValue ? (int)open.Value : DomainPaths.Center);
+                var feet = startFeet ?? DomainPaths.Node(open.HasValue ? (int)open.Value : DomainPaths.Center);
                 var route = new Queue<Point>();
                 bool left = false, wasMoving = false, leftFoot = false;
-                int nearby = -1, shortcut = -1, lastStepSign = 0;
-                // Raccourci graphique V1 : sprite unique retourné en attendant la marche à quatre directions.
-                var anim = ui.AnimationsFor("auron");
-                var hero = Picture(world, anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>("PrototypeUnits/auron_0"), 0, 0);
-                int ax = anim?.anchor[0] ?? hero.image.width / 2;
-                int ay = anim?.anchor[1] ?? hero.image.height;
+                int nearby = -1, shortcut = -1, lastStepSign = 0, lastStepFrame = -1;
+                int facing = Mathf.Clamp(initialDirection, 0, PrototypeGlyphs.AuronWalkDirections.Length - 1);
+                float walkTime = 0f;
+                var walkFrames = LoadWalkFrames();
+                var anim = walkFrames == null ? ui.AnimationsFor("auron") : null;
+                Texture2D initialSprite = walkFrames != null
+                    ? walkFrames[facing, forcedWalkFrame >= 0 ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection : PrototypeGlyphs.AuronWalkIdleFrame]
+                    : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>("PrototypeUnits/auron_0");
+                var hero = Picture(world, initialSprite, 0, 0);
+                hero.AddToClassList("domainHero");
+                int ax = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorX : anim?.anchor[0] ?? hero.image.width / 2;
+                int ay = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorY : anim?.anchor[1] ?? hero.image.height;
                 hero.style.transformOrigin = new TransformOrigin(ax, ay);
                 var prompt = Text(world, "", "doorPrompt");
                 prompt.style.display = DisplayStyle.None;
@@ -205,6 +228,8 @@ namespace RogueLikeGame.UI
                     world.SetEnabled(true);
                     exit.SetEnabled(true);
                     hints.style.display = DisplayStyle.Flex;
+                    nearby = -1;
+                    Draw(false);
                     resumeAfter = Time.frameCount;
                     world.Focus();
                     ui._menuBack = ui.Title;
@@ -239,9 +264,29 @@ namespace RogueLikeGame.UI
                 void Draw(bool moving)
                 {
                     float scale = .85f + .15f * feet.Y / DomainPaths.Height;
-                    float bob = moving && !ui._reduced ? 4 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12)) : 0;
-                    hero.style.scale = new Scale(new Vector3(left ? -scale : scale, scale, 1));
-                    hero.style.translate = new Translate(feet.X - ax, feet.Y - ay - bob);
+                    if (walkFrames != null)
+                    {
+                        int frame = forcedWalkFrame >= 0
+                            ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection
+                            : moving
+                                ? Mathf.FloorToInt(walkTime * WalkFps) % PrototypeGlyphs.AuronWalkFramesPerDirection
+                                : PrototypeGlyphs.AuronWalkIdleFrame;
+                        hero.image = walkFrames[facing, frame];
+                        hero.style.scale = new Scale(new Vector3(scale, scale, 1));
+                        hero.style.translate = new Translate(feet.X - ax, feet.Y - ay);
+                    }
+                    else
+                    {
+                        float bob = moving && !ui._reduced ? 4 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12)) : 0;
+                        hero.style.scale = new Scale(new Vector3(left ? -scale : scale, scale, 1));
+                        hero.style.translate = new Translate(feet.X - ax, feet.Y - ay - bob);
+                    }
+                    if (open.HasValue)
+                    {
+                        nearby = -1;
+                        prompt.style.display = DisplayStyle.None;
+                        return;
+                    }
                     int door = -1;
                     for (int i = 0; i < Sites.Length; i++)
                         if (Point.DistanceSquared(feet, DomainPaths.Node(i)) <= 55 * 55) door = i;
@@ -251,11 +296,11 @@ namespace RogueLikeGame.UI
                     if (door < 0) return;
                     ui._audio.Play(Sound.UiHover, pitch: .8f, gainDb: 6f);
                     var pos = DomainPaths.Node(door);
-                    prompt.style.left = Mathf.Clamp(pos.X - 210, 0, DomainPaths.Width - 420);
-                    prompt.style.top = pos.Y - 148;
+                    prompt.style.left = Mathf.Clamp(pos.X - 215, 0, DomainPaths.Width - 430);
+                    prompt.style.top = Mathf.Max(84, pos.Y - 148);
                     var site = Sites[door];
                     prompt.text = site.notice == null ? "Entrer · " + site.title : site.title + "\n" + site.notice;
-                    prompt.style.height = site.notice == null ? 52 : 80;
+                    prompt.style.height = site.notice == null ? 56 : 86;
                 }
 
                 void Enter()
@@ -316,6 +361,8 @@ namespace RogueLikeGame.UI
                     if (keys?.tabKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
                     {
                         route.Clear();
+                        forcedWalkFrame = -1;
+                        walkTime = 0f;
                         shortcut = (shortcut + 1) % Sites.Length;
                         feet = DomainPaths.Node(shortcut);
                         Draw(false);
@@ -355,19 +402,45 @@ namespace RogueLikeGame.UI
                         feet = route.Dequeue();
                         remaining -= length;
                     }
-                    if (Mathf.Abs(feet.X - before.X) > .01f) left = feet.X < before.X;
+                    float dx = feet.X - before.X, dy = feet.Y - before.Y;
+                    if (Mathf.Abs(dx) > .01f) left = dx < 0;
+                    if (Mathf.Abs(dx) > .01f || Mathf.Abs(dy) > .01f)
+                    {
+                        if (Mathf.Abs(dx) >= Mathf.Abs(dy)) facing = dx < 0 ? 1 : 2;
+                        else facing = dy < 0 ? 3 : 0;
+                    }
                     wasMoving = Point.DistanceSquared(before, feet) > .001f;
                     if (wasMoving)
                     {
-                        int stepSign = Mathf.Sin(Time.unscaledTime * 12f) >= 0f ? 1 : -1;
-                        if (lastStepSign != 0 && stepSign != lastStepSign)
+                        forcedWalkFrame = -1;
+                        walkTime += Time.unscaledDeltaTime;
+                        if (walkFrames != null)
                         {
-                            leftFoot = !leftFoot;
-                            ui._audio.Play(Sound.MetaStep, pitch: leftFoot ? .98f : 1.02f);
+                            int frame = Mathf.FloorToInt(walkTime * WalkFps) % PrototypeGlyphs.AuronWalkFramesPerDirection;
+                            if ((frame == 0 || frame == 2) && frame != lastStepFrame)
+                            {
+                                leftFoot = !leftFoot;
+                                ui._audio.Play(Sound.MetaStep, pitch: leftFoot ? .98f : 1.02f);
+                            }
+                            lastStepFrame = frame;
                         }
-                        lastStepSign = stepSign;
+                        else
+                        {
+                            int stepSign = Mathf.Sin(Time.unscaledTime * 12f) >= 0f ? 1 : -1;
+                            if (lastStepSign != 0 && stepSign != lastStepSign)
+                            {
+                                leftFoot = !leftFoot;
+                                ui._audio.Play(Sound.MetaStep, pitch: leftFoot ? .98f : 1.02f);
+                            }
+                            lastStepSign = stepSign;
+                        }
                     }
-                    else lastStepSign = 0;
+                    else
+                    {
+                        walkTime = 0f;
+                        lastStepSign = 0;
+                        lastStepFrame = -1;
+                    }
                     Draw(wasMoving);
                 }
 

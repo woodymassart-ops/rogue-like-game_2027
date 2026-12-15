@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RogueLikeGame.Gameplay.Combat;
 using UnityEngine;
 
 namespace RogueLikeGame.UI
@@ -47,6 +48,60 @@ namespace RogueLikeGame.UI
 
         private static readonly Color32 Outline = new Color32(17, 12, 38, 255);
         private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<string, Texture2D> ResourceCache = new Dictionary<string, Texture2D>();
+
+        /// <summary>Directions de marche d'Auron dans le Domaine, dans l'ordre de la planche (bas, gauche, droite, haut).</summary>
+        public static readonly string[] AuronWalkDirections = { "down", "left", "right", "up" };
+        public const int AuronWalkFramesPerDirection = 4;
+        public const int AuronWalkIdleFrame = 1;
+        public const int AuronWalkAnchorX = 40;
+        public const int AuronWalkAnchorY = 71;
+
+        public static string EffectIconPath(EffectKind kind) => kind switch
+        {
+            EffectKind.Poison => "Manor/Effects/poison",
+            EffectKind.Burn => "Manor/Effects/burn",
+            EffectKind.Corruption => "Manor/Effects/corruption",
+            EffectKind.Regeneration => "Manor/Effects/regeneration",
+            EffectKind.Bleed => "Manor/Effects/bleed",
+            EffectKind.Haste => "Manor/Effects/haste",
+            EffectKind.Slow => "Manor/Effects/slow",
+            EffectKind.Mark => "Manor/Effects/mark",
+            EffectKind.SoulLink => "Manor/Effects/soullink",
+            EffectKind.Mute => "Manor/Effects/mute",
+            EffectKind.Freeze => "Manor/Effects/freeze",
+            EffectKind.FrostWard => "Manor/Effects/freeze",
+            _ => null
+        };
+
+        public static string TerrainIconPath(TerrainKind kind) => kind switch
+        {
+            TerrainKind.Altar => "Manor/Terrain/altar",
+            TerrainKind.Thorns => "Manor/Terrain/thorns",
+            TerrainKind.Mist => "Manor/Terrain/mist",
+            TerrainKind.Spring => "Manor/Terrain/spring",
+            TerrainKind.Frost => "Manor/Terrain/frost",
+            TerrainKind.Embers => "Manor/Terrain/embers",
+            TerrainKind.Rune => "Manor/Terrain/rune",
+            _ => null
+        };
+
+        public static string AuronWalkPath(string direction, int frame) => $"Domaine/Auron/{direction}_{frame}";
+
+        private static Texture2D LoadResource(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            if (ResourceCache.TryGetValue(path, out var texture) && texture != null) return texture;
+            texture = Resources.Load<Texture2D>(path);
+            if (texture != null) ResourceCache[path] = texture;
+            return texture;
+        }
+
+        public static Texture2D EffectIcon(EffectKind kind) => LoadResource(EffectIconPath(kind));
+
+        public static Texture2D TerrainIcon(TerrainKind kind) => LoadResource(TerrainIconPath(kind));
+
+        public static Texture2D AuronWalk(string direction, int frame) => LoadResource(AuronWalkPath(direction, frame));
 
         /// <summary>Taille du motif contour compris, en pixels d'icône.</summary>
         public static Vector2Int Size(string name)

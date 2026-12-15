@@ -178,7 +178,7 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
-                    if (name is "34a-campement-base" or "34b-campement-ameliore")
+                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
                         if (destinations.Count != DomainPaths.DoorCount || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
@@ -190,6 +190,22 @@ namespace RogueLikeGame.UI
                         CheckZones(bar, help, exit);
                         if (bar.Query<Label>().ToList().Any(l => l.isElided) || help.isElided || exit.isElided)
                             throw new InvalidOperationException("Texte du domaine tronqué");
+                        var hero = _session.Page.Q<Image>(className: "domainHero");
+                        if (hero?.image == null)
+                            throw new InvalidOperationException("Sprite d’Auron absent dans le Domaine");
+                        if (name == "34e-domaine-marche")
+                        {
+                            var prompt = _session.Page.Q<Label>(className: "doorPrompt");
+                            if (prompt == null || prompt.resolvedStyle.display == DisplayStyle.None ||
+                                !prompt.text.Contains("Entrer") || prompt.isElided)
+                                throw new InvalidOperationException("Libellé « Entrer » absent ou tronqué dans le Domaine");
+                        }
+                    }
+                    if (name == "04f-effets")
+                    {
+                        var effectIcons = _stage.Query<Image>(className: "effectIcon").ToList();
+                        if (effectIcons.Count == 0 || effectIcons.Any(i => i.image == null))
+                            throw new InvalidOperationException("Icônes d’effets sur la durée absentes sur les unités");
                     }
                     if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace")
                     {
@@ -415,6 +431,7 @@ namespace RogueLikeGame.UI
                 yield return SynergyShots(Capture);
                 yield return TeamShots(Capture);
                 yield return StrikeShots(Capture);
+                yield return EffectShots(Capture);
                 yield return RelicShots(Capture);
                 yield return EndShots(Capture);
                 CreateRun(ReferenceSeed);
@@ -709,6 +726,52 @@ namespace RogueLikeGame.UI
             FinishReplay();
         }
 
+        /// <summary>Icônes d'effets sur la durée (04f-effets) : combat réel contre le Chandelier-mère avec poseurs d'effets.</summary>
+        private IEnumerator EffectShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            _session.Run.Engine.AdvanceRival(State, 8);
+            State.Round = 7;
+            Player.Rank = 5;
+            GiveUnit("thierry", false, BoardRow.Front, 1);
+            GiveUnit("tavernier", false, BoardRow.Front, 2);
+            GiveUnit("fee", false, BoardRow.Back, 1);
+            GiveUnit("elise", false, BoardRow.Back, 2);
+            GiveUnit("herdoick", false, BoardRow.Back, 3);
+            GiveUnit("peikko", false, BoardRow.Back, 4);
+            Prepare();
+            _speed = 1;
+            Send(Command.Ready(0, State.Round));
+            if (_replay == null) { Fail("combat d’effets absent"); yield break; }
+            int bestCursor = -1, bestCount = 0;
+            var probe = new CombatReplay(_session.Run.Combat);
+            int limit = _session.Run.Combat.Events.Count;
+            for (int step = 0; step < limit && probe.Step(); step++)
+            {
+                int active = 0;
+                foreach (var p in probe.Pieces)
+                {
+                    if (p.Dead) continue;
+                    for (var kind = EffectKind.Poison; kind <= EffectKind.FrostWard; kind++)
+                        if (p.Counters[(int)kind] > 0) active++;
+                }
+                if (active > bestCount)
+                {
+                    bestCount = active;
+                    bestCursor = probe.Cursor;
+                }
+            }
+            if (bestCursor < 0 || bestCount == 0) { Fail("aucun effet sur la durée déclenché pour 04f-effets"); yield break; }
+            _replay = new CombatReplay(_session.Run.Combat);
+            while (_replay.Cursor < bestCursor && _replay.Step()) { }
+            _age = _elapsed = .15f;
+            DrawFrame();
+            _animate?.Invoke();
+            yield return capture("04f-effets");
+            FinishReplay();
+        }
+
         /// <summary>Récompense de l'élite au round 7 : cartes et confirmation (05b), porteur (05c), relique portée (05d).</summary>
         private IEnumerator RelicShots(Func<string, IEnumerator> capture)
         {
@@ -762,6 +825,8 @@ namespace RogueLikeGame.UI
             demo.ChooseThreat(3);
             Camp(demo);
             yield return capture("34b-campement-ameliore");
+            Camp(demo, walkDirection: 2, walkFrame: 0, startFeet: DomainPaths.Node((int)CampPlace.Workshop));
+            yield return capture("34e-domaine-marche");
             Camp(demo, CampPlace.Workshop);
             yield return capture("34-campement");
             Camp(demo, CampPlace.Tent);
