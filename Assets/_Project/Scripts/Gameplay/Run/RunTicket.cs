@@ -181,7 +181,13 @@ namespace RogueLikeGame.Gameplay.Run
                 prices[1] = PriceOf(offers[1]);
 
                 // Offre 2 : 1 Relique d'expédition (12 lueurs, max 1 achetée par acte), sinon repli Rare/Commun moteur
-                if (p.MerchantRelicAct != act && availableRelics.Count > 0)
+                var banner = BannerOffer(state, act, rng.Fork(seat == 0 ? "banner/0" : "banner/1"));
+                if (p.MerchantRelicAct != act && banner.HasValue)
+                {
+                    offers[2] = RelicOfferId(banner.Value);
+                    prices[2] = MerchantRelicPrice;
+                }
+                else if (p.MerchantRelicAct != act && availableRelics.Count > 0)
                 {
                     var r = availableRelics[0];
                     availableRelics.RemoveAt(0);
@@ -212,11 +218,12 @@ namespace RogueLikeGame.Gameplay.Run
                 int act = Plan[state.Round].Act;
                 if (p.MerchantRelicAct == act)
                     return new CommandResult(CommandError.Relic, "Déjà une relique achetée cet acte.");
-                if ((uint)relic >= state.RelicPool || state.Players.Any(x => x.ExpeditionRelics.Contains(relic)))
+                if (!Eligible(state, relic) || Banner(relic) && state.Players.Any(x => x.BoardRelicAct == act) || state.Players.Any(x => x.ExpeditionRelics.Contains(relic)))
                     return new CommandResult(CommandError.Relic, "Relique déjà obtenue.");
                 p.Lueurs -= price;
                 p.ExpeditionRelics.Add(relic);
                 p.MerchantRelicAct = act;
+                if (Banner(relic)) p.BoardRelicAct = act;
                 p.MerchantOffers[slot] = "";
                 return Success();
             }

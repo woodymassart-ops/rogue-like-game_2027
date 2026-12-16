@@ -10,7 +10,7 @@ namespace RogueLikeGame.Data
     public static class PrototypeManor
     {
         /// <summary>BALANCE §4. Exemplaires de chaque unité dans la réserve commune, par coût (indice 0 inutilisé).</summary>
-        public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11 };
+        public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11, 10, 9 };
 
         public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7, RivalSettings rival = null,
             int hero = 0, int? partner = null)

@@ -329,6 +329,8 @@ namespace RogueLikeGame.UI
                     float fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
+                    // Woody (16/12) : à ~60 % les unités sont trop petites ; un léger chevauchement des têtes vaut mieux.
+                    fit = Mathf.Max(fit, .9f);
                     var size = new Scale(new Vector3(fit, fit, 1));
                     if (!box.style.scale.value.Equals(size)) box.style.scale = size;
                     if (overhead != null)

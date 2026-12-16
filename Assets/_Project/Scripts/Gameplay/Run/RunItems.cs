@@ -201,19 +201,31 @@ namespace RogueLikeGame.Gameplay.Run
                     if (fallback == null) break;
                     offers.Add(fallback.Id);
                 }
+                if (seat == playerId && (mapElite || line.Kind != RoundKind.Normal))
+                {
+                    var banner = BannerOffer(state, line.Act, seatRng.Fork("banner"));
+                    if (banner.HasValue) offers[2] = RelicOfferId(banner.Value);
+                }
                 perSeat[seat] = offers;
             }
             return perSeat[playerId];
         }
 
-        private static CommandResult Claim(RunState state, PlayerState p, int slot)
+        private CommandResult Claim(RunState state, PlayerState p, int slot)
         {
             if (slot < 0 || slot >= p.Loot.Count) return new CommandResult(CommandError.Offer, "Butin indisponible.");
             string picked = p.Loot[slot];
             if (TryParseRelicOffer(picked, out var expRelic))
             {
-                if ((uint)expRelic >= state.RelicPool || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
+                if (!Eligible(state, expRelic) || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
                     return new CommandResult(CommandError.Relic, "Relique déjà obtenue.");
+                if (Banner(expRelic))
+                {
+                    int act = Plan[state.Round].Act;
+                    if (state.Players.Any(x => x.BoardRelicAct == act))
+                        return new CommandResult(CommandError.Relic, "Une seule bannière par acte.");
+                    p.BoardRelicAct = act;
+                }
                 p.ExpeditionRelics.Add(expRelic);
             }
             else
@@ -308,7 +320,7 @@ namespace RogueLikeGame.Gameplay.Run
                 {
                     if (TryParseRelicOffer(id, out var expRelic))
                     {
-                        if ((uint)expRelic >= state.RelicPool || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
+                        if (!Eligible(state, expRelic) || state.Players.Any(x => x.ExpeditionRelics.Contains(expRelic)))
                             return false;
                         continue;
                     }

@@ -104,8 +104,8 @@ namespace RogueLikeGame.Gameplay.Run
         public static string Id(int index) => Ids[index];
         public static int Index(string id) => Array.IndexOf(Ids, id);
         public static string Name(int index) => index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
-        public static int Runs(int index) => index * 2;
-        public static int Archives(int index) => index * 8;
+        public static int Runs(int index) => (index == 4 ? 0 : index > 4 ? index - 1 : index) * 2;
+        public static int Archives(int index) => Runs(index) * 4;
     }
 
     public static class HeroTreeCatalog

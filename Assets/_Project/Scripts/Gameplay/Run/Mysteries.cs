@@ -79,7 +79,8 @@ namespace RogueLikeGame.Gameplay.Run
             ("suite.drap", 6, 0, EncounterKind.Visit, 1, true, VisitChoices),
             ("suite.pesee", 6, 0, EncounterKind.Visit, 2, true, VisitChoices),
             ("suite.confession", 6, 0, EncounterKind.Visit, 3, true, VisitChoices),
-            ("suite.meche", 6, 0, EncounterKind.Visit, 4, true, VisitChoices)
+            ("suite.meche", 6, 0, EncounterKind.Visit, 4, true, VisitChoices),
+            ("halte.taverne", 0, 0, EncounterKind.Standard, 0, false, 1)
         };
 
         public ManorMap Map(RunState s) => s.Events.Promise != 0 && s.Events.Loans != 0
@@ -186,7 +187,13 @@ namespace RogueLikeGame.Gameplay.Run
                 if (e.Seen.Contains(n) || n == 2 && !s.Players.Any(p => p.Lueurs >= 3) ||
                     n == 10 && !s.Players.Any(p => p.Lueurs >= 1) ||
                     n == 12 && !e.Sold && s.Rival.Revenants.Count == 0) continue;
-                return n is 3 or 4 or 10 || DuoOnly(n) || visitor == 0 ? n : visitor;
+                if (n is 3 or 4 or 10 || DuoOnly(n)) return n;
+                if (visitor != 0) return visitor;
+                // Tirage indépendant pour préserver les suites et la priorité des visites.
+                if (!e.LegacyRoom && !e.Seen.Contains(Tavern) &&
+                    new Pcg32(s.Seed, 0).Fork(FormattableString.Invariant($"event/tavern/{col.Round}")).NextInt(5) == 0)
+                    return Tavern;
+                return n;
             }
             return visitor;
         }
@@ -291,6 +298,20 @@ namespace RogueLikeGame.Gameplay.Run
                     new Pcg32(s.Seed, 0).Fork("event/visitor/" + x.Id).NextUInt()).FirstOrDefault();
         }
 
+        public const int Tavern = 36;
+        public static IEnumerable<RunUnit> SealTargets(PlayerState p) =>
+            Ordered(p.Units.Where(u => !u.Hero && u.Stars == 1));
+
+        // Un flux par siège, indépendant des relances et du choix du partenaire.
+        public (string id, int stars, int price) TavernOffer(RunState s, int seat)
+        {
+            int roll = Roll(s, seat + 1);
+            if (roll < 30) return (null, 0, 8);
+            var stock = Recruit(s, false);
+            if (seat == 1 && stock?.Remaining == 1) stock = Recruit(s, false, stock.Id);
+            return roll < 90 ? (stock?.Id, 2, 9) : (stock?.Id, 3, 18);
+        }
+
         private static int Price(MysteryState e, int c) => (e.Pending,c) switch
         {
             (2,1) => 3, (2,2) => 8, (4,2) => 4, (6,2) => 3, (9,1) when e.Chess == 1 => 2,
@@ -306,6 +327,15 @@ namespace RogueLikeGame.Gameplay.Run
             if (n == 0 || c < 0 || c > ChoiceCount(n)) return "Choix inconnu";
             var p = s.Players[i];
             var other = s.Players[s.Players.Length - 1 - i];
+            if (n == Tavern)
+            {
+                var offer = TavernOffer(s, i);
+                if (p.Lueurs < offer.price) return "Lueurs insuffisantes";
+                if (offer.stars == 0) return SealTargets(p).Any(u => u.InstanceId == targetId) ? null : "Choisis une recrue 1★";
+                if (offer.id == null) return "Réserve épuisée";
+                if (p.Units.Count(u => u.OnBench) >= BenchSize) return "Banc plein";
+                return null;
+            }
             if (p.Lueurs < Price(e,c)) return "Lueurs insuffisantes";
             int risk = (n,c) switch
             {
@@ -332,15 +362,15 @@ namespace RogueLikeGame.Gameplay.Run
             if ((n,c) is (12,3) or (20,1) or (DuoBook,3) or (DuoUrn,1) && Gift(p,giftId) == null) return "Banc sans recrue libre";
             if ((n,c) is (12,3) or (20,1) or (DuoUrn,1) && Due(s,s.Round+1) == 0) return "Aucun combat libre";
             if (n == DuoBook && c == 4 && Donation(p,donationId) == null) return "Malle vide";
-            if (n == DuoBook && c == 3 && (!FitsFusion(other,Gift(p,giftId)) ||
-                other.Units.Count(u => u.OnBench) >= BenchSize && Partners(other,Gift(p,giftId)).Count < 2)) return "Banc allié plein";
+            if (n == DuoBook && c == 3 && (!FitsFusion(other,Gift(p,giftId), PairFusion(s, Gift(p,giftId).Id)) ||
+                other.Units.Count(u => u.OnBench) >= BenchSize && Partners(other,Gift(p,giftId)).Count < (PairFusion(s, Gift(p,giftId).Id) ? 1 : 2))) return "Banc allié plein";
             if ((n,c) is (8,1) or (15,3) or (12,1))
             {
                 if (p.Units.Count(u => u.OnBench) >= BenchSize) return "Banc plein";
                 var ghost = s.Rival.Revenants.Find(g => g.Owner == i && g.Round > s.Round);
                 if (n == 12 && ghost == null) return "Aucun Revenant libre";
                 var id = n == 12 ? ghost.Id : Recruit(s,n == 15)?.Id;
-                if (id == null || !FitsFusion(p,new RunUnit { Id = id, Stars = ghost != null && n == 12 ? ghost.Stars : 1 }))
+                if (id == null || !FitsFusion(p,new RunUnit { Id = id, Stars = ghost != null && n == 12 ? ghost.Stars : 1 }, PairFusion(s, id)))
                     return "Recrue indisponible";
                 if (n == 15 && s.Players.Sum(x => x.Units.Count(u => !u.OnBench && !u.Hero && Goblin(_catalog[u.Id].Definition))) < 2)
                     return "Deux gobelins requis";
@@ -397,7 +427,7 @@ namespace RogueLikeGame.Gameplay.Run
                 var stock = Recruit(s,n == 15);
                 if (n == 8 || stock.Remaining == 1) exclude = stock.Id;
                 var second = Recruit(s,n == 15,exclude);
-                if (second == null || !FitsFusion(players[1],new RunUnit { Id = second.Id }))
+                if (second == null || !FitsFusion(players[1],new RunUnit { Id = second.Id }, PairFusion(s, second.Id)))
                     return Fail("Réserve insuffisante.");
             }
             if (n == 20 && a == 2 && b == 2 && s.Veil <= 4) return Fail("Voile insuffisant.");
@@ -424,7 +454,7 @@ namespace RogueLikeGame.Gameplay.Run
                     var recipient = players[1-i];
                     bool gave = choices[i] is 1 or 3 or 4;
                     if (choices[i] == 1) { players[i].Lueurs -= 5; recipient.Lueurs += 5; }
-                    if (choices[i] == 3) Receive(recipient,units[i],null);
+                    if (choices[i] == 3) Receive(s, recipient,units[i],null);
                     if (choices[i] == 4) recipient.Chest.Add(items[i]);
                     if (gave) players[i].Lueurs += choices[1-i] is 1 or 3 or 4 ? 5 : 3;
                     else if (choices[i] == 2) players[i].Lueurs += 2;
@@ -443,6 +473,7 @@ namespace RogueLikeGame.Gameplay.Run
                     players[1-owner].Lueurs += nominate && a != b ? 3 : 6;
                 }
             }
+            var tavern = n == Tavern ? Enumerable.Range(0, players.Length).Select(i => TavernOffer(s, i)).ToArray() : null;
             var applied = new HashSet<int>();
             var relics = Rare(s).ToList();
             for (int i = 0; i < players.Length; i++)
@@ -497,6 +528,26 @@ namespace RogueLikeGame.Gameplay.Run
                 }
                 switch (n)
                 {
+                    case Tavern:
+                        var offer = tavern[i];
+                        p.Lueurs -= offer.price;
+                        if (offer.stars == 0)
+                        {
+                            var chosen = SealTargets(p).Single(u => u.InstanceId == TargetId(i));
+                            chosen.GrantedCopies += 2;
+                            chosen.Stars = 2;
+                            Awaken(chosen);
+                        }
+                        else
+                        {
+                            s.Reserve.Single(x => x.Id == offer.id).Remaining--;
+                            var recruit = new RunUnit { Id = offer.id, InstanceId = s.NextUnitId++, Stars = offer.stars,
+                                GrantedCopies = RivalTables.Copies(offer.stars) - 1, OnBench = true,
+                                Column = Enumerable.Range(0, BenchSize).First(k => !p.Units.Any(u => u.OnBench && u.Column == k)) };
+                            Awaken(recruit);
+                            p.Units.Add(recruit);
+                        }
+                        break;
                     case 1:
                         Slot(ItemSlot.Weapon);
                         if (c == 2) { Slot(ItemSlot.Adornment); if (roll < 50) Veil(-3); }
@@ -525,7 +576,7 @@ namespace RogueLikeGame.Gameplay.Run
                     case 15 when c == 3:
                         var stock = Recruit(s,n == 15,i == 1 ? exclude : null);
                         stock.Remaining--;
-                        Receive(p,new RunUnit { Id = stock.Id, InstanceId = s.NextUnitId++ },null);
+                        Receive(s, p,new RunUnit { Id = stock.Id, InstanceId = s.NextUnitId++ },null);
                         break;
                     case 8: p.Lueurs += 3; p.FreeRoll = true; break;
                     case 9:
@@ -554,7 +605,7 @@ namespace RogueLikeGame.Gameplay.Run
                             var g = s.Rival.Revenants.First(x => x.Owner == i && x.Round > s.Round);
                             var unit = new RunUnit { Id = g.Id, InstanceId = g.InstanceId, Stars = g.Stars, Returned = true };
                             if (unit.Stars > 1) Awaken(unit);
-                            Receive(p,unit,null);
+                            Receive(s, p,unit,null);
                             s.Rival.Revenants.Remove(g);
                             p.Lueurs -= 5;
                         }

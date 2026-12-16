@@ -57,10 +57,29 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             }
         }
 
+        [Test]
+        public void TavernOccursOnMapAndSurvivesReload()
+        {
+            var engine = Engine();
+            for (ulong seed = 1; seed <= 120; seed++)
+            {
+                var state = engine.Create(seed);
+                NextMystery(engine, state);
+                if (state.Events.Pending != Tavern) continue;
+                var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(engine.ValidateLoad(copy).Success);
+                Assert.AreEqual(engine.TavernOffer(state, 0), engine.TavernOffer(copy, 0));
+                Assert.IsTrue(engine.Apply(copy, Command.Mystery(copy.Round)).Success);
+                Assert.AreEqual(0, copy.Events.Pending);
+                return;
+            }
+            Assert.Fail("Taverne absente des premières rencontres.");
+        }
+
         [TestCase(17, 1, 980587860u)]
-        [TestCase(42, 1, 2515051433u)]
+        [TestCase(42, 1, 1307816912u)]
         [TestCase(17, 2, 1963624660u)]
-        [TestCase(42, 2, 3408142038u)]
+        [TestCase(42, 2, 1829717164u)]
         public void StableManorRun(int seed, int players, uint expected)
         {
             var engine = Engine();
@@ -206,7 +225,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             {
                 var s = engine.Create(seed,2);
                 NextMystery(engine,s);
-                if (s.Events.Pending < 28) continue;
+                if (!IsVisit(s.Events.Pending)) continue;
                 var observer = Command.Observe(1,s.Round);
                 s.Players[1].Lueurs = 0;
                 Assert.IsFalse(engine.Apply(s,observer).Success);
@@ -240,7 +259,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 var s = engine.Create(seed,1);
                 NextMystery(engine,s);
                 int n = s.Events.Pending;
-                if (n < 28) continue;
+                if (!IsVisit(n)) continue;
                 Assert.IsFalse(engine.Apply(s,Command.Observe(0,s.Round)).Success);
                 ResolveOnce(engine,s,choice);
                 Assert.AreEqual(standing,RunEngine.Reputation(s.Events,RunEngine.Resident(n)));

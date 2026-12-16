@@ -81,7 +81,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [Test]
         public void ThreeStarsAreReachableAtEveryCost()
         {
-            CollectionAssert.AreEqual(new[] { 0, 14, 12, 11 }, PrototypeManor.ReserveCopies);
+            CollectionAssert.AreEqual(new[] { 0, 14, 12, 11, 10, 9 }, PrototypeManor.ReserveCopies);
             var engine = PrototypeManor.CreateEngine(_database, finalRound: 22);
             // BALANCE §4.2 : sur 200 graines, 100 %, 100 % et 89 % ; ici 20 graines et un seuil prudent.
             foreach (var (target, rank) in new[] { ("thierry", 2), ("brok", 3), ("ignaf", 5) })

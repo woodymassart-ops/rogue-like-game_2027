@@ -74,8 +74,8 @@ namespace RogueLikeGame.Gameplay.Run
                 var unit = new RunUnit { Id = ghost.Id, InstanceId = ghost.InstanceId,
                     Stars = ghost.Stars, Returned = true };
                 if (unit.Stars > 1) Awaken(unit);
-                if (player.Units.Count(x => x.OnBench) < BenchSize && FitsFusion(player, unit) &&
-                    Receive(player, unit, null))
+                if (player.Units.Count(x => x.OnBench) < BenchSize && FitsFusion(player, unit, PairFusion(state, unit.Id)) &&
+                    Receive(state, player, unit, null))
                 {
                     SyncRelics(player);
                     return;

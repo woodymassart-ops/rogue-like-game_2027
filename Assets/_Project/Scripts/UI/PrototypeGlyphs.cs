@@ -12,6 +12,7 @@ namespace RogueLikeGame.UI
     public static class PrototypeGlyphs
     {
         public const string Star = "star", Lock = "lock", Check = "check", Cross = "cross", Alert = "alert", Awakening = "awakening";
+        public const string Purse = "purse", Archive = "archive";
 
         private static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]>
         {
@@ -50,6 +51,8 @@ namespace RogueLikeGame.UI
             { Lock, new[] { "..sss..", ".s...s.", ".s...s.", "yyyyyyy", "yyydyyy", "yyydyyy", "yyyyyyy" } },
             { Check, new[] { "......g", ".....gg", "g...gg.", "gg.gg..", ".ggg...", "..g...." } },
             { Cross, new[] { "rr...rr", ".rr.rr.", "..rrr..", ".rr.rr.", "rr...rr" } },
+            { Archive, new[] { ".ppppppp", "pwwwwwwp", "pwddddwp", "pwwwwwwp", "pwddddwp", "pwwwwwwp", "pyyyyyyp", ".ppppppp" } },
+            { Purse, new[] { "..www..", "...w...", ".yyyyy.", "yyyyyyy", "yydddyy", "yydyyyy", "yydddyy", ".yyyyy." } },
             { Alert, new[] { "...y...", "..yyy..", "..ydy..", ".yydyy.", ".yyyyy.", "yyydyyy", "yyyyyyy" } },
             { Awakening, new[] { "...c...", "..cwc..", ".cc.cc.", "cc.p.cc", ".cc.cc.", "..cwc..", "...c..." } },
         };

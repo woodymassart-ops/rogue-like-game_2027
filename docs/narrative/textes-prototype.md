@@ -1,5 +1,15 @@
 # Textes du prototype — Manoir des Haukke
 
+## Portail et rencontres (#148)
+
+- **Portail** — Auron et Fab sont disponibles dès le départ.
+- **Boutique** — Commune, Peu commune, Rare, Épique, Légendaire. Dès l’acte II, deux communes identiques de même niveau fusionnent.
+- **La Taverne des passages** — La tavernière referme son registre. « Une seule offre, avant que la cloche sonne. »
+- **Recrutement** — Recruter {0} {1}★ sur le banc · −{2} lueurs
+- **Sceau d’ascension** — {0} passe de 1★ à 2★ · −{1} lueurs
+- **Bannière de l’aube / Bannière de la nuit** — Relique rare · +1 place d’équipe. Une bannière par acte pour le groupe.
+- **Simple Paul** — Simple Paul, un Ancien légendaire. Il dort longtemps… puis son réveil frappe tous les ennemis.
+
 ## Glossaire de la fiche et du HUD (#146)
 
 | Clé | Définition |

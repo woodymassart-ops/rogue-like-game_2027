@@ -569,6 +569,13 @@
 .common .ribbon { -unity-background-image-tint-color: #b8b8b8; }
 .uncommon .ribbon { -unity-background-image-tint-color: #53e4bf; }
 .rare .ribbon { -unity-background-image-tint-color: #4ea8de; }
+.epic .ribbon { -unity-background-image-tint-color: #b784ed; }
+.legendary .ribbon { -unity-background-image-tint-color: #ffbf48; }
+.rarity1 { color: #efe8da; }
+.rarity2 { color: #8cdda0; }
+.rarity3 { color: #80caff; }
+.rarity4 { color: #dab0ff; }
+.rarity5 { color: #ffd269; }
 
 /* 1256 = 12 + 186 + 14 + 6 × (168 + 6). */
 .actorHud { width: 186px; flex-shrink: 0; }
@@ -721,6 +728,10 @@
     border-width: 2px; border-color: #dc9759; padding: 8px; white-space: normal;
 }
 .tile .unitMarks, .tile .dotWeapon, .tile .dotAdornment { opacity: 0; }
+.enemyRestIcons { position: absolute; bottom: 50%; }
+.enemyRestIcons .itemFrame, .enemyTerrainIcon { margin-bottom: 2px; border-width: 1px; }
+.enemyTerrainIcon { background-color: #18132a; border-radius: 6px; }
+.tile:hover .enemyRestIcons, .tile:focus .enemyRestIcons { opacity: 0; }
 .tile:hover .unitMarks, .tile:hover .dotWeapon, .tile:hover .dotAdornment,
 .tile:focus .unitMarks, .tile:focus .dotWeapon, .tile:focus .dotAdornment { opacity: 1; }
 .railBadge.tier1 { border-color: #dc9759; }
@@ -1318,3 +1329,16 @@
 
 /* #145 · le libellé « Acheter (n) » tient dans son bouton */
 .tip .unitHeading .unitBuy, .tip .unitHeading .unitBuy Label { font-size: 16px; }
+
+/* Bouton d'achat de la fiche : bourse + prix, bien visible */
+.tip .unitHeading .unitBuy { height: 40px; min-height: 40px; min-width: 72px; padding: 0 10px; background-image: none; background-color: #2e6b3a; border-color: #ffd65c; border-width: 2px; border-radius: 6px; }
+.tip .unitHeading .unitBuy:hover { background-image: none; background-color: #3d8a4b; }
+.tip .unitHeading .unitBuy:active { background-image: none; background-color: #245530; }
+.tip .unitHeading .unitBuy:disabled { background-image: none; background-color: #4a4458; border-color: #8a8070; }
+.tip .unitHeading .unitBuy .unitBuyCost { font-size: 22px; -unity-font-style: bold; margin: 0 0 0 6px; color: #fff4d0; }
+
+/* Domaine · Archives bien visibles en haut à droite */
+.archiveChip { position: absolute; top: 4px; right: 8px; align-items: center; padding: 4px 10px;
+    background-color: rgba(24, 18, 40, 0.92); border-width: 2px; border-color: #d9a441; border-radius: 6px; }
+.archiveChip .archiveCount { font-size: 30px; -unity-font-style: bold; color: #ffd65c; margin: 0 6px; }
+.archiveChip .archiveLabel { font-size: 16px; color: #e8dcc4; margin: 0; }

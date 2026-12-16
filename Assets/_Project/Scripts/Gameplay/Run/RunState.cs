@@ -223,7 +223,7 @@ namespace RogueLikeGame.Gameplay.Run
         public List<string> QueuedLoot = new List<string>();
         public string[] MerchantOffers = Array.Empty<string>();
         public int[] MerchantPrices = Array.Empty<int>();
-        public int MerchantRelicAct;
+        public int MerchantRelicAct, BoardRelicAct;
         public IEnumerable<ItemInstance> Inventory => Chest.Concat(Units.SelectMany(u => u.Items));
         public RngState ShopRandom;
         public int RelicBearerId; // 0 = relique du prototype non équipée
@@ -269,7 +269,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int InstanceId;
         public string Id;
         public int Stars = 1;
-        public int GrantedCopies; // Étoiles de rencontre, hors réserve.
+        public int GrantedCopies; // Copies offertes par rencontre ou fusion assistée, hors réserve.
         public int Awakening; // 0 sans choix, 1 et 2 pour les cartes de gauche et de droite (RunEngine.AwakeningOptions)
         public bool PendingAwakening; // fusion faite, Éveil à choisir (ChooseAwakening) avant Prêt
         public bool Hero;
@@ -295,7 +295,7 @@ namespace RogueLikeGame.Gameplay.Run
             IReadOnlyList<AwakeningDefinition> awakenings = null, AwakeningDefinition transcendence = null)
         {
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
-            if (cost < 1 || cost > 3) throw new ArgumentOutOfRangeException(nameof(cost));
+            if (cost < 1 || cost > 5) throw new ArgumentOutOfRangeException(nameof(cost));
             if (copies < 0) throw new ArgumentOutOfRangeException(nameof(copies));
             var options = new List<AwakeningDefinition>(awakenings ?? Array.Empty<AwakeningDefinition>());
             if (options.Count != 0 && options.Count != 2)

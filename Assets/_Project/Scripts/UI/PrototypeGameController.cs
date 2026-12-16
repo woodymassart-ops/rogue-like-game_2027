@@ -216,7 +216,7 @@ namespace RogueLikeGame.UI
             if (players == 2)
             {
                 int partner = _partnerHero == first.Hero || profile?.Available(_partnerHero) != true
-                    ? (first.Hero == 0 ? 1 : 0) : _partnerHero;
+                    ? (first.Hero == 0 ? 4 : 0) : _partnerHero;
                 second = handshake ? new HeroTree { Hero = 1 } : onlineSeat >= 0 ? _peer.GuestTree :
                     profile?.ForHero(partner) ?? new HeroTree { Hero = partner };
             }
@@ -795,11 +795,11 @@ namespace RogueLikeGame.UI
                 var data = DataFor(id);
                 int cost = _session.Run.Engine.GetCost(id);
                 var def = data.ToDefinition();
-                card.AddToClassList(cost == 1 ? "common" : cost == 2 ? "uncommon" : "rare");
+                card.AddToClassList(cost switch { 1 => "common", 2 => "uncommon", 3 => "rare", 4 => "epic", _ => "legendary" });
                 bool credit = Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
                     string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
                 var error = Preparation.Purchase(credit ? cost : Player.Lueurs, cost, Bench,
-                    Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1));
+                    Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1) + (Assisted(id) ? 1 : 0));
                 void Purchase()
                 {
                     if (error == CommandError.None) Send(Command.Buy(Me, State.Round, slot, id));
@@ -833,6 +833,15 @@ namespace RogueLikeGame.UI
                     note: error == CommandError.None ? null : Preparation.Error(error),
                     purchase: Purchase, canBuy: error == CommandError.None);
                 show = _mobile ? (Action)Preview : () => PinDetails(inspect);
+                // Woody (16/12) : sur PC, clic = fiche épinglée, double-clic = achat, clic droit = fiche aussi.
+                if (!_mobile)
+                {
+                    buy.RegisterCallback<PointerDownEvent>(e =>
+                    {
+                        if (e.button == 1) { show(); e.StopPropagation(); }
+                        else if (e.button == 0 && e.clickCount == 2) { HideTip(); Purchase(); e.StopPropagation(); }
+                    }, TrickleDown.TrickleDown);
+                }
                 if (_shooting && _showOffer == null) _showOffer = show;
                 if (!_mobile) Text(buy, data.DisplayName, "ribbon");
                 var body = Box(buy, "row offerBody");
@@ -850,6 +859,7 @@ namespace RogueLikeGame.UI
                 var price = Box(info, "row price");
                 if (!_mobile) Icon(price, "Light");
                 price.Add(HudControls.Number(cost.ToString()));
+                if (cost >= 4) Text(price, " ◆", "rarity" + cost).tooltip = T("ui.shop.rarity." + cost);
                 buy.EnableInClassList("expensive", !credit && Player.Lueurs < cost);
                 if (!_mobile)
                 {

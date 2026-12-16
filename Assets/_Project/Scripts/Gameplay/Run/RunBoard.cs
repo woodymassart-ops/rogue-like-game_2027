@@ -81,6 +81,9 @@ namespace RogueLikeGame.Gameplay.Run
         public static int RecruitCapacity(int players, int rank) =>
             players == 2 ? System.Math.Min(4, rank + 1) : rank + 1;
 
+        public static int RecruitCapacity(int players, PlayerState player) =>
+            RecruitCapacity(players, player.Rank) + player.ExpeditionRelics.Count(Banner);
+
         private static CommandResult Move(RunState state, PlayerState player, RunUnit unit, Command c)
         {
             if (unit == null) return new CommandResult(CommandError.Unit, "Unité inconnue.");
@@ -97,7 +100,7 @@ namespace RogueLikeGame.Gameplay.Run
                 if (c.Column < first || c.Column >= first + width ||
                     (c.Row != BoardRow.Front && c.Row != BoardRow.Back)) return new CommandResult(CommandError.Board, "Case hors plateau.");
                 if (unit.OnBench && other?.Hero == true) return new CommandResult(CommandError.Bench, "Le héros reste sur le plateau.");
-                if (unit.OnBench && other == null && player.Units.Count(x => !x.OnBench && !x.Hero) >= RecruitCapacity(state.Players.Length, player.Rank))
+                if (unit.OnBench && other == null && player.Units.Count(x => !x.OnBench && !x.Hero) >= RecruitCapacity(state.Players.Length, player))
                     return new CommandResult(CommandError.Capacity, "Limite du plateau atteinte.");
             }
             if (other != null)
@@ -114,14 +117,15 @@ namespace RogueLikeGame.Gameplay.Run
 
         // L'arrivant peut fusionner même sans place libre. À chaque palier, priorité
         // au plateau, puis avant/arrière, colonne croissante, enfin au banc.
-        internal static bool FitsFusion(PlayerState player, RunUnit incoming)
+        internal static bool FitsFusion(PlayerState player, RunUnit incoming, bool assisted = false)
         {
             var pair = Partners(player, incoming);
-            if (pair.Count < 2) return true;
-            var merged = pair.Append(incoming);
+            int needed = assisted ? 1 : 2;
+            if (pair.Count < needed) return true;
+            var merged = pair.Take(needed).Append(incoming);
             var upgraded = new RunUnit { Id = incoming.Id, Stars = incoming.Stars + 1 };
             var next = Partners(player, upgraded);
-            if (next.Count == 2) merged = merged.Concat(next);
+            if (next.Count >= needed) merged = merged.Concat(next.Take(needed));
             var items = merged.SelectMany(u => u.Items).ToList();
             return player.Chest.Count + items.Count - items.Select(x => x.Definition.Slot).Distinct().Count() <= ChestSize;
         }
@@ -136,14 +140,18 @@ namespace RogueLikeGame.Gameplay.Run
             }
         }
 
-        private bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions) =>
-            Receive(player, incoming, fusions, Awaken, BenchSize);
+        public bool PairFusion(RunState state, string id) =>
+            Plan[state.Round].Act >= 2 && !string.IsNullOrEmpty(id) && GetCost(id) == 1;
+
+        private bool Receive(RunState state, PlayerState player, RunUnit incoming, List<Fusion> fusions) =>
+            Receive(player, incoming, fusions, Awaken, BenchSize, PairFusion(state, incoming.Id));
 
         internal static bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions,
-            System.Action<RunUnit> awaken, int capacity)
+            System.Action<RunUnit> awaken, int capacity, bool assisted = false)
         {
             var pair = Partners(player, incoming);
-            if (pair.Count < 2)
+            int needed = assisted ? 1 : 2;
+            if (pair.Count < needed)
             {
                 int slot = 0;
                 while (slot < capacity && player.Units.Any(x => x.OnBench && x.Column == slot)) slot++;
@@ -156,24 +164,26 @@ namespace RogueLikeGame.Gameplay.Run
             }
 
             var survivor = pair[0];
-            player.Units.Remove(pair[1]);
-            MergeItems(player, survivor, pair[1], incoming);
-            survivor.GrantedCopies += incoming.GrantedCopies + pair[1].GrantedCopies;
-            survivor.Stars++;
-            awaken?.Invoke(survivor);
-            fusions?.Add(new Fusion(survivor));
+            MergeGroup(survivor, incoming, assisted ? null : pair[1]);
             pair = Partners(player, survivor);
-            if (pair.Count == 2)
+            if (pair.Count >= needed)
             {
-                var best = Ordered(pair.Append(survivor)).First();
-                player.Units.RemoveAll(x => x != best && (x == survivor || pair.Contains(x)));
-                MergeItems(player, best, survivor, pair[0], pair[1]);
-                best.GrantedCopies = survivor.GrantedCopies + pair[0].GrantedCopies + pair[1].GrantedCopies;
+                var best = Ordered(pair.Take(needed).Append(survivor)).First();
+                var others = pair.Take(needed).Append(survivor).Where(x => x != best).ToArray();
+                MergeGroup(best, others[0], assisted ? null : others[1]);
+            }
+            return true;
+
+            void MergeGroup(RunUnit best, RunUnit first, RunUnit second)
+            {
+                player.Units.Remove(first);
+                if (second != null) player.Units.Remove(second);
+                MergeItems(player, best, second == null ? new[] { first } : new[] { first, second });
+                best.GrantedCopies += first.GrantedCopies + (second?.GrantedCopies ?? RivalTables.Copies(best.Stars));
                 best.Stars++;
                 awaken?.Invoke(best);
                 fusions?.Add(new Fusion(best));
             }
-            return true;
         }
 
         // Chaque palier efface l'Éveil : le joueur le (re)choisit, y compris à ★★★.

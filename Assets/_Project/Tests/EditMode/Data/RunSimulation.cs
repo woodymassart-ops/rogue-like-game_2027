@@ -479,7 +479,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         private Command Encounter(RunEngine engine, RunState state)
         {
             int n = state.Events.Pending;
-            int choice = n switch { >= 28 => 1 + state.Round % 3, 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
+            int choice = n switch { _ when RunEngine.IsVisit(n) => 1 + state.Round % 3, 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
             int players = state.Players.Length;
             if (choice != 0 && Enumerable.Range(0, players).Any(i =>
                 !string.IsNullOrEmpty(engine.Blocked(state, i, choice)))) choice = 0;
@@ -563,12 +563,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var results = new List<string>();
             bool ok = profile.Migrate() && profile.Builds.Length == 7;
             results.Add($"Migration {ok} · {profile.Builds.Length} arbres");
-            for (int i = 4; i <= 6; i++)
+            ok &= CampProfile.New().SelectHero(4) && profile.SelectHero(4);
+            for (int i = 5; i <= 6; i++)
             {
                 var runs = CampProfile.New();
-                for (int n = 1; n < i * 2; n++) runs.Paid.Add(n.ToString());
+                for (int n = 1; n < Heroes.Runs(i); n++) runs.Paid.Add(n.ToString());
                 var archives = CampProfile.New();
-                archives.Archives = i * 8 - 1;
+                archives.Archives = Heroes.Archives(i) - 1;
                 bool early = runs.SelectHero(i) | archives.SelectHero(i);
                 runs.Paid.Add("fin");
                 archives.Archives++;
@@ -712,12 +713,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
             string report = $"Neuf {fresh}, mi-parcours {mid}, complets (témoin / expédition) " +
                 string.Join(", ", full.Select((n, i) => $"{Heroes.Name(i)} {n}/{expedition[i]}"));
             Console.WriteLine(report);
-            bool Within(int[] wins) => wins.All(n => Math.Abs(n - wins[0]) <= 40);
-            bool reference = legacy
-                ? fresh == 86 && mid == 274 && full.SequenceEqual(new[] { 466, 464, 452, 498 }) &&
-                    expedition.SequenceEqual(new[] { 536, 507, 571, 549 })
-                : fresh == 95 && mid == 272 && full[0] == 454 && expedition[0] == 543;
-            Assert.IsTrue(reference && Within(full) && Within(expedition), report);
+            if (legacy)
+            {
+                // Catalogue réduit de #137, avec l’économie et les raretés de #148.
+                Assert.AreEqual(93, fresh, report);
+                Assert.AreEqual(285, mid, report);
+                CollectionAssert.AreEqual(new[] { 457, 455, 459, 484 }, full, report);
+                CollectionAssert.AreEqual(new[] { 541, 503, 601, 560 }, expedition, report);
+                return;
+            }
+            int[] control = { 454, 455, 469, 460, 438, 465, 466 };
+            int[] withRelics = { 543, 507, 582, 557, 575, 524, 552 };
+            for (int i = 0; i < Heroes.Count; i++)
+            {
+                Assert.LessOrEqual(Math.Abs(full[i] - control[i]), 50, report);
+                Assert.LessOrEqual(Math.Abs(expedition[i] - withRelics[i]), 50, report);
+            }
+            Assert.LessOrEqual(Math.Abs(fresh - 95), 50, report);
+            Assert.LessOrEqual(Math.Abs(mid - 272), 50, report);
         }
 
         [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]

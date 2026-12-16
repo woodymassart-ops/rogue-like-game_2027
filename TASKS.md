@@ -1,3 +1,12 @@
+> **#148 · Lot A économie et contenu · Codex · relu par Claude · Fait (0.71.0)**
+> - Branche `codex/147-recrues-3` · Fab dès le départ, boutique à cinq raretés, fusion des communes par deux dès le R8, Taverne, Sceau et deux bannières. Voir [règles du lot A](docs/design/lot-a-economie.md) et [mesures](docs/BALANCE.md).
+> - Roslyn C# 9 hors Unity, scripts, éditeur et EditMode compilés. 386 cas réussis avec substituts .NET, dont LongRunTests et les rencontres. RunSimulation sur 16 000 parties, écart maximal de 3,7 points face à #138. Contrôle du catalogue réduit sur 10 000 parties supplémentaires.
+> - Claude doit vérifier EditMode dans Unity et générer `148-marchand-relique`, `148-taverne-etoiles` et `148-boutique-legendaire` à 720p et 1080p. Tester la cible du Sceau sur banc et plateau, les bannières en duo et la lisibilité des raretés. Le changement de catalogue invalide les anciennes expéditions en cours, les indices des héros du profil restent stables.
+
+> **#147 · Terrain et objets des ennemis · Codex · relu par Claude · Fait (0.71.0)**
+> - Branche `codex/147-recrues-3` · En préparation, la grande barre jaune est celle de l’Autel. Terrain et objets ont chacun une icône au repos. Le survol ou le focus rétablit les détails.
+> - Compilation Roslyn C# 9 de l’UI réussie hors Unity. Simulation géométrique solo et duo sans chevauchement. À vérifier dans Unity en 720p et 1080p avec `146-plateau` et `147-focus`, puis au survol d’un ennemi équipé sur un Autel.
+
 > **#146 · Lisibilité du plateau, du HUD et du vocabulaire · Codex, relu par Claude · Fait (0.70.0)**
 > - Branche `codex/146-lisibilite-plateau-hud` · UI, styles, PrototypeShots, tests EditMode et documentation design et narrative.
 > - Roslyn C# 9 hors Unity, UI et Tests.EditMode compilés. Douze cas du glossaire, durées et portée réussis. Claude doit lancer EditMode et vérifier `146-plateau` et `146-glossaire` en 720p et 1080p, ainsi que le survol, le tactile et le duo. Voir docs/design/lisibilite.md.

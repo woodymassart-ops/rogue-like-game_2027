@@ -30,8 +30,8 @@ namespace RogueLikeGame.UI
         private bool _aiming;
         private int _remindedRound, _relicRemindedRound;
 
-        private int MaxCapacity => RunEngine.RecruitCapacity(State.Players.Length, _session.Run.Engine.MaxRank);
-        private int Capacity => RunEngine.RecruitCapacity(State.Players.Length, Player.Rank);
+        private int MaxCapacity => RunEngine.RecruitCapacity(State.Players.Length, _session.Run.Engine.MaxRank) + Player.ExpeditionRelics.Count(RunEngine.Banner);
+        private int Capacity => RunEngine.RecruitCapacity(State.Players.Length, Player);
         private int FreePlaces => Mathf.Max(0, Capacity - Deployed);
         private static int Penalty => CombatSettings.Default.OffRowAttackPenalty;
         private BoardRow Preferred(RunUnit unit) =>

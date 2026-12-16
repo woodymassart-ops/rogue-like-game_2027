@@ -375,7 +375,7 @@ namespace RogueLikeGame.UI
             public Texture2D Hover, Valid, Target;
             public bool Edge;
             public Vector2 BoardFeet, LocalFeet;
-            public VisualElement PortraitBox;
+            public VisualElement PortraitBox, TerrainBand, RestIcons;
 #if UNITY_ASSERTIONS
             public Image UnitImage;
             public Vector2? FrameAnchor;
@@ -397,6 +397,11 @@ namespace RogueLikeGame.UI
 
             public void Refresh(bool preparation)
             {
+                if (TerrainBand != null)
+                {
+                    float opacity = _hover || panel.focusController.focusedElement == this ? 1 : 0;
+                    if (TerrainBand.style.opacity.value != opacity) TerrainBand.style.opacity = opacity;
+                }
                 Texture2D art = null;
                 if (ClassListContains("acting") || ClassListContains("forecastLit") ||
                     ClassListContains("target") || ClassListContains("selected") || ClassListContains("kin") ||
@@ -449,6 +454,34 @@ namespace RogueLikeGame.UI
             tile.style.top = tile.BoardFeet.y - tile.LocalFeet.y;
             tile.style.width = 2 * tile.LocalFeet.x;
             tile.style.height = 2 * tile.LocalFeet.y;
+            if (enemy && classes == "watch")
+            {
+                // Couloir extérieur à la silhouette, entre les deux files en duo.
+                bool right = _duo ? column >= 5 : row == BoardRow.Back;
+                int gap = _duo ? 56 : 84; // unités à 90 % minimum (16/12) : le couloir s'élargit avec elles
+                int size = _duo ? 14 : 18;
+                var icons = tile.RestIcons = Box(tile, "enemyRestIcons");
+                icons.pickingMode = PickingMode.Ignore;
+                icons.style.left = tile.LocalFeet.x + (right ? gap : -gap - size);
+                icons.style.width = size;
+                if (tile.Terrain != TerrainKind.None)
+                {
+                    tile.focusable = true;
+                    foreach (var layer in _highlights.Children())
+                        if (layer.userData is TerrainCell terrain && terrain.Side == CombatSide.Enemy &&
+                            terrain.Row == row && terrain.Column == column)
+                        {
+                            tile.TerrainBand = layer;
+                            layer.style.opacity = 0;
+                            var icon = Add(icons, new Image { image = layer.Q<Image>().image,
+                                pickingMode = PickingMode.Ignore }, "enemyTerrainIcon");
+                            icon.style.width = icon.style.height = size;
+                            icon.style.borderTopColor = icon.style.borderBottomColor =
+                                icon.style.borderLeftColor = icon.style.borderRightColor = TerrainStyle(tile.Terrain).color;
+                            break;
+                        }
+                }
+            }
             string prefix = "runes/rune-" + (enemy ? "enemy-" : "ally-") + (front ? "avant-" : "arriere-");
             int width = _duo ? 42 : 60;
             var mark = Layer(_runeFloor, prefix + "repos", x - width / 2, y - 10, width, 20);

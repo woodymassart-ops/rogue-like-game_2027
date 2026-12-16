@@ -542,7 +542,7 @@ namespace RogueLikeGame.Gameplay.Run
             var rng = new Pcg32(player.ShopRandom);
             var allowed = state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
             for (int i = 0; i < player.Offers.Length; i++)
-                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed);
+                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed, Plan[state.Round].Act);
             player.ShopRandom = rng.GetState();
         }
 
@@ -615,11 +615,17 @@ namespace RogueLikeGame.Gameplay.Run
                     stock.Remaining = 0;
         }
 
-        internal static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null)
+        public static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null, int act = 1)
         {
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
-            int cost = roll < common ? 1 : roll < common + uncommon ? 2 : 3;
+            // La baisse des communes alimente les rares. Les deux derniers paliers
+            // prennent leurs points sur les peu communes, sans changer le nombre de tirages.
+            int legendary = act >= 3 ? rank : 0;
+            int epic = act >= 2 ? rank + (act == 3 ? 2 : 0) : 0;
+            if (act >= 2) common = Math.Max(5, common - 14);
+            int cost = roll >= 100 - legendary ? 5 : roll >= 100 - legendary - epic ? 4 :
+                roll < common ? 1 : roll < common + uncommon - epic - legendary ? 2 : 3;
             for (; cost >= 1; cost--)
             {
                 int total = 0;
@@ -733,8 +739,8 @@ namespace RogueLikeGame.Gameplay.Run
                     if (!credit && p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     fusions = new List<Fusion>();
                     var purchase = new RunUnit { Id = id, InstanceId = state.NextUnitId };
-                    if (!FitsFusion(p, purchase)) return FullChest();
-                    if (!Receive(p, purchase, fusions))
+                    if (!FitsFusion(p, purchase, PairFusion(state, purchase.Id))) return FullChest();
+                    if (!Receive(state, p, purchase, fusions))
                         return new CommandResult(CommandError.BenchFull, "Banc plein.");
                     SyncRelics(p);
                     created = state.NextUnitId++;
@@ -842,8 +848,8 @@ namespace RogueLikeGame.Gameplay.Run
                             if (gift == null || !gift.OnBench || gift.PendingAwakening || gift.Hero)
                                 return new CommandResult(CommandError.Transfer, "Recrue indisponible.");
                             fusions = new List<Fusion>();
-                            if (!FitsFusion(p, gift)) return FullChest();
-                            if (!Receive(p, gift, fusions)) return new CommandResult(CommandError.BenchFull, "Banc plein.");
+                            if (!FitsFusion(p, gift, PairFusion(state, gift.Id))) return FullChest();
+                            if (!Receive(state, p, gift, fusions)) return new CommandResult(CommandError.BenchFull, "Banc plein.");
                             ally.Units.Remove(gift);
                             if (p.RequestedCopy == gift.Id) p.RequestedCopy = null;
                             SyncRelics(p);

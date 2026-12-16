@@ -27,9 +27,9 @@ Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’ar
 | Dagslys Myrkhur | 2 parties ou 8 Archives | Chasseur céleste qui marque sa cible et soigne le groupe | Balancier fou |
 | Peikko | 4 parties ou 16 Archives | Alchimiste hobgobelin qui transforme les cases et lance des fioles | Compas d’arpenteur |
 | Dorchadas Myrkhur | 6 parties ou 24 Archives | Voleur du Néant qui contre un Ultime et vise les blessés | Givre d’horloge |
-| Fab | 8 parties ou 32 Archives | Lion de lumière céleste à l’avant, bouclier sur le premier rang | Clou de cercueil |
-| Sœur Lysanne | 10 parties ou 40 Archives | Prêtresse céleste du Dernier Rempart à l’arrière, boucliers et résurrection | Cloche des revenants |
-| Yunnah | 12 parties ou 48 Archives | Invokeuse de Port Vaillant à l’arrière, inversion des rangs et esprit des marées | Sifflet de Gromvir |
+| Fab | Dès le départ | Lion de lumière céleste à l’avant, bouclier sur le premier rang | Clou de cercueil |
+| Sœur Lysanne | 8 parties ou 32 Archives | Prêtresse céleste du Dernier Rempart à l’arrière, boucliers et résurrection | Cloche des revenants |
+| Yunnah | 10 parties ou 40 Archives | Invokeuse de Port Vaillant à l’arrière, inversion des rangs et esprit des marées | Sifflet de Gromvir |
 
 Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Auron est recruté ensuite.
 

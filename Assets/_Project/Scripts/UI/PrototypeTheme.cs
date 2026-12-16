@@ -764,24 +764,31 @@ namespace RogueLikeGame.UI
                 if (_tipPinned)
                 {
                     if (purchase != null)
-                        Click(heading, T("ui.shop.buy", _session.Run.Engine.GetCost(preview)), purchase, "primary unitBuy", quiet: true)
-                            .SetEnabled(canBuy);
+                    {
+                        // Woody (16/12) : une icône de bourse + le prix se repère mieux qu'un libellé.
+                        var buyButton = Click(heading, "", purchase, "primary unitBuy", quiet: true);
+                        buyButton.style.flexDirection = FlexDirection.Row;
+                        Glyph(buyButton, PrototypeGlyphs.Purse, 3);
+                        Text(buyButton, _session.Run.Engine.GetCost(preview).ToString(), "unitBuyCost");
+                        buyButton.tooltip = T("ui.shop.buy", _session.Run.Engine.GetCost(preview));
+                        buyButton.SetEnabled(canBuy);
+                    }
                     var close = Click(heading, "", () => HideTip(), "unitClose");
                     Glyph(close, PrototypeGlyphs.Cross);
                     close.tooltip = "Fermer (Échap)";
                 }
 
                 var tags = Box(_tip, "row unitTags");
-                void Tag(string label, string glyph = null, string icon = null)
+                void Tag(string label, string glyph = null, string icon = null, int rarity = 0)
                 {
                     var tag = Box(tags, "row unitChip");
                     if (glyph != null) Glyph(tag, glyph);
                     if (icon != null) Icon(tag, icon);
-                    Text(tag, label, "detail");
+                    Text(tag, label, "detail" + (rarity > 0 ? " rarity" + rarity : ""));
                 }
                 Tag(UiText.Name("race." + unit.Race, unit.Race.ToString()), "sceau");
                 if (unit.Element != Element.None) Tag(ElementName(unit.Element), icon: unit.Element.ToString());
-                if (data != null && data.Cost > 0) Tag("◆ " + UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)));
+                if (data != null && data.Cost > 0) Tag("◆ " + UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)), rarity: data.Cost);
                 var range = UiText.AttackRange(unit.Offensive.Targeting);
                 Tag(range.Label, range.Glyph);
                 var row = unit.PreferredRow ?? data?.RecommendedRow;

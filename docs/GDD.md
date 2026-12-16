@@ -14,6 +14,7 @@ Conventions de ce document :
 
 | Sujet | Décision (Woody) |
 |---|---|
+| Nom du jeu | **Dernier Rempart** (choisi le 16/12/2026, d’après l’Ordre du Dernier Rempart). Le nom du projet Unity et de l’exécutable reste « Rogue Like Game » pour l’instant. |
 | Genre | Auto-battler roguelike **coopératif au tour par tour** (esprit The Bazaar / Teamfight Tactics) |
 | Art | 2D pixel art « **Épopée 16 bits** », unités 32×32, boss 64×64 |
 | Plateformes | PC Windows, puis Android / iOS |

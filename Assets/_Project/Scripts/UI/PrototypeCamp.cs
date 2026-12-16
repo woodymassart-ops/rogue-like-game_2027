@@ -215,6 +215,12 @@ namespace RogueLikeGame.UI
                 prompt.style.display = DisplayStyle.None;
                 var banner = Box(page, "campBar");
                 var balance = Text(banner, "", "gold center");
+                // Woody (16/12) : la monnaie d'Archives doit se lire d'un coup d'œil, en haut à droite.
+                var purse = Box(page, "row archiveChip");
+                purse.pickingMode = PickingMode.Ignore;
+                Glyph(purse, PrototypeGlyphs.Archive, 3);
+                var archives = Text(purse, "", "archiveCount");
+                Text(purse, "Archives", "archiveLabel");
                 var loadout = Text(banner, "", "center");
                 var hints = Text(page, "Tab · bâtiment suivant     E / Entrée / A · entrer", "domainHelp");
                 var exit = ui.Click(page, "Retour au menu", ui.Title, "campExit");
@@ -239,7 +245,8 @@ namespace RogueLikeGame.UI
 
                 void Refresh(string message = "")
                 {
-                    balance.text = $"Domaine Steinhart   ·   {p.Archives} Archives   ·   Menace {p.Threat}";
+                    balance.text = $"Domaine Steinhart   ·   Menace {p.Threat}";
+                    archives.text = p.Archives.ToString();
                     loadout.text = $"{Heroes.Name(p.Tree.Hero)} · {HeroTreeCatalog.Summary(p.Tree)}";
                     if (shown != p.Tree.Hero)
                     {
@@ -492,12 +499,12 @@ namespace RogueLikeGame.UI
             "Pactes et salles de boss à +20 % PV et +2 ATQ au total"
         };
 
-        private int _partnerHero = 1;
+        private int _partnerHero = 4;
 
         private void HeroSelector(VisualElement panel, CampProfile profile, Action refresh, bool duo)
         {
             int main = profile.Tree.Hero;
-            if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 1 : 0;
+            if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 4 : 0;
             void Row(bool partner)
             {
                 bool narrow = _mobile || panel.ClassListContains("onlineHeroes");
@@ -540,7 +547,7 @@ namespace RogueLikeGame.UI
             for (int i = 1; i < Heroes.Count; i++)
                 if (!profile.Available(i))
                 {
-                    Text(panel, $"{Heroes.Name(i)} après {Heroes.Runs(i)} parties ou {Heroes.Archives(i)} Archives cumulées.", "center wrap treeLead");
+                    Text(panel, UiText.T("ui.portal.start") + $" {Heroes.Name(i)} après {Heroes.Runs(i)} parties ou {Heroes.Archives(i)} Archives cumulées.", "center wrap treeLead");
                     break;
                 }
         }
@@ -650,7 +657,7 @@ namespace RogueLikeGame.UI
                 foreach (ExpeditionRelic relic in Enum.GetValues(typeof(ExpeditionRelic)))
                 {
                     var info = ExpeditionCard(relic);
-                    bool known = (int)relic < p.RelicPool;
+                    bool known = RunEngine.Banner(relic) || (int)relic < p.RelicPool;
                     var row = Box(panel, "row");
                     if (known) RelicArt(row, relic, 24);
                     else Glyph(row, PrototypeGlyphs.Lock, 2);

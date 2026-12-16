@@ -27,7 +27,9 @@ namespace RogueLikeGame.UI
                 var targets = new int[2];
                 var donations = new int[2];
                 bool duo = ui.State.Players.Length == 2;
-                var card = Stories[n-1];
+                var card = n == RunEngine.Tavern
+                    ? new[] { UiText.T("ui.tavern.title"), UiText.T("ui.tavern.story") } : Stories[n-1];
+                var engine = ui._session.Run.Engine;
                 int resident = RunEngine.Resident(n);
                 int rep = resident == 0 ? 0 : RunEngine.Reputation(ui.State.Events,resident);
                 ui._audio.Play(Sound.MetaPage, forcedTake: 2);
@@ -102,6 +104,10 @@ namespace RogueLikeGame.UI
                         Cycle(targets,RunEngine.StarTargets(p).Select(u => (u.InstanceId,Name(u))).ToArray(),"À renforcer");
                     if (n == RunEngine.DuoBook)
                         Cycle(donations,p.Chest.Select(x => (x.InstanceId,x.Definition.Name)).ToArray(),"Dans ta malle");
+                    var offer = n == RunEngine.Tavern ? engine.TavernOffer(ui.State, player) : default;
+                    string Location(RunUnit unit) => Name(unit) + (unit.OnBench ? " · banc " : " · " + (unit.Row == RogueLikeGame.Gameplay.Combat.BoardRow.Front ? "avant " : "arrière ")) + (unit.Column + 1);
+                    if (n == RunEngine.Tavern && offer.stars == 0)
+                        Cycle(targets,RunEngine.SealTargets(p).Select(u => (u.InstanceId,Location(u))).ToArray(),"À renforcer");
                     string gift = Name(RunEngine.Gift(p,gifts[player]));
                     for (int k = 1; k <= RunEngine.ChoiceCount(n); k++)
                     {
@@ -109,6 +115,9 @@ namespace RogueLikeGame.UI
                         string item = ManorItems.Find(RunEngine.EventItem(ui.State,player,c-1)).Name;
                         string label = n switch
                         {
+                            RunEngine.Tavern when offer.stars == 0 => UiText.T("ui.tavern.seal",
+                                RunEngine.SealTargets(p).Where(u => u.InstanceId == targets[player]).Select(Location).FirstOrDefault() ?? "—", offer.price),
+                            RunEngine.Tavern => UiText.T("ui.tavern.recruit", offer.id == null ? "—" : ui.DataFor(offer.id).DisplayName, offer.stars, offer.price),
                             _ when RunEngine.IsVisit(n) => RunEngine.Information(n,c) switch
                             {
                                 Disclosure.Vague => card[c+1] + " · Trahir (flou) — " + card[5],

@@ -1,5 +1,25 @@
 # BALANCE — Chiffrage du prototype
 
+## #148 · Économie et contenu · 16 décembre 2026 · Codex
+
+Même protocole que #138. Exécution .NET hors Unity de la boucle de RunSimulation.PrincipalWinRates par profil, catalogue généré en mémoire, graines 1 à 1 000, Rival 1, solo M0, 22 rounds. Les écarts en points comparent chaque résultat à sa propre référence #138.
+
+| Titulaire | Témoin | Écart | Expédition | Écart |
+|---|---:|---:|---:|---:|
+| Auron | 46,3 % | +0,9 | 55,8 % | +1,5 |
+| Dagslys | 45,0 % | −0,5 | 50,5 % | −0,2 |
+| Peikko | 43,2 % | −3,7 | 57,6 % | −0,6 |
+| Dorchadas | 46,9 % | +0,9 | 53,8 % | −1,9 |
+| Fab | 43,2 % | −0,6 | 54,9 % | −2,6 |
+| Sœur Lysanne | 47,6 % | +1,1 | 52,5 % | +0,1 |
+| Yunnah | 43,9 % | −2,7 | 55,5 % | +0,3 |
+
+Auron neuf gagne 86 parties (−0,9 point), à mi-parcours 280 (+0,8). Les 16 configurations restent à moins de 5 points. Le bot quitte les mystères et prend la première récompense. Ces chiffres ne mesurent donc pas l’avantage des achats ciblés en Taverne ou des deux places supplémentaires.
+
+Contrôle complémentaire sur les 10 profils du catalogue réduit de #137, avec les règles de #148. Auron neuf puis intermédiaire donne 93 et 285 victoires. Dans l’ordre Auron, Dagslys, Peikko et Dorchadas, les profils complets donnent 457, 455, 459 et 484 en témoin, puis 541, 503, 601 et 560 en expédition. Ces 10 000 parties servent au contrôle de reproductibilité.
+
+**Réglage.** Dès l’acte II, les communes perdent 14 points de tirage, avec un plancher à 5 %. Les rares récupèrent ces points pour compenser la fusion par deux. Les épiques prennent autant de points que le rang sur les peu communes en acte II, puis le rang + 2 en acte III. Les légendaires prennent également le rang en points en acte III. Voir le [barème des offres et des réserves](design/lot-a-economie.md).
+
 ## #138 · Sept héros · 15 décembre 2026 · Codex
 
 Même protocole que #137, graines 1 à 1 000, Rival 1, bot Raisonnable, solo M0 sur 22 rounds, 7 améliorations et choix 1/1/1/1. La colonne Expédition ouvre les 10 reliques et 10 moteurs. Les écarts sont en points par rapport à Auron dans la même colonne.

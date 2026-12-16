@@ -107,12 +107,34 @@ namespace RogueLikeGame.UI
                 var b = Map(r.xMax, r.yMax);
                 var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
                 if (rect.width <= 0 || rect.height <= 0) throw new InvalidOperationException("Silhouette vide");
+                // Unités à 90 % minimum (Woody) : rangs voisins qui se touchent (~25 % du cadre, pieds sur tête) tolérés, pas une unité cachée.
                 foreach (var prior in bounds)
-                    if (rect.Overlaps(prior))
+                {
+                    float w = Mathf.Min(rect.xMax, prior.xMax) - Mathf.Max(rect.xMin, prior.xMin);
+                    float h = Mathf.Min(rect.yMax, prior.yMax) - Mathf.Max(rect.yMin, prior.yMin);
+                    float smaller = Mathf.Min(rect.width * rect.height, prior.width * prior.height);
+                    if (w > 0 && h > 0 && w * h > .3f * smaller)
                         throw new InvalidOperationException($"Silhouettes superposées : {prior} et {rect}");
+                }
                 bounds.Add(rect);
             }
             if (bounds.Count < 10) throw new InvalidOperationException("Plateau de contrôle incomplet");
+            foreach (var entry in _enemyTiles)
+            {
+                var tile = (RuneSlot)entry.Value;
+                var icons = tile.RestIcons;
+                int items = EnemyAt(entry.Key.Item1, entry.Key.Item2).Items?.Count ?? 0;
+                int expected = items + (tile.Terrain == TerrainKind.None ? 0 : 1);
+                if (icons.childCount != expected || tile.TerrainBand?.resolvedStyle.opacity > 0)
+                    throw new InvalidOperationException($"Indicateurs ennemis incorrects au repos en {entry.Key}");
+                foreach (var icon in icons.Children())
+                {
+                    var rect = icon.worldBound;
+                    var hit = bounds.FirstOrDefault(sprite => sprite.Overlaps(rect));
+                    if (icons.resolvedStyle.opacity <= 0 || rect.width <= 0 || rect.height <= 0 || hit != default)
+                        throw new InvalidOperationException($"Pastille masquée ou sur un sprite en {entry.Key} : {rect} (sprite {hit})");
+                }
+            }
         }
 
         private void CheckPreparationLayout()
@@ -215,6 +237,13 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "146-plateau") CheckRestingUnits();
+                    if (name == "147-focus")
+                    {
+                        var focused = _enemyTiles.Values.OfType<RuneSlot>()
+                            .Single(t => t.panel.focusController.focusedElement == t);
+                        if (focused.TerrainBand.resolvedStyle.opacity < 1 || focused.RestIcons.resolvedStyle.opacity > 0)
+                            throw new InvalidOperationException("Bande de terrain absente ou pastille encore visible au focus");
+                    }
                     if (name == "146-glossaire" && (_definition.resolvedStyle.display == DisplayStyle.None ||
                         !_definition.text.Contains(UiText.T(_mobile ? "glossary.Rival" : "glossary.Mana"))))
                         throw new InvalidOperationException("Infobulle du glossaire absente");
@@ -577,6 +606,29 @@ namespace RogueLikeGame.UI
                         GiveUnit(rank == BoardRow.Front ? "brok" : "dagslys", false, rank, column);
             RefreshPreparation(true);
             yield return Capture("146-plateau");
+            var terrainTile = _enemyTiles.Values.OfType<RuneSlot>().First(t => t.Terrain != TerrainKind.None);
+            terrainTile.Focus();
+            yield return null; // Laisser la couche des terrains suivre le focus avant la capture.
+            yield return Capture("147-focus");
+            CreateRun(ReferenceSeed, forceDiscovery: false);
+            _lesson = Lesson.Off;
+            State.Round = 15;
+            State.Route = new string('0', State.Round);
+            _session.Run.Engine.AdvanceRival(State, 16);
+            Player.Rank = 6;
+            Player.Lueurs = 25;
+            Player.Offers[0] = "simplepaul";
+            Player.Offers[1] = "seredon";
+            Prepare();
+            yield return Capture("148-boutique-legendaire");
+            Player.MerchantOffers = new[] { "marteau_egide", "prisme_echo", RunEngine.RelicOfferId(ExpeditionRelic.DawnBanner) };
+            Player.MerchantPrices = new[] { 4, 7, RunEngine.MerchantRelicPrice };
+            ShowMerchant();
+            yield return Capture("148-marchand-relique");
+            CloseRelic();
+            State.Events.Pending = RunEngine.Tavern;
+            OpenMystery();
+            yield return Capture("148-taverne-etoiles");
             CreateRun(ReferenceSeed, forceDiscovery: false, shotRelicPool: 6);
             _lesson = Lesson.Off;
             Prepare();

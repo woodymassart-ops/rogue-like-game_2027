@@ -22,6 +22,157 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _engine = PrototypeManor.CreateEngine(_db, 22);
         }
 
+        [Test]
+        public void PortalStartsWithAuronAndFab()
+        {
+            var profile = CampProfile.New();
+            CollectionAssert.AreEqual(new[] { 0, 4 }, Enumerable.Range(0, Heroes.Count).Where(profile.Available));
+            Assert.IsTrue(profile.SelectHero(4));
+            CollectionAssert.AreEqual(new[] { 0, 2, 4, 6, 0, 8, 10 }, Enumerable.Range(0, Heroes.Count).Select(Heroes.Runs));
+            Assert.AreEqual(40, Heroes.Archives(6));
+        }
+
+        [Test]
+        public void LegendaryWakeAndEpicRoster()
+        {
+            var paul = ((UnitData)_db.FindById("simplepaul")).ToDefinition();
+            Assert.AreEqual(TargetRule.EnemyAll, paul.Ultimate.Targeting);
+            Assert.AreEqual(52, paul.Ultimate.Effects[0].Flat);
+            Assert.AreEqual(5, _engine.GetCost("simplepaul"));
+            foreach (var id in new[] { "seredon", "canon", "toltaak" }) Assert.AreEqual(4, _engine.GetCost(id));
+        }
+
+        [Test]
+        public void FivePricesRespectActAndRank()
+        {
+            int[] Counts(int act, int rank)
+            {
+                var rng = new RogueLikeGame.Gameplay.Random.Pcg32(17, 0);
+                var pool = Enumerable.Range(1, 5).Select(i => new Stock { Id = i.ToString(), Remaining = 10000 }).ToArray();
+                var counts = new int[6];
+                for (int i = 0; i < 10000; i++)
+                    counts[int.Parse(RunEngine.Draw(pool, rank, rng, int.Parse, act: act))]++;
+                return counts;
+            }
+            var early = Counts(1, 1);
+            var mid = Counts(2, 1);
+            Assert.Greater(early[1], 7000);
+            Assert.AreEqual(0, early[4] + early[5] + mid[5]);
+            Assert.Greater(mid[3], early[3]);
+            Assert.Greater(mid[4], 0);
+            Assert.Greater(Counts(3, 6)[5], Counts(3, 1)[5]);
+        }
+
+        [TestCase(1, 1, 1)]
+        [TestCase(8, 1, 3)]
+        [TestCase(15, 2, 1)]
+        public void CommonPairsCascadeAndReturnOnlyRealCopies(int round, int cost, int expected)
+        {
+            var s = _engine.Create(17);
+            s.Round = round;
+            var p = s.Players[0];
+            p.Lueurs = 30;
+            var stock = s.Reserve.First(x => x.Remaining >= 4 && _engine.GetCost(x.Id) == cost);
+            for (int i = 0; i < 4; i++)
+            {
+                stock.Remaining--;
+                p.Offers[0] = stock.Id;
+                Assert.IsTrue(_engine.Apply(s, Command.Buy(0, round, 0, stock.Id)).Success);
+            }
+            var last = p.Units.Single(x => x.Id == stock.Id && x.Stars == expected);
+            if (expected == 3) Assert.AreEqual(5, last.GrantedCopies);
+        }
+
+        [Test]
+        public void CommonPairFitsOnFullBenchAndReturnsTwoCopies()
+        {
+            var s = _engine.Create(17);
+            var p = s.Players[0];
+            s.Round = 8;
+            var stock = s.Reserve.First(x => x.Remaining >= 2 && _engine.GetCost(x.Id) == 1);
+            int original = stock.Remaining;
+            stock.Remaining -= 2;
+            for (int i = 0; i < RunEngine.BenchSize; i++)
+                p.Units.Add(new RunUnit { Id = i == 0 ? stock.Id : "seredon", InstanceId = s.NextUnitId++, OnBench = true, Column = i });
+            p.Offers[0] = stock.Id;
+            Assert.AreEqual(2, RunEngine.FusionStarsOnBuy(p, stock.Id, _engine.PairFusion(s, stock.Id)));
+            Assert.IsTrue(_engine.Apply(s, Command.Buy(0, s.Round, 0, stock.Id)).Success);
+            var unit = p.Units.Single(x => x.Id == stock.Id);
+            Assert.AreEqual(2, unit.Stars);
+            Assert.IsTrue(_engine.Apply(s, Command.Sell(0, s.Round, unit.InstanceId)).Success);
+            Assert.AreEqual(original, stock.Remaining);
+        }
+
+        [TestCase(0, true)]
+        [TestCase(0, false)]
+        [TestCase(2, true)]
+        [TestCase(3, true)]
+        public void TavernChargesOnceAndTargetsOnlyOneStar(int stars, bool bench)
+        {
+            var s = Enumerable.Range(1, 200).Select(i => _engine.Create((ulong)i)).First(run =>
+            {
+                run.Events.Pending = RunEngine.Tavern;
+                return _engine.TavernOffer(run, 0).stars == stars;
+            });
+            var p = s.Players[0];
+            var offer = _engine.TavernOffer(s, 0);
+            Assert.AreEqual(stars == 0 ? 8 : stars == 2 ? 9 : 18, offer.price);
+            p.Lueurs = offer.price - 1;
+            var target = new RunUnit { Id = "thierry", InstanceId = s.NextUnitId++, OnBench = bench, Column = 1 };
+            p.Units.Add(target);
+            var cmd = Command.Mystery(1, 1, targets: new[] { target.InstanceId, 0 });
+            Assert.IsFalse(_engine.Apply(s, cmd).Success);
+            p.Lueurs++;
+            if (stars == 0) Assert.IsFalse(_engine.Apply(s, Command.Mystery(1, 1)).Success);
+            Assert.IsTrue(_engine.Apply(s, cmd).Success);
+            Assert.IsFalse(_engine.Apply(s, cmd).Success);
+            if (stars == 0) Assert.AreEqual(2, target.Stars);
+            else Assert.IsTrue(p.Units.Any(x => x.OnBench && x.Id == offer.id && x.Stars == stars));
+        }
+
+        [TestCase(6)]
+        [TestCase(7)]
+        public void EliteAndBossCanDropBothBanners(int round)
+        {
+            var drops = new HashSet<ExpeditionRelic>();
+            for (ulong seed = 1; seed <= 120 && drops.Count < 2; seed++)
+            {
+                var state = _engine.Create(seed, relicPool: 3);
+                Assert.IsTrue(_engine.Apply(state, new Command { Kind = CommandKind.ChooseExpeditionRelic, Round = 1 }).Success);
+                state.Round = round;
+                Resolve(state);
+                var p = state.Players[0];
+                if (!RunEngine.TryParseRelicOffer(p.Loot[2], out var banner)) continue;
+                Assert.IsTrue(RunEngine.Banner(banner));
+                drops.Add(banner);
+                if (p.RelicChoices.Length > 0)
+                    Assert.IsTrue(_engine.Apply(state, new Command { Kind = CommandKind.ChooseExpeditionRelic, Round = state.Round }).Success);
+                Assert.IsTrue(_engine.Apply(state, Command.ChooseLoot(0, state.Round, 2)).Success);
+                Assert.IsTrue(_engine.ValidateLoad(JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state))).Success);
+            }
+            Assert.AreEqual(2, drops.Count);
+        }
+
+        [Test]
+        public void MerchantAndEliteShareOneBannerPerAct()
+        {
+            var s = _engine.Create(17, relicPool: 3);
+            var p = s.Players[0];
+            Assert.IsTrue(_engine.Apply(s, new Command { Kind = CommandKind.ChooseExpeditionRelic, Round = 1 }).Success);
+            p.Rank = 6;
+            p.MerchantOffers = new[] { "", "", RunEngine.RelicOfferId(ExpeditionRelic.DawnBanner) };
+            p.MerchantPrices = new[] { 4, 7, RunEngine.MerchantRelicPrice };
+            p.Lueurs = 12;
+            Assert.IsTrue(_engine.Apply(s, Command.BuyMerchantSlot(0, 1, 2)).Success);
+            Assert.AreEqual(0, p.Lueurs);
+            Assert.AreEqual(8, RunEngine.RecruitCapacity(1, p));
+            p.Loot.AddRange(new[] { "dard", "cendre_vive", RunEngine.RelicOfferId(ExpeditionRelic.NightBanner) });
+            Assert.IsFalse(_engine.Apply(s, Command.ChooseLoot(0, 1, 2)).Success);
+            s.Round = 8;
+            Assert.IsTrue(_engine.Apply(s, Command.ChooseLoot(0, 8, 2)).Success);
+            Assert.AreEqual(9, RunEngine.RecruitCapacity(1, p));
+        }
+
         [TestCase(0)]
         [TestCase(1)]
         public void Preview_CentralShieldUsesSameRowAndResolvesSwap(int owner)

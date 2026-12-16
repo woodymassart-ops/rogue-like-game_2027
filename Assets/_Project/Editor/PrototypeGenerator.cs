@@ -145,8 +145,8 @@ namespace RogueLikeGame.EditorTools
                 3, Race.None, Element.Crystallization);
             Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
-                Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(22), "Lent à se réveiller, puis frappe tout le monde."),
-                3, Race.Human, Element.Abyssal);
+                Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(52), "Lent à se réveiller, puis frappe tout le monde."),
+                5, Race.Human, Element.Abyssal);
             Unit("elena", "Elena", Front, 62, 4, 2, 4, 60, "Rapport de mission",
                 Defense("elena", "Bouclier de guilde", 15, Shield(14)),
                 Ult("elena", "Ordre de mission", AllyFrontRow, Shield(15), "Tout l’avant allié se met à couvert."),
@@ -158,7 +158,7 @@ namespace RogueLikeGame.EditorTools
             Unit("toltaak", "Toltaak", Front, 85, 9, 1, 4, 80, "Griffe dorée",
                 Defense("toltaak", "Écailles d’or", 20, Shield(16)),
                 Ult("toltaak", "Voix ennemie", EnemyColumn, Damage(20), "Frappe toute une colonne ennemie."),
-                3, Race.Dragon, Element.Destruction);
+                4, Race.Dragon, Element.Destruction);
             // #105 · Gardiens du Labyrinthe.
             Unit("porte", "Porte parlante", Front, 78, 3, 3, 3, 60, "Coup de battant",
                 Defense("porte", "Double verrou", 15, Shield(16)),
@@ -188,12 +188,12 @@ namespace RogueLikeGame.EditorTools
             Unit("canon", "Canon à éther", Back, 48, 7, 1, 3, 90, "Étincelle",
                 Defense("canon", "Blindage", 15, Shield(14)),
                 Ult("canon", "Rayon d’éther", EnemyColumn, Damage(34)),
-                3, Race.None, Element.Destruction);
+                4, Race.None, Element.Destruction);
             // Seredon Steinhart, père d'Aurun (demande de Woody, 14/12) : chef de la garde rapprochée, lances de lumière.
             Unit("seredon", "Seredon", Front, 80, 6, 2, 4, 80, "Lance d’argent",
                 Defense("seredon", "Garde du Faucon", 20, Shield(18)),
                 Ult("seredon", "Phalange illuminée", AllyAll, Shield(12), "Des lances de lumière entourent l’équipe."),
-                3, Race.Human, Element.Celestial);
+                4, Race.Human, Element.Celestial);
             // #103 · lot C du roster JDR : l'Atelier de Gromvir et la Chope salée.
             Unit("herdoick", "Herdoick", Back, 42, 4, 1, 4, 60, "Clé de serrage",
                 Defense("herdoick", "Plan de repli", 15, Shield(10)),

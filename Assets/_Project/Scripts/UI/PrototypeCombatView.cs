@@ -241,6 +241,8 @@ namespace RogueLikeGame.UI
             foreach (string id in enemy.Items)
             {
                 var item = _session.Run.Engine.ItemById(id);
+                if (parent is RuneSlot slot && slot.RestIcons != null)
+                    ItemArt(slot.RestIcons, item, _duo ? 14 : 18);
                 var socket = Box(parent, "socket dot" + item.Slot);
                 int size = parent.ClassListContains("turn") ? 14 : 18;
                 ItemSource(socket, new ItemInstance { Id = id }, size, false);

@@ -99,7 +99,7 @@ namespace RogueLikeGame.Tests.EditMode
                     int cost = _engine.GetCost(id);
                     byCost[cost] = byCost.TryGetValue(cost, out int n) ? n + 1 : 1;
                 }
-                Assert.AreEqual(3, byCost.Count, "Les trois rangs de coût doivent rester représentés.");
+                CollectionAssert.IsSubsetOf(new[] { 1, 2, 3 }, byCost.Keys);
                 foreach (var count in byCost.Values)
                     Assert.LessOrEqual(count, RunEngine.RotationPerCost);
 

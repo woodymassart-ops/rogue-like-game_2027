@@ -1,4 +1,5 @@
 using System;
+using RogueLikeGame.Gameplay.Random;
 using System.Collections.Generic;
 using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
@@ -17,11 +18,27 @@ namespace RogueLikeGame.Gameplay.Run
         CoffinNail = 6,
         SurveyorCompass = 7,
         ClockworkFrost = 8,
-        RevenantBell = 9
+        RevenantBell = 9,
+        DawnBanner = 10,
+        NightBanner = 11
     }
 
     public sealed partial class RunEngine
     {
+        // Les bannières sont hors du tirage du Seuil et des haltes.
+        public static bool Banner(ExpeditionRelic relic) => relic is ExpeditionRelic.DawnBanner or ExpeditionRelic.NightBanner;
+        private static bool Eligible(RunState state, ExpeditionRelic relic) =>
+            (uint)relic < state.RelicPool || state.RelicPool > 0 && Banner(relic);
+
+        private static ExpeditionRelic? BannerOffer(RunState state, int act, Pcg32 rng)
+        {
+            if (state.RelicPool == 0 || state.Players.Any(p => p.BoardRelicAct == act) || rng.NextInt(5) != 0) return null;
+            var available = new[] { ExpeditionRelic.DawnBanner, ExpeditionRelic.NightBanner }
+                .Where(b => !state.Players.Any(p => p.ExpeditionRelics.Contains(b) ||
+                    p.Loot.Contains(RelicOfferId(b)) || p.MerchantOffers.Contains(RelicOfferId(b)))).ToArray();
+            return available.Length == 0 ? null : available[rng.NextInt(available.Length)];
+        }
+
         public const int TotalRelics = 10;
         public const int TotalEngineItems = 10;
         public const string RelicOfferPrefix = "relic:";
@@ -146,7 +163,7 @@ namespace RogueLikeGame.Gameplay.Run
                     p.MerchantOffers.Length != p.MerchantPrices.Length ||
                     p.MerchantOffers.Length is not (0 or 3) ||
                     p.MerchantPrices.Any(price => price < 0) ||
-                    p.MerchantRelicAct is < 0 or > 3 ||
+                    p.BoardRelicAct is < 0 or > 3 || p.MerchantRelicAct is < 0 or > 3 ||
                     p.QueuedLoot == null || p.QueuedLoot.Count is not (0 or 3) ||
                     p.BonusFreeRolls is < 0 or > 1 || p.BellRolls is < 0 or > 1 ||
                     p.BellSales is < 0 or > 3 || p.BellAttack is < 0 or > 6 || p.BellHealth is < 0 or > 24 ||
@@ -154,7 +171,7 @@ namespace RogueLikeGame.Gameplay.Run
                     (p.Ready || state.Round is not (1 or 8 or 15) || state.Phase != RunPhase.Preparation)) return false;
                 foreach (var r in p.ExpeditionRelics)
                 {
-                    if ((uint)r >= state.RelicPool || (owned & (1 << (int)r)) != 0) return false;
+                    if (!Eligible(state, r) || (owned & (1 << (int)r)) != 0) return false;
                     owned |= 1 << (int)r;
                 }
                 foreach (var r in p.RelicChoices)
@@ -167,7 +184,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (string.IsNullOrEmpty(entry)) continue;
                     if (TryParseRelicOffer(entry, out var mr))
                     {
-                        if ((uint)mr >= state.RelicPool || (owned & (1 << (int)mr)) != 0) return false;
+                        if (!Eligible(state, mr) || (owned & (1 << (int)mr)) != 0) return false;
                     }
                     else if (ManorItems.Find(entry) == null) return false;
                 }

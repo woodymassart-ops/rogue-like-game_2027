@@ -288,34 +288,12 @@ namespace RogueLikeGame.UI
             var buttons = Box(modal, "row sellButtons");
             var cancel = Click(buttons, T("ui.sell.cancel"), Close, "grow choice");
             cancel.Focus();
-            void Delay()
-            {
-                prompt.text = T("ui.sell.pending");
-                float end = Time.realtimeSinceStartup + 3;
-                _salePortrait = heading;
-                _saleTime = Time.unscaledTime + 3;
-                int shown = -1;
-                void Tick()
-                {
-                    int left = Mathf.CeilToInt(end - Time.realtimeSinceStartup);
-                    if (left > 0)
-                    {
-                        if (shown != left) cancel.text = T("ui.undo", name, left);
-                        shown = left;
-                        return;
-                    }
-                    Close();
-                    Send(Command.Sell(Me, State.Round, unit.InstanceId));
-                }
-                Tick();
-                ScheduleGuarded(modal, Tick).Every(100);
-            }
             Button confirm = null;
+            // Woody (16/12) : une fois la vente validée, elle est immédiate (plus de compte à rebours de 3 s).
             confirm = Click(buttons, T("ui.sell.button", _session.Run.Sale(unit)), () =>
             {
-                confirm.RemoveFromHierarchy();
-                cancel.Focus();
-                Delay();
+                Close();
+                Send(Command.Sell(Me, State.Round, unit.InstanceId));
             }, "grow primary");
         }
     }

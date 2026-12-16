@@ -61,6 +61,8 @@ namespace RogueLikeGame.UI
             ExpeditionRelic.ClockworkFrost => ("clockwork_frost", "Givre d’horloge",
                 "Chaque Étourdissement, Gel ou Ralentissement inflige 6 dégâts bruts et −10 mana. Immunité Gel réduite à 1 action.",
                 "L’Ultime d’Auron ralentit ses cibles · Contrôle"),
+            ExpeditionRelic.DawnBanner or ExpeditionRelic.NightBanner => ("sceau",
+                T(relic == ExpeditionRelic.DawnBanner ? "ui.banner.dawn" : "ui.banner.night"), T("ui.banner.effect"), T("ui.banner.hint")),
             _ => ("revenant_bell", "Cloche des revenants",
                 "Vendre une recrue (coût ≥ 2 ou ★★+) offre +1 relance gratuite (1/round). Chaque vente (max. 3) donne +1 Atq / +4 PV (×2 dès ★★) au combattant le plus à gauche.",
                 "Auron à gauche · Ventes tactiques · Fusions")
@@ -265,7 +267,7 @@ namespace RogueLikeGame.UI
                     var info = ExpeditionCard(expRelic);
                     RelicArt(Box(card, "awakeningArt"), expRelic, 52);
                     Text(card, info.title, "gold name wrap center");
-                    Text(card, "Relique d’expédition · " + info.effect, "detail wrap");
+                    Text(card, RunEngine.Banner(expRelic) ? T("ui.banner.offer") : "Relique d’expédition · " + info.effect, "detail wrap");
                 }
                 else
                 {
@@ -302,7 +304,7 @@ namespace RogueLikeGame.UI
                 bool sold = string.IsNullOrEmpty(entryId);
                 ExpeditionRelic expRelic = default;
                 bool isRelic = !sold && RunEngine.TryParseRelicOffer(entryId, out expRelic);
-                bool blockedRelic = isRelic && (Player.MerchantRelicAct == act || State.Players.Any(p => p.ExpeditionRelics.Contains(expRelic)));
+                bool blockedRelic = isRelic && (Player.MerchantRelicAct == act || RunEngine.Banner(expRelic) && State.Players.Any(p => p.BoardRelicAct == act) || State.Players.Any(p => p.ExpeditionRelics.Contains(expRelic)));
                 bool chestFull = !sold && !isRelic && Player.Chest.Count >= RunEngine.ChestSize;
                 bool canBuy = !sold && !blockedRelic && !chestFull && Player.Lueurs >= price;
                 var card = Click(row, "", () =>
@@ -323,7 +325,7 @@ namespace RogueLikeGame.UI
                     var info = ExpeditionCard(expRelic);
                     RelicArt(Box(card, "awakeningArt"), expRelic, 52);
                     Text(card, info.title, "gold name wrap center");
-                    Text(card, "Relique d’expédition · " + info.effect, "detail wrap");
+                    Text(card, RunEngine.Banner(expRelic) ? T("ui.banner.offer") : "Relique d’expédition · " + info.effect, "detail wrap");
                 }
                 else
                 {
