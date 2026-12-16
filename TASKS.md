@@ -512,3 +512,4 @@ Remarques de relecture : en sous-liste sous la tâche.
 | #140 | Animations de Fab, Lysanne et Yunnah (repos, attaque, coup, mort, Ultime) ; marche du Domaine +55 % ; portraits du Portail à hauteur égale | Antigravity (art), Claude · Fait (0.65.0) |
 | #141 | Marche 4 directions de Fab dans le Domaine (profil redessiné sans rotation) ; animations de combat de Peikko et Dorchadas ; tout héros avec une planche Domaine/<id>/ marche | Antigravity (art), Claude · Fait (0.66.0) |
 | #142 | Animations de combat des recrues, paquet 1 : Raider Brok, Crocs-de-Suie, L'Invité, Tavernier | Antigravity (art), Claude · Fait (0.67.0) |
+| #143 | Animations de combat des recrues, paquet 2 : Elena, Miguel, Haraald (Toltaak reporté : quota d'images Antigravity épuisé) | Antigravity (art), Claude · Fait (0.68.0) |
