@@ -1,5 +1,22 @@
 # Textes du prototype — Manoir des Haukke
 
+## Glossaire de la fiche et du HUD (#146)
+
+| Clé | Définition |
+|---|---|
+| `glossary.Éveil` | L’Éveil donne un nouveau pouvoir à une unité améliorée. |
+| `glossary.Assistance` | Un allié renforce l’action de son partenaire. |
+| `glossary.Famille` | Réunissez des unités du même groupe pour obtenir un bonus. |
+| `glossary.Combinaison` | Certaines unités gagnent un bonus quand elles jouent ensemble. |
+| `glossary.Relique` | Une relique donne un bonus pendant l’expédition. |
+| `glossary.Pacte` | Un pacte vous donne un avantage en échange d’une contrainte. |
+| `glossary.Contre` | Un contre est une règle ennemie qui gêne une stratégie précise. |
+| `glossary.Terrain` | Une case marquée agit sur l’unité qui s’y trouve au début du combat. |
+| `glossary.Rival` | Cet adversaire adapte son équipe à vos combats précédents. |
+| `glossary.Menace` | La Menace fixe la difficulté de l’expédition. |
+| `glossary.Ultime` | L’unité lance cette capacité quand sa réserve de mana est pleine. |
+| `glossary.Mana` | Cette énergie sert à lancer l’Ultime. |
+
 Tenu par le `narrative-designer`. Proposition de textes en français pour le prototype (GDD §9). **Rien n’est branché dans le code** : l’`ui-developer` ou Codex les passeront dans une table de localisation. L’univers et les noms viennent des JDR de Woody (`docs/sources/JDR-WOODY.md`). Aucun nom, lieu ni contenu de Warcraft, de Final Fantasy ou de Tolkien.
 
 **Ton** : doux-amer, chaleureux, drôle par touches (Peikko, Thierry). L’effet de règle d’abord, l’ambiance ensuite, jamais l’inverse.

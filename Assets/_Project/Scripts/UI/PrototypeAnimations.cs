@@ -32,6 +32,7 @@ namespace RogueLikeGame.UI
             private Texture2D[] _images;
             private int _duration;
             public float Duration => _duration / 1000f;
+            public IReadOnlyList<Texture2D> Images => _images;
 
             public bool Load(string path, int width, int height, List<Texture2D> owned)
             {

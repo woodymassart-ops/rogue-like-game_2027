@@ -1,3 +1,7 @@
+> **#146 · Lisibilité du plateau, du HUD et du vocabulaire · Codex, relu par Claude · Fait (0.70.0)**
+> - Branche `codex/146-lisibilite-plateau-hud` · UI, styles, PrototypeShots, tests EditMode et documentation design et narrative.
+> - Roslyn C# 9 hors Unity, UI et Tests.EditMode compilés. Douze cas du glossaire, durées et portée réussis. Claude doit lancer EditMode et vérifier `146-plateau` et `146-glossaire` en 720p et 1080p, ainsi que le survol, le tactile et le duo. Voir docs/design/lisibilite.md.
+
 > **#145 · Fiche d’unité, portée et portraits en boutique · Codex + Claude (netteté des sprites), relu par Claude · Fait (0.69.0)**
 > - Branche `codex/145-fiche-nettete`. Fiche épinglée sur PC, achat par bouton, échange par glissement, portée selon l’attaque, portraits centrés par code. Durées en temps dans UI, Gameplay/Run et Data. Voir docs/design/fiche-unite.md et docs/narrative/textes-prototype.md.
 > - Roslyn C# 9 hors Unity, six assemblies compilées et deux nouveaux tests réussis. Claude doit vérifier EditMode natif, captures `145-fiche` et `145-boutique`, clics, défilement, glisser-déposer et tactile. Aucun changement de Codex dans Art, aucun commit ni push.

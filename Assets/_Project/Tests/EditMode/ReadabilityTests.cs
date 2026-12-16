@@ -10,6 +10,28 @@ namespace RogueLikeGame.Tests.EditMode
     {
         private const string PixelifyPath = "Assets/_Project/UI/Fonts/PixelifySans.ttf";
 
+        [TestCase("Éveil")]
+        [TestCase("Assistance")]
+        [TestCase("Famille")]
+        [TestCase("Combinaison")]
+        [TestCase("Relique")]
+        [TestCase("Pacte")]
+        [TestCase("Contre")]
+        [TestCase("Terrain")]
+        [TestCase("Rival")]
+        [TestCase("Menace")]
+        [TestCase("Ultime")]
+        [TestCase("Mana")]
+        public void GlossaryDefinesTerm(string term)
+        {
+            string key = "glossary." + term;
+            string definition = UiText.T(key);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(definition));
+            Assert.AreNotEqual(key, definition);
+            StringAssert.DoesNotContain("tic", definition.ToLowerInvariant());
+            Assert.AreEqual(1, definition.Split('.').Length - 1);
+        }
+
         [Test]
         public void CombatDurationsUsePlayerFacingTime()
         {

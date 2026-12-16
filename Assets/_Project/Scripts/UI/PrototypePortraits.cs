@@ -159,6 +159,7 @@ namespace RogueLikeGame.UI
                 box.style.height = 128 * s;
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
+            if (onboard) image.AddToClassList("unitSprite");
             if (onboard && overhead != null)
             {
                 box.Add(overhead);
@@ -171,6 +172,25 @@ namespace RogueLikeGame.UI
                 parent.ClassListContains("foe");
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
+            // Enveloppe commune aux poses de repos pour éviter les changements de taille.
+            float radius = 1, above = 1, below = 0;
+            if (onboard)
+            {
+                box.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
+                void Include(Texture2D pose)
+                {
+                    var r = Silhouette(pose);
+                    float x = clips == null ? pose.width * .5f : data.anchor[0];
+                    float y = clips == null ? Feet(pose) : pose.height - data.anchor[1];
+                    radius = Mathf.Max(radius, Mathf.Max(x - r.xMin, r.xMax - x));
+                    above = Mathf.Max(above, r.yMax - y);
+                    below = Mathf.Max(below, y - r.yMin);
+                }
+                if (clips != null)
+                    foreach (var pose in clips.idle.Images) Include(pose);
+                else
+                    for (int i = 0; i < 3; i++) Include(frames[i].texture);
+            }
             bool leftFacing = data != null ? data.facing == "left" : FacingLeft.Contains(id.Replace("-elite", ""));
             float facing = enemy != leftFacing ? -1 : 1;
             image.style.scale = new Scale(new Vector3(facing, 1, 1));
@@ -298,6 +318,25 @@ namespace RogueLikeGame.UI
                     return;
                 }
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
+                if (onboard)
+                {
+                    // Pas vertical de 40 (34 en duo), couloirs décalés de 48 en duo.
+                    // Réserver la respiration, le flottement et les pieds sous le pivot.
+                    float pitch = (_duo ? 34 : 40) * Logical * _pixels / scale;
+                    float halfWidth = (_duo ? 19 : 30) * Logical * _pixels / scale;
+                    // Même réserve sous chaque pivot, quelle que soit la pose de la case suivante.
+                    float margin = 3 * Logical * _pixels / scale;
+                    float fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
+                        (pitch - margin) / ((above + 3) * 1.07f)));
+                    if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
+                    var size = new Scale(new Vector3(fit, fit, 1));
+                    if (!box.style.scale.value.Equals(size)) box.style.scale = size;
+                    if (overhead != null)
+                    {
+                        overhead.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
+                        overhead.style.scale = new Scale(new Vector3(1 / fit, 1 / fit, 1));
+                    }
+                }
                 if (!onboard && (texture.width > w || texture.height - feet > h))
                 {
                     image.scaleMode = ScaleMode.ScaleToFit;
@@ -429,7 +468,7 @@ namespace RogueLikeGame.UI
                     {
                         // Le haut du champ commence juste sous la frise, même pendant une ruée.
                         float ceiling = box.WorldToLocal(_field.worldBound.min).y;
-                        float available = box.contentRect.height - ceiling - overhead.layout.height - 2;
+                        float available = box.contentRect.height - ceiling - overhead.layout.height / box.style.scale.value.value.x - 2;
                         if (available > 0) aboveFeet = Mathf.Min(aboveFeet, available);
                     }
                     SetBottom(overhead, aboveFeet);

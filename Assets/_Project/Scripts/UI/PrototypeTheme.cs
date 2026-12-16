@@ -125,6 +125,21 @@ namespace RogueLikeGame.UI
             _pinnedPanel.style.display = DisplayStyle.None;
             OnSizeChanged(_pinnedPanel, PositionTip);
             SetupUnitBubble(root);
+            _definition = Text(root, "", "detail wrap glossaryTip");
+            _definition.pickingMode = PickingMode.Ignore;
+            _definition.style.display = DisplayStyle.None;
+            root.RegisterCallback<PointerOverEvent>(e =>
+            {
+                if (!_mobile && e.pointerType == PointerType.mouse) ExplainTerm(e.target as VisualElement);
+            }, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerOutEvent>(e =>
+            {
+                if (e.pointerType == PointerType.mouse && !_mobile) ExplainTerm(null);
+            }, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (_mobile || e.pointerType != PointerType.mouse) ExplainTerm(e.target as VisualElement);
+            }, TrickleDown.TrickleDown);
             HideTip();
             root.RegisterCallback<PointerDownEvent>(e =>
             {
@@ -275,9 +290,43 @@ namespace RogueLikeGame.UI
             foreach (var pose in _raised.Values) Destroy(pose);
         }
 
+        private Label _definition;
+        private static readonly string[] Terms = { "Éveil", "Assistance", "Famille", "Combinaison", "Relique", "Pacte", "Contre", "Terrain", "Rival", "Menace", "Ultime", "Mana" };
+
+        // Couche indépendante pour garder la fiche épinglée et son défilement.
+        private void ExplainTerm(VisualElement source)
+        {
+            _definition.style.display = DisplayStyle.None;
+            if (source == null) return;
+            string label = (source as TextElement)?.text;
+            for (var node = source; node != null && string.IsNullOrEmpty(label); node = node.parent)
+            {
+                if (node.ClassListContains("manaFrame")) label = "Mana";
+                else if (node.ClassListContains("rivalToggle")) label = "Rival";
+            }
+            if (string.IsNullOrEmpty(label)) return;
+            var matches = Terms.Where(term => System.Text.RegularExpressions.Regex.IsMatch(
+                label, @"\b" + term + @"s?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                .Select(term => term + " · " + T("glossary." + term));
+            string message = string.Join("\n", matches);
+            if (message.Length == 0) return;
+            _definition.text = message;
+            var root = _definition.parent;
+            var center = root.WorldToLocal(source.worldBound.center);
+            float width = Mathf.Min(340, root.contentRect.width - 24);
+            _definition.style.width = width;
+            _definition.style.left = Mathf.Clamp(center.x - width / 2, 12, root.contentRect.width - width - 12);
+            bool above = center.y > root.contentRect.height / 2;
+            _definition.style.bottom = above ? new StyleLength(root.contentRect.height - center.y + 24) : StyleKeyword.Auto;
+            _definition.style.top = above ? StyleKeyword.Auto : new StyleLength(center.y + 24);
+            _definition.style.display = DisplayStyle.Flex;
+            _definition.BringToFront();
+        }
+
         private void ClearPage()
         {
             HideTip();
+            ExplainTerm(null);
             _unitBubbles.Clear();
             ClearDiscoveryBanner();
             _stage = _foregroundLayer = _runeFloor = _highlights = null;
@@ -827,6 +876,11 @@ namespace RogueLikeGame.UI
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
                 Text(_tip, Story(unit.Id, "bio"), "detail wrap unitSection unitBio");
+                if (_tip is ScrollView)
+                {
+                    var glossary = Box(_tip, "row unitSection glossary");
+                    foreach (string term in Terms) Text(glossary, term, "detail").pickingMode = PickingMode.Position;
+                }
             }, suppressMouseOverlay: unitBubble || purchase != null);
             if (unitBubble)
             {

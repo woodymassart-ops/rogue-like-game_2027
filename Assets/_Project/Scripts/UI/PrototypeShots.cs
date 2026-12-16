@@ -92,6 +92,29 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private void CheckRestingUnits()
+        {
+            var bounds = new System.Collections.Generic.List<Rect>();
+            foreach (var tile in _allyTiles.Select(t => (VisualElement)t.Cell).Concat(_enemyTiles.Values).OfType<RuneSlot>())
+            {
+                var image = tile.PortraitBox?.Q<Image>(className: "unitSprite");
+                if (!(image?.image is Texture2D texture)) continue;
+                var r = Silhouette(texture);
+                var size = image.contentRect.size;
+                Vector2 Map(float x, float y) => image.LocalToWorld(new Vector2(
+                    size.x * x / texture.width, size.y * (1 - y / texture.height)));
+                var a = Map(r.xMin, r.yMin);
+                var b = Map(r.xMax, r.yMax);
+                var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+                if (rect.width <= 0 || rect.height <= 0) throw new InvalidOperationException("Silhouette vide");
+                foreach (var prior in bounds)
+                    if (rect.Overlaps(prior))
+                        throw new InvalidOperationException($"Silhouettes superposées : {prior} et {rect}");
+                bounds.Add(rect);
+            }
+            if (bounds.Count < 10) throw new InvalidOperationException("Plateau de contrôle incomplet");
+        }
+
         private void CheckPreparationLayout()
         {
             CheckZones(_banner, _forecast, _menuButton.parent, _rival, _synergyList, _reserve, _shop, _guide);
@@ -191,6 +214,10 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
+                    if (name == "146-plateau") CheckRestingUnits();
+                    if (name == "146-glossaire" && (_definition.resolvedStyle.display == DisplayStyle.None ||
+                        !_definition.text.Contains(UiText.T(_mobile ? "glossary.Rival" : "glossary.Mana"))))
+                        throw new InvalidOperationException("Infobulle du glossaire absente");
                     if (name == "17-menu") CheckMenuLayout();
                     if (!_mobile && name == "145-fiche")
                     {
@@ -544,6 +571,12 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");
+            for (int column = 0; column < RunEngine.ColumnsPerPlayer; column++)
+                foreach (var rank in new[] { BoardRow.Front, BoardRow.Back })
+                    if (!Player.Units.Any(u => !u.OnBench && u.Column == column && u.Row == rank))
+                        GiveUnit(rank == BoardRow.Front ? "brok" : "dagslys", false, rank, column);
+            RefreshPreparation(true);
+            yield return Capture("146-plateau");
             CreateRun(ReferenceSeed, forceDiscovery: false, shotRelicPool: 6);
             _lesson = Lesson.Off;
             Prepare();
@@ -588,6 +621,11 @@ namespace RogueLikeGame.UI
             yield return Capture("145-boutique");
             _showOffer();
             yield return Capture("145-fiche");
+            // Sur mobile, toucher l’offre ouvre le panneau d’achat rapide sans statistiques.
+            if (_mobile) ExplainTerm(_rivalButton);
+            else ExplainTerm(_tip.Q(className: "unitStats").Query<Label>().ToList().First(l => l.text.StartsWith("Mana")));
+            yield return Capture("146-glossaire");
+            ExplainTerm(null);
             yield return Capture("02b-info-unite");
             HideTip();
             int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);

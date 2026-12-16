@@ -8,6 +8,18 @@ namespace RogueLikeGame.UI
     {
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
         {
+            { "glossary.Éveil", "L’Éveil donne un nouveau pouvoir à une unité améliorée." },
+            { "glossary.Assistance", "Un allié renforce l’action de son partenaire." },
+            { "glossary.Famille", "Réunissez des unités du même groupe pour obtenir un bonus." },
+            { "glossary.Combinaison", "Certaines unités gagnent un bonus quand elles jouent ensemble." },
+            { "glossary.Relique", "Une relique donne un bonus pendant l’expédition." },
+            { "glossary.Pacte", "Un pacte vous donne un avantage en échange d’une contrainte." },
+            { "glossary.Contre", "Un contre est une règle ennemie qui gêne une stratégie précise." },
+            { "glossary.Terrain", "Une case marquée agit sur l’unité qui s’y trouve au début du combat." },
+            { "glossary.Rival", "Cet adversaire adapte son équipe à vos combats précédents." },
+            { "glossary.Menace", "La Menace fixe la difficulté de l’expédition." },
+            { "glossary.Ultime", "L’unité lance cette capacité quand sa réserve de mana est pleine." },
+            { "glossary.Mana", "Cette énergie sert à lancer l’Ultime." },
             { "element.Earth", "Terre" },
             { "element.Void", "Néant" },
             { "element.Celestial", "Céleste" },
