@@ -146,7 +146,11 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void OnApplicationFocus(bool focused) => _watchdog?.Focus(focused);
+        private void OnApplicationFocus(bool focused)
+        {
+            _watchdog?.Focus(focused);
+            MuteOnBlur(focused);
+        }
 
         private void Awake() => Boot("PrototypeGameController.Awake");
         private void OnEnable() => Boot("PrototypeGameController.OnEnable");
@@ -182,8 +186,9 @@ namespace RogueLikeGame.UI
 
         private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false)
         {
+            _speed = players == 1 ? _options.Speed : 1;
             _announcedAct = 0;
-            _lesson = PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
+            _lesson = players == 1 && PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
             ResetDiscoveryQueue();
             CloseCutIn();

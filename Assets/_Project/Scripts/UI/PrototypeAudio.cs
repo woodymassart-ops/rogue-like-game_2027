@@ -604,7 +604,9 @@ namespace RogueLikeGame.UI
             for (int i = 0; i < Parameters.Length; i++) Apply(i, Volume(i));
         }
 
-        public static float Volume(int i) => PlayerPrefs.GetFloat(Parameters[i], .8f);
+        public static float Volume(int i) => Mathf.Clamp01(
+            PlayerPrefs.GetInt(LocalOptions.Prefix + Parameters[i],
+                Mathf.RoundToInt(PlayerPrefs.GetFloat(Parameters[i], .8f) * 100)) / 100f);
 
         public void Apply(int i, float value)
         {

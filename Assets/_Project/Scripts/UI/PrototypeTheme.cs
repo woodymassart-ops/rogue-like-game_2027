@@ -10,7 +10,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private const string ReducedKey = "Manor.ReducedEffects";
+        private const string ReducedKey = LocalOptions.ReducedKey;
         private bool _reduced;
         private VisualElement _tip;
         private VisualElement _owner;
@@ -93,7 +93,7 @@ namespace RogueLikeGame.UI
 
         private void SetupPage(VisualElement root)
         {
-            _reduced = PlayerPrefs.GetInt(ReducedKey) != 0;
+            LoadOptions(root);
             _panel = GetComponent<UIDocument>().panelSettings;
             var scaleBefore = _panel.scale;
             var resolution = _panel.referenceResolution;
@@ -185,14 +185,16 @@ namespace RogueLikeGame.UI
                 panelRoot.UnregisterCallback<NavigationCancelEvent>(Cancel, TrickleDown.TrickleDown));
             Rect previous = default;
             Vector2 size = default;
+            int lastScale = 0;
             var guard = new LayoutGuard();
             void Resize()
             {
                 var safe = Screen.safeArea;
                 var screen = new Vector2(Screen.width, Screen.height);
                 if (safe.width <= 0 || safe.height <= 0) safe = new Rect(Vector2.zero, screen);
-                if (screen.x <= 0 || screen.y <= 0 || (previous == safe && size == screen)) return;
+                if (screen.x <= 0 || screen.y <= 0 || (previous == safe && size == screen && lastScale == _options.Scale)) return;
                 if (!guard.Allow(viewport)) return;
+                lastScale = _options.Scale;
                 if (_mobile)
                 {
                     previous = safe;
@@ -216,6 +218,8 @@ namespace RogueLikeGame.UI
                 previous = safe;
                 size = screen;
                 _pixels = available < 1 ? available : Mathf.Floor(available * 2) / 2;
+                // La page du plateau est fixe (1256 × 704). Respecter la zone sûre.
+                _pixels = Mathf.Min(_pixels * _options.Scale / 100f, available * 1280 / 1256);
                 float scale = _pixels / fit;
                 if (!Mathf.Approximately(_panel.scale, scale)) _panel.scale = scale;
                 BoardSafeRect = SafeAreaPanel.Board(new Rect(0, 0, safe.width / _pixels, safe.height / _pixels), false);
@@ -256,6 +260,8 @@ namespace RogueLikeGame.UI
 
         private void OnDestroy()
         {
+            RestoreDisplay();
+            if (_muted) AudioListener.pause = false;
             CloseOnline();
             if (_panel != null) _restorePanel?.Invoke();
             foreach (var asset in _temporaryData) Destroy(asset);
@@ -275,6 +281,7 @@ namespace RogueLikeGame.UI
             _session.Page.RemoveFromClassList("salon");
             _session.Page.Clear();
             _session.Page.RemoveFromClassList("home");
+            _session.Page.style.scale = StyleKeyword.Null;
             _session.Page.RemoveFromClassList("clearing");
         }
 
@@ -299,6 +306,11 @@ namespace RogueLikeGame.UI
                 ui.SelectDecor(ManorScene.Salon);
                 ui._session.Page.AddToClassList("home");
                 var menu = ui.KitWindow(ui._session.Page, "menu");
+                if (!ui._mobile)
+                {
+                    float zoom = Mathf.Clamp(ui._options.Scale / 100f * 704 / 720, 1, 1.09f);
+                    ui._session.Page.style.scale = new Scale(new Vector3(zoom, zoom, 1));
+                }
                 Text(menu, T("ui.title.tagline"), "crest");
                 Text(menu, T("ui.title.game"), "logo");
                 bool saved = PlayerPrefs.HasKey(SaveKey);
@@ -340,7 +352,7 @@ namespace RogueLikeGame.UI
                 ui.Click(departures, "Domaine Steinhart", () => ui.Camp(), "choice grow");
                 ui.Click(departures, "Graine du jour · UTC", () => StartGame(false, true), "choice grow");
                 ui.Click(menu, T("ui.replay"), () => StartGame(true), "choice");
-                ui.Options(menu);
+                ui.Click(menu, "Options", () => ui.OpenOptions(true, tutorial: () => StartGame(true)), "choice");
                 if (!Application.isMobilePlatform) ui.Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
                 ui.FocusFirst();
             }
@@ -383,6 +395,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             _lesson = _session.Run.SavedLesson;
+            _speed = State.Players.Length == 1 ? _options.Speed : 1;
             if (_session.Run.Combat != null)
             {
                 SelectDecor(CurrentScene);
@@ -437,9 +450,11 @@ namespace RogueLikeGame.UI
             var menu = MenuPanel(Resume);
             var resume = Click(menu, "Reprendre la partie", Resume, "primary");
             menu.schedule.Execute(resume.Focus);
-            Click(menu, "Options", () =>
+            Click(menu, "Options", () => OpenOptions(false), "choice");
+            Click(menu, "État de la partie", () =>
             {
                 var options = MenuPanel(PreparationMenu);
+                Text(options, $"Manche {State.Round} · {Player.Lueurs} lueurs", "gold center");
                 if (_replay == null && _session.Run.Engine.PreviewLoot(State, Me)?.Count > 0)
                     Text(options, _session.Run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
                         ? "Butin · Relique au choix" : "Butin · Objet au choix", "detail center");
@@ -449,7 +464,7 @@ namespace RogueLikeGame.UI
                     Text(options, rule.title + " · " + rule.price + " " + rule.gain, "detail wrap center");
                 }
                 if (Player.Debt > 0) Text(options, $"Dette · {Player.Debt} lueurs", "gold center");
-                Options(options, includeDiscovery: true);
+
                 var row = Box(options, "row");
                 if (_session.Run.Combat != null) Click(row, "Journal", LastCombat);
                 var back = Click(row, "Retour", PreparationMenu);
@@ -499,49 +514,7 @@ namespace RogueLikeGame.UI
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => Back());
         }
 
-        private void Options(VisualElement menu, bool includeDiscovery = false)
-        {
-            string Caption() => T("ui.options.reduced_fx") + " · " + T(_reduced ? "ui.options.reduced_fx.on" : "ui.options.reduced_fx.off");
-            Button toggle = null;
-            toggle = Click(menu, Caption(), () =>
-            {
-                _reduced = !_reduced;
-                PlayerPrefs.SetInt(ReducedKey, _reduced ? 1 : 0);
-                toggle.text = Caption();
-            }, "choice");
-            if (includeDiscovery)
-            {
-                var profile = _shooting ? Gameplay.Run.CampProfile.New() : ReadCamp();
-                AddDiscoveryToggle(menu, profile, () => { if (!_shooting && profile != null) WriteCamp(profile); },
-                    State?.Players?.Length == 2);
-            }
-            string[] labels = { "Général", "Musique", "Effets", "Interface" };
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int bus = i;
-                var row = Box(menu, "row volume");
-                Text(row, labels[i], "copy");
-                var slider = Add(row, new SliderInt(0, 20)
-                    { value = Mathf.RoundToInt(PrototypeAudio.Volume(bus) * 20) }, "grow");
-                bool dirty = false;
-                slider.RegisterValueChangedCallback(e =>
-                {
-                    float volume = e.newValue / 20f;
-                    PlayerPrefs.SetFloat(PrototypeAudio.Parameters[bus], volume);
-                    _audio.Apply(bus, volume);
-                    dirty = true;
-                });
-                void Preview()
-                {
-                    if (!dirty) return;
-                    dirty = false;
-                    if (bus == 2) _audio.Play(Sound.CmbHitHeavy);
-                    else if (bus == 3) _audio.Play(Sound.UiClick);
-                }
-                slider.RegisterCallback<PointerUpEvent>(_ => Preview(), TrickleDown.TrickleDown);
-                slider.RegisterCallback<PointerCaptureOutEvent>(_ => Preview(), TrickleDown.TrickleDown);
-            }
-        }
+
 
         private static void Icon(VisualElement parent, string key)
         {
@@ -749,13 +722,13 @@ namespace RogueLikeGame.UI
                 }
                 else Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (ultimate?.Name ?? T("ui.none")), "detail wrap");
                 string ultText = SkillText(unit, ultimate);
-                if (ultText.Length > 0) Text(_tip, ultText, "detail wrap");
+                if (_options.Details && ultText.Length > 0) Text(_tip, ultText, "detail wrap");
                 if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
                     Text(_tip, $"À {unit.PhaseThreshold} % de PV · {unit.PhaseTwo.Name}", "detail wrap");
                 if (_replay == null && enemy.Placement == null)
                 {
                     if (!_mobile) _tip.AddToClassList("recruitTip");
-                    RecruitAffinities(unit, bearer);
+                    if (_options.Details) RecruitAffinities(unit, bearer);
                 }
                 if (piece != null)
                 {
@@ -839,6 +812,12 @@ namespace RogueLikeGame.UI
                     if (tile.TerrainReason != null) Text(_tip, tile.TerrainReason, "wrap detail");
                 }
                 fill();
+                _tipTimer?.Pause();
+                if (_options.Duration > 0)
+                    _tipTimer = _tip.schedule.Execute(() =>
+                    {
+                        if (_owner == source && !_tipPinned && _purchase == null && !_mobile) HideTip();
+                    }).StartingIn(_options.Duration * 1000);
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
                 else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
                 _tip.style.display = DisplayStyle.Flex;

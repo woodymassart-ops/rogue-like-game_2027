@@ -141,9 +141,7 @@
 .veil { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(8,7,23,0.88); }
 .ghost { position: absolute; opacity: 0.85; }
 .stars { position: absolute; top: 0; right: 1px; }
-.volume { height: 40px; }
-.volume .copy { width: 110px; }
-.volume SliderInt { height: 34px; }
+
 .shop.target { border-width: 0; }
 .shop.target .buy { border-width: 2px; border-color: #ffda83; }
 .cell, .fighter, .turn { padding: 0; border-left-width: 4px; border-left-color: #9deff2; }
@@ -880,7 +878,7 @@
 .compactHud .awakening.prepMenu { margin: auto; width: 480px; max-width: 94%; padding: 10px 20px; }
 .compactHud .prepMenu .action { margin: 1px 3px; min-height: 44px; }
 .compactHud .prepMenu .menuSeed { height: 46px; }
-.compactHud .volume, .compactHud .volume SliderInt { height: 44px; margin-top: 0; margin-bottom: 0; }
+
 .segment .hudValue { color: var(--cream); margin: 0; padding: 0; }
 .segment.current .hudValue { color: var(--ink); text-shadow: none; }
 .compactHud .cutBand { height: 108px; padding: 0 12px; }
@@ -1247,3 +1245,42 @@
     font-size: 14px;
 }
 .compactHud .action.unitBubbleDetails { min-height: 44px; height: 44px; }
+
+/* Options · même fenêtre sculptée que le titre et le menu de pause. */
+.night.largeText { --body: 18px; --value: 26px; }
+.night.largestText { --body: 20px; --value: 30px; }
+.awakening.prepMenu.optionsPanel {
+    width: 980px; max-width: 95%; max-height: 96%;
+    padding: 24px 32px; align-items: stretch;
+}
+.optionsPanel.optionsFull { height: 632px; }
+.optionsPanel .optionQuestion { margin: 30px 12px; font-size: var(--value); }
+.optionsPanel .optionTabs { margin: 10px 0; }
+.optionsPanel .action, .optionsPanel .optionSlider {
+    height: 50px; min-height: 50px; flex-shrink: 0;
+    white-space: normal; font-size: var(--body); margin: 2px 3px;
+}
+.optionsPanel .optionTabs .action.activeTab {
+    color: var(--gold); border-bottom-width: 3px; border-bottom-color: var(--gold);
+}
+.optionsPanel .action:focus, .optionsPanel .optionSlider:focus {
+    border-width: 2px; border-color: var(--ally);
+}
+.optionsPanel .optionsBody { flex-grow: 1; min-height: 0; flex-basis: 0; }
+.optionsPanel .optionRow { min-height: 56px; padding: 0 10px; border-bottom-width: 1px; border-bottom-color: #504066; }
+.optionsPanel .optionSlider { width: 44%; }
+.optionsPanel .percent { width: 84px; -unity-text-align: middle-right; }
+.optionsPanel .action.optionValue { width: 40%; }
+.optionsPanel .optionFooter { margin-top: 10px; }
+.optionsPanel .detail { color: var(--muted); font-size: var(--body); margin: 6px; }
+.compactHud .optionsPanel .optionTabs .action { font-size: 15px; }
+.compactHud .awakening.prepMenu.optionsPanel { padding: 10px 14px; }
+
+.awakening.prepMenu.optionsPanel.zoomOptions { padding: 16px 24px; }
+.zoomOptions .optionTabs, .zoomOptions .optionFooter { margin: 4px 0; }
+.zoomOptions .optionRow { min-height: 48px; }
+.optionsPanel.zoomOptions .action, .optionsPanel.zoomOptions .optionSlider { height: 44px; min-height: 44px; margin: 1px 3px; }
+.optionsPanel .optionSlider .unity-base-slider__tracker { height: 6px; background-color: #504066; }
+.optionsPanel .optionSlider .unity-base-slider__dragger { background-color: #ffda83; border-color: #1b1028; }
+.home .menu .action, .prepMenu .action { min-height: 50px; }
+.compactHud .home .menu .action, .compactHud .prepMenu .action { min-height: 44px; }

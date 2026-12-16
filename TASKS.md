@@ -1,3 +1,7 @@
+> **#139 · Menu Options (son, vidéo, jeu, accessibilité, données) · Codex, relu par Claude · Fait (0.64.0)**
+> - Branche `codex/139-menu-options`. UI, styles, préférences locales, six vues PrototypeShots, tests EditMode et docs/design/options.md. Le zoom du plateau fixe et du titre est plafonné à la place disponible.
+> - Roslyn C# 9 hors Unity, six assemblies compilées. Six cas LocalOptionsTests réussis hors Unity avec System.Text.Json en remplacement de JsonUtility pour les empreintes. Claude doit vérifier EditMode natif, navigation, mixage, retour vidéo, duo et captures 139-* en 720p et 1080p. Aucun lancement d’Unity, du jeu ou de build.ps1, aucun commit ni push.
+
 > **#138 · Héros Fab, Sœur Lysanne et Yunnah · Codex, relu par Claude · Fait (0.63.0)**
 > - Branche `codex/138-heros-fab-lysanne-yunnah`. Sept héros, profil v7 étendu, arbres, affinités, Portail, recrues, Éveils, données et sprites. Fab coûte 3, Lysanne et Yunnah 2. Eau rattachée à Abyssal. L’esprit reprend le feu follet. Voir docs/BALANCE.md, docs/design/heros-et-progression.md et docs/CREDITS.md (IA à déclarer sur Steam).
 > - Roslyn C# 9 hors Unity, sept assemblies compilées, 341 tests EditMode réussis avec substituts. Simulations hors Unity parallélisées par graine, 16 000 parties #138 et 10 000 de contrôle #137. Écart maximal à Auron de 1,6 point en témoin et 3,9 en expédition. Ancien catalogue reproduit à l’identique.

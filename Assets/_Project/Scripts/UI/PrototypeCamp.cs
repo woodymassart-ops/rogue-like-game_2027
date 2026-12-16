@@ -10,7 +10,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private const string CampKey = "Manor.Camp";
+        internal const string CampKey = "Manor.Camp";
 
         private static CampProfile ReadCamp()
         {

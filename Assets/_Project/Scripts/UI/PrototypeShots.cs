@@ -191,6 +191,17 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (!_mobile && name.StartsWith("139-"))
+                    {
+                        CheckZones(RelicModal);
+                        foreach (var control in RelicModal.Query<Button>().ToList().Where(b => b.ClassListContains("action")))
+                        {
+                            var rect = control.worldBound;
+                            if (control.isElided || rect.height * _pixels < 43.9f || rect.width * _pixels < 43.9f)
+                                throw new InvalidOperationException($"Options · cible trop petite ou tronquée {control.text} {rect}");
+                            CheckZonesWithin(RelicModal.worldBound, new VisualElement[] { control });
+                        }
+                    }
                     if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
@@ -486,6 +497,15 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            string[] tabs = { "son", "video", "jeu", "accessibilite", "donnees" };
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                OpenOptions(true, i);
+                yield return Capture("139-" + tabs[i]);
+            }
+            OpenOptions(true, 4, resetShot: true);
+            yield return Capture("139-confirmation");
+            CloseRelic();
             OnlineMenu();
             _session.Page.Q<TextField>(className: "codeField").value = "ab3k9z";
             yield return Capture("01a-jonction");

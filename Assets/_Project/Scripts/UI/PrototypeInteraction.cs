@@ -9,7 +9,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private const string TutorialKey = "Manor.Peikko.Done";
+        private const string TutorialKey = LocalOptions.TutorialKey;
         private Lesson _lesson;
         private bool _retry;
         private static readonly string[] Lessons = { "", "tuto.01.buy", "tuto.02.place", "tuto.03.ranks",
@@ -253,6 +253,11 @@ namespace RogueLikeGame.UI
         {
             if (unit == null || unit.Hero) { _notice.text = T("error.sell_impossible"); return; }
             HideTip();
+            if (!_options.Confirm)
+            {
+                Send(Command.Sell(Me, State.Round, unit.InstanceId));
+                return;
+            }
             var overlay = Box(_session.Page.parent, "veil");
             _session.Page.SetEnabled(false);
             var modal = Box(overlay, "summary compact");
@@ -305,17 +310,13 @@ namespace RogueLikeGame.UI
                 Tick();
                 ScheduleGuarded(modal, Tick).Every(100);
             }
-            if (unit.Stars < 2 && changes.Count == 0) Delay();
-            else
+            Button confirm = null;
+            confirm = Click(buttons, T("ui.sell.button", _session.Run.Sale(unit)), () =>
             {
-                Button confirm = null;
-                confirm = Click(buttons, T("ui.sell.button", _session.Run.Sale(unit)), () =>
-                {
-                    confirm.RemoveFromHierarchy();
-                    cancel.Focus();
-                    Delay();
-                }, "grow primary");
-            }
+                confirm.RemoveFromHierarchy();
+                cancel.Focus();
+                Delay();
+            }, "grow primary");
         }
     }
 }

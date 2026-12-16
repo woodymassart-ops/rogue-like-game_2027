@@ -144,6 +144,7 @@ namespace RogueLikeGame.UI
         private void Update()
         {
             _watchdog?.Frame();
+            CheckDisplayTimeout();
             if (_startupFrames < 10 && ++_startupFrames == 10) StartShots();
             _resizeScreen?.Invoke();
             _audio.Update();
@@ -177,7 +178,7 @@ namespace RogueLikeGame.UI
                 NextFrame();
             }
             UpdateStrike();
-            float force = _shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
+            float force = _shake && _options.Shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
             _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
             // Même pas que les six cases, marges comprises.
@@ -679,7 +680,7 @@ namespace RogueLikeGame.UI
                 ShowAssistant(cell, anchor, _replay.Assistant.Unit.Id);
                 Pop(_replay.ComboName, "ward", -12);
             }
-            if (p.Impact != null)
+            if (p.Impact != null && (!p.Hit || _options.Numbers))
                 Pop(p.Impact + (p.Critical ? " !" : ""), p.Hit ? "damage" : "heal", 0);
             if (p.ShieldDelta != 0) Pop($"{p.ShieldDelta:+0;-0}", "ward", 28);
             if (!p.Hit || _reduced) return;

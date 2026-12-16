@@ -368,13 +368,14 @@ namespace RogueLikeGame.UI
                         SetBase(ghost, left / _pixels - lag.x, bottom / _pixels + lag.y);
                     }
                 }
+                if (onboard && _options.Contrast && glow.Count == 0) CreateGlow();
                 bool lit = onboard && (castingUlt || attack && age < PresentationMath.Wind + .1f ||
                     piece == null && parent.ClassListContains("forecastLit"));
                 for (int i = 0; i < glow.Count; i++)
                 {
                     var ring = glow[i];
-                    ring.style.display = lit ? DisplayStyle.Flex : DisplayStyle.None;
-                    if (!lit) continue;
+                    ring.style.display = lit || _options.Contrast ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (!lit && !_options.Contrast) continue;
                     int dx = GlowX[i], dy = GlowY[i];
                     ring.image = Mask(texture);
                     ring.style.transformOrigin = image.style.transformOrigin;
@@ -382,7 +383,7 @@ namespace RogueLikeGame.UI
                     ring.style.rotate = image.style.rotate;
                     float pulse = _reduced ? .55f : piece == null ? 1 :
                         .75f + .25f * Mathf.Sin(age * 30);
-                    ring.tintColor = castingUlt ? (Color)Fade(ElementColor(_strike.Element),
+                    ring.tintColor = !lit ? Color.white : castingUlt ? (Color)Fade(ElementColor(_strike.Element),
                         UltCharge * (1 - UltReturn) * (_reduced ? .55f : .9f)) : new Color(1f, .86f, .45f, pulse);
                     SetSize(ring, width / _pixels, height / _pixels);
                     SetBase(ring, (left + dx * scale) / _pixels, (bottom + dy * scale) / _pixels);
