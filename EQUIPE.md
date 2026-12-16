@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 16/12 | Codex + Claude | **Kit de playtest 1** : guide testeurs, questionnaire, grille d'observation (docs/QA/playtest-1-*.md) et feuille de route d'une page (docs/FEUILLE-DE-ROUTE.md) |
 | 16/12 | Antigravity + Claude | **0.68.0 livrée** : animations de combat d'Elena, Miguel et Haraald ; quota d'images Antigravity épuisé (~3 h 40) |
 | 16/12 | Antigravity + Claude | **0.67.0 livrée** : animations de combat de Brok, Crocs-de-Suie, L'Invité et du Tavernier |
 | 16/12 | Antigravity + Claude | **0.66.0 livrée** : marche de Fab dans le Domaine, animations de combat de Peikko et Dorchadas (fond magenta resserré pour garder les violets) |

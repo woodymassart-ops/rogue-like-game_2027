@@ -513,3 +513,4 @@ Remarques de relecture : en sous-liste sous la tâche.
 | #141 | Marche 4 directions de Fab dans le Domaine (profil redessiné sans rotation) ; animations de combat de Peikko et Dorchadas ; tout héros avec une planche Domaine/<id>/ marche | Antigravity (art), Claude · Fait (0.66.0) |
 | #142 | Animations de combat des recrues, paquet 1 : Raider Brok, Crocs-de-Suie, L'Invité, Tavernier | Antigravity (art), Claude · Fait (0.67.0) |
 | #143 | Animations de combat des recrues, paquet 2 : Elena, Miguel, Haraald (Toltaak reporté : quota d'images Antigravity épuisé) | Antigravity (art), Claude · Fait (0.68.0) |
+| #144 | Kit du premier playtest Windows et feuille de route vers la démo Steam | Codex, relu par Claude · Fait |
