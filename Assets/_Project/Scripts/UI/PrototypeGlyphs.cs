@@ -112,7 +112,7 @@ namespace RogueLikeGame.UI
             _ => null
         };
 
-        public static string AuronWalkPath(string direction, int frame) => $"Domaine/Auron/{direction}_{frame}";
+        public static string AuronWalkPath(string direction, int frame, string hero = "Auron") => $"Domaine/{hero}/{direction}_{frame}";
 
         private static Texture2D LoadResource(string path)
         {
@@ -129,7 +129,7 @@ namespace RogueLikeGame.UI
 
         public static Texture2D RelicIcon(ExpeditionRelic relic) => LoadResource(RelicIconPath(relic));
 
-        public static Texture2D AuronWalk(string direction, int frame) => LoadResource(AuronWalkPath(direction, frame));
+        public static Texture2D AuronWalk(string direction, int frame, string hero = "Auron") => LoadResource(AuronWalkPath(direction, frame, hero));
 
         /// <summary>Taille du motif contour compris, en pixels d'icône.</summary>
         public static Vector2Int Size(string name)

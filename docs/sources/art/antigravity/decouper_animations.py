@@ -21,7 +21,8 @@ TARGET_H = 64  # hauteur du corps au repos, comme les recrues
 
 def is_key(p):
     r, g, b, a = p
-    return a < 10 or (r > 150 and b > 150 and g < 120 and abs(r - b) < 90)
+    # proche du magenta pur seulement : les violets vifs (Dorchadas) restent opaques
+    return a < 10 or (r > 200 and b > 200 and g < 90 and abs(r - b) < 50)
 
 
 def keyed(im):

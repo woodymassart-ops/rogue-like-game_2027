@@ -149,13 +149,14 @@ namespace RogueLikeGame.UI
         {
             private const float WalkFps = 11f; // cadence accordée à la marche plus rapide
 
-            private static Texture2D[,] LoadWalkFrames()
+            // Planche de marche 4 directions (Domaine/<héros>/), même cadre et ancrage que celle d'Auron.
+            private static Texture2D[,] LoadWalkFrames(int heroIndex)
             {
                 var frames = new Texture2D[PrototypeGlyphs.AuronWalkDirections.Length, PrototypeGlyphs.AuronWalkFramesPerDirection];
                 for (int d = 0; d < PrototypeGlyphs.AuronWalkDirections.Length; d++)
                 for (int f = 0; f < PrototypeGlyphs.AuronWalkFramesPerDirection; f++)
                 {
-                    var tex = PrototypeGlyphs.AuronWalk(PrototypeGlyphs.AuronWalkDirections[d], f);
+                    var tex = PrototypeGlyphs.AuronWalk(PrototypeGlyphs.AuronWalkDirections[d], f, heroIndex == 0 ? "Auron" : Heroes.Id(heroIndex));
                     if (tex == null) return null;
                     frames[d, f] = tex;
                 }
@@ -200,7 +201,7 @@ namespace RogueLikeGame.UI
                 int facing = Mathf.Clamp(initialDirection, 0, PrototypeGlyphs.AuronWalkDirections.Length - 1);
                 float walkTime = 0f;
                 int shown = p.Tree.Hero;
-                var walkFrames = shown == 0 ? LoadWalkFrames() : null;
+                var walkFrames = LoadWalkFrames(shown);
                 var anim = walkFrames == null ? ui.AnimationsFor(Heroes.Id(shown)) : null;
                 Texture2D initialSprite = walkFrames != null
                     ? walkFrames[facing, forcedWalkFrame >= 0 ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection : PrototypeGlyphs.AuronWalkIdleFrame]
@@ -243,7 +244,7 @@ namespace RogueLikeGame.UI
                     if (shown != p.Tree.Hero)
                     {
                         shown = p.Tree.Hero;
-                        walkFrames = shown == 0 ? LoadWalkFrames() : null;
+                        walkFrames = LoadWalkFrames(shown);
                         anim = ui.AnimationsFor(Heroes.Id(shown));
                         hero.image = walkFrames != null ? walkFrames[facing, PrototypeGlyphs.AuronWalkIdleFrame]
                             : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(shown)}_0");
