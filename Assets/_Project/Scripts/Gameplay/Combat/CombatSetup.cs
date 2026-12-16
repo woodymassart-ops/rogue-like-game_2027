@@ -14,6 +14,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public IReadOnlyList<TerrainCell> Terrain { get; }
         public Run.ExpeditionRelic[][] Relics { get; set; } = Array.Empty<Run.ExpeditionRelic[]>();
         public bool BossRound { get; set; }
+        internal UnitDefinition[] FamilyExtras;
         internal Run.Pact[][] Pacts = Array.Empty<Run.Pact[]>();
         /// <summary>Crée la source d'aléatoire avec new Pcg32(seed, 0).</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, ulong seed, CombatSettings settings = null)

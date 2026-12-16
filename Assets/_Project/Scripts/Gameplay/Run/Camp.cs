@@ -139,43 +139,43 @@ namespace RogueLikeGame.Gameplay.Run
             new[]
             {
                 Tier(1, "Lumière", "Marque 10 %", "Œil solaire", "Marque 25 % pendant 2 actions.", "Rayon vital", "Chaque trait rend 2 PV à Dagslys."),
-                Tier(2, "Chasse", "À distance", "Arc tendu", "+1 ATQ.", "Traque", "Vise le plus fragile à l’arrière."),
-                Tier(3, "Prière", "Soin ciblé", "Endurance", "+8 PV.", "Ferveur", "+20 mana au départ."),
+                Tier(2, "Chasse", "À distance", "Arc tendu", "Chaque trait retire 3 mana et frappe à +1 ATQ.", "Traque", "Vise le plus fragile à l’arrière."),
+                Tier(3, "Prière", "Soin ciblé", "Secours", "À chaque trait, soigne les voisins de 1 PV.", "Ferveur", "Chaque trait rend 5 mana à Dagslys."),
                 Tier(4, "Aube", "Soin collectif", "Aube radieuse", "Rend 14 PV à chaque allié.", "Chasse solaire", "16 dégâts en colonne et 12 PV pour Dagslys.")
             },
             new[]
             {
                 Tier(1, "Réactif", "Poison 1", "Venin", "Poison 2 pendant 2 actions.", "Feu liquide", "Devient Flamme et brûle pour 2 pendant 2 actions."),
-                Tier(2, "Automate", "À distance", "Surpression", "+1 ATQ.", "Tir courbe", "Vise le plus fragile à l’arrière."),
+                Tier(2, "Automate", "À distance", "Surpression", "Chaque fiole charge les voisins de 1 mana.", "Tir courbe", "Vise le plus fragile à l’arrière."),
                 Tier(3, "Terrain", "Inchangé", "Distillation", "Sa case devient une source.", "Fourneau", "Braises sur la case avant adverse de sa colonne."),
                 Tier(4, "Fioles", "Tourelle", "Nuage toxique", "16 dégâts de zone et Poison 3 sur 2 actions.", "Déflagration", "16 dégâts de zone et Brûlure 3 sur 2 actions.")
             },
             new[]
             {
-                Tier(1, "Ombre", "Néant", "Lame fine", "+1 ATQ.", "Guet", "+20 mana au départ."),
-                Tier(2, "Traque", "Cible fragile", "Frappe vive", "+1 ATQ.", "Infiltration", "Vise le plus fragile à l’arrière."),
-                Tier(3, "Silence", "Annule un Ultime", "Cape", "+10 PV.", "Entrave", "Chaque coup retire 4 mana."),
+                Tier(1, "Ombre", "Néant", "Lame fine", "Marque la proie pour 2 actions (10 %).", "Guet", "Chaque coup donne 2 bouclier aux voisins."),
+                Tier(2, "Traque", "Cible fragile", "Frappe vive", "Chaque attaque vole 2 mana.", "Infiltration", "Vise le plus fragile à l’arrière."),
+                Tier(3, "Silence", "Annule un Ultime", "Cape", "Chaque attaque donne 2 bouclier à Dorchadas.", "Entrave", "Chaque coup retire 4 mana."),
                 Tier(4, "Voile", "Vide le mana", "Coup de grâce", "24 dégâts à la cible la plus faible.", "Larcin", "14 dégâts et vol de 20 mana à la cible la plus chargée.")
             },
             new[]
             {
-                Tier(1, "Lion", "Griffe", "Croc", "+1 ATQ.", "Crinière", "+8 PV."),
+                Tier(1, "Lion", "Griffe", "Croc", "Chaque griffe rend 2 PV à Fab.", "Crinière", "Chaque griffe protège les voisins (2 bouclier)."),
                 Tier(2, "Charge", "Mêlée", "Défi", "Marque 10 % pendant 2 actions.", "Poursuite", "Vise le plus faible."),
-                Tier(3, "Garde", "12 bouclier", "Égide", "+8 PV.", "Défi du lion", "Son Défensif provoque pendant 20 instants."),
+                Tier(3, "Garde", "12 bouclier", "Égide", "Son Défensif donne 6 bouclier aux voisins.", "Défi du lion", "Son Défensif provoque pendant 20 instants."),
                 Tier(4, "Cri", "10 à l’avant", "Rugissement royal", "11 bouclier à l’avant.", "Meute", "8 bouclier à tous.")
             },
             new[]
             {
-                Tier(1, "Foi", "Trait sacré", "Zèle", "+1 ATQ.", "Vœu", "+1 armure."),
+                Tier(1, "Foi", "Trait sacré", "Zèle", "Chaque trait retire 3 mana.", "Vœu", "Chaque trait soigne les voisins de 1 PV."),
                 Tier(2, "Rite", "À distance", "Pénitence", "Chaque trait donne 2 bouclier à Lysanne.", "Sentence", "Vise l’ennemi le plus chargé en mana."),
-                Tier(3, "Ordre", "Résurrection", "Veille", "+8 PV.", "Prière", "+20 mana au départ."),
+                Tier(3, "Ordre", "Résurrection", "Veille", "Chaque trait rend 1 PV à Lysanne.", "Prière", "Chaque trait donne 3 mana aux voisins."),
                 Tier(4, "Abri", "7 à tous", "Basilique", "10 bouclier à tous.", "Procession", "16 bouclier à l’avant.")
             },
             new[]
             {
-                Tier(1, "Eau", "Écume", "Lame", "+1 ATQ.", "Brume", "+15 mana au départ."),
+                Tier(1, "Eau", "Écume", "Lame", "Chaque coup vole 2 mana.", "Brume", "Chaque coup protège les voisins (2 bouclier)."),
                 Tier(2, "Courant", "À distance", "Sillage", "Ralentit de 15 % pendant 2 actions.", "Ressac", "Vise en priorité le rang arrière."),
-                Tier(3, "Port", "Brume saline", "Ancre", "+8 PV.", "Vent", "Brume saline protège aussi les voisins."),
+                Tier(3, "Port", "Brume saline", "Ancre", "Sa Brume lui rend aussi 10 PV.", "Vent", "Brume saline protège aussi les voisins."),
                 Tier(4, "Marée", "Un esprit", "Déferlante", "Inverse les rangs d’une colonne et invoque un esprit.", "Jumelles", "Déplace une cible et invoque deux esprits.")
             }
         };
@@ -273,25 +273,34 @@ namespace RogueLikeGame.Gameplay.Run
         private static UnitDefinition Guardian(UnitDefinition u, HeroTree tree)
         {
             int bonus = u.Principal ? 0 : u.Id switch { "fab" => 21, "lysanne" => 36, _ => 30 };
-            int hp = u.MaxHealth + bonus + (tree.Choice3 == 1 ? 8 : 0);
+            int hp = u.MaxHealth + bonus;
             int armor = u.Armor;
             int mana = u.StartingMana;
             var defense = u.Defensive;
-            if (tree.Choice1 == 2)
-            {
-                if (u.Id == "fab") hp += 8;
-                else if (u.Id == "lysanne") armor++;
-                else mana += 15;
-            }
+            if (tree.Choice3 == 1 && u.Id != "lysanne")
+                defense = defense.With(effects: defense.Effects.Concat(new[] { u.Id == "fab"
+                    ? SkillEffect.Shield(0, 6, EffectScope.AdjacentAllies) : SkillEffect.Heal(0, 10, EffectScope.Self) }));
             if (tree.Choice3 == 2)
             {
                 if (u.Id == "fab")
                     defense = defense.With(effects: defense.Effects.Concat(new[] { SkillEffect.Taunt(20, EffectScope.Self) }));
-                else if (u.Id == "lysanne") mana += 20;
-                else defense = defense.With(targeting: TargetRule.SelfAndAdjacentAllies);
+                else if (u.Id == "yunnah") defense = defense.With(targeting: TargetRule.SelfAndAdjacentAllies);
             }
-            var attack = u.Attack + (!u.Principal && u.Id == "yunnah" ? 2 : 0) + (tree.Choice1 == 1 ? 1 : 0);
+            var attack = u.Attack + (!u.Principal && u.Id == "yunnah" ? 2 : 0);
             var basic = u.Offensive;
+            if (tree.Choice1 != 0)
+            {
+                var effect = tree.Choice1 == 2
+                    ? (u.Id == "lysanne" ? SkillEffect.Heal(0, 1, EffectScope.AdjacentAllies)
+                        : SkillEffect.Shield(0, 2, EffectScope.AdjacentAllies))
+                    : u.Id switch
+                    {
+                        "fab" => SkillEffect.Heal(0, 2, EffectScope.Self),
+                        "lysanne" => SkillEffect.ManaDrain(3),
+                        _ => SkillEffect.ManaSteal(2)
+                    };
+                basic = basic.With(effects: basic.Effects.Concat(new[] { effect }));
+            }
             if (tree.Choice2 == 1)
             {
                 var extra = u.Id switch
@@ -309,6 +318,9 @@ namespace RogueLikeGame.Gameplay.Run
                     "lysanne" => TargetRule.EnemyHighestMana,
                     _ => TargetRule.EnemyBackRowFirst
                 });
+            if (u.Id == "lysanne" && tree.Choice3 != 0)
+                basic = basic.With(effects: basic.Effects.Concat(new[] { tree.Choice3 == 1
+                    ? SkillEffect.Heal(0, 1, EffectScope.Self) : SkillEffect.ManaGain(3, EffectScope.AdjacentAllies) }));
             var ult = u.Ultimate;
             if (tree.Choice4 != 0)
             {
@@ -349,8 +361,8 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 effects.Add(SkillEffect.Lasting(EffectKind.Mark, tree.Choice1 == 1 ? 25 : 10, 2));
                 if (tree.Choice1 == 2) effects.Add(SkillEffect.Heal(0, 2, EffectScope.Self));
-                if (tree.Choice3 == 1) health += 8;
-                if (tree.Choice3 == 2) mana += 20;
+                if (tree.Choice3 == 1) effects.Add(SkillEffect.Heal(0, 1, EffectScope.AdjacentAllies));
+                if (tree.Choice3 == 2) effects.Add(SkillEffect.ManaGain(5, EffectScope.Self));
                 if (tree.Choice4 == 1) ultimate = new SkillDefinition("Aube radieuse", SkillTrigger.ManaFull,
                     TargetRule.AllyAll, new[] { SkillEffect.Heal(0, 14) });
                 if (tree.Choice4 == 2) ultimate = new SkillDefinition("Chasse solaire", SkillTrigger.ManaFull,
@@ -368,16 +380,21 @@ namespace RogueLikeGame.Gameplay.Run
             else
             {
                 target = TargetRule.EnemyLowestHealth;
-                if (tree.Choice1 == 1) attack++;
-                if (tree.Choice1 == 2) mana += 20;
-                if (tree.Choice3 == 1) health += 10;
+                if (tree.Choice1 == 1) effects.Add(SkillEffect.Lasting(EffectKind.Mark, 10, 2));
+                if (tree.Choice1 == 2) effects.Add(SkillEffect.Shield(0, 2, EffectScope.AdjacentAllies));
+                if (tree.Choice3 == 1) effects.Add(SkillEffect.Shield(0, 2, EffectScope.Self));
                 if (tree.Choice3 == 2) effects.Add(SkillEffect.ManaDrain(4));
                 if (tree.Choice4 == 1) ultimate = new SkillDefinition("Coup de grâce", SkillTrigger.ManaFull,
                     TargetRule.EnemyLowestHealth, new[] { SkillEffect.Damage(0, 24) });
                 if (tree.Choice4 == 2) ultimate = new SkillDefinition("Larcin", SkillTrigger.ManaFull,
                     TargetRule.EnemyHighestMana, new[] { SkillEffect.Damage(0, 14), SkillEffect.ManaSteal(20) });
             }
-            if (tree.Choice2 == 1) attack++;
+            if (tree.Choice2 == 1)
+            {
+                if (hunter) attack++;
+                effects.Add(hunter ? SkillEffect.ManaDrain(3) : brewer
+                    ? SkillEffect.ManaGain(1, EffectScope.AdjacentAllies) : SkillEffect.ManaSteal(2));
+            }
             if (tree.Choice2 == 2) target = TargetRule.EnemyBackRowLowestHealth;
             var offensive = new SkillDefinition(hunter ? "Trait solaire" : brewer ? "Fiole" : "Embuscade",
                 SkillTrigger.EveryTurn, target, effects.ToArray());

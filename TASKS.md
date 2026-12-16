@@ -1,3 +1,6 @@
+> **#151 · Lot B profondeur · Codex · relu par Claude · Fait (0.73.0)** — Familles 2/4/6/8 de plus en plus puissantes ; arbres des héros et éveils 2★/3★ : vrais choix de mécanique ou suppression. Idées de Woody (16/12) : (1) une famille « Arlequins » / prismatique dont le bonus grandit avec le nombre d’AUTRES familles actives sur le plateau (récompense le jeu varié) ; (2) chaque unité légendaire a un trait de famille unique qui lui est propre (famille d’un seul membre, activée dès 1, effet spectaculaire).
+> [Décisions et audit](docs/design/lot-b-profondeur.md) · [Mesures](docs/BALANCE.md) · 306 tests hors Unity réussis, 16 profils sur 16 dans la marge. Gobelins à surveiller. Trois scénarios PrototypeShots prêts, captures à produire dans Unity.
+
 > **#149 · Mini-scènes d’événements · Codex · relu par Claude · Fait (0.72.0)**
 > - Branche `codex/149-scenes` · [Flux et illustrations](docs/design/mini-scenes.md). Scènes plein cadre avant préparation, bilan, retour carte et parcours duo. Règles et format de sauvegarde inchangés.
 > - Compilation UI Roslyn C# 9 et 16 cas NUnit réussis hors Unity (VisitFlowTests et EngineItemsAndRoomsTests, substitut .NET à JsonUtility).

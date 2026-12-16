@@ -18,7 +18,9 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Halo \xB7 Chaque C\xE9leste commence avec 10 de bouclier et 10 mana."
-  - <Count>k__BackingField: 3
-    <Description>k__BackingField: "Halo \xB7 Chaque C\xE9leste commence avec 20 de bouclier et 20 mana."
+    <Description>k__BackingField: "Halo · 10 bouclier et 10 mana au départ."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Halo doublé. Premier Ultime · soigne l’avant de 5 PV."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Premier Ultime · chacun bloque le prochain Ultime reçu."
   _units: []

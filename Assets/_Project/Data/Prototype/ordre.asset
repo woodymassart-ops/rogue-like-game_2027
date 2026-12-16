@@ -18,7 +18,13 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Rel\xE8ve \xB7 Le premier membre de l\u2019Ordre frapp\xE9 donne 10 de bouclier \xE0 ses voisins."
+    <Description>k__BackingField: "Relève · premier membre frappé, 10 bouclier aux voisins."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Relève · 10 bouclier à l’avant."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Relève · les alliés à l’arrière esquivent un coup."
+  - <Count>k__BackingField: 8
+    <Description>k__BackingField: "Relève · chacun bloque le prochain Ultime reçu."
   _units:
   - haraald
   - ricksack

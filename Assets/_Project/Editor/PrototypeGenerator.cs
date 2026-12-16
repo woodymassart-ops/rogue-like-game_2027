@@ -114,7 +114,7 @@ namespace RogueLikeGame.EditorTools
             Unit("brok", "Raider Brok", Front, 60, 6, 1, 5, 60, "Coup de hache",
                 Defense("brok", "Mur de terre", 20, Shield(15), "Tous les voisins au lieu d’un seul.", target: SelfAndAdjacentAllies),
                 Ult("brok", "Tourbillon enragé", EnemyFrontRow, Damage(8)), 2, Race.Dwarf, Element.Earth);
-            var thierry = Unit("thierry", "Thierry", Front, 45, 5, 0, 6, 50, "Coup de lance",
+            var thierry = Unit("thierry", "Thierry", Front, 42, 5, 0, 6, 50, "Coup de lance",
                 Defense("thierry", "Roulade", 15, new Effect(EffectKind.NegateNextHit)),
                 Ult("thierry", "Charge de Razolnilas", EnemyColumn, Damage(12)), 1, Race.Wombrat, Element.Earth);
             Unit("ignaf", "Ignaf", Front, 96, 11, 2, 3, 70, "Poing de roche",
@@ -124,7 +124,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("haraald", "Provocation", 15, new Effect(EffectKind.Taunt, 40),
                     trigger: AdjacentAllyHealthAtOrBelow),
                 Ult("haraald", "Rempart", AllyFrontRow, Shield(10)), 1, Race.Dwarf, Element.Earth);
-            Unit("invite", "L’Invité", Front, 48, 4, 1, 5, 50, "Coup de couvert",
+            Unit("invite", "L’Invité", Front, 36, 4, 1, 4, 55, "Coup de couvert",
                 Defense("invite", "Drap épais", 15, Shield(10)),
                 Ult("invite", "Place réservée", EnemyMelee, Damage(13), second: new Effect(EffectKind.Taunt, 15, scope: EffectScope.Self)),
                 1, Race.Spirit, Element.Void, note: "En boudant, attire les coups.");
@@ -133,13 +133,13 @@ namespace RogueLikeGame.EditorTools
                 Ult("fee", "Floraison", AllyMostWounded, new Effect(EffectKind.Regeneration, 8, count: 3)), 2, Race.Spirit, Element.Nature,
                 onDeath: Skill("fee-mort", "Dernière lueur", OnDeath, AllyAll, 0, 0, "Vexée, revient en luciole.", Heal(6)));
             var spider = Unit("araignee", "Petite araignée", Front, 8, 2, 0, 5);
-            Unit("elise", "Elise", Back, 48, 7, 0, 6, 60, "Fil de soie",
+            Unit("elise", "Elise", Back, 44, 7, 0, 5, 60, "Fil de soie",
                 Defense("elise", "Mue", 15, Shield(14)),
                 Ult("elise", "Cocon", EnemyRanged, new Effect(EffectKind.Poison, 5, count: 3), second: new Effect(EffectKind.Stun, 20)),
                 3, Race.GoblinSpirit, Element.Poison,
                 onDeath: Skill("elise-mort", "Éclosion", OnDeath, Self, 0, 0, "", new Effect(EffectKind.Summon, summonUnit: spider)));
             // #104 · lot D du roster JDR : Reflets et Ordre du Dernier Rempart.
-            Unit("idole", "L’Idole", Back, 40, 5, 0, 4, 90, "Éclat de miroir",
+            Unit("idole", "L’Idole", Back, 40, 5, 0, 5, 75, "Éclat de miroir",
                 Defense("idole", "Reflet poli", 20, Shield(14)),
                 Ult("idole", "Face à face", EnemyHighestAttack, new Effect(EffectKind.Charm, 40), "Le plus gros bras ennemi frappe son propre reflet."),
                 3, Race.None, Element.Crystallization);
@@ -172,7 +172,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("harpie", "Duvet", 15, Shield(8)),
                 Ult("harpie", "Fausse note", EnemyFrontRow, Damage(8)),
                 1, Race.None, Element.Celestial);
-            Unit("faconneur", "Façonneur ailé", Back, 44, 5, 0, 4, 85, "Trait de lumière",
+            Unit("faconneur", "Façonneur ailé", Back, 44, 6, 0, 6, 60, "Trait de lumière",
                 Defense("faconneur", "Ailes repliées", 15, Shield(14)),
                 Ult("faconneur", "Modelage express", EnemyHighestAttack, new Effect(EffectKind.Stun, 35)),
                 3, Race.None, Element.Gravity);
@@ -180,7 +180,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("taverniere", "Tablier doublé", 15, Shield(12)),
                 Ult("taverniere", "Ragoût maison", AllyMostWounded, Heal(26)),
                 2, Race.Human, Element.Flame);
-            Unit("bibliothecaire", "Bibliothécaire", Back, 42, 5, 0, 5, 65, "Gros volume",
+            Unit("bibliothecaire", "Bibliothécaire", Back, 42, 6, 0, 6, 55, "Gros volume",
                 Defense("bibliothecaire", "Reliure cuir", 15, Shield(12)),
                 Ult("bibliothecaire", "Prêt prolongé", EnemyHighestMana, new Effect(EffectKind.ManaDrain, 40),
                     second: new Effect(EffectKind.Corruption, 4, count: 3)),
@@ -216,12 +216,12 @@ namespace RogueLikeGame.EditorTools
                 Ult("tavernier", "Soupe brûlante", SelfAndAdjacentAllies, Heal(14),
                     second: new Effect(EffectKind.Burn, 3, scope: EffectScope.MeleeEnemy, count: 3)),
                 1, Race.Human, Element.Flame);
-            Unit("ricksack", "Ricksack", Back, 40, 4, 0, 5, 60, "Coup de canne",
+            Unit("ricksack", "Ricksack", Back, 42, 5, 0, 6, 55, "Coup de canne",
                 Defense("ricksack", "Garde du régent", 15, Shield(10)),
                 Ult("ricksack", "À la vôtre !", AllyFrontRow, new Effect(EffectKind.AttackBuff, 3), "Pour tout le combat."),
                 2, Race.Human, Element.Poison);
             // #102 · lot B du roster JDR : le culte de Gabou et ses kobolds.
-            Unit("kobold", "Kobold mineur", Front, 36, 3, 1, 4, 50, "Coup de pioche",
+            Unit("kobold", "Kobold mineur", Front, 32, 3, 1, 4, 50, "Coup de pioche",
                 Defense("kobold", "Tête dure", 15, Shield(8)),
                 Ult("kobold", "Coup de grisou", EnemyMelee, Damage(10)), 1, Race.Goblin, Element.Flame,
                 onDeath: Skill("kobold-mort", "Trou de mine", OnDeath, EnemyMelee, 0, 0, "L’ennemi d’en face trébuche.",
@@ -251,7 +251,7 @@ namespace RogueLikeGame.EditorTools
                 Defense("dorchadas", "Silence", 20, new Effect(EffectKind.NegateNextUltimate), trigger: FirstEnemyUltimate, denominator: 0),
                 Ult("dorchadas", "Voile noir", EnemyHighestMana, Damage(10),
                     second: new Effect(EffectKind.ManaDrain, int.MaxValue)), 2, Race.Human, Element.Void);
-            Unit("crocs", "Crocs-de-Suie", Back, 34, 6, 0, 5, 50, "Bombe artisanale",
+            Unit("crocs", "Crocs-de-Suie", Back, 34, 6, 0, 5, 55, "Bombe artisanale",
                 Defense("crocs", "Fumigène", 15, new Effect(EffectKind.Stealth, 24)),
                 Ult("crocs", "Grand pétard", EnemySplash, new Effect(EffectKind.Damage, 10, scope: EffectScope.PrimaryTarget),
                     second: new Effect(EffectKind.Damage, 5, scope: EffectScope.SecondaryTargets)),
@@ -338,48 +338,74 @@ namespace RogueLikeGame.EditorTools
 
             Entry<SynergyData>("terre").Configure("terre", "Terre", Element.Earth, new[]
             {
-                new Tier(2, "Terre au premier rang : 8 de bouclier initial."),
-                new Tier(4, "Terre au premier rang : 18 de bouclier initial.")
+                new Tier(2, "Avant Terre · 8 bouclier au départ."),
+                new Tier(4, "Avant Terre · 18 au lieu de 8. Premier Ultime · 4 bouclier à l’arrière."),
+                new Tier(6, "Premier Ultime · ralentit tous les ennemis de 30 % pour 2 actions.")
             });
             Entry<SynergyData>("neant").Configure("neant", "Néant", Element.Void, new[]
             {
-                new Tier(2, "Néant : offensifs prioritaires à l’arrière et vol de 3 mana."),
-                new Tier(3, "Néant : priorité arrière, vol de 6 mana et +2 attaque.")
+                new Tier(2, "Priorité arrière et vol de 3 mana."),
+                new Tier(4, "Vol de 6 mana. Premier Ultime · retire 25 mana à l’arrière adverse.")
             });
             Entry<SynergyData>("gobelins").Configure("gobelins", "Peuple gobelin", Element.None, new[]
             {
-                new Tier(2, "Gobelins : 10 mana initial. Tous les alliés gagnent 15 mana par gobelin allié tombé."),
-                new Tier(3, "Gobelins : 20 mana initial. Tous les alliés gagnent 30 mana par gobelin allié tombé.")
+                new Tier(2, "Départ · 5 mana. Mort gobeline · 6 mana à tous."),
+                new Tier(4, "Départ · 15. Mort · 20. Premier Ultime · 8 mana à l’avant."),
+                new Tier(6, "Premier Ultime · hâte de 25 % pour 2 actions à tous."),
+                new Tier(8, "Premier Ultime · 60 mana à tous.")
             }, Race.Goblin, Race.Hobgoblin, Race.GoblinSpirit);
             Entry<SynergyData>("esprits").Configure("esprits", "Esprits du manoir", Element.None, new[]
             {
-                new Tier(2, "Vexation · Le premier Esprit tombé revient bouder à 1 PV et demi-attaque.")
+                new Tier(2, "Le premier Esprit tombé revient à 1 PV et demi-attaque."),
+                new Tier(4, "Premier Ultime · retire 8 mana à tous les ennemis. Chaque allié esquive un coup.")
             }, Race.Spirit, Race.GoblinSpirit);
             Entry<SynergyData>("celeste").Configure("celeste", "Céleste", Element.Celestial, new[]
             {
-                new Tier(2, "Halo · Chaque Céleste commence avec 10 de bouclier et 10 mana."),
-                new Tier(3, "Halo · Chaque Céleste commence avec 20 de bouclier et 20 mana.")
+                new Tier(2, "Halo · 10 bouclier et 10 mana au départ."),
+                new Tier(4, "Halo doublé. Premier Ultime · soigne l’avant de 5 PV."),
+                new Tier(6, "Premier Ultime · chacun bloque le prochain Ultime reçu.")
             });
             Entry<SynergyData>("atelier").Configure("atelier", "Atelier de Gromvir", new[]
             {
-                new Tier(2, $"Remontage · L’allié placé devant un membre de l’Atelier commence avec {CombatFamilies.RemontageMana} mana.")
+                new Tier(2, "Remontage · 25 mana à l’allié devant chaque artisan."),
+                new Tier(4, "Départ · 12 mana à l’arrière."),
+                new Tier(6, "Départ · hâte de 40 % pour tous, 3 actions.")
             }, CombatFamilies.Atelier);
             Entry<SynergyData>("chope").Configure("chope", "La Chope salée", new[]
             {
-                new Tier(2, $"Tournée · Au premier coup d’un membre de la Chope, ses voisins récupèrent {CombatFamilies.TourneeHeal} PV.")
+                new Tier(2, "Premier coup de chaque membre · soigne les voisins de 9 PV."),
+                new Tier(4, "Premier Ultime · soigne tous les alliés de 8 PV."),
+                new Tier(6, "Premier Ultime · tous récupèrent 10 PV pendant 3 actions.")
             }, CombatFamilies.Chope);
             Entry<SynergyData>("reflets").Configure("reflets", "Reflets", new[]
             {
-                new Tier(2, "Bis · Une fois par combat, après un Ultime allié, un autre Reflet gagne la moitié de sa jauge de mana.")
+                new Tier(2, "Premier Ultime · un autre Reflet gagne une demi-jauge."),
+                new Tier(4, "Premier Ultime · retire 10 mana à tous les ennemis."),
+                new Tier(6, "Premier Ultime · 40 mana à tous les alliés.")
             }, CombatFamilies.Reflets);
             Entry<SynergyData>("ordre").Configure("ordre", "Ordre du Dernier Rempart", new[]
             {
-                new Tier(2, $"Relève · Le premier membre de l’Ordre frappé donne {CombatFamilies.ReleveShield} de bouclier à ses voisins.")
+                new Tier(2, "Relève · premier membre frappé, 10 bouclier aux voisins."),
+                new Tier(4, "Relève · 10 bouclier à l’avant."),
+                new Tier(6, "Relève · les alliés à l’arrière esquivent un coup."),
+                new Tier(8, "Relève · chacun bloque le prochain Ultime reçu.")
             }, CombatFamilies.Ordre);
             Entry<SynergyData>("labyrinthe").Configure("labyrinthe", "Gardiens du Labyrinthe", new[]
             {
-                new Tier(2, "Détour · Une fois par combat, le premier allié hors invocation qui subit un coup mortel survit à 1 PV et rejoint la case libre la plus proche si possible.")
+                new Tier(2, "Détour · premier coup fatal hors invocation, survit à 1 PV et change de case si possible."),
+                new Tier(4, "Détour · ralentit l’avant adverse de 20 % pour 2 actions."),
+                new Tier(6, "Détour · retire 30 mana à tous les ennemis."),
+                new Tier(8, "Détour · étourdit tous les ennemis 30 instants.")
             }, CombatFamilies.Labyrinthe);
+            Entry<SynergyData>("prismatiques").Configure("prismatiques", "Prismatiques", new[]
+            {
+                new Tier(2, "Départ · 7 mana par autre famille active (6 max) pour chaque Prisme."),
+                new Tier(4, "Premier Ultime · 3 bouclier à tous par autre famille active (6 max).")
+            }, CombatFamilies.Prismatiques);
+            Entry<SynergyData>("dormeur").Configure("dormeur", "Le Dormeur", new[]
+            {
+                new Tier(1, "Départ · 4 bouclier à tous. Premier Réveil de Paul · soigne le groupe de 12 PV.")
+            }, CombatFamilies.Dormeur);
             Entry<RelicData>("razolnilas").Configure("razolnilas", "Razolnilas", attack: 3, specialBearer: thierry, extraAttack: 2);
             Entry<RelicData>("sceau").Configure("sceau", "Sceau de contrôle", mana: 20);
             Entry<RelicData>("orbe").Configure("orbe", "Orbe abyssale", health: 20);

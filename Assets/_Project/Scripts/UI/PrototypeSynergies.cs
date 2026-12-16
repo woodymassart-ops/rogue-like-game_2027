@@ -135,6 +135,8 @@ namespace RogueLikeGame.UI
             "labyrinthe" => "PlanMystery",
             "ordre" => "Shield",
             "reflets" => "Mana",
+            "prismatiques" => "Light",
+            "dormeur" => "Veil",
             _ => synergy.Element.ToString()
         };
 
@@ -169,7 +171,7 @@ namespace RogueLikeGame.UI
 
         private void Family(SynergyLine line)
         {
-            var row = Add(_synergyList, HudControls.Synergy("", line.Count, line.Goal, line.Reached, null), "railBadge");
+            var row = Add(_synergyList, HudControls.Synergy("", line.Count, line.Goal, line.Reached, null, line.Data.Tiers.Count), "railBadge");
             _familyRows[line.Data] = row;
             row.ElementAt(0).RemoveFromHierarchy();
             Icon(row, FamilyIcon(line.Data));
@@ -189,6 +191,12 @@ namespace RogueLikeGame.UI
             var heading = Box(_tip, "row");
             Icon(heading, FamilyIcon(line.Data));
             Text(heading, UiText.Name("synergy." + line.Data.Id + ".name", line.Data.DisplayName) + $"  {line.Count}/{line.Goal}", "gold");
+            if (line.Data.Id == "prismatiques")
+            {
+                int colors = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers())
+                    .Count(x => x.Active && x.Data != line.Data);
+                Text(_tip, T("ui.synergy.colors", System.Math.Min(6, colors)), "detail");
+            }
             for (int i = 0; i < line.Data.Tiers.Count; i++)
             {
                 var tier = line.Data.Tiers[i];

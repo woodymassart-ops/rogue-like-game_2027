@@ -22,7 +22,7 @@ namespace RogueLikeGame.UI
         {
             Data = data;
             Members = members;
-            Count = members.Count + extra;
+            Count = members.Count + (data.Id == "dormeur" ? 0 : extra);
             Reached = data.Tiers.Count(t => Count >= t.Count);
         }
     }

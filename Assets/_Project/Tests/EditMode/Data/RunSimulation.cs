@@ -646,6 +646,19 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     results.Add($"{id} · {option} · {hero.Id}/{hero.Row} · {def.Ultimate.Name} · terrain {terrain} · {HeroTreeCatalog.Summary(tree)}");
                     ok &= hero.Id == id && !hero.OnBench && def.Principal && terrain &&
                         HeroTreeCatalog.For(index).Length == 4 && tree.ActiveCount == 4 && load.Success;
+                    bool Has(EffectKind kind, EffectScope scope = EffectScope.Targets) =>
+                        def.Offensive.Effects.Any(e => e.Kind == kind && e.Scope == scope);
+                    if (index == 1) ok &= option == 1 ? Has(EffectKind.ManaDrain) && Has(EffectKind.Heal, EffectScope.AdjacentAllies)
+                        : Has(EffectKind.ManaGain, EffectScope.Self);
+                    if (index == 2 && option == 1) ok &= Has(EffectKind.ManaGain, EffectScope.AdjacentAllies);
+                    if (index == 3) ok &= option == 1 ? Has(EffectKind.Mark) && Has(EffectKind.ManaSteal) &&
+                        Has(EffectKind.Shield, EffectScope.Self) : Has(EffectKind.Shield, EffectScope.AdjacentAllies) && Has(EffectKind.ManaDrain);
+                    if (index == 4) ok &= option == 1 ? Has(EffectKind.Heal, EffectScope.Self) &&
+                        def.Defensive.Effects.Any(e => e.Scope == EffectScope.AdjacentAllies) : Has(EffectKind.Shield, EffectScope.AdjacentAllies);
+                    if (index == 5) ok &= option == 1 ? Has(EffectKind.ManaDrain) && Has(EffectKind.Heal, EffectScope.Self)
+                        : Has(EffectKind.Heal, EffectScope.AdjacentAllies) && Has(EffectKind.ManaGain, EffectScope.AdjacentAllies);
+                    if (index == 6) ok &= option == 1 ? Has(EffectKind.ManaSteal) &&
+                        def.Defensive.Effects.Any(e => e.Kind == EffectKind.Heal) : Has(EffectKind.Shield, EffectScope.AdjacentAllies);
                     if (index == 1) ok &= def.Offensive.Effects.Any(e => e.Kind == EffectKind.Mark);
                     if (index == 2) ok &= def.Offensive.Effects.Any(e => e.Kind == (option == 1 ? EffectKind.Poison : EffectKind.Burn));
                     if (index == 3) ok &= def.Defensive.Effects.Any(e => e.Kind == EffectKind.NegateNextUltimate);
@@ -692,6 +705,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 db.Configure(db.Settings, db.Entries.Where(e => !added.Contains(e.Id.Split('-')[0])).ToArray());
             }
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var families = db.Entries.OfType<SynergyData>().OrderBy(f => f.Id, StringComparer.Ordinal).ToArray();
+            var totals = new SortedDictionary<string, (int wins, int games)>(StringComparer.Ordinal);
             int Wins(int hero, int steps, int pool = 0)
             {
                 var p = CampProfile.New();
@@ -703,7 +718,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 {
                     _samples.Clear();
                     _ratios.Clear();
-                    if (Play(db, seed, Bot.Raisonnable, rival: rival, tree: p.RunTree, relicPool: pool).Phase == RunPhase.Won) wins++;
+                    CombatResult last = null;
+                    bool won = Play(db, seed, Bot.Raisonnable, rival: rival, tree: p.RunTree,
+                        relicPool: pool, observeCombat: result => last = result).Phase == RunPhase.Won;
+                    if (won) wins++;
+                    if (legacy || steps != 11) continue;
+                    var units = last.Units.Where(u => u.Side == CombatSide.Player && !u.IsSummon).ToArray();
+                    var stones = units.Where(u => last.Terrain.Any(t => t.Kind == TerrainKind.Rune &&
+                        t.Side == u.Side && t.Row == u.StartRow && t.Column == u.StartColumn));
+                    string family = UI.SynergyView.Lines(families, units.Select(u => u.Definition),
+                        stones.Select(u => u.Definition)).FirstOrDefault(l => l.Active)?.Data.Id ?? "aucune";
+                    totals.TryGetValue(family, out var tally);
+                    totals[family] = (tally.wins + (won ? 1 : 0), tally.games + 1);
                 }
                 return wins;
             }
@@ -716,21 +742,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
             if (legacy)
             {
                 // Catalogue réduit de #137, avec l’économie et les raretés de #148.
-                Assert.AreEqual(93, fresh, report);
-                Assert.AreEqual(285, mid, report);
-                CollectionAssert.AreEqual(new[] { 457, 455, 459, 484 }, full, report);
-                CollectionAssert.AreEqual(new[] { 541, 503, 601, 560 }, expedition, report);
+                Assert.AreEqual(69, fresh, report);
+                Assert.AreEqual(264, mid, report);
+                CollectionAssert.AreEqual(new[] { 474, 486, 465, 496 }, full, report);
+                CollectionAssert.AreEqual(new[] { 542, 546, 643, 565 }, expedition, report);
                 return;
             }
-            int[] control = { 454, 455, 469, 460, 438, 465, 466 };
-            int[] withRelics = { 543, 507, 582, 557, 575, 524, 552 };
+            foreach (var entry in totals)
+                Console.WriteLine($"{entry.Key} {entry.Value.wins}/{entry.Value.games}");
+            // Référence #148, avant les nouveaux paliers et éveils.
+            int[] control = { 463, 450, 432, 469, 432, 476, 439 };
+            int[] withRelics = { 558, 505, 576, 538, 549, 525, 555 };
             for (int i = 0; i < Heroes.Count; i++)
             {
                 Assert.LessOrEqual(Math.Abs(full[i] - control[i]), 50, report);
                 Assert.LessOrEqual(Math.Abs(expedition[i] - withRelics[i]), 50, report);
             }
-            Assert.LessOrEqual(Math.Abs(fresh - 95), 50, report);
-            Assert.LessOrEqual(Math.Abs(mid - 272), 50, report);
+            Assert.LessOrEqual(Math.Abs(fresh - 86), 50, report);
+            Assert.LessOrEqual(Math.Abs(mid - 280), 50, report);
         }
 
         [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]

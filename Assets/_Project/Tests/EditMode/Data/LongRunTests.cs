@@ -33,6 +33,21 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void EachLegendaryHasOneUniqueActiveTrait()
+        {
+            var legendary = _db.Entries.OfType<UnitData>().Where(u => u.Cost == 5).ToArray();
+            var traits = _db.Entries.OfType<SynergyData>().Where(f => f.Tiers[0].Count == 1).ToArray();
+            CollectionAssert.AreEquivalent(legendary.Select(u => u.Id), traits.Select(f => f.Units.Single()));
+            foreach (var unit in legendary)
+            {
+                var member = unit.ToDefinition();
+                var line = UI.SynergyView.Lines(traits, new[] { member, member }, new[] { member }).Single();
+                Assert.AreEqual(1, line.Count);
+                Assert.IsTrue(line.Active);
+            }
+        }
+
+        [Test]
         public void LegendaryWakeAndEpicRoster()
         {
             var paul = ((UnitData)_db.FindById("simplepaul")).ToDefinition();

@@ -18,7 +18,11 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Tourn\xE9e \xB7 Au premier coup d\u2019un membre de la Chope, ses voisins r\xE9cup\xE8rent 6 PV."
+    <Description>k__BackingField: "Premier coup de chaque membre · soigne les voisins de 9 PV."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Premier Ultime · soigne tous les alliés de 8 PV."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Premier Ultime · tous récupèrent 10 PV pendant 3 actions."
   _units:
   - brok
   - miguel

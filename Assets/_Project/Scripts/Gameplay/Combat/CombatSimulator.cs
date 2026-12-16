@@ -70,18 +70,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Deux membres distincts hors invocations ou un membre sur une pierre runique.</summary>
-        private bool FamilyActive(string[] family, CombatSide side)
-        {
-            string first = null;
-            foreach (var unit in _units)
-                if (unit.Side == side && !unit.IsSummon && CombatFamilies.Has(family, unit.Definition))
-                {
-                    if (unit.Terrain == TerrainKind.Rune) return true;
-                    if (first == null) first = unit.Definition.Id;
-                    else if (unit.Definition.Id != first) return true;
-                }
-            return false;
-        }
+        private bool FamilyActive(string[] family, CombatSide side) => _depth[(int)side].Count(family) >= 2;
 
         private static bool Spirit(CombatUnit unit) => !unit.IsSummon &&
             unit.Definition.Race is Race.Spirit or Race.GoblinSpirit;
@@ -100,11 +89,6 @@ namespace RogueLikeGame.Gameplay.Combat
             placements.Sort(ComparePlacement);
             foreach (UnitPlacement placement in placements)
                 AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1, false);
-
-            foreach (var first in _units)
-                if (Spirit(first))
-                    _vexation[(int)first.Side] = _units.Exists(other => other.Side == first.Side &&
-                        Spirit(other) && other.Definition.Id != first.Definition.Id);
 
             // Tri stable par case : l'ordre de la liste ne compte qu'entre modificateurs d'une même case.
             _startModifiers = new List<CombatStartModifier>(setup.StartModifiers);
@@ -223,6 +207,9 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             foreach (CombatSide side in new[] { CombatSide.Player, CombatSide.Enemy })
             {
+                var depth = _depth[(int)side] = new FamilyDepth(side, _units, _rules.FamilyExtras);
+                _vexation[(int)side] = depth.Spirits >= 2;
+                depth.Open(this, side);
                 _tournee[(int)side] = FamilyActive(CombatFamilies.Chope, side);
                 _detour[(int)side] = FamilyActive(CombatFamilies.Labyrinthe, side);
                 _bis[(int)side] = FamilyActive(CombatFamilies.Reflets, side);
@@ -394,6 +381,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 actor.NextActionTime = _time + Delay(actor, actor.NormalUltimate
                     ? _settings.BasicActionCost : _settings.UltimateActionCost, definition.Speed, SpeedPercent(actor));
                 CastSkill(actor, actor.InPhaseTwo ? definition.PhaseTwo : definition.Ultimate, SkillSlot.Ultimate);
+                _depth[(int)actor.Side].AfterUltimate(this, actor);
                 if (actor.IsAlive && definition.Principal && Has(actor, ExpeditionRelic.MadPendulum))
                     ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
                 if (actor.IsAlive && actor.HasRule(ItemRule.OverdriveGear))
@@ -833,6 +821,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 _releve[(int)target.Side] = false;
                 if (target.Side == CombatSide.Player) _playerTriggers.Releve = true;
                 ShieldNeighbours(target, CombatFamilies.ReleveShield);
+                _depth[(int)target.Side].Relief(this, target);
             }
             if (target.IsAlive)
                 ChangeMana(source, target, target.Definition.ManaPerHitTaken ?? _settings.ManaPerHitTaken);
@@ -906,7 +895,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 target.InPhaseTwo = true;
                 Emit(CombatEventType.PhaseChanged, target.Id, target.Id, 2, 0, target.Health);
             }
-            if (detour) Detour(target);
+            if (detour)
+            {
+                Detour(target);
+                _depth[(int)target.Side].Escape(this, target);
+            }
             if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)
             {
                 ChangeMana(target, target, target.LowHealthMana);

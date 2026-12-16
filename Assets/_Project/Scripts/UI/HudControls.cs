@@ -21,15 +21,15 @@ namespace RogueLikeGame.UI
             return button;
         }
 
-        public static Button Synergy(string symbol, int count, int threshold, int tier, Action inspect)
+        public static Button Synergy(string symbol, int count, int threshold, int tier, Action inspect, int levels = 3)
         {
             var badge = ActionButton("", inspect);
             badge.AddToClassList("hudBadge");
             badge.AddToClassList("tier" + Mathf.Clamp(tier, 0, 3));
             badge.Add(new Label(symbol));
             badge.Add(Number($"{count}/{threshold}", "hudBody"));
-            badge.Add(new Label(new string('●', Mathf.Clamp(tier, 0, 3)) +
-                new string('○', 3 - Mathf.Clamp(tier, 0, 3))));
+            badge.Add(new Label(new string('●', Mathf.Clamp(tier, 0, levels)) +
+                new string('○', levels - Mathf.Clamp(tier, 0, levels))));
             return badge;
         }
 

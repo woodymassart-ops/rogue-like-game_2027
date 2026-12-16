@@ -18,7 +18,13 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "D\xE9tour \xB7 Une fois par combat, le premier alli\xE9 hors invocation qui subit un coup mortel survit \xE0 1 PV et rejoint la case libre la plus proche si possible."
+    <Description>k__BackingField: "Détour · premier coup fatal hors invocation, survit à 1 PV et change de case si possible."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Détour · ralentit l’avant adverse de 20 % pour 2 actions."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Détour · retire 30 mana à tous les ennemis."
+  - <Count>k__BackingField: 8
+    <Description>k__BackingField: "Détour · étourdit tous les ennemis 30 instants."
   _units:
   - porte
   - tronc

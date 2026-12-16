@@ -1,0 +1,289 @@
+{
+  "character": "nox",
+  "canvas": [
+    90,
+    67
+  ],
+  "anchor": [
+    35,
+    65
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/nox_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "nox_idle_sheet.png",
+      "frameSize": [
+        90,
+        67
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            1,
+            68,
+            65
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            1,
+            68,
+            65
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            1,
+            69,
+            65
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            1,
+            69,
+            65
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "nox_attack_sheet.png",
+      "frameSize": [
+        90,
+        67
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            4,
+            73,
+            65
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            4,
+            82,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            3,
+            86,
+            64
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            6,
+            87,
+            64
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            68,
+            65
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "nox_hit_sheet.png",
+      "frameSize": [
+        90,
+        67
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            1,
+            63,
+            65
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            4,
+            69,
+            65
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "nox_death_sheet.png",
+      "frameSize": [
+        90,
+        67
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            2,
+            64,
+            64
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            14,
+            74,
+            64
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            18,
+            82,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            29,
+            87,
+            66
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "nox_ultimate_sheet.png",
+      "frameSize": [
+        90,
+        67
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            5,
+            80,
+            65
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            6,
+            54,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            5,
+            88,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            4,
+            68,
+            63
+          ]
+        }
+      ]
+    }
+  }
+}

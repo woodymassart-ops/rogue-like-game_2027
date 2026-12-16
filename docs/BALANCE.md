@@ -1,5 +1,45 @@
 # BALANCE — Chiffrage du prototype
 
+## #151 · Profondeur · 16 décembre 2026 · Codex
+
+Protocole #148, RunSimulation.PrincipalWinRates hors Unity. Bot raisonnable, solo M0, Rival 1, graines 1 à 1 000 pour chacun des 16 profils. Les écarts en points comparent chaque profil à #148.
+
+| Titulaire complet | Témoin | Écart | Expédition | Écart |
+|---|---:|---:|---:|---:|
+| Auron | 45,3 % | −1,0 | 56,3 % | +0,5 |
+| Dagslys | 45,7 % | +0,7 | 53,2 % | +2,7 |
+| Peikko | 47,1 % | +3,9 | 59,7 % | +2,1 |
+| Dorchadas | 47,4 % | +0,5 | 55,6 % | +1,8 |
+| Fab | 42,0 % | −1,2 | 55,3 % | +0,4 |
+| Sœur Lysanne | 45,9 % | −1,7 | 52,4 % | −0,1 |
+| Yunnah | 42,8 % | −1,1 | 54,3 % | −1,2 |
+
+Auron neuf 6,8 % (−1,8), intermédiaire 24,7 % (−3,3). Les 16 profils respectent la marge de 5 points. Catalogue réduit #137, mêmes graines, 10 000 parties supplémentaires. Neuf et intermédiaire 69 et 264 victoires. Auron, Dagslys, Peikko et Dorchadas complets 474, 486, 465 et 496 en témoin, puis 542, 546, 643 et 565 en expédition.
+
+### Famille dominante au dernier combat
+
+Sur les 14 000 parties à arbre complet, le classement retient le plus de paliers atteints, puis le plus de membres avec pierres, puis le premier identifiant par ordre ordinal. Une partie compte une fois. Les colonnes donnent les victoires sur le nombre de parties et le taux.
+
+| Identifiant | Témoin | Expédition | Ensemble |
+|---|---:|---:|---:|
+| atelier | 629/1382 (45,5 %) | 685/1245 (55,0 %) | 1314/2627 (50,0 %) |
+| aucune | 19/298 (6,4 %) | 21/215 (9,8 %) | 40/513 (7,8 %) |
+| celeste | 630/1377 (45,8 %) | 796/1402 (56,8 %) | 1426/2779 (51,3 %) |
+| chope | 219/555 (39,5 %) | 290/591 (49,1 %) | 509/1146 (44,4 %) |
+| dormeur | 1/5 (20,0 %) | 2/5 (40,0 %) | 3/10 (30,0 %) |
+| esprits | 103/190 (54,2 %) | 119/197 (60,4 %) | 222/387 (57,4 %) |
+| gobelins | 368/672 (54,8 %) | 453/672 (67,4 %) | 821/1344 (61,1 %) |
+| labyrinthe | 128/296 (43,2 %) | 159/315 (50,5 %) | 287/611 (47,0 %) |
+| neant | 172/356 (48,3 %) | 218/393 (55,5 %) | 390/749 (52,1 %) |
+| ordre | 315/691 (45,6 %) | 406/757 (53,6 %) | 721/1448 (49,8 %) |
+| prismatiques | 57/118 (48,3 %) | 77/129 (59,7 %) | 134/247 (54,3 %) |
+| reflets | 280/577 (48,5 %) | 346/608 (56,9 %) | 626/1185 (52,8 %) |
+| terre | 241/483 (49,9 %) | 296/471 (62,8 %) | 537/954 (56,3 %) |
+
+Le Peuple gobelin arrive en tête des familles courantes. Son gain de mana au départ et à la mort a été réduit à 5/6 au seuil 2 et 15/20 au seuil 4. Céleste et Atelier sont plus fréquents. La fréquence et la réussite ne désignent donc pas la même famille. Le classement final favorise les compositions montées tard et dépend du héros. Il ne permet pas de conclure à l’absence d’avantage causal. Surveiller les Gobelins en parties à composition imposée. Les dix plateaux dominés par le Dormeur sont insuffisants pour juger Paul.
+
+**Contrôle gobelin.** Une compilation temporaire hors Unity désactive les gains de mana au départ et à la mort et les réactions gobelines au premier Ultime, en gardant la couleur prismatique. Sur les mêmes 14 000 parties complètes, le nombre de victoires passe de 7 030 à 6 899 (−0,94 point). En conservant les 1 344 couples profil et graine classés Gobelins dans la version jouable, on passe de 821 à 758 victoires (61,1 à 56,4 %, soit −4,7 points). Même sans ces effets, le groupe reste au-dessus de la moyenne. Ce contrôle conserve la sélection initiale des parties, mais le plateau peut changer après un combat différent.
+
 ## #148 · Économie et contenu · 16 décembre 2026 · Codex
 
 Même protocole que #138. Exécution .NET hors Unity de la boucle de RunSimulation.PrincipalWinRates par profil, catalogue généré en mémoire, graines 1 à 1 000, Rival 1, solo M0, 22 rounds. Les écarts en points comparent chaque résultat à sa propre référence #138.

@@ -673,9 +673,8 @@ namespace RogueLikeGame.UI
                 int attack = def.Attack, hp = def.MaxHealth, armor = def.Armor, mana = def.StartingMana;
                 int advance = 0, recovery = 0, offensiveMana = def.ManaPerAttack ?? settings.ManaPerBasicAttack;
                 if (hasHero && loadout.Count > 0) mana += 20;
-                if (def.Element == Element.Void && tiers.abyss >= 3) attack += 2;
                 if (def.Race == Race.Goblin || def.Race == Race.Hobgoblin || def.Race == Race.GoblinSpirit)
-                    mana += tiers.goblins >= 3 ? 20 : tiers.goblins >= 2 ? 10 : 0;
+                    mana += tiers.goblins >= 4 ? 15 : tiers.goblins >= 2 ? 5 : 0;
                 foreach (var item in loadout)
                 {
                     var effect = Definition(item).Effects;

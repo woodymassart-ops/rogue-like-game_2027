@@ -40,6 +40,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.AreEqual(SkillSlot.Ultimate, transcendence.Slot, data.Id);
                 foreach (var awakening in options.Append(transcendence))
                 {
+                    var original = data.ToDefinition();
+                    var baseSkill = awakening.Slot == SkillSlot.Offensive ? original.Offensive :
+                        awakening.Slot == SkillSlot.Defensive ? original.Defensive : original.Ultimate;
+                    Assert.IsTrue(awakening.ExtraTargets > 0 || awakening.ExtraEffects.Count > 0 ||
+                        (awakening.Targeting ?? awakening.GrantedSkill?.Targeting ?? baseSkill.Targeting) != baseSkill.Targeting ||
+                        (awakening.GrantedSkill != null && awakening.GrantedSkill.Trigger != baseSkill.Trigger),
+                        awakening.Id + " ne change ni cible, ni effet, ni déclencheur.");
                     Assert.IsTrue(names.Add(awakening.Name), "Nom en double : " + awakening.Name);
                     Assert.IsNotEmpty(awakening.Description, awakening.Id);
                     StringAssert.StartsWith(data.Id + ".", awakening.Id);
@@ -76,6 +83,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var trap = RunEngine.AtStars(brikk, 3, transcendence: engine.Transcendence("brikk")).Ultimate;
             Assert.Greater(trap.Effects[0].Flat, RunEngine.AtStars(brikk, 3).Ultimate.Effects[0].Flat);
             Assert.AreEqual(50, trap.Effects[1].Flat);
+            Assert.AreEqual(TargetRule.EnemyColumn, trap.Targeting);
         }
 
         [Test]

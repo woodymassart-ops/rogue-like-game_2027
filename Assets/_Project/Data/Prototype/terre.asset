@@ -18,7 +18,9 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: 'Terre au premier rang : 8 de bouclier initial.'
+    <Description>k__BackingField: "Avant Terre · 8 bouclier au départ."
   - <Count>k__BackingField: 4
-    <Description>k__BackingField: 'Terre au premier rang : 18 de bouclier initial.'
+    <Description>k__BackingField: "Avant Terre · 18 au lieu de 8. Premier Ultime · 4 bouclier à l’arrière."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Premier Ultime · ralentit tous les ennemis de 30 % pour 2 actions."
   _units: []

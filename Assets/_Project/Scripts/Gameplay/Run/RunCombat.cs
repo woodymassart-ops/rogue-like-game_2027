@@ -56,7 +56,7 @@ namespace RogueLikeGame.Gameplay.Run
             var current = BuildCombatSetup(copy);
             return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers, current.Terrain)
             {
-                Pacts = current.Pacts, Relics = current.Relics, BossRound = current.BossRound
+                FamilyExtras = current.FamilyExtras, Pacts = current.Pacts, Relics = current.Relics, BossRound = current.BossRound
             });
         }
         private void ResolveRevenant(RunState state, bool won)
@@ -347,6 +347,10 @@ namespace RogueLikeGame.Gameplay.Run
             var line = Plan[state.Round];
             var setup = new CombatSetup(placements, Stream(state, "combat"),
                 line.SettingsFor(state.Players.Length), modifiers, terrain);
+            for (int i = 0; i < borrowedList.Length; i++)
+                if (borrowedList[i] != Element.None)
+                    runeList.Add(WithElement(placements[i].Definition, borrowedList[i]));
+            setup.FamilyExtras = runeList.ToArray();
             if (state.RelicPool > 0)
             {
                 setup.Relics = state.Players.Select(p => p.ExpeditionRelics.ToArray()).ToArray();
@@ -385,9 +389,9 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var distinct = deployed.GroupBy(x => x.Id).Select(x => x.First()).ToList();
             if (runeMembers != null) distinct.AddRange(runeMembers);
-            int Tier(int count, int top) => count >= top ? top : count >= 2 ? 2 : 0;
-            return (Tier(distinct.Count(x => x.Element == Element.Earth), 4),
-                Tier(distinct.Count(x => x.Element == Element.Void), 3), Tier(distinct.Count(Goblin), 3));
+            int Tier(int count, int top) => Math.Min(top, count / 2 * 2);
+            return (Tier(distinct.Count(x => x.Element == Element.Earth), 6),
+                Tier(distinct.Count(x => x.Element == Element.Void), 4), Tier(distinct.Count(Goblin), 8));
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
@@ -402,10 +406,10 @@ namespace RogueLikeGame.Gameplay.Run
             var (earth, abyss, goblins) = SynergyTiers(synergyPool, runeMembers);
             bool enemy = deployed == null;
             bool hasHero = !enemy && deployed.Any(x => x.Hero && Heroes.Index(x.Id) >= 0);
-            // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 3, 20 et 20.
+            // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 4, 20 et 20.
             int celestial = synergyPool.Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
                 + runeMembers.Count(x => x.Element == Element.Celestial);
-            int halo = celestial >= 3 ? 20 : celestial >= 2 ? 10 : 0;
+            int halo = celestial >= 4 ? 20 : celestial >= 2 ? 10 : 0;
             // Chez le Rival, seuls les paliers des familles portées par une pierre sont ouverts.
             if (enemy)
             {
@@ -461,20 +465,19 @@ namespace RogueLikeGame.Gameplay.Run
                     mana += halo;
                 }
                 bool steal = abyss >= 2 && isVoid;
-                if (steal && abyss >= 3) attack += 2;
                 SkillDefinition death = null;
                 if (goblins >= 2 && Goblin(cell.Definition))
                 {
-                    mana += goblins >= 3 ? 20 : 10;
+                    mana += goblins >= 4 ? 15 : 5;
                     death = new SkillDefinition("Peuple gobelin", SkillTrigger.OnDeath, TargetRule.AllyAll,
-                        new[] { SkillEffect.ManaGain(goblins >= 3 ? 30 : 15) });
+                        new[] { SkillEffect.ManaGain(goblins >= 4 ? 20 : 6) });
                 }
                 if ((enemy || unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10))
                     && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null && borrowed == Element.None) continue;
                 bonuses.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column, shield, mana, attack,
                     armor: armor, maxHealth: health, onDeath: death, equipment: sources, capStartingMana: true,
                     offensiveTargeting: steal ? TargetRule.EnemyBackRowFirst : (TargetRule?)null,
-                    offensiveExtraEffects: steal && (enemy || !players[side].Pacts.Contains(Pact.Breath)) ? new[] { SkillEffect.ManaSteal(abyss >= 3 ? 6 : 3) } : null,
+                    offensiveExtraEffects: steal && (enemy || !players[side].Pacts.Contains(Pact.Breath)) ? new[] { SkillEffect.ManaSteal(abyss >= 4 ? 6 : 3) } : null,
                     bonusElement: borrowed));
             }
             return bonuses;

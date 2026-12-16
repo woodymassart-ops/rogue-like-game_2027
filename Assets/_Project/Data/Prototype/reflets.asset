@@ -18,7 +18,11 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Bis \xB7 Une fois par combat, apr\xE8s un Ultime alli\xE9, un autre Reflet gagne la moiti\xE9 de sa jauge de mana."
+    <Description>k__BackingField: "Premier Ultime · un autre Reflet gagne une demi-jauge."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Premier Ultime · retire 10 mana à tous les ennemis."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Premier Ultime · 40 mana à tous les alliés."
   _units:
   - dorchadas
   - dagslys

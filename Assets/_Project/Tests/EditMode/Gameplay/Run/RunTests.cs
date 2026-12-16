@@ -275,7 +275,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         {
             CatalogUnit Entry(string id) =>
                 new CatalogUnit(new UnitDefinition(id, id, Race.Human, Element.Celestial, 20, 5, 5, maxMana: 60), 1, 10);
-            var engine = new RunEngine(new[] { Entry("a"), Entry("b"), Entry("c") });
+            var engine = new RunEngine(new[] { Entry("a"), Entry("b"), Entry("c"), Entry("d") });
             var state = engine.Create(1, 1);
             void Add(string id, int col, BoardRow row = BoardRow.Back) =>
                 state.Players[0].Units.Add(new RunUnit { Id = id, Column = col, Row = row, InstanceId = state.NextUnitId++ });
@@ -286,6 +286,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Add("b", 2);
             Assert.AreEqual(10, Setup().StartModifiers.Single(x => x.Column == 2).Shield);
             Add("c", 0, BoardRow.Front);
+            Assert.AreEqual(10, Setup().StartModifiers.Single(x => x.Column == 0 && x.Row == BoardRow.Front).Shield);
+            Add("d", 1, BoardRow.Front);
             Assert.AreEqual(20, Setup().StartModifiers.Single(x => x.Column == 0 && x.Row == BoardRow.Front).Shield);
         }
 
@@ -298,7 +300,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             {
                 Entry("a", Element.Earth), Entry("b", Element.Earth, Race.Hobgoblin),
                 Entry("c", Element.Earth), Entry("d", Element.Earth),
-                Entry("e", Element.Void, Race.Goblin), Entry("f", Element.Void), Entry("g", Element.Void, Race.Goblin)
+                Entry("e", Element.Void, Race.Goblin), Entry("f", Element.Void), Entry("g", Element.Void, Race.Goblin),
+                Entry("h", Element.Void, Race.Goblin)
             });
             var state = engine.Create(1, 2);
             void Add(string id, int col, BoardRow row = BoardRow.Front) =>
@@ -313,20 +316,24 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var first = Setup().StartModifiers;
             Assert.AreEqual(8, first.Single(x => x.Column == 0).Shield);
             var goblin = first.Single(x => x.Column == 2);
-            Assert.AreEqual(10, goblin.Mana);
-            Assert.AreEqual(15, goblin.OnDeath.Effects.Single().Flat);
+            Assert.AreEqual(5, goblin.Mana);
+            Assert.AreEqual(6, goblin.OnDeath.Effects.Single().Flat);
             Assert.AreEqual(TargetRule.EnemyBackRowFirst, goblin.OffensiveTargeting);
             Assert.AreEqual(3, goblin.OffensiveExtraEffects.Single().Flat);
             Add("c", 5);
             Add("d", 0, BoardRow.Back);
             Add("g", 3, BoardRow.Back);
+            var third = Setup().StartModifiers.Single(x => x.Column == 2);
+            Assert.AreEqual(5, third.Mana);
+            Assert.AreEqual(3, third.OffensiveExtraEffects.Single().Flat);
+            Add("h", 6);
             var setup = Setup();
             Assert.AreEqual(18, setup.StartModifiers.Single(x => x.Column == 0).Shield);
             goblin = setup.StartModifiers.Single(x => x.Column == 2);
-            Assert.AreEqual(20, goblin.Mana);
-            Assert.AreEqual(30, goblin.OnDeath.Effects.Single().Flat);
+            Assert.AreEqual(15, goblin.Mana);
+            Assert.AreEqual(20, goblin.OnDeath.Effects.Single().Flat);
             Assert.AreEqual(6, goblin.OffensiveExtraEffects.Single().Flat);
-            Assert.AreEqual(2, goblin.Attack);
+            Assert.AreEqual(0, goblin.Attack);
             Assert.AreEqual(CombatOutcome.Victory, CombatSimulator.Run(setup).Outcome);
         }
 

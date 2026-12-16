@@ -18,7 +18,11 @@ MonoBehaviour:
   _races: 
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Remontage \xB7 L\u2019alli\xE9 plac\xE9 devant un membre de l\u2019Atelier commence avec 25 mana."
+    <Description>k__BackingField: "Remontage · 25 mana à l’allié devant chaque artisan."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Départ · 12 mana à l’arrière."
+  - <Count>k__BackingField: 6
+    <Description>k__BackingField: "Départ · hâte de 40 % pour tous, 3 actions."
   _units:
   - herdoick
   - peikko

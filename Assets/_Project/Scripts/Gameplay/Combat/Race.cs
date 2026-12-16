@@ -49,6 +49,9 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Ordre du Dernier Rempart · Relève.</summary>
         public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul", "lysanne" };
 
+        public static readonly string[] Prismatiques = { "idole", "dagslys", "ipapip", "faconneur" };
+        public static readonly string[] Dormeur = { "simplepaul" };
+
         /// <summary>Relève : bouclier donné aux voisins du premier membre de l'Ordre frappé.</summary>
         public const int ReleveShield = 10;
 
@@ -56,7 +59,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public const int RemontageMana = 25;
 
         /// <summary>Tournée : soin des voisins orthogonaux.</summary>
-        public const int TourneeHeal = 6;
+        public const int TourneeHeal = 9;
 
         public static bool Has(string[] family, UnitDefinition unit) => Array.IndexOf(family, unit.Id) >= 0;
     }

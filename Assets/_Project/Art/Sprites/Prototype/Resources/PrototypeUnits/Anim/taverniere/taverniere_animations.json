@@ -1,0 +1,289 @@
+{
+  "character": "taverniere",
+  "canvas": [
+    90,
+    70
+  ],
+  "anchor": [
+    33,
+    68
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/taverniere_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "taverniere_idle_sheet.png",
+      "frameSize": [
+        90,
+        70
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            4,
+            65,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            65,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            4,
+            64,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            65,
+            68
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "taverniere_attack_sheet.png",
+      "frameSize": [
+        90,
+        70
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            5,
+            65,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            2,
+            71,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            5,
+            76,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            5,
+            78,
+            68
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            64,
+            68
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "taverniere_hit_sheet.png",
+      "frameSize": [
+        90,
+        70
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            3,
+            76,
+            69
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            3,
+            56,
+            69
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "taverniere_death_sheet.png",
+      "frameSize": [
+        90,
+        70
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            7,
+            85,
+            70
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            14,
+            85,
+            70
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            17,
+            84,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            30,
+            88,
+            70
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "taverniere_ultimate_sheet.png",
+      "frameSize": [
+        90,
+        70
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            8,
+            55,
+            70
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            5,
+            51,
+            70
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            65,
+            70
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            3,
+            1,
+            84,
+            70
+          ]
+        }
+      ]
+    }
+  }
+}

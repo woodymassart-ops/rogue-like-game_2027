@@ -18,5 +18,7 @@ MonoBehaviour:
   _races: 160000001b000000i
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Vexation \xB7 Le premier Esprit tomb\xE9 revient bouder \xE0 1 PV et demi-attaque."
+    <Description>k__BackingField: "Le premier Esprit tombé revient à 1 PV et demi-attaque."
+  - <Count>k__BackingField: 4
+    <Description>k__BackingField: "Premier Ultime · retire 8 mana à tous les ennemis. Chaque allié esquive un coup."
   _units: []

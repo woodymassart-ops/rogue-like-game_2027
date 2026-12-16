@@ -98,6 +98,19 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | `ui.relic.equip` | Équiper la sélection | Bouton (actuel) |
 
 ### 1.5 Synergies (panneau latéral)
+
+#### #151 · Familles
+
+| Clé | Texte |
+|---|---|
+| ui.synergy.empty | Pose une unité pour voir ses familles |
+| ui.synergy.distinct | Sur le plateau, chaque nom compte une fois. Les pierres ajoutent des voix. |
+| ui.synergy.colors | Autres familles actives · {0}/6 |
+| synergy.prismatiques.name | Prismatiques |
+| synergy.dormeur.name | Le Dormeur |
+
+Les [choix et les transcendances](../design/lot-b-profondeur.md) reprennent les textes des recrues du lot B.
+
 | Clé | Texte FR | Contexte |
 |---|---|---|
 | `ui.synergy.title` | SYNERGIES ACTIVES | Titre (actuel) |

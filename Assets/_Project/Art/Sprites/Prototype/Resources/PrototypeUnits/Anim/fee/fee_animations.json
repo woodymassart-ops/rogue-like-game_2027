@@ -1,0 +1,289 @@
+{
+  "character": "fee",
+  "canvas": [
+    98,
+    75
+  ],
+  "anchor": [
+    37,
+    73
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/fee_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "fee_idle_sheet.png",
+      "frameSize": [
+        98,
+        75
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            8,
+            73,
+            72
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            11,
+            73,
+            73
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            6,
+            74,
+            72
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            8,
+            74,
+            73
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "fee_attack_sheet.png",
+      "frameSize": [
+        98,
+        75
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            4,
+            58,
+            72
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            11,
+            78,
+            72
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            11,
+            93,
+            72
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            12,
+            96,
+            72
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            8,
+            74,
+            72
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "fee_hit_sheet.png",
+      "frameSize": [
+        98,
+        75
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            6,
+            74,
+            71
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            10,
+            58,
+            71
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "fee_death_sheet.png",
+      "frameSize": [
+        98,
+        75
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            9,
+            84,
+            72
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            17,
+            75,
+            70
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            33,
+            82,
+            73
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            35,
+            87,
+            73
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "fee_ultimate_sheet.png",
+      "frameSize": [
+        98,
+        75
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            78,
+            73
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            3,
+            83,
+            73
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            6,
+            81,
+            72
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            1,
+            90,
+            73
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -17,8 +17,8 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                var fingerprints = new[] { "45A052D0B9ED8AC8", "A4ED2FFC419AAC0B", "4DA234A3CE38D920", // #134
-                    "409B33D88FB77E90", "C05F8E28A6A59E88", "7C26A2416E338E35", "CC3FF7654796C8A1" };
+                var fingerprints = new[] { "B38AF4E78D82E8EB", "04BB2A06AAA3DC10", "941A928BFE02D1A7", // #151 (lot B : familles et éveils)
+                    "3E5C097EE2D41F1F", "31E0BE6CDFB44EE2", "C731030A9A79240F", "710164949CAA2637" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

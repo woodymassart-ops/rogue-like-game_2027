@@ -626,6 +626,29 @@ namespace RogueLikeGame.UI
             yield return Capture("147-focus");
             CreateRun(ReferenceSeed, forceDiscovery: false);
             _lesson = Lesson.Off;
+            Player.Rank = 6;
+            GiveUnit("haraald", false, BoardRow.Front, 1);
+            GiveUnit("elena", false, BoardRow.Front, 2);
+            GiveUnit("rayat", false, BoardRow.Back, 1);
+            GiveUnit("simplepaul", false, BoardRow.Back, 2);
+            GiveUnit("idole", false, BoardRow.Back, 3);
+            GiveUnit("dagslys", false, BoardRow.Back, 4);
+            Prepare();
+            yield return null;
+            foreach (var shot in new[] { ("ordre", "151-familles-paliers"), ("prismatiques", "151-prismatique"),
+                ("dormeur", "151-legendaire-trait") })
+            {
+                var family = Synergies.Single(s => s.Id == shot.Item1);
+                ((UnityEngine.UIElements.ScrollView)_synergyList).ScrollTo(_familyRows[family]);
+                yield return null;
+                _familyTips[family]();
+                LightFamily(family, true);
+                yield return Capture(shot.Item2);
+                HideTip();
+                LightFamily(family, false);
+            }
+            CreateRun(ReferenceSeed, forceDiscovery: false);
+            _lesson = Lesson.Off;
             State.Round = 15;
             State.Route = new string('0', State.Round);
             _session.Run.Engine.AdvanceRival(State, 16);
