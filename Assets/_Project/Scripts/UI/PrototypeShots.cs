@@ -28,6 +28,7 @@ namespace RogueLikeGame.UI
             if (_shotFolder == null) return;
             _traceBoot = true;
             _shooting = true;
+            AudioListener.volume = 0f; // captures automatiques : aucun son, Woody joue sur ce PC
             StartCoroutine(Shots(_shotFolder));
         }
 
