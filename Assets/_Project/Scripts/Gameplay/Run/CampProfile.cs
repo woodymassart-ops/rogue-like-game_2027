@@ -407,6 +407,8 @@ namespace RogueLikeGame.Gameplay.Run
                 Tree.Hero = 0;
                 Version = CurrentVersion;
             }
+            // Les premiers profils v7 n’avaient que quatre héros.
+            if (Builds?.Length == 4) Array.Resize(ref Builds, Heroes.Count);
             return Validate();
         }
 

@@ -105,6 +105,9 @@ namespace RogueLikeGame.Gameplay.Run
                     1 => ExpeditionRelic.MadPendulum,
                     2 => ExpeditionRelic.SurveyorCompass,
                     3 => ExpeditionRelic.ClockworkFrost,
+                    4 => ExpeditionRelic.CoffinNail,
+                    5 => ExpeditionRelic.RevenantBell,
+                    6 => ExpeditionRelic.GromvirWhistle,
                     _ => null
                 };
                 for (int i = 0; i < count; i++)

@@ -244,7 +244,7 @@ namespace RogueLikeGame.UI
                             _discoveryBanner.Q<Label>(className: "discoveryTag")?.text != DiscoveryBanners.TagLabel)
                             throw new InvalidOperationException("Bandeau « Nouveau » tronqué ou incomplet");
                     }
-                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-"))
+                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
                         if (panel == null || name == "06-fin" &&
@@ -253,6 +253,9 @@ namespace RogueLikeGame.UI
                              panel.Q<Label>("scoreTotal") == null || panel.Q<Label>(className: "scoreTip") == null))
                             throw new InvalidOperationException("Bilan du Domaine absent");
                         var buttons = panel.contentContainer.Query<Button>().ToList();
+                        if (name == "138-portail" && !_mobile &&
+                            panel.Query<Image>(className: "heroPortrait").ToList().Count != Heroes.Count)
+                            throw new InvalidOperationException("Portraits incomplets au Portail");
                         // Sur mobile, la fenêtre défile verticalement.
                         if (!_mobile) { CheckZones(panel); CheckZones(buttons.ToArray()); }
                         if (buttons.Any(b => b.isElided || b.worldBound.height < 43.9f ||
@@ -260,7 +263,7 @@ namespace RogueLikeGame.UI
                                 b.worldBound.xMax > panel.worldBound.xMax + 1) ||
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
-                        if (name == "34c-arbre" || name.StartsWith("137-arbre-"))
+                        if (name == "34c-arbre" || name.StartsWith("137-arbre-") || name.StartsWith("138-arbre-"))
                         {
                             var tiers = panel.Query<VisualElement>(className: "treeTier").ToList();
                             if (tiers.Count != HeroTree.TierCount)
@@ -354,7 +357,8 @@ namespace RogueLikeGame.UI
                             throw new InvalidOperationException("Offrande, pactes ou contres tronqués");
                         if (!_mobile) CheckZones(cards.ToArray());
                     }
-                    if (name == "18-jonction" || name == "19-vente-duo")
+                    // #138 : la vente n'ouvre l'aperçu d'équipe que si elle change une synergie ; seule la jonction l'exige.
+                    if (name == "18-jonction" || name == "19-vente-duo" && _session.Page.parent.Q(className: "teamPreview") != null)
                     {
                         var preview = _session.Page.parent.Q(className: "teamPreview");
                         if (preview == null) throw new InvalidOperationException("Aperçu duo absent");
@@ -703,14 +707,19 @@ namespace RogueLikeGame.UI
                 _session.Page.SetEnabled(true);
             }
             // #137 : en duo le partenaire par défaut est Dagslys ; on prend le premier déplacement de Brok qui change l'équipe.
-            var move = Enumerable.Range(0, RunEngine.ColumnsPerPlayer * 2)
-                .SelectMany(c => new[] { BoardRow.Front, BoardRow.Back }.Select(r => Command.Move(0, State.Round, brok.InstanceId, c, r, false)))
-                .FirstOrDefault(c => TeamChanges(c).Count > 0) ?? Command.Move(0, State.Round, brok.InstanceId, 4, BoardRow.Front, false);
+            var move = State.Players.SelectMany(p => p.Units).Where(u => !u.Hero).OrderBy(u => u != brok)
+                .SelectMany(u => Enumerable.Range(0, RunEngine.ColumnsPerPlayer * 2)
+                    .SelectMany(c => new[] { BoardRow.Front, BoardRow.Back }.Select(r => Command.Move(0, State.Round, u.InstanceId, c, r, false))))
+                .FirstOrDefault(c => TeamChanges(c).Count > 0);
+            if (move == null) throw new InvalidOperationException("Aucun déplacement ne change l’équipe en duo (aperçu impossible)");
             PreviewMove(move);
             yield return capture("18-jonction");
             Dismiss();
             Send(move);
-            Sell(brok);
+            // Vend la première unité du joueur 1 dont la vente change l'équipe (l'aperçu n'apparaît que dans ce cas).
+            var sold = Player.Units.Where(u => !u.Hero).OrderBy(u => u != brok)
+                .FirstOrDefault(u => TeamChanges(Command.Sell(Me, State.Round, u.InstanceId)).Count > 0);
+            Sell(sold ?? brok);
             yield return capture("19-vente-duo");
             Dismiss();
             var gift = GiveUnit("haraald", true, BoardRow.Front, 0);
@@ -1062,17 +1071,27 @@ namespace RogueLikeGame.UI
             yield return capture("34c-arbre");
             Camp(demo, CampPlace.Gate);
             yield return capture("34d-menace");
-            demo.Archives = 40;
+            demo.Archives = 80;
             demo.UnlockTier(4, 2);
             Camp(demo, CampPlace.Gate);
             yield return capture("137-choix-heros");
+            yield return capture("138-portail");
             for (int index = 0; index < Heroes.Count; index++)
             {
                 demo.SelectHero(index);
                 for (int tier = 1; tier <= 4; tier++) demo.SelectOption(tier, tier % 2 + 1);
                 Camp(demo, CampPlace.Tent);
-                yield return capture("137-arbre-" + Heroes.Id(index));
+                yield return capture((index < 4 ? "137-arbre-" : "138-arbre-") + Heroes.Id(index));
             }
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Player.Rank = 4;
+            GiveUnit("fab", false, BoardRow.Front, 1);
+            GiveUnit("lysanne", false, BoardRow.Back, 1);
+            GiveUnit("yunnah", false, BoardRow.Back, 3);
+            Prepare();
+            yield return null;
+            yield return capture("138-recrues");
         }
 
         /// <summary>

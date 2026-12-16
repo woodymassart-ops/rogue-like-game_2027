@@ -87,6 +87,15 @@ namespace RogueLikeGame.Data
             ["nox.1"] = ("Dague de velours", "Le rideau frémit à peine.", "La dague vise en priorité le rang arrière."),
             ["nox.2"] = ("Sursis", "Le tombeau attendra.", "+{0} mana au départ. Esquive le premier coup mortel."),
             ["nox.3"] = ("Soif du caveau", "La lame boit la lumière.", "Annihilation vide aussi le mana de la cible."),
+            ["fab.1"] = ("Instinct du lion", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+            ["fab.2"] = ("Toison solaire", "La garde tient.", "Une charge défensive supplémentaire."),
+            ["fab.3"] = ("Fierté du lion", "La puissance se propage.", "Le cri protège tous les alliés."),
+            ["lysanne.1"] = ("Dernier office", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+            ["lysanne.2"] = ("Veillée du Rempart", "La garde tient.", "Une charge défensive supplémentaire."),
+            ["lysanne.3"] = ("Chœur du Rempart", "La puissance se propage.", "Sanctuaire donne aussi 5 bouclier."),
+            ["yunnah.1"] = ("Courant de fond", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+            ["yunnah.2"] = ("Brume épaisse", "La garde tient.", "Une charge défensive supplémentaire."),
+            ["yunnah.3"] = ("Grande marée", "La puissance se propage.", "Inverse les rangs de la colonne visée."),
             ["dorchadas.1"] = ("Œil du vitrail", "Le verre épie les vivants.", "Trait d’ombre vise l’ennemi qui a le plus de mana."),
             ["dorchadas.2"] = ("Chœur muet", "Même l’écho se tait.", "Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime ({0} mana)."),
             ["dorchadas.3"] = ("Nuit sans lune", "Les cierges s’éteignent.", "Voile noir vide le mana d’une colonne ennemie."),
@@ -208,6 +217,18 @@ namespace RogueLikeGame.Data
                     granted: Reaction("Voix intérieure", SkillTrigger.LethalHit, 0, SkillEffect.NegateNextHit())),
                 Make("nox.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(int.MaxValue) })),
 
+            ["fab"] = new Set(
+                Make("fab.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+                Make("fab.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("fab.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
+            ["lysanne"] = new Set(
+                Make("lysanne.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+                Make("lysanne.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("lysanne.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 5) })),
+            ["yunnah"] = new Set(
+                Make("yunnah.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+                Make("yunnah.2", SkillSlot.Defensive, extraCharges: 1),
+                Make("yunnah.3", SkillSlot.Ultimate, TargetRule.EnemyColumn)),
             ["dorchadas"] = new Set(
                 Make("dorchadas.1", SkillSlot.Offensive, TargetRule.EnemyHighestMana),
                 Make("dorchadas.2", SkillSlot.Defensive, effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.AdjacentAllies) },

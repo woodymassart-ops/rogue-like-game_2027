@@ -1,5 +1,23 @@
 # BALANCE — Chiffrage du prototype
 
+## #138 · Sept héros · 15 décembre 2026 · Codex
+
+Même protocole que #137, graines 1 à 1 000, Rival 1, bot Raisonnable, solo M0 sur 22 rounds, 7 améliorations et choix 1/1/1/1. La colonne Expédition ouvre les 10 reliques et 10 moteurs. Les écarts sont en points par rapport à Auron dans la même colonne.
+
+| Titulaire | Témoin | Écart | Expédition | Écart |
+|---|---:|---:|---:|---:|
+| Auron | 45,4 % | — | 54,3 % | — |
+| Dagslys | 45,5 % | +0,1 | 50,7 % | −3,6 |
+| Peikko | 46,9 % | +1,5 | 58,2 % | +3,9 |
+| Dorchadas | 46,0 % | +0,6 | 55,7 % | +1,4 |
+| Fab | 43,8 % | −1,6 | 57,5 % | +3,2 |
+| Sœur Lysanne | 46,5 % | +1,1 | 52,4 % | −1,9 |
+| Yunnah | 46,6 % | +1,2 | 55,2 % | +0,9 |
+
+Le catalogue étendu modifie les rotations de boutique. Auron neuf gagne 95 fois et à mi-parcours 272 fois. En retirant les nouvelles entrées pour le contrôle hors Unity, les dix mesures #137 sont reproduites à l’identique, dont 86 et 274 pour ces deux profils.
+
+Fab coûte 3 comme Seredon et gagne 21 PV comme titulaire. Lysanne et Yunnah coûtent 2 et gagnent respectivement 36 et 30 PV comme titulaires. Yunnah titulaire gagne aussi 2 ATQ. Ces corrections précèdent les choix d’arbre. Les [paliers et affinités](design/heros-et-progression.md) précisent les effets.
+
 ## #137 · Choix du héros principal · 15 décembre 2026 · Codex
 
 Chaque ligne utilise les mêmes 1 000 graines (1 à 1 000) en solo, Menace 0, sur 22 rounds. Le bot Raisonnable affronte le Rival de référence de #133. Le profil complet a 7 améliorations du Domaine et les 4 premières options (1/1/1/1), soit +41 % de PV pour le groupe. La simulation utilise des entiers. Les écarts en points sont calculés par rapport à Auron dans la même colonne.

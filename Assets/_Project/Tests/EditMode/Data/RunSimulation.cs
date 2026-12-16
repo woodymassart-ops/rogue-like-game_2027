@@ -41,10 +41,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _audit = new Audit();
             try
             {
-                // #134 : graine qui atteint le rechargement de R15.
-                var run = Play(db, 1211, Bot.Adaptive, first, rival: rival, challengeMode: 2);
+                // #138 : cette rotation atteint le rechargement de R15.
+                var run = Play(db, 1209, Bot.Adaptive, first, rival: rival, challengeMode: 2);
                 Assert.GreaterOrEqual(run.Round, 15);
-                Play(db, 1211, Bot.Adaptive, replay, true, rival, challengeMode: 2);
+                Play(db, 1209, Bot.Adaptive, replay, true, rival, challengeMode: 2);
                 CollectionAssert.AreEqual(first, replay);
             }
             finally
@@ -552,6 +552,36 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void NewPrincipalsUnlockByEitherRouteAndPreserveFourBuilds()
+        {
+            var profile = CampProfile.New();
+            profile.Archives = 48;
+            profile.Builds = new HeroTree[4];
+            profile.Tree = HeroTree.WithChoices(2, 1, 2);
+            profile.SelectHero(3);
+            profile.SelectOption(1, 2);
+            var results = new List<string>();
+            bool ok = profile.Migrate() && profile.Builds.Length == 7;
+            results.Add($"Migration {ok} · {profile.Builds.Length} arbres");
+            for (int i = 4; i <= 6; i++)
+            {
+                var runs = CampProfile.New();
+                for (int n = 1; n < i * 2; n++) runs.Paid.Add(n.ToString());
+                var archives = CampProfile.New();
+                archives.Archives = i * 8 - 1;
+                bool early = runs.SelectHero(i) | archives.SelectHero(i);
+                runs.Paid.Add("fin");
+                archives.Archives++;
+                bool played = runs.SelectHero(i), earned = archives.SelectHero(i);
+                results.Add($"{i} · anticipé {early}, {runs.Paid.Count} parties {played}, {archives.Archives} Archives {earned}");
+                ok &= !early && played && earned && profile.SelectHero(i);
+            }
+            results.Add($"Choix Auron {profile.ForHero(0).Choice2}, Dorchadas {profile.ForHero(3).Choice1}");
+            Assert.IsTrue(ok && profile.ForHero(0).Choice2 == 2 && profile.ForHero(3).Choice1 == 2,
+                string.Join("\n", results));
+        }
+
+        [Test]
         public void PrincipalCheckpointRestoresBothSeatsAfterProfileChange()
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
@@ -581,19 +611,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 var pool = new HashSet<string>();
                 for (ulong seed = 1; seed <= 32; seed++)
                     pool.UnionWith(engine.ShopPool(engine.Create(seed)));
-                string roster = string.Join(",", Enumerable.Range(0, 4).Select(Heroes.Id).Where(pool.Contains));
-                ok &= !pool.Contains(id) && roster.Split(',').Length == 3;
+                string roster = string.Join(",", Enumerable.Range(0, Heroes.Count).Select(Heroes.Id).Where(pool.Contains));
+                ok &= !pool.Contains(id) && roster.Split(',').Length == Heroes.Count - 1;
                 results.Add($"{id} · boutique {roster}");
-                foreach (string recruit in Enumerable.Range(0, 4).Select(Heroes.Id).Where(pool.Contains))
+                foreach (string recruit in Enumerable.Range(0, Heroes.Count).Select(Heroes.Id).Where(pool.Contains))
                 {
                     var unit = engine.DefinitionOf(new RunUnit { Id = recruit, Stars = 1 }, 0);
                     var original = ((UnitData)db.FindById(recruit)).ToDefinition();
-                    ok &= !unit.Principal && unit.Ultimate.Name == original.Ultimate.Name && engine.GetCost(recruit) == 2;
+                    ok &= !unit.Principal && unit.Ultimate.Name == original.Ultimate.Name && engine.GetCost(recruit) == (recruit == "fab" ? 3 : 2);
                     results.Add($"{recruit} · {unit.Ultimate.Name} · {engine.GetCost(recruit)}");
                 }
                 var names = new HashSet<string>();
                 var affinity = new[] { ExpeditionRelic.SootFuse, ExpeditionRelic.MadPendulum,
-                    ExpeditionRelic.SurveyorCompass, ExpeditionRelic.ClockworkFrost };
+                    ExpeditionRelic.SurveyorCompass, ExpeditionRelic.ClockworkFrost,
+                    ExpeditionRelic.CoffinNail, ExpeditionRelic.RevenantBell, ExpeditionRelic.GromvirWhistle };
                 for (int option = 1; option <= 2; option++)
                 {
                     var state = engine.Create(7, relicPool: 10);
@@ -617,6 +648,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (index == 1) ok &= def.Offensive.Effects.Any(e => e.Kind == EffectKind.Mark);
                     if (index == 2) ok &= def.Offensive.Effects.Any(e => e.Kind == (option == 1 ? EffectKind.Poison : EffectKind.Burn));
                     if (index == 3) ok &= def.Defensive.Effects.Any(e => e.Kind == EffectKind.NegateNextUltimate);
+                    if (index >= 4) ok &= hero.Row == (index == 4 ? BoardRow.Front : BoardRow.Back);
+                    if (index == 6) ok &= def.Ultimate.Effects.Any(e => e.Kind == EffectKind.SwapRows) &&
+                        def.Ultimate.Effects.Any(e => e.SummonUnit?.Id == "maree" && e.Count == option);
                 }
                 ok &= names.Count == 2;
                 for (int other = 0; other < Heroes.Count; other++)
@@ -640,10 +674,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.IsTrue(ok, string.Join("\n", results));
         }
 
-        [Test, Explicit("Choix du héros · 6 profils sur 1 000 graines chacun")]
-        public void PrincipalWinRates()
+        [Test, Explicit("Choix du héros · 16 profils sur 1 000 graines chacun")]
+        public void PrincipalWinRates() => CheckPrincipalRates(false);
+
+        [Test, Explicit("Contrôle #137 · 10 profils sans les trois nouvelles recrues")]
+        public void LegacyPrincipalWinRates() => CheckPrincipalRates(true);
+
+        private void CheckPrincipalRates(bool legacy)
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
+            int count = legacy ? 4 : Heroes.Count;
+            if (legacy)
+            {
+                // Isoler les kits de héros de l’effet des nouvelles rotations de boutique.
+                var added = new HashSet<string> { "fab", "lysanne", "yunnah", "maree" };
+                db.Configure(db.Settings, db.Entries.Where(e => !added.Contains(e.Id.Split('-')[0])).ToArray());
+            }
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             int Wins(int hero, int steps, int pool = 0)
             {
@@ -661,13 +707,17 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 return wins;
             }
             int fresh = Wins(0, 0), mid = Wins(0, 6);
-            var full = Enumerable.Range(0, Heroes.Count).Select(i => Wins(i, 11)).ToArray();
-            var expedition = Enumerable.Range(0, Heroes.Count).Select(i => Wins(i, 11, RunEngine.TotalRelics)).ToArray();
+            var full = Enumerable.Range(0, count).Select(i => Wins(i, 11)).ToArray();
+            var expedition = Enumerable.Range(0, count).Select(i => Wins(i, 11, RunEngine.TotalRelics)).ToArray();
             string report = $"Neuf {fresh}, mi-parcours {mid}, complets (témoin / expédition) " +
                 string.Join(", ", full.Select((n, i) => $"{Heroes.Name(i)} {n}/{expedition[i]}"));
             Console.WriteLine(report);
             bool Within(int[] wins) => wins.All(n => Math.Abs(n - wins[0]) <= 40);
-            Assert.IsTrue(fresh == 86 && mid == 274 && full[0] == 466 && Within(full) && Within(expedition), report);
+            bool reference = legacy
+                ? fresh == 86 && mid == 274 && full.SequenceEqual(new[] { 466, 464, 452, 498 }) &&
+                    expedition.SequenceEqual(new[] { 536, 507, 571, 549 })
+                : fresh == 95 && mid == 272 && full[0] == 454 && expedition[0] == 543;
+            Assert.IsTrue(reference && Within(full) && Within(expedition), report);
         }
 
         [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]

@@ -2,7 +2,7 @@
 
 Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([#076](campement-carte-duo.md)) et les combinaisons ([#107](combos-elementaires.md)).
 
-> **#137 · 15 décembre 2026 · Codex** — Quatre héros jouables, avec un arbre chacun. Le [roster validé par Woody](heros-jdr.md) précise les personnages prévus ensuite.
+> **#138 · 15 décembre 2026 · Codex** — Les sept héros du [roster validé par Woody](heros-jdr.md) ont chacun un arbre.
 
 ## 1. L'idée de Woody
 
@@ -19,7 +19,7 @@ Claude, 15 décembre 2026. Idée de Woody, à valider. Complète le Campement ([
 
 ## 3. Les héros
 
-La Tente (Salle d’armes) permet de sélectionner un héros et de régler son arbre. Le Portail permet de changer de héros avant le départ. Le profil garde le dernier choix. Chaque seuil prend en compte les parties terminées, défaites comprises, ou les Archives cumulées, y compris les sommes déjà investies.
+Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’armes) permet de régler son arbre. Le profil garde le dernier choix. Chaque seuil prend en compte les parties terminées, défaites comprises, ou les Archives cumulées, y compris les sommes déjà investies.
 
 | Héros | Accès | Rôle du titulaire | Affinité au Seuil |
 |---|---|---|---|
@@ -27,14 +27,17 @@ La Tente (Salle d’armes) permet de sélectionner un héros et de régler son a
 | Dagslys Myrkhur | 2 parties ou 8 Archives | Chasseur céleste qui marque sa cible et soigne le groupe | Balancier fou |
 | Peikko | 4 parties ou 16 Archives | Alchimiste hobgobelin qui transforme les cases et lance des fioles | Compas d’arpenteur |
 | Dorchadas Myrkhur | 6 parties ou 24 Archives | Voleur du Néant qui contre un Ultime et vise les blessés | Givre d’horloge |
+| Fab | 8 parties ou 32 Archives | Lion de lumière céleste à l’avant, bouclier sur le premier rang | Clou de cercueil |
+| Sœur Lysanne | 10 parties ou 40 Archives | Prêtresse céleste du Dernier Rempart à l’arrière, boucliers et résurrection | Cloche des revenants |
+| Yunnah | 12 parties ou 48 Archives | Invokeuse de Port Vaillant à l’arrière, inversion des rangs et esprit des marées | Sifflet de Gromvir |
 
 Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Auron est recruté ensuite.
 
-**Boutique.** Le titulaire reste sur le plateau. Les autres héros participent à la rotation normale des recrues de coût 2, même avant leur déblocage au Domaine. Ils gardent leurs compétences de recrues. La sélection exclut les deux titulaires en duo.
+**Boutique.** Le titulaire reste sur le plateau. Les autres héros participent à la rotation normale des recrues (coût 2, sauf Fab à 3), même avant leur déblocage au Domaine. Ils gardent leurs compétences de recrues. La sélection exclut les deux titulaires en duo.
 
 **Duo.** Sur un écran, les deux sièges utilisent le même Domaine et choisissent deux héros distincts au Portail. Il faut donc avoir débloqué au moins Dagslys. En ligne, chacun apporte son propre arbre. L’invité choisit avant de rejoindre. En cas de doublon, il doit choisir un autre héros avant de réessayer. Le protocole 6 rejoue les choix initiaux à la reconnexion.
 
-**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des quatre arbres. Les profils antérieurs retrouvent Auron et ses choix après migration.
+**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des sept arbres. Les sauvegardes v7 de #137 conservent leurs quatre arbres et gagnent trois emplacements vides. Les profils antérieurs retrouvent Auron et ses choix après migration.
 
 | Palier | Dagslys | Peikko | Dorchadas |
 |---|---|---|---|
@@ -44,6 +47,15 @@ Au premier round, la relique d’affinité est proposée en premier si elle est 
 | 4 · 16 Archives | Soin collectif ou dégâts de colonne et soin personnel | Nuage toxique ou Déflagration | Coup de grâce ou vol de mana |
 
 Au deuxième palier, la première option donne +1 ATQ et la seconde vise la cible la plus faible du rang arrière. Dorchadas vole du mana avec Larcin. Le vol de Lueurs évoqué dans le brief reste une piste.
+
+| Palier | Fab | Sœur Lysanne | Yunnah |
+|---|---|---|---|
+| 1 | +1 ATQ ou +8 PV | +1 ATQ ou +1 armure | +1 ATQ ou +15 mana |
+| 2 | Marque de 10 % sur 2 actions ou cible la plus faible | 2 bouclier pour elle à chaque trait ou cible la plus chargée en mana | Ralentissement de 15 % sur 2 actions ou priorité à l’arrière |
+| 3 | +8 PV ou provocation de 20 tics au Défensif | +8 PV ou +20 mana | +8 PV ou bouclier étendu aux voisins |
+| 4 | 11 bouclier à l’avant ou 8 à tous | 10 bouclier à tous ou 16 à l’avant | Inversion d’une colonne et un esprit ou déplacement d’une cible et deux esprits |
+
+Fab rejoint les lycanthropes en boutique. Lysanne et Yunnah sont humaines. Tant qu’elle vit, chaque Lysanne relève immédiatement le premier autre allié tombé avec un quart de ses PV maximaux (minimum 1), une fois par combat, avant les effets de mort. L’Eau de Yunnah relève de l’élément Abyssal du D100. Son Ultime de base échange la cible avec l’autre rang de sa colonne et appelle un esprit (20 PV, 4 ATQ) si une case est libre.
 
 ## 4. Salle d’armes · choix exclusifs (#130, refonte de #120)
 
@@ -105,7 +117,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
 3. Arbre d’Auron réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
-4. Dagslys, Peikko et Dorchadas intégrés dans #137. Fab, Sœur Lysanne et Yunnah attendent leurs sprites.
+4. Dagslys, Peikko et Dorchadas intégrés dans #137. Fab, Sœur Lysanne et Yunnah intégrés dans #138.
 5. Tenues.
 
 ## 9. Autres améliorations de gameplay proposées

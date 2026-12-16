@@ -154,7 +154,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
                 units.Add(unit.Id, definition);
             }
-            Assert.That(units.Count, Is.EqualTo(67)); // #116 · 13 adversaires supplémentaires.
+            Assert.That(units.Count, Is.EqualTo(71)); // #116 · 13 adversaires ; #138 · Fab, Lysanne, Yunnah et l’esprit des marées.
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));

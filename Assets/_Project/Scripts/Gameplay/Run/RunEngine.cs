@@ -382,7 +382,7 @@ namespace RogueLikeGame.Gameplay.Run
                     player.Tree.Hero = Math.Max(0, Heroes.Index(_heroes[i].Id));
                     player.Units.Add(new RunUnit
                     {
-                        Id = _heroes[i].Id, Hero = true, Row = player.Tree.Hero == 0 ? BoardRow.Front : BoardRow.Back,
+                        Id = _heroes[i].Id, Hero = true, Row = _heroes[i].PreferredRow ?? BoardRow.Front,
                         InstanceId = state.NextUnitId++, Column = i * ColumnsPerPlayer
                     });
                 }

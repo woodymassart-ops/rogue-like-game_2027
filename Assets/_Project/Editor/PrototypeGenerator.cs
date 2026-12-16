@@ -234,6 +234,19 @@ namespace RogueLikeGame.EditorTools
             Unit("nox", "Nox", Front, 50, 8, 0, 6, 50, "Dague du Néant",
                 Defense("nox", "Voix intérieure", 20, new Effect(EffectKind.NegateNextHit), trigger: LethalHit, denominator: 0),
                 Ult("nox", "Annihilation téléportée", EnemyLowestHealth, Damage(20)), 3, Race.Goblin, Element.Void, steal: 5);
+            Unit("fab", "Fab", Front, 68, 7, 1, 4, 80, "Griffe solaire",
+                Defense("fab", "Crinière d’or", 20, Shield(12)),
+                Ult("fab", "Rugissement du lion", AllyFrontRow, Shield(10)), 3, Race.Lycanthrope, Element.Celestial);
+            Unit("lysanne", "Sœur Lysanne", Back, 36, 4, 0, 5, 80, "Trait sacré",
+                Defense("lysanne", "Dernier rempart", 15, Shield(10), "Ressuscite aussi le premier autre allié tombé à 25 % de ses PV, une fois par combat.",
+                    AllyHealthAtOrBelow, AllyMostWounded),
+                Ult("lysanne", "Sanctuaire", AllyAll, Shield(7)), 2, Race.Human, Element.Celestial);
+            var tide = Unit("maree", "Esprit des marées", Front, 20, 4, 0, 4, race: Race.Spirit, element: Element.Abyssal);
+            Unit("yunnah", "Yunnah", Back, 38, 5, 0, 6, 60, "Écume",
+                Defense("yunnah", "Brume saline", 15, Shield(10)),
+                Ult("yunnah", "Flux et reflux", EnemyRanged, new Effect(EffectKind.SwapRows),
+                    "Attire ou repousse sa cible et appelle un esprit des marées.", new Effect(EffectKind.Summon, summonUnit: tide)),
+                2, Race.Human, Element.Abyssal);
             Unit("dorchadas", "Dorchadas", Back, 35, 6, 0, 5, 60, "Trait d’ombre",
                 Defense("dorchadas", "Silence", 20, new Effect(EffectKind.NegateNextUltimate), trigger: FirstEnemyUltimate, denominator: 0),
                 Ult("dorchadas", "Voile noir", EnemyHighestMana, Damage(10),

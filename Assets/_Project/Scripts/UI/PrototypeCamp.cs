@@ -504,7 +504,7 @@ namespace RogueLikeGame.UI
                 if (duo) Text(row, partner ? "J2" : "J1", "gold center");
                 for (int i = 0; i < Heroes.Count; i++)
                 {
-                    if (narrow && i == 2) row = Box(panel, "row");
+                    if (i > 0 && i % (narrow ? 2 : 4) == 0) row = Box(panel, "row");
                     int index = i;
                     bool available = profile.Available(i);
                     bool chosen = i == (partner ? _partnerHero : main);
@@ -515,6 +515,8 @@ namespace RogueLikeGame.UI
                         refresh();
                     }, (chosen ? "primary" : "choice") + " grow", quiet: true);
                     button.style.flexBasis = 0;
+                    button.style.minHeight = button.style.minWidth = 44;
+                    button.style.paddingTop = button.style.paddingBottom = 0;
                     button.style.flexDirection = FlexDirection.Row;
                     var sprite = AnimationsFor(Heroes.Id(i))?.animations.idle.Sample(0)
                         ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(i)}_0");
@@ -522,7 +524,7 @@ namespace RogueLikeGame.UI
                     {
                         var portrait = Add(button, new Image { image = sprite, scaleMode = ScaleMode.ScaleToFit,
                             pickingMode = PickingMode.Ignore }, "heroPortrait");
-                        portrait.style.width = portrait.style.height = 40;
+                        portrait.style.width = portrait.style.height = 36;
                     }
                     var label = Text(button, (chosen && available ? "✓ " : "") + Heroes.Name(i), "center wrap");
                     label.pickingMode = PickingMode.Ignore;
@@ -676,10 +678,13 @@ namespace RogueLikeGame.UI
                     1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
                     2 => "Alchimiste · fioles de poison ou de feu et transformation du terrain",
                     3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
+                    4 => "Lion de lumière · rugit pour protéger le premier rang",
+                    5 => "Dernier Rempart · boucliers et une résurrection par combat",
+                    6 => "Port Vaillant · invoque un esprit, attire et repousse",
                     _ => "Lances d’argent · protection, Flamme ou Néant"
                 };
                 Text(panel, $"{Heroes.Name(p.Tree.Hero)} · {specialty}", "center wrap treeLead");
-                Text(panel, $"Menace {p.Threat} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
+                Text(panel, $"Menace {p.Threat}{(p.Threat == 0 ? " · " + Constraints[0] : "")} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
                 var levels = Box(panel, "row");
                 for (int i = 0; i <= 5; i++)
                 {
@@ -693,9 +698,17 @@ namespace RogueLikeGame.UI
                         }
                     }, (i == p.Threat ? "primary" : "choice") + " grow", quiet: true).SetEnabled(i <= p.MaxThreat);
                 }
-                if (p.Threat == 0) Text(panel, Constraints[0], "gold center");
+                // Deux colonnes laissent la place aux deux sélections en duo à 720p.
+                var rules = Box(panel, _mobile ? "gateRules" : "gateRules row");
+                var left = Box(rules, "grow");
+                var right = Box(rules, "grow");
+                if (!_mobile) left.style.flexBasis = right.style.flexBasis = 0;
                 for (int i = 1; i <= 5; i++)
-                    Text(panel, $"{i}   {Constraints[i]}", i <= p.Threat ? "gold wrap" : "muted wrap");
+                {
+                    var rule = Text(i <= 3 ? left : right, $"{i}   {Constraints[i]}",
+                        i <= p.Threat ? "gold wrap" : "muted wrap");
+                    rule.style.fontSize = 16;
+                }
                 AddDiscoveryToggle(panel, p, () => save(false), duo);
                 Click(panel, $"Partir · Menace {p.Threat}", () =>
                 {

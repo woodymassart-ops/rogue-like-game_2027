@@ -99,11 +99,11 @@ namespace RogueLikeGame.Gameplay.Run
     /// <summary>Identifiants stables de profil et de réseau. Le zéro conserve Auron.</summary>
     public static class Heroes
     {
-        public const int Count = 4;
-        private static readonly string[] Ids = { "auron", "dagslys", "peikko", "dorchadas" };
+        public const int Count = 7;
+        private static readonly string[] Ids = { "auron", "dagslys", "peikko", "dorchadas", "fab", "lysanne", "yunnah" };
         public static string Id(int index) => Ids[index];
         public static int Index(string id) => Array.IndexOf(Ids, id);
-        public static string Name(int index) => char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
+        public static string Name(int index) => index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
         public static int Runs(int index) => index * 2;
         public static int Archives(int index) => index * 8;
     }
@@ -156,6 +156,27 @@ namespace RogueLikeGame.Gameplay.Run
                 Tier(2, "Traque", "Cible fragile", "Frappe vive", "+1 ATQ.", "Infiltration", "Vise le plus fragile à l’arrière."),
                 Tier(3, "Silence", "Annule un Ultime", "Cape", "+10 PV.", "Entrave", "Chaque coup retire 4 mana."),
                 Tier(4, "Voile", "Vide le mana", "Coup de grâce", "24 dégâts à la cible la plus faible.", "Larcin", "14 dégâts et vol de 20 mana à la cible la plus chargée.")
+            },
+            new[]
+            {
+                Tier(1, "Lion", "Griffe", "Croc", "+1 ATQ.", "Crinière", "+8 PV."),
+                Tier(2, "Charge", "Mêlée", "Défi", "Marque 10 % pendant 2 actions.", "Poursuite", "Vise le plus faible."),
+                Tier(3, "Garde", "12 bouclier", "Égide", "+8 PV.", "Défi du lion", "Son Défensif provoque pendant 20 tics."),
+                Tier(4, "Cri", "10 à l’avant", "Rugissement royal", "11 bouclier à l’avant.", "Meute", "8 bouclier à tous.")
+            },
+            new[]
+            {
+                Tier(1, "Foi", "Trait sacré", "Zèle", "+1 ATQ.", "Vœu", "+1 armure."),
+                Tier(2, "Rite", "À distance", "Pénitence", "Chaque trait donne 2 bouclier à Lysanne.", "Sentence", "Vise l’ennemi le plus chargé en mana."),
+                Tier(3, "Ordre", "Résurrection", "Veille", "+8 PV.", "Prière", "+20 mana au départ."),
+                Tier(4, "Abri", "7 à tous", "Basilique", "10 bouclier à tous.", "Procession", "16 bouclier à l’avant.")
+            },
+            new[]
+            {
+                Tier(1, "Eau", "Écume", "Lame", "+1 ATQ.", "Brume", "+15 mana au départ."),
+                Tier(2, "Courant", "À distance", "Sillage", "Ralentit de 15 % pendant 2 actions.", "Ressac", "Vise en priorité le rang arrière."),
+                Tier(3, "Port", "Brume saline", "Ancre", "+8 PV.", "Vent", "Brume saline protège aussi les voisins."),
+                Tier(4, "Marée", "Un esprit", "Déferlante", "Inverse les rangs d’une colonne et invoque un esprit.", "Jumelles", "Déplace une cible et invoque deux esprits.")
             }
         };
 
@@ -182,6 +203,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
         {
             if (u == null) return null;
+            if (u.Id is "fab" or "lysanne" or "yunnah") return Guardian(u, tree);
             if (u.Id is "dagslys" or "peikko" or "dorchadas") return Companion(u, tree);
             if (u.Id != "auron" && u.Race == Race.None && tree.ActiveCount == 0) return u;
 
@@ -246,6 +268,66 @@ namespace RogueLikeGame.Gameplay.Run
                 u.MaxHealth, attack, u.Speed, u.Armor, u.MaxMana, startingMana,
                 u.CritChancePercent, offensive, defensive, ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
                 preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, principal: true);
+        }
+
+        private static UnitDefinition Guardian(UnitDefinition u, HeroTree tree)
+        {
+            int bonus = u.Principal ? 0 : u.Id switch { "fab" => 21, "lysanne" => 36, _ => 30 };
+            int hp = u.MaxHealth + bonus + (tree.Choice3 == 1 ? 8 : 0);
+            int armor = u.Armor;
+            int mana = u.StartingMana;
+            var defense = u.Defensive;
+            if (tree.Choice1 == 2)
+            {
+                if (u.Id == "fab") hp += 8;
+                else if (u.Id == "lysanne") armor++;
+                else mana += 15;
+            }
+            if (tree.Choice3 == 2)
+            {
+                if (u.Id == "fab")
+                    defense = defense.With(effects: defense.Effects.Concat(new[] { SkillEffect.Taunt(20, EffectScope.Self) }));
+                else if (u.Id == "lysanne") mana += 20;
+                else defense = defense.With(targeting: TargetRule.SelfAndAdjacentAllies);
+            }
+            var attack = u.Attack + (!u.Principal && u.Id == "yunnah" ? 2 : 0) + (tree.Choice1 == 1 ? 1 : 0);
+            var basic = u.Offensive;
+            if (tree.Choice2 == 1)
+            {
+                var extra = u.Id switch
+                {
+                    "fab" => SkillEffect.Lasting(EffectKind.Mark, 10, 2),
+                    "lysanne" => SkillEffect.Shield(0, 2, EffectScope.Self),
+                    _ => SkillEffect.Lasting(EffectKind.Slow, 15, 2)
+                };
+                basic = basic.With(effects: basic.Effects.Concat(new[] { extra }));
+            }
+            if (tree.Choice2 == 2)
+                basic = basic.With(targeting: u.Id switch
+                {
+                    "fab" => TargetRule.EnemyLowestHealth,
+                    "lysanne" => TargetRule.EnemyHighestMana,
+                    _ => TargetRule.EnemyBackRowFirst
+                });
+            var ult = u.Ultimate;
+            if (tree.Choice4 != 0)
+            {
+                bool first = tree.Choice4 == 1;
+                string name = HeroTreeCatalog.For(Heroes.Index(u.Id))[3].GetOption(tree.Choice4).Name;
+                if (u.Id == "yunnah")
+                    ult = new SkillDefinition(name, SkillTrigger.ManaFull, first ? TargetRule.EnemyColumn : TargetRule.EnemyRanged,
+                        new[] { SkillEffect.SwapRows(), SkillEffect.Summon(ult.Effects.First(e => e.Kind == EffectKind.Summon).SummonUnit, first ? 1 : 2) });
+                else
+                {
+                    bool lion = u.Id == "fab";
+                    int shield = lion ? (first ? 11 : 8) : (first ? 10 : 16);
+                    ult = new SkillDefinition(name, SkillTrigger.ManaFull, lion == first ? TargetRule.AllyFrontRow : TargetRule.AllyAll,
+                        new[] { SkillEffect.Shield(0, shield) });
+                }
+            }
+            return new UnitDefinition(u.Id, u.Name, Race.None, u.Element, hp, attack, u.Speed, armor,
+                u.MaxMana, Math.Min(mana, u.MaxMana), u.CritChancePercent, basic, defense, ult, u.ManaPerAttack,
+                u.ManaPerHitTaken, u.PreferredRow, principal: true);
         }
 
         private static UnitDefinition Companion(UnitDefinition u, HeroTree tree)
@@ -314,7 +396,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (index >= 0 && tree.Hero != index)
                 throw new InvalidOperationException("Cet arbre appartient à un autre héros.");
             player.Tree = tree;
-            if (tree.Choice2 == 1 || tree.Hero != 0)
+            if (tree.Hero == 0 ? tree.Choice2 == 1 : tree.Hero != 4)
             {
                 var hero = principal;
                 if (hero != null && !hero.OnBench && hero.Row == BoardRow.Front &&

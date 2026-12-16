@@ -2,6 +2,10 @@
 
 Ressources externes utilisées dans le jeu. Le détail fichier par fichier et les preuves de licence sont dans `docs/AUDIO.md` (§4.5 et §7) pour le son.
 
+## Héros du lot #138
+
+Art généré par IA via Antigravity, **à déclarer sur Steam**. Fab provient de `heros/fab.png`, Sœur Lysanne du cinquième personnage de `heros-planche-1.png` et Yunnah de la première pose de `yunnah-planche-1.png`. Les sources et le [script de découpe](sources/art/antigravity/decouper_heros.py) sont dans `docs/sources/art/antigravity/`. L’esprit des marées reprend le sprite du feu follet du projet.
+
 ## Typographie
 
 - **Pixelify Sans** © 2021 [The Pixelify Sans Project Authors](https://github.com/eifetx/Pixelify-Sans), sous [licence SIL Open Font License 1.1](../Assets/_Project/UI/Fonts/OFL-PixelifySans.txt). Glyphe C majuscule retouché pour le jeu le 15/12 (modification permise par l’OFL, aucun nom réservé déclaré) ; ligatures liga et dlig désactivées (« fi » mal dessiné).

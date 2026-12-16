@@ -71,7 +71,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var engine = PrototypeManor.CreateEngine(_db, 22, new RivalSettings(id =>
                 _db.Entries.OfType<UnitData>().First(u => u.Id == id).ToDefinition()));
-            var state = engine.Create(17, 2);
+            var state = Enumerable.Range(1, 100).Select(seed => engine.Create((ulong)seed, 2))
+                .First(s => new[] { "brok", "thierry", "haraald", "elena" }
+                    .All(id => s.Reserve.Any(stock => stock.Id == id && stock.Remaining >= 2)));
             RunUnit Place(string id, int column)
             {
                 state.Reserve.First(s => s.Id == id).Remaining--;

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: yunnah
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: yunnah
+  <DisplayName>k__BackingField: "Yunnah"
+  <Race>k__BackingField: 1
+  <Element>k__BackingField: 3
+  <Cost>k__BackingField: 2
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 38
+  <Attack>k__BackingField: 5
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 6
+  <MaxMana>k__BackingField: 60
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 55227e10acf379a6e36902b9c6e393a4, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 0bfdcc7f65091868b89ecc619f9c2412, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: c7075b1add0663d4c76f792abf6e99e2, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

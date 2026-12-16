@@ -14,6 +14,18 @@ namespace RogueLikeGame.Tests.EditMode
     public class PrototypeSpriteTests
     {
         [Test]
+        public void NewHeroesLoadAtRecruitScale()
+        {
+            var sizes = new[] { "fab", "lysanne", "yunnah" }.Select(id =>
+            {
+                var sprite = Resources.Load<Sprite>($"PrototypeUnits/{id}_0");
+                return (id, height: sprite == null ? 0f : sprite.rect.height);
+            }).ToArray();
+            Assert.IsTrue(sizes.All(s => s.height >= 60 && s.height <= 66),
+                string.Join(", ", sizes.Select(s => $"{s.id} {s.height} px")));
+        }
+
+        [Test]
         public void EveryUnitAndPeikkoHavePixelArtAtSourceSize()
         {
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/_Project/Data/Prototype/GameDatabase.asset");

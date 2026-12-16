@@ -47,7 +47,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly string[] Labyrinthe = { "porte", "tronc", "harpie", "faconneur", "taverniere", "bibliothecaire", "canon" };
 
         /// <summary>Ordre du Dernier Rempart · Relève.</summary>
-        public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul" };
+        public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul", "lysanne" };
 
         /// <summary>Relève : bouclier donné aux voisins du premier membre de l'Ordre frappé.</summary>
         public const int ReleveShield = 10;

@@ -32,6 +32,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void LysanneRestoresOneFallenAllyOnlyOnce()
+        {
+            var victim = new UnitDefinition("victime", "Allié", Race.None, Element.None, 40, 1, 3);
+            var enemy = new UnitDefinition("adversaire", "Adversaire", Race.None, Element.None, 500, 60, 6);
+            var result = Run(new[]
+            {
+                new UnitPlacement(victim, CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(Unit("lysanne"), CombatSide.Player, BoardRow.Back, 0),
+                new UnitPlacement(enemy, CombatSide.Enemy, BoardRow.Front, 0)
+            });
+            var events = result.Events.Where(e => e.Target == 0 &&
+                (e.Type == CombatEventType.Heal || e.Type == CombatEventType.UnitDied)).ToArray();
+            string report = string.Join(", ", events.Select(e => $"{e.Time} · {e.Type} · {e.Amount}"));
+            Assert.IsTrue(events.Length == 2 && events[0].Type == CombatEventType.Heal &&
+                events[0].Amount == 10 && events[1].Type == CombatEventType.UnitDied, report);
+        }
+
+        [Test]
         public void EveryUnitCanActInAMirrorMatch()
         {
             var units = _database.Entries.OfType<UnitData>().ToArray();

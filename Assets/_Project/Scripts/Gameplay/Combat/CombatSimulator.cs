@@ -913,6 +913,20 @@ namespace RogueLikeGame.Gameplay.Combat
                 target.LowHealthMana = 0;
             }
 
+            // Résurrection immédiate avant libération de la case et effets de mort.
+            if (!target.IsAlive)
+            {
+                foreach (var priest in _units)
+                {
+                    if (priest.Side != target.Side || !priest.IsAlive || priest.ResurrectionUsed ||
+                        priest.Definition.Id != "lysanne") continue;
+                    priest.ResurrectionUsed = true;
+                    target.Health = Math.Max(1, target.MaxHealth / 4);
+                    Emit(CombatEventType.Heal, priest.Id, target.Id, target.Health, 0, target.Health);
+                    break;
+                }
+            }
+
             if (!target.IsAlive)
             {
                 // Le corps réserve sa case jusqu'au choix canonique parmi les morts simultanées.

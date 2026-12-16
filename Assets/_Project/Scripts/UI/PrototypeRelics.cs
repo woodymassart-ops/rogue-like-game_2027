@@ -73,6 +73,9 @@ namespace RogueLikeGame.UI
             {
                 ExpeditionRelic.SootFuse when tree.Hero != 0 && tree.Hero != 2 => "Recrutez des alliés qui infligent Brûlure.",
                 ExpeditionRelic.SootFuse when tree.Hero == 2 => "Peikko · Feu liquide ajoute Brûlure 3 sur 2 actions.",
+                ExpeditionRelic.CoffinNail when tree.Hero == 4 => "Fab · +10 bouclier au départ, renvoi sur le rang protégé.",
+                ExpeditionRelic.RevenantBell when tree.Hero == 5 => "Lysanne · placez l’allié à renforcer à gauche avant de vendre.",
+                ExpeditionRelic.GromvirWhistle when tree.Hero == 6 => "Yunnah · les esprits des marées explosent à leur mort.",
                 ExpeditionRelic.GromvirWhistle when tree.Hero != 0 => "Invocations et Peuple gobelin",
                 ExpeditionRelic.SplitMirror when tree.Hero != 0 => name + " · Combinaisons et Reflets",
                 ExpeditionRelic.CrackedVial => name + " applique 3 doses de poison par attaque.",
