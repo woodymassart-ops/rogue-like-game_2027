@@ -511,3 +511,4 @@ Remarques de relecture : en sous-liste sous la tâche.
 - Claude Code — vérifier dans Unity les suites complètes, les sauvegardes JSON v7–v11, les autoshots et le focus. Les 16 partiels restent à découpler. Aucun nouveau .cs ni .meta.
 | #140 | Animations de Fab, Lysanne et Yunnah (repos, attaque, coup, mort, Ultime) ; marche du Domaine +55 % ; portraits du Portail à hauteur égale | Antigravity (art), Claude · Fait (0.65.0) |
 | #141 | Marche 4 directions de Fab dans le Domaine (profil redessiné sans rotation) ; animations de combat de Peikko et Dorchadas ; tout héros avec une planche Domaine/<id>/ marche | Antigravity (art), Claude · Fait (0.66.0) |
+| #142 | Animations de combat des recrues, paquet 1 : Raider Brok, Crocs-de-Suie, L'Invité, Tavernier | Antigravity (art), Claude · Fait (0.67.0) |
