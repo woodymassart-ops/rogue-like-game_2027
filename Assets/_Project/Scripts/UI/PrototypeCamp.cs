@@ -147,7 +147,7 @@ namespace RogueLikeGame.UI
 
         private static class CampScreen
         {
-            private const float WalkFps = 8f;
+            private const float WalkFps = 11f; // cadence accordée à la marche plus rapide
 
             private static Texture2D[,] LoadWalkFrames()
             {
@@ -392,7 +392,7 @@ namespace RogueLikeGame.UI
                     var direction = Direction(keys, pad);
                     if (direction == Point.Zero && route.Count == 0 && !wasMoving) return;
                     var before = feet;
-                    float remaining = 255 * Time.unscaledDeltaTime;
+                    float remaining = 400 * Time.unscaledDeltaTime; // 255 jugé trop lent par Woody (16/12)
                     if (direction != Point.Zero)
                     {
                         route.Clear();
@@ -518,13 +518,15 @@ namespace RogueLikeGame.UI
                     button.style.minHeight = button.style.minWidth = 44;
                     button.style.paddingTop = button.style.paddingBottom = 0;
                     button.style.flexDirection = FlexDirection.Row;
-                    var sprite = AnimationsFor(Heroes.Id(i))?.animations.idle.Sample(0)
-                        ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(i)}_0");
+                    // Portrait recadré (master) et dimensionné par la hauteur : tous les héros ont la même taille à l'écran.
+                    var sprite = Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(i)}_0")
+                        ?? AnimationsFor(Heroes.Id(i))?.animations.idle.Sample(0);
                     if (sprite != null && !narrow)
                     {
                         var portrait = Add(button, new Image { image = sprite, scaleMode = ScaleMode.ScaleToFit,
                             pickingMode = PickingMode.Ignore }, "heroPortrait");
-                        portrait.style.width = portrait.style.height = 36;
+                        portrait.style.height = 36;
+                        portrait.style.width = Mathf.Min(48, 36f * sprite.width / sprite.height);
                     }
                     var label = Text(button, (chosen && available ? "✓ " : "") + Heroes.Name(i), "center wrap");
                     label.pickingMode = PickingMode.Ignore;

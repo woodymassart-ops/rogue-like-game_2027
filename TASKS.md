@@ -509,3 +509,4 @@ Remarques de relecture : en sous-liste sous la tâche.
 - [Inventaire et suivi](docs/tech/dette-technique.md). Sept écrans imbriqués et état partagé, catalogue explicite des rencontres, constantes, nettoyage UI et avertissements audio.
 - Roslyn hors Unity sans avertissement. Sur 77197c9 et le worktree, 109 cas NUnit et 10 caractérisations réussis (4 parties, 5 migrations en mémoire, règles des 35 rencontres).
 - Claude Code — vérifier dans Unity les suites complètes, les sauvegardes JSON v7–v11, les autoshots et le focus. Les 16 partiels restent à découpler. Aucun nouveau .cs ni .meta.
+| #140 | Animations de Fab, Lysanne et Yunnah (repos, attaque, coup, mort, Ultime) ; marche du Domaine +55 % ; portraits du Portail à hauteur égale | Antigravity (art), Claude · Fait (0.65.0) |

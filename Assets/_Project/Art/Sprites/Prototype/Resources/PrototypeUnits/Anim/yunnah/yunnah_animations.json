@@ -1,0 +1,289 @@
+{
+  "character": "yunnah",
+  "canvas": [
+    91,
+    69
+  ],
+  "anchor": [
+    29,
+    67
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/yunnah_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "yunnah_idle_sheet.png",
+      "frameSize": [
+        91,
+        69
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            2,
+            57,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            1,
+            57,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            3,
+            58,
+            67
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            3,
+            56,
+            67
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "yunnah_attack_sheet.png",
+      "frameSize": [
+        91,
+        69
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            7,
+            57,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            8,
+            79,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            8,
+            88,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            8,
+            72,
+            66
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            56,
+            66
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "yunnah_hit_sheet.png",
+      "frameSize": [
+        91,
+        69
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            5,
+            60,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            8,
+            64,
+            66
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "yunnah_death_sheet.png",
+      "frameSize": [
+        91,
+        69
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            6,
+            74,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            10,
+            78,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            33,
+            80,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            36,
+            79,
+            65
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "yunnah_ultimate_sheet.png",
+      "frameSize": [
+        91,
+        69
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            60,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            72,
+            67
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            6,
+            89,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            2,
+            71,
+            65
+          ]
+        }
+      ]
+    }
+  }
+}

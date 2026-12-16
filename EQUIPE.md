@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.64.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.65.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 16/12 | Antigravity + Claude | **0.65.0 livrée** : animations de Fab, Lysanne et Yunnah (planches Antigravity, découpe `decouper_animations.py`), marche du Domaine plus rapide (400 px/s), portraits du Portail à hauteur égale |
 | 16/12 | Codex + Claude | **0.64.0 livrée** : menu Options (son, vidéo, jeu, accessibilité, données avec réinitialisation du profil) depuis le titre et le menu ☰ |
 | 16/12 | Codex + Claude | **0.63.0 livrée** : héros Fab (Lion de lumière), Sœur Lysanne et Yunnah (7 héros au Portail, recrutables sinon) ; Claude : sprites redécoupés avec transparence, textes des unités |
 | 15/12 | Codex + Claude | **0.62.0 livrée** : choix du héros principal au Portail (Auron, Dagslys, Peikko, Dorchadas ; arbre par héros ; héros non choisis recrutables ; duo sans doublon) |

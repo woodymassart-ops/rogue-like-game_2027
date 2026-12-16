@@ -1,0 +1,289 @@
+{
+  "character": "fab",
+  "canvas": [
+    90,
+    68
+  ],
+  "anchor": [
+    32,
+    66
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/fab_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "fab_idle_sheet.png",
+      "frameSize": [
+        90,
+        68
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            2,
+            62,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            62,
+            67
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            2,
+            62,
+            67
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            2,
+            62,
+            67
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "fab_attack_sheet.png",
+      "frameSize": [
+        90,
+        68
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            2,
+            68,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            3,
+            63,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            3,
+            84,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            2,
+            70,
+            66
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            2,
+            60,
+            66
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "fab_hit_sheet.png",
+      "frameSize": [
+        90,
+        68
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            1,
+            72,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            5,
+            64,
+            66
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "fab_death_sheet.png",
+      "frameSize": [
+        90,
+        68
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            5,
+            71,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            8,
+            64,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            22,
+            76,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            33,
+            81,
+            68
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "fab_ultimate_sheet.png",
+      "frameSize": [
+        90,
+        68
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            63,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            4,
+            66,
+            67
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            88,
+            67
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            3,
+            4,
+            83,
+            67
+          ]
+        }
+      ]
+    }
+  }
+}
