@@ -386,6 +386,12 @@ namespace RogueLikeGame.UI
         /// <summary>Suite d'une commande du joueur local, appliquée tout de suite ou revenue de l'hôte (#106).</summary>
         private void AfterSend(Command command, CommandResult result)
         {
+            if (_mapBeforePreparation && command.Kind == CommandKind.ChooseDoor)
+            {
+                if (result.Success) _audio.CommandSound(command.Kind);
+                else _audio.Play(Sound.ShopDenied);
+                return;
+            }
             if (!result.Success)
             {
                 _audio.Play(Sound.ShopDenied);
@@ -447,7 +453,7 @@ namespace RogueLikeGame.UI
 
         private void EnterPreparation()
         {
-            if (State.Events.Pending != 0) { OpenMystery(); return; }
+            if (StartVisit(true)) return;
             var next = CurrentScene;
             if (_reduced || _shooting || next == _scene || next == ManorScene.Salon)
                 PrepareAt(next);
@@ -489,8 +495,7 @@ namespace RogueLikeGame.UI
 
         private void Prepare()
         {
-            if (State.Events.Pending != 0) OpenMystery();
-            else PrepareAt(CurrentScene);
+            if (!StartVisit(false)) PrepareAt(CurrentScene);
         }
 
         private void PrepareAt(ManorScene scene, bool deferPrompt = false) => PreparationScreen.Show(this, scene, deferPrompt);
@@ -565,7 +570,7 @@ namespace RogueLikeGame.UI
                 : Array.FindIndex(State.Players, p => p.RelicChoices.Length > 0);
             if (offering >= 0)
             {
-                ShowExpedition(offering);
+                ShowVisit(Visit.Offering, offering);
                 return;
             }
             int pending = Array.FindIndex(State.Players, p => p.Choices.Length > 0 && p.PactVote == 0);

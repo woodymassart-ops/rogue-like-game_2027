@@ -196,6 +196,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var allTreasure = loot0.Concat(loot1).ToArray();
             var trJson = JsonUtility.ToJson(trA);
             var trCopy = JsonUtility.FromJson<RunState>(trJson);
+            Assert.AreEqual(Visit.Treasure, VisitFlow.Next(trA, RoomKind.Treasure, 0, true));
+            Assert.AreEqual(Visit.Treasure, VisitFlow.Next(trCopy, RoomKind.Treasure, 1, false));
             AssertAllEqual("Trésor Acte 2 duo (1 parmi 3 disjoint + déterminisme + sauvegarde)",
                 ("loot0.Count", 3, loot0.Count),
                 ("loot1.Count", 3, loot1.Count),
@@ -219,6 +221,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var buy2 = engine.Apply(mA, Command.BuyMerchantSlot(0, mA.Round, 2));
             var buy2Again = engine.Apply(mA, Command.BuyMerchantSlot(0, mA.Round, 2));
             var mCopy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(mA));
+            Assert.AreEqual(Visit.Merchant, VisitFlow.Next(mA, RoomKind.Merchant, 0, true));
+            Assert.AreEqual(Visit.Merchant, VisitFlow.Next(mCopy, RoomKind.Merchant, 1, false));
 
             AssertAllEqual("Marchand duo (3 offres 4/7/12 disjointes + achats + limite acte)",
                 ("p0.Offers.Length", 3, p0.MerchantOffers.Length),

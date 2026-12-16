@@ -325,6 +325,10 @@ namespace RogueLikeGame.UI
 
         private void ClearPage()
         {
+            _decor.style.display = StyleKeyword.Null;
+            _guestResult = null;
+            _visitReply = null;
+            _refreshVisit = null;
             HideTip();
             ExplainTerm(null);
             _unitBubbles.Clear();

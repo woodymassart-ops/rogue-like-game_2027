@@ -1210,6 +1210,12 @@ namespace RogueLikeGame.UI
             _mapOverlay.RemoveFromHierarchy();
             _mapOverlay = null;
             _session.Page.SetEnabled(true);
+            if (_mapBeforePreparation)
+            {
+                _mapBeforePreparation = false;
+                PrepareAt(CurrentScene);
+                return;
+            }
             FocusFirst();
         }
 

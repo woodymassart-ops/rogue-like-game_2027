@@ -390,7 +390,7 @@ namespace RogueLikeGame.UI
                     }
                     if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres")
                     {
-                        var modal = RelicModal;
+                        var modal = _session.Page.Q(className: "encounter");
                         if (modal == null)
                             throw new InvalidOperationException($"Fenêtre absente pour {name}");
                         var cards = modal.Query<Button>(className: "relicCard").ToList();
@@ -429,7 +429,7 @@ namespace RogueLikeGame.UI
                             !labels.Any(l => l.text?.Contains("Menace 2") == true))
                             throw new InvalidOperationException("Reliques connues ou conditions de déblocage absentes");
                     }
-                    if (name is "30-pactes" or "31-contres" or "135a-offrande-seuil")
+                    if (name is "30-pactes" or "31-contres")
                     {
                         var cards = RelicModal.Query<Button>().ToList();
                         if (cards.Count != (name == "31-contres" ? 1 : 3) ||
@@ -484,11 +484,25 @@ namespace RogueLikeGame.UI
                     if (_mapOverlay != null) CheckMapLayout();
                     if (name == "13-portes") CheckDoorLayout();
                     var encounter = _session.Page.Q(className: "encounter");
+                    if (name.StartsWith("149-") && encounter == null)
+                        throw new InvalidOperationException("Mini-scène absente");
                     if (encounter != null)
                     {
                         CheckZones(encounter);
-                        if (encounter.Q(className: "roomScene")?.style.backgroundImage.value.texture is not Texture2D mysteryTex || mysteryTex != ManorPlan.Scene(RoomKind.Mystery))
-                            throw new InvalidOperationException("Scène de mystère absente");
+                        var expected = name switch
+                        {
+                            "149-scene-taverne" or "148-taverne-etoiles" or "149-scene-repos" => RoomKind.Rest,
+                            "149-scene-marchand" or "148-marchand-relique" or "136b-marchand-3offres" => RoomKind.Merchant,
+                            "135a-offrande-seuil" or "136a-tresor-choix3" => RoomKind.Treasure,
+                            _ => RoomKind.Mystery
+                        };
+                        var art = encounter.Q(className: "roomScene")?.style.backgroundImage.value.texture;
+                        if (art == null || art != ManorPlan.Scene(expected) || _guide?.panel != null ||
+                            _shop?.panel != null || _allies?.panel != null || _enemies?.panel != null)
+                            throw new InvalidOperationException("Illustration absente ou plateau encore monté · " + name);
+                        if (encounter.Query<Label>().ToList().Any(l => l.isElided) ||
+                            encounter.Query<Button>(className: "eventChoice").ToList().Any(b => b.isElided || b.worldBound.height < 44))
+                            throw new InvalidOperationException("Texte tronqué · " + name);
                         if (name is "32-pnj" or "33-secret")
                         {
                             var labels = encounter.Query<Button>().ToList().Select(b => b.text).ToArray();
@@ -623,32 +637,34 @@ namespace RogueLikeGame.UI
             yield return Capture("148-boutique-legendaire");
             Player.MerchantOffers = new[] { "marteau_egide", "prisme_echo", RunEngine.RelicOfferId(ExpeditionRelic.DawnBanner) };
             Player.MerchantPrices = new[] { 4, 7, RunEngine.MerchantRelicPrice };
-            ShowMerchant();
+            ShowVisit(Visit.Merchant, Me);
             yield return Capture("148-marchand-relique");
-            CloseRelic();
+            yield return Capture("149-scene-marchand");
+            ShowVisit(Visit.Rest, Me);
+            yield return Capture("149-scene-repos");
             State.Events.Pending = RunEngine.Tavern;
             OpenMystery();
             yield return Capture("148-taverne-etoiles");
+            yield return Capture("149-scene-taverne");
             CreateRun(ReferenceSeed, forceDiscovery: false, shotRelicPool: 6);
             _lesson = Lesson.Off;
-            Prepare();
+            ShowVisit(Visit.Offering, Me);
             yield return Capture("135a-offrande-seuil");
-            CloseRelic();
-            Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = Me, Round = 1 });
+            _session.Run.Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = Me, Round = 1 });
+            Prepare();
             yield return Capture("135b-reliques-hud");
             // Captures lot 2 (#136) : Trésor 1 parmi 3, Marchand 3 offres, et 6 reliques du lot 1 avec leurs vraies icônes.
             Player.Lueurs = 25;
             Player.Loot.Clear();
             Player.Loot.AddRange(new[] { "dard", "cendre_vive", RunEngine.RelicOfferId(ExpeditionRelic.CrackedVial) });
-            ShowRelicChoice();
+            ShowVisit(Visit.Treasure, Me);
             yield return Capture("136a-tresor-choix3");
-            CloseRelic();
             Player.Loot.Clear();
             Player.MerchantOffers = new[] { "marteau_egide", "prisme_echo", RunEngine.RelicOfferId(ExpeditionRelic.GromvirWhistle) };
             Player.MerchantPrices = new[] { RunEngine.MerchantCommonEnginePrice, RunEngine.MerchantRareEnginePrice, RunEngine.MerchantRelicPrice };
-            ShowMerchant();
+            ShowVisit(Visit.Merchant, Me);
             yield return Capture("136b-marchand-3offres");
-            CloseRelic();
+            Prepare();
             Player.MerchantOffers = Array.Empty<string>();
             Player.MerchantPrices = Array.Empty<int>();
             Player.ExpeditionRelics.Clear();
@@ -875,12 +891,18 @@ namespace RogueLikeGame.UI
                 State.Events.Observer = shot.Item1 == 35 ? 2 : 0;
                 OpenMystery();
                 yield return capture(shot.Item2);
+                if (shot.Item1 == 25) yield return capture("149-scene-mystere");
             }
             State.Events.Observer = 0;
             State.Events.Pending = 0;
-            MysteryResult("La clé unique",25,State.Players.Select(p =>
-                p.Inventory.Select(x => x.InstanceId).ToArray()).ToArray(),State.Veil);
+            State.Events.Choices.Add(new MysteryDecision { Round = State.Round, First = 2, Second = 2,
+                Gold = new[] { 5, 5 }, Winner = -1 });
+            MysteryResult("La clé unique",RoomKind.Mystery,25,State.Players.Select(p =>
+                p.Inventory.ToDictionary(x => x.InstanceId, x => x.Definition.Name)).ToArray(),
+                State.Players.Select(p => p.Units.ToDictionary(u => u.InstanceId, u => (u.Id, u.Stars))).ToArray(), State.Veil);
             yield return capture("28-bilan-mystere");
+            yield return capture("149-scene-resultat");
+            State.Events.Choices.RemoveAt(State.Events.Choices.Count - 1);
             Prepare();
             State.Events.Promise = State.Events.Loans = 1;
             State.Round = 15;
@@ -903,7 +925,7 @@ namespace RogueLikeGame.UI
                 State.Route = new string('0', 8) + new string((char)('0' + index), State.Round - 8);
                 _session.Run.Engine.AdvanceRival(State, column.Round);
                 for (int i = 0; i < State.Rival.Votes.Length; i++) State.Rival.Votes[i] = index;
-                Prepare();
+                ClearPage();
                 OpenMap();
                 yield return capture("128-acte2-" + RoomName(kind).ToLowerInvariant());
                 var texture = _mapOverlay.Q(className: "roomScene").resolvedStyle.backgroundImage.texture;

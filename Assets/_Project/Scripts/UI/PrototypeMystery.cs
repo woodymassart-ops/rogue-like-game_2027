@@ -12,15 +12,6 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui)
             {
-                // Le moteur valide les deux décisions ensemble, exclusivement au siège 0.
-                if (ui._session.Run.Remote && ui.Me == 1)
-                {
-                    ui.ClearPage();
-                    var waiting = ui.KitWindow(ui._session.Page, "menu");
-                    ui._netStatus = Text(waiting, "Votre hôte règle la rencontre pour vous deux.", "copy");
-                    ui.Click(waiting, "Retour au menu", ui.Title, "choice");
-                    return;
-                }
                 int n = ui.State.Events.Pending, player = 0, mask = 0;
                 var choices = new int[2];
                 var gifts = new int[2];
@@ -30,6 +21,20 @@ namespace RogueLikeGame.UI
                 var card = n == RunEngine.Tavern
                     ? new[] { UiText.T("ui.tavern.title"), UiText.T("ui.tavern.story") } : Stories[n-1];
                 var engine = ui._session.Run.Engine;
+                var art = n == RunEngine.Tavern ? RoomKind.Rest : RoomKind.Mystery;
+                int veil = ui.State.Veil;
+                var before = ui.State.Players.Select(p => p.Inventory.ToDictionary(item => item.InstanceId, item => item.Definition.Name)).ToArray();
+                var units = ui.State.Players.Select(p => p.Units.ToDictionary(u => u.InstanceId, u => (u.Id, u.Stars))).ToArray();
+                void Result() => ui.MysteryResult(card[0], art, n, before, units, veil);
+                if (ui._session.Run.Remote && ui.Me == 1)
+                {
+                    var waiting = ui.VisitPage(art, card[0], card[1]);
+                    ui._guestResult = Result;
+                    ui._netStatus = Text(waiting, "Votre hôte règle la rencontre pour vous deux.", "detail center");
+                    ui.Click(waiting, "Retour au menu", ui.Title, "eventChoice");
+                    ui.FocusFirst();
+                    return;
+                }
                 int resident = RunEngine.Resident(n);
                 int rep = resident == 0 ? 0 : RunEngine.Reputation(ui.State.Events,resident);
                 ui._audio.Play(Sound.MetaPage, forcedTake: 2);
@@ -37,18 +42,15 @@ namespace RogueLikeGame.UI
 
                 void Render(string error = "")
                 {
-                    ui.ClearPage();
-                    var panel = Box(ui._session.Page,"manorMap encounter");
+                    var panel = ui.VisitPage(art, card[0], "");
                     var p = ui.State.Players[player];
                     var header = Box(panel,"row");
-                    Text(header,card[0],"grow title");
                     Text(header,"Voile  ","gold");
                     header.Add(HudControls.Number(ui.State.Veil.ToString(),"gold"));
                     Text(header,$"    {p.Lueurs} lueurs","gold");
                     string who = player == 0 ? "À toi" : "À ton allié";
                     if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
-                    var scroll = Add(panel,new ScrollView(),"grow eventList");
-                    Box(scroll, "roomScene").style.backgroundImage = ManorPlan.Scene(RoomKind.Mystery);
+                    var scroll = panel;
                     string story = card[1];
                     bool variant = n == 9 && ui.State.Events.Chess == 1 || n == 17 && ui.State.Events.Promise == 2 ||
                         n == 18 && !RunEngine.LoanPaid(ui.State,player);
@@ -67,7 +69,7 @@ namespace RogueLikeGame.UI
                     {
                         if (ui.State.Events.Observer == 0)
                         {
-                            ui.Click(scroll,"Observer pour ton allié · −1 lueur",() =>
+                            ui.Click(scroll,"Observer pour ton allié · −1 lueur" + (p.Lueurs > 0 ? "" : " · Lueurs insuffisantes"),() =>
                             {
                                 var result = ui._session.Run.Send(Command.Observe(player,ui.State.Round));
                                 if (result.Success)
@@ -153,6 +155,10 @@ namespace RogueLikeGame.UI
                             (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
                         string reason = ui._session.Run.Engine.Blocked(ui.State,player,c,gifts[player],targets[player],donations[player]);
                         var button = ui.Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice", quiet: true);
+                        button.AddToClassList("illustrated");
+                        Add(button, new Image { image = UnityEngine.Resources.Load<UnityEngine.Texture2D>("Manor/" +
+                            (n == RunEngine.Tavern ? "PlanRest" : label.Contains("Voile") ? "Veil" :
+                            label.Contains("lueur") ? "Light" : "PlanMystery")), pickingMode = PickingMode.Ignore }, "visitIcon");
                         button.SetEnabled(reason == null);
                     }
                     if (error.Length > 0) Text(panel,error,"error center");
@@ -177,41 +183,49 @@ namespace RogueLikeGame.UI
                 {
                     choices[player] = c;
                     if (duo && player == 0 && !ui._partnerGone) { ui._audio.Play(Sound.UiClick); player = 1; Render(); return; }
-                    int veil = ui.State.Veil;
-                    var before = ui.State.Players.Select(p => p.Inventory.Select(item => item.InstanceId).ToArray()).ToArray();
                     var command = ui._partnerGone
                         ? ui._session.Run.Engine.MysteryWithAbsentPartner(ui.State, choices[0], mask, gifts, targets, donations)
                         : Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations);
                     var result = ui._session.Run.Send(command);
                     if (!result.Success) { ui._audio.Play(Sound.ShopDenied); player = mask = 0; Render(result.Error); return; }
                     ui._audio.CommandSound(CommandKind.ResolveMystery);
-                    ui.MysteryResult(card[0],n,before,veil);
+                    Result();
                 }
             }
         }
 
-        private void MysteryResult(string title,int n,int[][] before,int veil)
+        private System.Action _guestResult;
+
+        private void MysteryResult(string title, RoomKind art, int n,
+            System.Collections.Generic.Dictionary<int, string>[] before,
+            System.Collections.Generic.Dictionary<int, (string Id, int Stars)>[] units, int veil)
         {
-            ClearPage();
-            var panel = Box(_session.Page,"manorMap encounter");
-            Text(panel,title,"title center");
-            Box(panel,"roomScene").style.backgroundImage = ManorPlan.Scene(RoomKind.Mystery);
-            Text(panel,$"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5","hint");
+            var panel = VisitPage(art, title, n == RunEngine.Tavern
+                ? "Les voix s’éteignent derrière la porte de la taverne."
+                : "La rencontre prend fin. Le manoir garde la trace de vos choix.");
+            VisitLine(panel, "Veil", $"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5");
             var outcome = State.Events.Choices.LastOrDefault();
             if (outcome?.Winner >= 0)
-                Text(panel,outcome.Winner == 0 ? "Ton choix l’emporte" : "Ton allié l’emporte","hint");
+                Text(panel,outcome.Winner == Me ? "Ton choix l’emporte" : "Ton allié l’emporte","hint");
             for (int i = 0; i < State.Players.Length; i++)
             {
                 var p = State.Players[i];
-                string who = i == 0 ? "Toi" : "Ton allié";
+                string who = i == Me ? "Toi" : "Ton allié";
                 int change = outcome?.Gold[i] ?? 0;
-                Text(panel,$"{who} · {change:+0;-0;0} lueurs · {p.Lueurs} après revenu","center");
-                var items = p.Inventory.Where(x => !before[i].Contains(x.InstanceId)).Select(x => x.Definition.Name);
-                if (items.Any()) Text(panel,string.Join(" · ",items),"hint");
+                VisitLine(panel,"Light",$"{who} · {change:+0;-0;0} lueurs · {p.Lueurs} après revenu");
+                var items = p.Inventory.Where(x => !before[i].ContainsKey(x.InstanceId)).Select(x => x.Definition.Name);
+                if (items.Any()) VisitLine(panel,"PlanTreasure","+ " + string.Join(" · ",items));
+                var lost = before[i].Where(x => p.Inventory.All(item => item.InstanceId != x.Key)).Select(x => x.Value);
+                if (lost.Any()) VisitLine(panel,"Down","− " + string.Join(" · ",lost));
+                foreach (var u in p.Units)
+                    if (!units[i].TryGetValue(u.InstanceId, out var old) || old.Stars != u.Stars)
+                        VisitLine(panel,"PlanRest",DataFor(u.Id).DisplayName + " · " + u.Stars + " ★");
+                foreach (var oldUnit in units[i].Where(x => p.Units.All(u => u.InstanceId != x.Key)))
+                    VisitLine(panel,"Down","− " + DataFor(oldUnit.Value.Id).DisplayName);
             }
             if (n == 11 && !string.IsNullOrEmpty(State.Rival.ActPlan[2]))
                 Text(panel,"Crypte · " + UiText.T("door.plan." + State.Rival.ActPlan[2]),"hint");
-            Click(panel,"Préparer le combat",EnterPreparation,"primary");
+            Click(panel,"Continuer",ContinueVisit,"primary eventChoice");
             FocusFirst();
         }
 

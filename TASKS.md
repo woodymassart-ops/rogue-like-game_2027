@@ -1,3 +1,8 @@
+> **#149 · Mini-scènes d’événements · Codex · relu par Claude · Fait (0.72.0)**
+> - Branche `codex/149-scenes` · [Flux et illustrations](docs/design/mini-scenes.md). Scènes plein cadre avant préparation, bilan, retour carte et parcours duo. Règles et format de sauvegarde inchangés.
+> - Compilation UI Roslyn C# 9 et 16 cas NUnit réussis hors Unity (VisitFlowTests et EngineItemsAndRoomsTests, substitut .NET à JsonUtility).
+> - Claude doit vérifier EditMode, reprise et duo dans Unity, puis les cinq captures 149 et les séries 128, 135, 136, 148 en 640 × 360, 720p et 1080p. Aucun PNG produit.
+
 > **#148 · Lot A économie et contenu · Codex · relu par Claude · Fait (0.71.0)**
 > - Branche `codex/147-recrues-3` · Fab dès le départ, boutique à cinq raretés, fusion des communes par deux dès le R8, Taverne, Sceau et deux bannières. Voir [règles du lot A](docs/design/lot-a-economie.md) et [mesures](docs/BALANCE.md).
 > - Roslyn C# 9 hors Unity, scripts, éditeur et EditMode compilés. 386 cas réussis avec substituts .NET, dont LongRunTests et les rencontres. RunSimulation sur 16 000 parties, écart maximal de 3,7 points face à #138. Contrôle du catalogue réduit sur 10 000 parties supplémentaires.

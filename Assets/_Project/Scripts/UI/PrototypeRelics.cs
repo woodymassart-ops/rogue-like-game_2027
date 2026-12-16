@@ -108,35 +108,6 @@ namespace RogueLikeGame.UI
             _ => "Commun"
         };
 
-        private void ShowExpedition(int seat)
-        {
-            OpenModal("relicModal");
-            var modal = RelicModal;
-            string title = State.Round == 1 ? "Offrande du Seuil" : "Grande Halte";
-            Text(modal, title + (State.Players.Length == 2 ? $" · J{seat + 1}" : ""), "title center");
-            Text(modal, State.Players.Length == 2 ? "Prêt du Domaine · choisissez une relique pour cette expédition."
-                : "Choisissez une relique pour toute l’expédition.", "muted wrap center");
-            var row = Box(modal, "row awakeningCards");
-            row.style.width = Length.Percent(100);
-            var choices = State.Players[seat].RelicChoices;
-            for (int i = 0; i < choices.Length; i++)
-            {
-                int slot = i;
-                var info = ExpeditionCard(choices[i]);
-                var card = Click(row, "", () =>
-                {
-                    CloseRelic();
-                    Send(new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = seat, Round = State.Round, Slot = slot });
-                    if (!_session.Run.Remote || _session.Run.Link.IsHost) FocusPreparation();
-                }, "awakeningCard relicCard", quiet: true);
-                RelicArt(Box(card, "awakeningArt"), choices[i], 52);
-                Text(card, info.title, "gold name wrap center");
-                Text(card, info.effect, "wrap center");
-                Text(card, RelicHint(choices[i], State.Players[seat].Tree), "muted wrap center");
-            }
-            modal.schedule.Execute(() => row.Q<Button>()?.Focus());
-        }
-
         private void RefreshExpedition()
         {
             if (_expeditionHud == null) return;
@@ -220,6 +191,12 @@ namespace RogueLikeGame.UI
         private void ShowRelicChoice()
         {
             if (Player.Loot.Count == 0 || Player.Ready) return;
+            if (!_shooting && State.Rival != null &&
+                _session.Run.Engine.Map(State)[State.Round].Doors[State.CurrentRoom] == RoomKind.Treasure)
+            {
+                ShowVisit(Visit.Treasure, Me, handover: false);
+                return;
+            }
             _relicPromptRound = State.Round;
             OpenModal("relicModal");
             var modal = RelicModal;
@@ -284,63 +261,9 @@ namespace RogueLikeGame.UI
 
         private bool HasMerchantOffers => Player.MerchantOffers != null && Player.MerchantOffers.Any(id => !string.IsNullOrEmpty(id));
 
-        /// <summary>Salle Marchand (#136) : étal de 3 offres visibles à prix distincts (4 / 7 / 12 lueurs).</summary>
         private void ShowMerchant()
         {
-            if (!HasMerchantOffers || Player.Ready) return;
-            _merchantPromptRound = State.Round;
-            OpenModal("relicModal");
-            var modal = RelicModal;
-            Text(Box(modal, "row awakeningTitle"), $"Marchand · {Player.Lueurs} lueurs", "title");
-            Text(modal, "Achat libre parmi ces 3 offres (max. 1 relique d’expédition par acte).", "muted wrap center");
-            var row = Box(modal, "row awakeningCards");
-            row.style.width = Length.Percent(100);
-            int act = _session.Run.Engine.Plan[State.Round].Act;
-            for (int i = 0; i < Player.MerchantOffers.Length; i++)
-            {
-                int slot = i;
-                string entryId = Player.MerchantOffers[i];
-                int price = Player.MerchantPrices[i];
-                bool sold = string.IsNullOrEmpty(entryId);
-                ExpeditionRelic expRelic = default;
-                bool isRelic = !sold && RunEngine.TryParseRelicOffer(entryId, out expRelic);
-                bool blockedRelic = isRelic && (Player.MerchantRelicAct == act || RunEngine.Banner(expRelic) && State.Players.Any(p => p.BoardRelicAct == act) || State.Players.Any(p => p.ExpeditionRelics.Contains(expRelic)));
-                bool chestFull = !sold && !isRelic && Player.Chest.Count >= RunEngine.ChestSize;
-                bool canBuy = !sold && !blockedRelic && !chestFull && Player.Lueurs >= price;
-                var card = Click(row, "", () =>
-                {
-                    if (!canBuy) return;
-                    Send(Command.BuyMerchantSlot(Me, State.Round, slot));
-                    if (HasMerchantOffers) ShowMerchant();
-                    else CloseRelic();
-                }, "awakeningCard relicCard", quiet: true);
-                card.SetEnabled(canBuy);
-                if (sold)
-                {
-                    Text(card, "Acheté", "muted name center");
-                    continue;
-                }
-                if (isRelic)
-                {
-                    var info = ExpeditionCard(expRelic);
-                    RelicArt(Box(card, "awakeningArt"), expRelic, 52);
-                    Text(card, info.title, "gold name wrap center");
-                    Text(card, RunEngine.Banner(expRelic) ? T("ui.banner.offer") : "Relique d’expédition · " + info.effect, "detail wrap");
-                }
-                else
-                {
-                    var def = _session.Run.Engine.ItemById(entryId);
-                    ItemArt(Box(card, "awakeningArt"), def, 48);
-                    Text(card, def.Name, "gold name wrap center");
-                    Text(card, SlotName(def.Slot) + " · " + RarityTag(def.Rarity) + " · " + def.Description, "detail wrap");
-                }
-                string status = blockedRelic ? "Limite d’acte atteinte" : chestFull ? "Malle pleine" : $"Acheter · {price} lueurs";
-                Text(card, status, canBuy ? "gold center merchantPrice" : "muted center merchantPrice");
-            }
-            var footer = Box(modal, "row relicFooter");
-            var close = Click(footer, "Fermer", CloseRelic, "choice later");
-            modal.schedule.Execute(() => (row.Q<Button>() ?? close).Focus());
-            _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
+            if (HasMerchantOffers && !Player.Ready) ShowVisit(Visit.Merchant, Me, handover: false);
         }
 
         private void ShowRelicBearer(ItemInstance item)

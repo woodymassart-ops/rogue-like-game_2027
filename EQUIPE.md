@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.71.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.72.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 16/12 | Codex + Claude | **0.72.0 livrée** : lot C, les événements sans combat (taverne, mystère, repos, marchand, trésor) deviennent des mini-scènes plein écran (illustration, récit, choix, bilan) sans plateau ; animations Ignaf et Rayat |
 | 16/12 | Codex + Claude | **0.71.0 livrée** : jeu renommé « Dernier Rempart » ; lot A (Fab de départ, 5 raretés, chances par acte, fusion des communes par deux dès le R8, Taverne 2★/3★ et Sceau, bannières de plateau) ; boutique clic = fiche, double-clic = achat, bourse ; vente immédiate ; Archives visibles au Domaine ; unités à 90 % ; animations Toltaak et Ricksack |
 | 16/12 | Codex + Claude | **0.70.0 livrée** : plateau sans chevauchement (échelle des silhouettes), HUD secondaire atténué au repos, glossaire de 12 termes au survol ; captures automatiques muettes |
 | 16/12 | Codex + Claude | **0.69.0 livrée** : fiche d'unité en sections avec icônes, épinglée au clic (croix, Échap), achat par bouton ; épée/arc en boutique, portraits centrés ; « tics » → « instants » ; Claude : finition pixel (palette, contour) des 13 persos animés |

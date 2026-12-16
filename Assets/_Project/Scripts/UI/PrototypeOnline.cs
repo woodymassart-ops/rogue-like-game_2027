@@ -178,7 +178,10 @@ namespace RogueLikeGame.UI
                 .ExecuteLater(8000);
         }
 
-        private bool CanApplyOnline() => _session.Run != null && State.Phase != RunPhase.Combat && _replay == null;
+        // L’invité peut encore lire le bilan du combat quand l’hôte tranche le mystère.
+        // Laisser la commande en file jusqu’à l’ouverture de sa scène et de son bilan.
+        private bool CanApplyOnline() => _session.Run != null && State.Phase != RunPhase.Combat && _replay == null &&
+            (Me == 0 || State.Events.Pending == 0 || _guestResult != null);
 
         private void StartOnlineRun(ulong seed, bool host)
         {
@@ -263,6 +266,18 @@ namespace RogueLikeGame.UI
                 if (_replay == null) BeginReplay();
                 return;
             }
+            if (_mapBeforePreparation && command == null) return;
+            if (_visitReply != null && (command == null || command.PlayerId == Me))
+            {
+                _visitReply(command != null && result.Success);
+                return;
+            }
+            if (_refreshVisit != null && command != null && command.PlayerId != Me)
+            {
+                if (_visitReply == null && command.Kind is CommandKind.ChooseLoot or CommandKind.BuyMerchantSlot
+                    or CommandKind.ChooseExpeditionRelic) _refreshVisit();
+                return;
+            }
             if (command == null)
             {
                 _session.Page.SetEnabled(true);
@@ -270,7 +285,12 @@ namespace RogueLikeGame.UI
                 Notice("L’hôte a refusé cette action.");
                 return;
             }
-            if (command.Kind == CommandKind.ResolveMystery) { Prepare(); return; }
+            if (command.Kind == CommandKind.ResolveMystery)
+            {
+                if (_guestResult != null) _guestResult();
+                else Prepare();
+                return;
+            }
             if (command.Kind == CommandKind.ObserveMystery) { OpenMystery(); return; }
             if (command.PlayerId == Me)
             {
