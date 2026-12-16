@@ -11,6 +11,17 @@ namespace RogueLikeGame.Tests.EditMode
         private const string PixelifyPath = "Assets/_Project/UI/Fonts/PixelifySans.ttf";
 
         [Test]
+        public void CombatDurationsUsePlayerFacingTime()
+        {
+            Assert.AreEqual("Temps 12", UiText.T("ui.combat.tick", 12));
+            // Vérifier aussi les fragments interpolés et les descriptions non chargées dans la partie.
+            var technicalUnit = new System.Text.RegularExpressions.Regex(@"(?i)""[^""]*(?<!-)\btics?\b(?!-)");
+            foreach (var file in Directory.EnumerateFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories))
+                foreach (string line in File.ReadLines(file))
+                    if (technicalUnit.IsMatch(line)) Assert.Fail(file + " · " + line.Trim());
+        }
+
+        [Test]
         public void PixelifySansUppercaseGlyphsAreAllDistinct()
         {
             Assert.IsTrue(File.Exists(PixelifyPath), "Police PixelifySans.ttf introuvable.");

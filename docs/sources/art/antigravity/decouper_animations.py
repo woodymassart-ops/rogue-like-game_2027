@@ -57,6 +57,48 @@ def segments(band, count):
     return runs
 
 
+OUTLINE = (17, 12, 38, 255)  # contour sombre des sprites du jeu (PrototypeGlyphs.Outline)
+COLORS = 40  # les sprites nets du jeu ont ~48 couleurs, contour compris
+
+
+def pixel_finish(frames):
+    """Finition pixel art, en place : alpha binaire, palette commune limitée, contour sombre d'1 px.
+    Sans elle, la réduction d'une grande image donne ~1 800 couleurs fondues : le sprite paraît flou."""
+    for f in frames:
+        px = f.load()
+        for y in range(f.height):
+            for x in range(f.width):
+                p = px[x, y]
+                px[x, y] = (p[0], p[1], p[2], 255) if p[3] >= 128 else (0, 0, 0, 0)
+    strip = Image.new("RGB", (sum(f.width for f in frames), max(f.height for f in frames)))
+    x = 0
+    for f in frames:
+        strip.paste(f.convert("RGB"), (x, 0), f)
+        x += f.width
+    palette = strip.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    for f in frames:
+        q = f.convert("RGB").quantize(palette=palette, dither=Image.Dither.NONE).convert("RGBA")
+        src, dst = f.load(), q.load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if src[x, y][3] == 0:
+                    dst[x, y] = (0, 0, 0, 0)
+        # contour extérieur : tout pixel opaque qui touche le vide devient la couleur de contour
+        edge = []
+        for y in range(f.height):
+            for x in range(f.width):
+                if dst[x, y][3] == 0:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if not (0 <= nx < f.width and 0 <= ny < f.height) or dst[nx, ny][3] == 0:
+                        edge.append((x, y))
+                        break
+        for x, y in edge:
+            dst[x, y] = OUTLINE
+        f.paste(q, (0, 0))
+
+
 def main(sheet, uid, out_dir):
     src = keyed(Image.open(sheet))
     rows = len(CLIPS)
@@ -74,14 +116,9 @@ def main(sheet, uid, out_dir):
         out = []
         for f in fs:
             w, h = round(f.width * scale), round(f.height * scale)
-            g = f.resize((w, h), Image.LANCZOS)
-            px = g.load()
-            for y in range(h):
-                for x in range(w):
-                    p = px[x, y]
-                    px[x, y] = (p[0], p[1], p[2], 255) if p[3] >= 128 else (0, 0, 0, 0)
-            out.append(g)
+            out.append(f.resize((w, h), Image.BOX))
         scaled[clip] = out
+    pixel_finish([f for fs in scaled.values() for f in fs])
     # centre horizontal de référence : milieu du corps au repos
     ref = scaled["idle"][0].getbbox()
     cx_ref = (ref[0] + ref[2]) // 2

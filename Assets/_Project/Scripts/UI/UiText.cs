@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
 
 namespace RogueLikeGame.UI
@@ -17,8 +18,8 @@ namespace RogueLikeGame.UI
             { "element.Poison", "Poison" },
             { "element.Destruction", "Destruction" },
             { "element.Crystallization", "Cristallisation" },
-            { "ui.inspect.families", "Familles : {0}" },
-            { "ui.inspect.combos", "Combine avec : {0}" },
+            { "ui.inspect.families", "Familles" },
+            { "ui.inspect.combos", "Combinaisons" },
             { "ui.inspect.partner", "Assistance possible : {0}" },
             { "element.None", "Neutre" },
             { "race.Dwarf", "Nain" },
@@ -150,7 +151,7 @@ namespace RogueLikeGame.UI
             { "ui.combat.speed_button", "×{0}" },
             { "ui.combat.skip", "Passer" },
             { "ui.combat.timeline", "FRISE" },
-            { "ui.combat.tick", "Tic {0}" },
+            { "ui.combat.tick", "Temps {0}" },
             { "ui.combat.turn_ult", "Ultime" },
             { "ui.combat.turn_special", "Spécial" },
             { "ui.combat.turn_time", "t {0}" },
@@ -388,7 +389,7 @@ namespace RogueLikeGame.UI
             { "relic.sceau", "Sceau de contrôle" },
             { "relic.orbe", "Orbe abyssale" },
             { "relic.broche", "Broche du Faucon doré" },
-            { "tuto.01.buy", "Salut, chef ! Appuie sur une carte de l’étal pour acheter une unité." },
+            { "tuto.01.buy", "Salut, chef ! Choisis une carte de l’étal, puis appuie sur Acheter." },
             { "tuto.02.place", "Elle dort sur le banc. Touche-la, puis touche une case du rang avant." },
             { "tuto.03.ranks", "Les solides devant, les tireurs et soigneurs derrière." },
             { "tuto.04.preview", "À droite, voici les troupes du Rival." },
@@ -454,6 +455,9 @@ namespace RogueLikeGame.UI
             foreach (var signal in new[] { RivalSignal.Back, RivalSignal.Mana, RivalSignal.Wall })
                 if ((team.Signals[0] & signal) != 0) yield return T("rival.adapt." + signal);
         }
+
+        public static (string Glyph, string Label) AttackRange(TargetRule targeting) =>
+            targeting == TargetRule.EnemyMelee ? ("razolnilas", "Corps à corps") : ("bow", "Distance");
 
         public static string T(string key, params object[] values) =>
             values.Length == 0 ? French[key] : string.Format(French[key], values);

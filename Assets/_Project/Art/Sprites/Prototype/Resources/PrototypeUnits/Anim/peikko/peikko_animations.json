@@ -1,7 +1,7 @@
 {
   "character": "peikko",
   "canvas": [
-    101,
+    102,
     68
   ],
   "anchor": [
@@ -15,7 +15,7 @@
     "idle": {
       "sheet": "peikko_idle_sheet.png",
       "frameSize": [
-        101,
+        102,
         68
       ],
       "frameCount": 4,
@@ -51,7 +51,7 @@
           "bbox": [
             2,
             1,
-            55,
+            56,
             66
           ]
         },
@@ -71,7 +71,7 @@
     "attack": {
       "sheet": "peikko_attack_sheet.png",
       "frameSize": [
-        101,
+        102,
         68
       ],
       "frameCount": 5,
@@ -98,7 +98,7 @@
           "bbox": [
             2,
             3,
-            80,
+            81,
             66
           ]
         },
@@ -109,7 +109,7 @@
           "bbox": [
             2,
             5,
-            84,
+            85,
             66
           ]
         },
@@ -140,7 +140,7 @@
     "hit": {
       "sheet": "peikko_hit_sheet.png",
       "frameSize": [
-        101,
+        102,
         68
       ],
       "frameCount": 2,
@@ -154,7 +154,7 @@
           "bbox": [
             2,
             2,
-            54,
+            55,
             67
           ]
         },
@@ -165,7 +165,7 @@
           "bbox": [
             2,
             6,
-            60,
+            61,
             66
           ]
         }
@@ -174,7 +174,7 @@
     "death": {
       "sheet": "peikko_death_sheet.png",
       "frameSize": [
-        101,
+        102,
         68
       ],
       "frameCount": 4,
@@ -188,7 +188,7 @@
           "bbox": [
             2,
             6,
-            66,
+            67,
             66
           ]
         },
@@ -210,7 +210,7 @@
           "bbox": [
             2,
             31,
-            79,
+            80,
             67
           ]
         },
@@ -221,7 +221,7 @@
           "bbox": [
             2,
             36,
-            86,
+            87,
             67
           ]
         }
@@ -230,7 +230,7 @@
     "ultimate": {
       "sheet": "peikko_ultimate_sheet.png",
       "frameSize": [
-        101,
+        102,
         68
       ],
       "frameCount": 4,
@@ -279,7 +279,7 @@
           "bbox": [
             2,
             3,
-            99,
+            100,
             66
           ]
         }

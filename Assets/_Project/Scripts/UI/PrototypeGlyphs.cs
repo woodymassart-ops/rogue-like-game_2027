@@ -15,6 +15,7 @@ namespace RogueLikeGame.UI
 
         private static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]>
         {
+            { "bow", new[] { ".yy......", ".s.yy....", ".s...y...", ".s....yw.", "wwwwwwwww", ".s....yw.", ".s...y...", ".s.yy....", ".yy......" } },
             { "razolnilas", new[] { ".....yy", "....ywy", "...ywy.", "r.ywy..", ".ywy...", "..yr...", ".y..r.." } },
             { "sceau", new[] { ".yyyyy.", "yypppyy", "ypywypy", "ypwwwpy", "ypywypy", ".yr.ry.", ".rr.rr." } },
             { "orbe", new[] { "..ppp..", ".pwwcp.", "pwwcccp", "pcccpcp", "ppcpppp", ".ppppp.", "..yyy.." } },

@@ -122,7 +122,7 @@ namespace RogueLikeGame.Gameplay.Run
                 new HeroTreeOption(2, "Lances de braise", "Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ).")),
             new HeroTreeTier(
                 3, "Garde", "Garde du Faucon",
-                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (14 bouclier) et provoque 20 tics."),
+                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (14 bouclier) et provoque 20 instants."),
                 new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier.")),
             new HeroTreeTier(
                 4, "Ultime", "Essence partagée",
@@ -161,7 +161,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Tier(1, "Lion", "Griffe", "Croc", "+1 ATQ.", "Crinière", "+8 PV."),
                 Tier(2, "Charge", "Mêlée", "Défi", "Marque 10 % pendant 2 actions.", "Poursuite", "Vise le plus faible."),
-                Tier(3, "Garde", "12 bouclier", "Égide", "+8 PV.", "Défi du lion", "Son Défensif provoque pendant 20 tics."),
+                Tier(3, "Garde", "12 bouclier", "Égide", "+8 PV.", "Défi du lion", "Son Défensif provoque pendant 20 instants."),
                 Tier(4, "Cri", "10 à l’avant", "Rugissement royal", "11 bouclier à l’avant.", "Meute", "8 bouclier à tous.")
             },
             new[]

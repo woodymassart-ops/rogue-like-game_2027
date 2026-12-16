@@ -38,7 +38,7 @@ namespace RogueLikeGame.UI
                 "À la mort d’un ennemi embrasé, le feu gagne ses voisins (+2, max. 15) et rend 25 mana à sa source.",
                 "Auron Flamme brûle à chaque attaque · 3 sur 2 actions"),
             ExpeditionRelic.MadPendulum => ("cadran", "Balancier fou",
-                "Agir deux fois entre deux actions ennemies donne +2 ATQ (max. +20), avec un délai minimal de 5 tics.",
+                "Agir deux fois entre deux actions ennemies donne +2 ATQ (max. +20), avec un délai minimal de 5 instants.",
                 "Auron gagne 30 % de Hâte sur son Ultime · 2 actions"),
             ExpeditionRelic.CollectorPurse => ("dice", "Bourse du percepteur",
                 "Gagnez 1 intérêt par tranche de 8 lueurs (max. 8), mais une relance coûte 2 dès 20 lueurs.",
@@ -775,7 +775,7 @@ namespace RogueLikeGame.UI
             }
             var before = Values(incoming == null ? new List<ItemInstance>() : unit.Items);
             var after = Values(items);
-            var labels = new[] { "Atq", "PV", "Armure", "Mana initial", "1er tour (tics)", "Délai offensif", "Mana/offensif" };
+            var labels = new[] { "Atq", "PV", "Armure", "Mana initial", "1er tour (temps)", "Délai offensif", "Mana/offensif" };
             var stats = new List<string>();
             for (int i = 0; i < labels.Length; i++)
             {

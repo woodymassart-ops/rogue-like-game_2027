@@ -12,7 +12,8 @@ namespace RogueLikeGame.UI
     {
         private const string ReducedKey = LocalOptions.ReducedKey;
         private bool _reduced;
-        private VisualElement _tip;
+        private VisualElement _tip, _previewPanel;
+        private ScrollView _pinnedPanel;
         private VisualElement _owner;
         private float _pixels = 1;
         private PanelSettings _panel;
@@ -119,6 +120,10 @@ namespace RogueLikeGame.UI
             _tip = _mobile ? Add(root, new ScrollView(), "tip") : Box(root, "tip");
             if (!_mobile) _tip.pickingMode = PickingMode.Ignore;
             OnSizeChanged(_tip, PositionTip);
+            _previewPanel = _tip;
+            _pinnedPanel = Add(root, new ScrollView(), "tip");
+            _pinnedPanel.style.display = DisplayStyle.None;
+            OnSizeChanged(_pinnedPanel, PositionTip);
             SetupUnitBubble(root);
             HideTip();
             root.RegisterCallback<PointerDownEvent>(e =>
@@ -131,7 +136,7 @@ namespace RogueLikeGame.UI
                     return;
                 }
                 if (UnitBubbleOpen && _unitBubble.worldBound.Contains(e.position)) return;
-                if (_mobile && _owner != null && _tip.worldBound.Contains(e.position)) return;
+                if ((_mobile || _tipPinned) && _owner != null && _tip.worldBound.Contains(e.position)) return;
                 if (_purchase != null && _purchase.worldBound.Contains(e.position)) return;
                 HideTip(keepBubble: UnitBubbleOpen);
                 if (_drawerOpen && _rival?.panel != null && !_rival.worldBound.Contains(e.position) &&
@@ -532,6 +537,18 @@ namespace RogueLikeGame.UI
             float y = rect.yMin - top >= size.y ? rect.yMin - size.y : rect.yMax;
             float left = safe.xMin / _pixels;
             float right = Mathf.Max(left, safe.xMax / _pixels - size.x);
+            if (_tipPinned)
+            {
+                if (_owner.ClassListContains("buySurface"))
+                {
+                    SetPosition(_tip, Mathf.Clamp(rect.center.x - size.x / 2, left, right), Mathf.Max(top, rect.yMin - size.y - 6));
+                    return;
+                }
+                float x = rect.center.x < (safe.center.x / _pixels) ? rect.xMax + 8 : rect.xMin - size.x - 8;
+                SetPosition(_tip, Mathf.Clamp(x, left, right),
+                    Mathf.Clamp(rect.center.y - size.y / 2, top, Mathf.Max(top, bottom - size.y)));
+                return;
+            }
             if (_owner.ClassListContains("railBadge"))
             {
                 var bounds = Rect.MinMaxRect(left, top, safe.xMax / _pixels, _shop.worldBound.yMin - 8);
@@ -551,10 +568,10 @@ namespace RogueLikeGame.UI
             _owner = null;
             _tipPinned = false;
             _tip.style.display = DisplayStyle.None;
+            _tip = _previewPanel;
             if (!keepBubble) HideUnitBubble();
         }
 
-        /// <param name="note">Ligne d'alerte (rang déconseillé) ajoutée en tête.</param>
         /// <summary>Ce que fait une compétence, chiffres compris : « 14 dégâts à l’ennemi le plus faible. » (+ la note de la donnée).</summary>
         private string SkillText(UnitDefinition unit, SkillDefinition skill)
         {
@@ -581,17 +598,17 @@ namespace RogueLikeGame.UI
                     EffectKind.Damage => amount + " dégâts",
                     EffectKind.Heal => "soigne " + amount + " PV",
                     EffectKind.Shield => "bouclier de " + amount,
-                    EffectKind.Stun => "étourdit " + effect.Flat + " tics",
+                    EffectKind.Stun => "étourdit " + effect.Flat + " temps",
                     EffectKind.ManaGain => "+" + effect.Flat + " mana",
                     EffectKind.ManaDrain => effect.Flat == int.MaxValue ? "vide la jauge de mana" : "retire " + effect.Flat + " mana",
                     EffectKind.ManaSteal => "vole " + effect.Flat + " mana",
                     EffectKind.SwapRows => "échange ses rangs",
                     EffectKind.Summon => "invoque " + (effect.Count > 1 ? effect.Count + " × " : "") + (effect.SummonUnit?.Name ?? "un allié"),
-                    EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
-                    EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " tics)" : ""),
-                    EffectKind.Taunt => $"attire les coups pendant {effect.Flat} tics",
-                    EffectKind.Stealth => $"se cache pendant {effect.Flat} tics",
-                    EffectKind.Charm => $"charme pendant {effect.Flat} tics",
+                    EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " temps)" : ""),
+                    EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " temps)" : ""),
+                    EffectKind.Taunt => $"attire les coups pendant {effect.Flat} instants",
+                    EffectKind.Stealth => $"se cache pendant {effect.Flat} instants",
+                    EffectKind.Charm => $"charme pendant {effect.Flat} instants",
                     EffectKind.NegateNextHit => "annule le prochain coup",
                     EffectKind.NegateNextUltimate => "annule la prochaine Ultime",
                     _ => ""
@@ -638,7 +655,6 @@ namespace RogueLikeGame.UI
             return text;
         }
 
-        /// <param name="preview">Identifiant d'une offre de l'étal : la fiche annonce les Éveils possibles à ★★.</param>
         private void RecruitAffinities(UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
         {
             Element borrowed = Element.None;
@@ -650,7 +666,15 @@ namespace RogueLikeGame.UI
             var families = Synergies.Where(s => SynergyView.Belongs(s, unit) ||
                     borrowed != Element.None && s.Element == borrowed)
                 .Select(s => UiText.Name("synergy." + s.Id + ".name", s.DisplayName)).Distinct().ToArray();
-            Text(_tip, T("ui.inspect.families", families.Length > 0 ? string.Join(", ", families) : T("ui.none")), "detail wrap");
+            var section = Box(_tip, "unitSection");
+            void Chips(string key, System.Collections.Generic.IEnumerable<string> values)
+            {
+                var line = Box(section, "row unitTags");
+                Text(line, T(key), "detail gold");
+                foreach (string value in values.DefaultIfEmpty(T("ui.none")))
+                    Text(line, value, "detail unitChip");
+            }
+            Chips("ui.inspect.families", families);
             if (borrowed != Element.None)
                 Text(_tip, "Élément emprunté (Caméléon) : " + ElementName(borrowed), "detail wrap gold");
 
@@ -659,76 +683,113 @@ namespace RogueLikeGame.UI
                 .Distinct().ToArray();
             if (pairs.Length == 0) return;
             var options = pairs.Select(pair => ElementName(pair.Element) + " (" + T("ui.combo." + pair.Combo) + ")");
-            Text(_tip, T("ui.inspect.combos", string.Join(", ", options)), "detail wrap");
+            Chips("ui.inspect.combos", options);
             if (_session.Run == null) return;
             var partner = State.Players.SelectMany((player, owner) => player.Units
                     .Select(u => (u.OnBench, Unit: _session.Run.Engine.PreparedDefinition(State, u, owner))))
                 .OrderBy(x => x.OnBench).Select(x => x.Unit)
                 .FirstOrDefault(ally => pairs.Any(pair => pair.Element == ally.Element));
-            if (partner != null) Text(_tip, T("ui.inspect.partner", partner.Name), "detail wrap gold");
+            Text(_tip, T("ui.inspect.partner", partner?.Name ?? "aucun allié compatible"), "detail wrap gold");
         }
 
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
-            RogueLikeGame.Gameplay.Run.RunEnemy enemy = default, bool unitBubble = false, System.Action onBubbleInspect = null)
+            RogueLikeGame.Gameplay.Run.RunEnemy enemy = default, bool unitBubble = false, System.Action onBubbleInspect = null,
+            System.Action purchase = null, bool canBuy = false)
         {
             var openDetails = Tooltip(source, tap, selected, () =>
             {
-                var heading = Box(_tip, "row");
-                Icon(heading, unit.Element.ToString());
-                Text(heading, (enemy.Ghost ? T("revenant.name", unit.Name) + Stars(unit.Stars) : unit.Name) + (unit.Element == Element.None ? "" : " / " + ElementName(unit.Element)), "gold wrap");
+                if (!_mobile) _tip.AddToClassList("recruitTip");
+                if (_tipPinned)
+                {
+                    float available = Screen.safeArea.height / _pixels - 16;
+                    if (purchase != null)
+                        available = Mathf.Min(available, source.worldBound.yMin - (Screen.height - Screen.safeArea.yMax) / _pixels - 12);
+                    _tip.style.maxHeight = Mathf.Max(260, available);
+                }
+                var heading = Box(_tip, "row unitHeading");
+                Portrait(heading, unit.Id);
+                Text(heading, enemy.Ghost ? T("revenant.name", unit.Name) : unit.Name, "gold wrap grow unitName");
                 if (unit.Stars > 1) StarRow(heading, unit.Stars, 2, "tipStars");
-                if (note != null) Text(_tip, note, "red detail");
-                if (unit.Awakening != null)
-                    Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail awakeningLine");
-                if (preview != null && _session.Run != null)
+                var data = _database?.FindById(unit.Id) as RogueLikeGame.Data.UnitData;
+                if (_tipPinned)
                 {
-                    var options = _session.Run.Engine.AwakeningOptions(preview);
-                    if (options.Count == 2)
-                        Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail awakeningLine");
+                    if (purchase != null)
+                        Click(heading, T("ui.shop.buy", _session.Run.Engine.GetCost(preview)), purchase, "primary unitBuy", quiet: true)
+                            .SetEnabled(canBuy);
+                    var close = Click(heading, "", () => HideTip(), "unitClose");
+                    Glyph(close, PrototypeGlyphs.Cross);
+                    close.tooltip = "Fermer (Échap)";
                 }
-                var gauges = Box(_tip, "row gauges");
-                Gauge(gauges, piece?.Health ?? unit.MaxHealth, piece?.Maximum ?? unit.MaxHealth, "health");
-                if (unit.MaxMana > 0) Gauge(gauges, piece?.Mana ?? unit.StartingMana, unit.MaxMana, "mana");
-                var stats = Box(_tip, "row");
-                void Stat(string icon, int value)
+
+                var tags = Box(_tip, "row unitTags");
+                void Tag(string label, string glyph = null, string icon = null)
                 {
-                    Icon(stats, icon);
-                    Text(stats, value + "   ");
+                    var tag = Box(tags, "row unitChip");
+                    if (glyph != null) Glyph(tag, glyph);
+                    if (icon != null) Icon(tag, icon);
+                    Text(tag, label, "detail");
                 }
-                Stat("Heart", unit.MaxHealth);
-                Stat("Sword", unit.Attack);
-                Stat("Shield", unit.Armor);
-                Stat("Mana", unit.MaxMana);
-                Text(stats, T("ui.stat.speed") + " " + unit.Speed);
-                Text(_tip, T("ui.offense") + "  ·  " + unit.Offensive.Name, "detail");
-                var special = unit.Periodic ?? unit.Defensive ?? unit.OnDeath;
-                if (special != null) Text(_tip, T("ui.combat.turn_special") + "  ·  " + special.Name, "detail");
-                var ultimate = piece?.CurrentUltimate ?? unit.Ultimate;
-                var ultEffects = ultimate?.Effects
-                    .Select(e => e.Kind)
-                    .Where(k => k >= EffectKind.Poison && k <= EffectKind.FrostWard)
-                    .Distinct()
-                    .ToArray();
-                if (ultEffects != null && ultEffects.Length > 0)
+                Tag(UiText.Name("race." + unit.Race, unit.Race.ToString()), "sceau");
+                if (unit.Element != Element.None) Tag(ElementName(unit.Element), icon: unit.Element.ToString());
+                if (data != null && data.Cost > 0) Tag("◆ " + UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)));
+                var range = UiText.AttackRange(unit.Offensive.Targeting);
+                Tag(range.Label, range.Glyph);
+                var row = unit.PreferredRow ?? data?.RecommendedRow;
+                if (row.HasValue)
                 {
-                    var ultRow = Box(_tip, "row");
-                    foreach (var effectKind in ultEffects)
-                    {
-                        var icon = EffectIconElement(ultRow, effectKind, 18);
-                        icon.style.marginRight = 4;
-                    }
-                    Text(ultRow, T("ui.combat.turn_ult") + "  ·  " + ultimate.Name, "detail wrap grow");
+                    bool front = row == BoardRow.Front;
+                    Tag(T(front ? "ui.board.front" : "ui.board.back"), icon: front ? "Shield" : "Night");
                 }
-                else Text(_tip, T("ui.combat.turn_ult") + "  ·  " + (ultimate?.Name ?? T("ui.none")), "detail wrap");
-                string ultText = SkillText(unit, ultimate);
-                if (_options.Details && ultText.Length > 0) Text(_tip, ultText, "detail wrap");
+                if (note != null) Text(_tip, note, "red detail wrap");
+                var stats = Box(_tip, "row unitSection unitStats");
+                void Stat(string icon, string label, int value)
+                {
+                    var stat = Box(stats, "row");
+                    if (icon == "cadran") Glyph(stat, icon);
+                    else Icon(stat, icon);
+                    Text(stat, label + " " + value, "detail");
+                }
+                Stat("Heart", "PV", unit.MaxHealth);
+                Stat("Sword", "ATQ", unit.Attack);
+                Stat("Shield", "ARM", unit.Armor);
+                Stat("Mana", "Mana", unit.MaxMana);
+                Stat("cadran", "VIT", unit.Speed);
+                if (piece != null)
+                {
+                    var gauges = Box(_tip, "row gauges");
+                    Gauge(gauges, piece.Health, piece.Maximum, "health");
+                    if (unit.MaxMana > 0) Gauge(gauges, piece.Mana, unit.MaxMana, "mana");
+                }
+
+                var skills = Box(_tip, "unitSection");
+                void Ability(string title, string glyph, SkillDefinition skill)
+                {
+                    var line = Box(skills, "row");
+                    Glyph(line, glyph);
+                    Text(line, T(title), "detail skillType");
+                    Text(line, skill?.Name ?? T("ui.none"), "gold grow wrap skillName");
+                    if (skill != null)
+                        foreach (var kind in skill.Effects.Select(e => e.Kind)
+                            .Where(k => k >= EffectKind.Poison && k <= EffectKind.FrostWard).Distinct())
+                            EffectIconElement(line, kind, 16);
+                    if (!_options.Details || skill == null) return;
+                    string description = SkillText(unit, skill);
+                    if (description.Length > 0) Text(skills, description, "detail wrap skillDescription");
+                }
+                Ability("ui.offense", range.Glyph, unit.Offensive);
+                Ability("ui.combat.turn_special", PrototypeGlyphs.Awakening, unit.Periodic ?? unit.Defensive ?? unit.OnDeath);
+                Ability("ui.combat.turn_ult", PrototypeGlyphs.Star, piece?.CurrentUltimate ?? unit.Ultimate);
                 if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
                     Text(_tip, $"À {unit.PhaseThreshold} % de PV · {unit.PhaseTwo.Name}", "detail wrap");
-                if (_replay == null && enemy.Placement == null)
+                if (_replay == null && enemy.Placement == null && _options.Details) RecruitAffinities(unit, bearer);
+                if (unit.Awakening != null)
+                    Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail wrap awakeningLine");
+                else if (_session.Run != null && (preview != null || bearer != null))
                 {
-                    if (!_mobile) _tip.AddToClassList("recruitTip");
-                    if (_options.Details) RecruitAffinities(unit, bearer);
+                    var options = _session.Run.Engine.AwakeningOptions(preview ?? bearer.Id);
+                    if (options.Count == 2)
+                        Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail wrap awakeningLine");
                 }
                 if (piece != null)
                 {
@@ -765,9 +826,15 @@ namespace RogueLikeGame.UI
                         ItemArt(line, item, 18);
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
-                Text(_tip, Story(unit.Id, "bio"), "detail wrap");
-            }, suppressMouseOverlay: unitBubble);
-            if (unitBubble) RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect);
+                Text(_tip, Story(unit.Id, "bio"), "detail wrap unitSection unitBio");
+            }, suppressMouseOverlay: unitBubble || purchase != null);
+            if (unitBubble)
+            {
+                RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect);
+                // Les cases manipulables passent par Drag, qui distingue clic et déplacement.
+                if (tap && !_mobile)
+                    source.RegisterCallback<ClickEvent>(e => { if (e.button == 0) PinDetails(openDetails); });
+            }
             return openDetails;
         }
 
@@ -796,13 +863,14 @@ namespace RogueLikeGame.UI
         {
             void Show()
             {
-                if (!_shooting && _held == null && source.panel != null) Open();
+                if (!_tipPinned && !_shooting && _held == null && source.panel != null) Open();
             }
             void Open()
             {
                 if (_mobile && _purchase != null) HideTip();
                 _owner = source;
                 _tip.RemoveFromClassList("recruitTip");
+                _tip.EnableInClassList("rangeTip", source.ClassListContains("rangeGlyph"));
                 _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
                 _tip.EnableInClassList("cellTip", source is RuneSlot);
                 _tip.Clear();
@@ -864,7 +932,7 @@ namespace RogueLikeGame.UI
                 source.RegisterCallback<NavigationSubmitEvent>(_ =>
                 {
                     HideUnitBubble();
-                    _tipPinned = false;
+                    HideTip();
                     Show();
                 });
             }

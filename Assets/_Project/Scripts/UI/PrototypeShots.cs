@@ -191,6 +191,19 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "17-menu") CheckMenuLayout();
+                    if (!_mobile && name == "145-fiche")
+                    {
+                        var buy = _tip.Q<Button>(className: "unitBuy");
+                        var close = _tip.Q<Button>(className: "unitClose");
+                        if (!_tipPinned || buy == null || close == null || buy.isElided || _tip.worldBound.height <= 0)
+                            throw new InvalidOperationException("Fiche épinglée ou commandes manquantes");
+                        CheckZones(_tip);
+                        CheckZonesWithin(_tip.worldBound, new VisualElement[] { buy, close });
+                    }
+                    if (name == "145-boutique")
+                        foreach (var card in _shop.Query<Button>(className: "buySurface").ToList())
+                            if (card.Q<Image>(className: "rangeGlyph")?.image == null)
+                                throw new InvalidOperationException("Portée absente sur une offre");
                     if (!_mobile && name.StartsWith("139-"))
                     {
                         CheckZones(RelicModal);
@@ -571,7 +584,9 @@ namespace RogueLikeGame.UI
             yield return Capture("02-menu");
             CloseRelic();
             if (_showOffer == null) { Application.Quit(1); yield break; }
+            yield return Capture("145-boutique");
             _showOffer();
+            yield return Capture("145-fiche");
             yield return Capture("02b-info-unite");
             HideTip();
             int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);

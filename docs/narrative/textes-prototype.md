@@ -41,7 +41,7 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | `ui.shop.reroll` | Relancer (1) | Bouton ; le coût est un paramètre : `Relancer ({0})` |
 | `ui.shop.upgrade` | Agrandir l’avant-poste ({0}) | Bouton (actuel : « Monter de rang ({0}) ») |
 | `ui.shop.upgrade_max` | Avant-poste au maximum | Bouton grisé au rang 5 |
-| `ui.shop.buy` | Acheter ({0}) | Bouton sur chaque carte |
+| `ui.shop.buy` | Acheter ({0}) | Bouton de la fiche après sélection de la carte |
 | `ui.shop.lock` | Verrouiller | Garde l’offre au prochain tirage |
 | `ui.shop.unlock` | Déverrouiller | Libère l’offre |
 | `ui.shop.soldout` | Épuisé | Carte vide |
@@ -85,16 +85,18 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | `ui.ready.waiting` | En attente de {0}… | Coop plus tard : un joueur est Prêt, pas l’autre |
 
 ### 1.7 Combat
+
+Un **temps** est une unité de la frise de combat. Les durées gardent la valeur du moteur. La vitesse de lecture peut varier, donc aucune conversion en secondes. Les effets comptés en actions gardent leur unité.
 | Clé | Texte FR | Contexte |
 |---|---|---|
 | `ui.combat.speed` | Vitesse ×{0} | Étiquette (actuel) |
 | `ui.combat.speed_button` | ×{0} | Boutons ×1, ×2, ×4 |
 | `ui.combat.skip` | Passer | Saute le rejeu (actuel) |
 | `ui.combat.timeline` | FRISE | Titre de la frise d’initiative (actuel : « INITIATIVE ») |
-| `ui.combat.tick` | Tic {0} | Horloge du combat |
+| `ui.combat.tick` | Temps {0} | Horloge du combat |
 | `ui.combat.turn_ult` | Ultime | Marque sur la frise (actuel) |
 | `ui.combat.turn_special` | Spécial | Marque sur la frise (actuel) |
-| `ui.combat.turn_time` | t {0} | Marque sur la frise : tic de l’action (actuel) |
+| `ui.combat.turn_time` | t {0} | Marque sur la frise : temps de l’action (actuel) |
 | `ui.combat.ko` | {0} · K.O. | Unité tombée (actuel) |
 | `ui.combat.hp_line` | PV {0}/{1}   Mana {2}   Bouclier {3} | Ligne de statut (actuel) |
 | `ui.combat.log.skill` | {0} · {1} | « Nom · compétence » (actuel) |
@@ -283,7 +285,7 @@ Règle : une bulle à la fois, elle disparaît quand le joueur fait l’action d
 
 | # | Clé | Déclencheur (action du joueur) | Texte FR |
 |---|---|---|---|
-| 1 | `tuto.01.buy` | Début du round 1, l’étal est surligné | Salut, chef ! Je suis Peikko. Achète une unité à l’étal : appuie sur « Acheter ». |
+| 1 | `tuto.01.buy` | Début du round 1, l’étal est surligné | Salut, chef ! Choisis une carte de l’étal, puis appuie sur Acheter. |
 | 2 | `tuto.02.place` | Une unité est sur le banc, la case avant est surlignée | Elle dort sur le banc. Touche-la, puis touche une case du rang avant. |
 | 3 | `tuto.03.ranks` | L’unité est placée sur le plateau | L’avant encaisse les coups, l’arrière frappe à l’abri. Les tireurs et les soigneurs, derrière ! |
 | 4 | `tuto.04.preview` | L’unité est placée (suite), le camp ennemi est surligné | En haut, ce sont les squelettes qui t’attendent : trois guerriers, au front. Rien d’affolant. |
@@ -322,11 +324,11 @@ Les clés .1 et .2 désignent les choix à deux étoiles, .3 l’Ultime à trois
 | `thierry.1` | Pointe du glas | La cloche choisit son mort. | La lance vise l’ennemi qui a le moins de PV. |
 | `thierry.2` | Pas du spectre | La mort trébuche. | +20 mana au départ. À mi-vie ou moins, esquive le prochain coup (15 mana). |
 | `thierry.3` | Brèche du chœur | Les bancs volent en éclats. | La charge traverse deux colonnes ennemies. |
-| `ignaf.1` | Glas de pierre | Le poing sonne les vêpres. | Le poing étourdit sa cible pendant 10 tics. |
-| `ignaf.2` | Peau de gisant | Le marbre prend vie. | À mi-vie ou moins, +6 en armure pendant 90 tics (20 mana). |
-| `ignaf.3` | Chute de la nef | La voûte cède enfin. | L’étourdissement d’Éboulement dure 20 tics de plus. |
-| `haraald.1` | Vœu de garde | Nul ne tombe seul. | Un allié à mi-vie ou moins déclenche Provocation pour 100 tics (10 mana). |
-| `haraald.2` | Fer des grilles | La herse se referme. | Allié à mi-vie ou moins : provoque 60 tics et donne 12 de bouclier aux voisins (10 mana). |
+| `ignaf.1` | Glas de pierre | Le poing sonne les vêpres. | Le poing étourdit sa cible pendant 10 instants. |
+| `ignaf.2` | Peau de gisant | Le marbre prend vie. | À mi-vie ou moins, +6 en armure pendant 90 instants (20 mana). |
+| `ignaf.3` | Chute de la nef | La voûte cède enfin. | L’étourdissement d’Éboulement dure 20 instants de plus. |
+| `haraald.1` | Vœu de garde | Nul ne tombe seul. | Un allié à mi-vie ou moins déclenche Provocation pour 100 instants (10 mana). |
+| `haraald.2` | Fer des grilles | La herse se referme. | Allié à mi-vie ou moins : provoque 60 instants et donne 12 de bouclier aux voisins (10 mana). |
 | `haraald.3` | Enceinte sacrée | Les portes tiennent bon. | Rempart protège les deux rangs alliés. |
 | `nox.1` | Dague de velours | Le rideau frémit à peine. | La dague vise en priorité le rang arrière. |
 | `nox.2` | Sursis | Le tombeau attendra. | +10 mana au départ. Esquive le premier coup mortel. |
@@ -335,17 +337,17 @@ Les clés .1 et .2 désignent les choix à deux étoiles, .3 l’Ultime à trois
 | `dorchadas.2` | Chœur muet | Même l’écho se tait. | Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime (10 mana). |
 | `dorchadas.3` | Nuit sans lune | Les cierges s’éteignent. | Voile noir vide le mana d’une colonne ennemie. |
 | `crocs.1` | Éclat de lustre | Le cristal pleut sur le bal. | La bombe touche aussi 1 voisin de la cible. |
-| `crocs.2` | Suie de minuit | Il ne reste que la fumée. | +15 mana au départ. Aux premiers dégâts reçus, se cache 30 tics (15 mana). |
-| `crocs.3` | Bal des braises | Le bal finit en cendres. | Grand pétard étourdit les ennemis de la zone pendant 12 tics. |
+| `crocs.2` | Suie de minuit | Il ne reste que la fumée. | +15 mana au départ. Aux premiers dégâts reçus, se cache 30 instants (15 mana). |
+| `crocs.3` | Bal des braises | Le bal finit en cendres. | Grand pétard étourdit les ennemis de la zone pendant 12 instants. |
 | `brikk.1` | Clé du caveau | Deux crânes, un seul tintement. | La clé frappe aussi 1 voisin de la cible. |
 | `brikk.2` | Sceau de fonte | La fissure se referme. | Réparation ajoute 12 de bouclier. |
-| `brikk.3` | Mors de fer | Le parquet a des dents. | Le piège inflige 12 dégâts à un ennemi au contact et l’étourdit 30 tics. |
+| `brikk.3` | Mors de fer | Le parquet a des dents. | Le piège inflige 12 dégâts à un ennemi au contact et l’étourdit 30 instants. |
 | `dagslys.1` | Feu du vitrail | La lumière rend justice. | Le rayon vise l’ennemi qui a le plus d’ATQ. |
 | `dagslys.2` | Psaume des veilles | Une voix répond au froid. | Prière rend aussi 10 PV aux voisins. |
 | `dagslys.3` | Aube de nacre | La crypte voit le jour. | Aube donne aussi 16 de bouclier à tous les alliés. |
-| `miguel.1` | Marche funèbre | Le duc déteste ce refrain. | La chanson réduit l’ATQ de la cible de 2 pendant 40 tics. |
+| `miguel.1` | Marche funèbre | Le duc déteste ce refrain. | La chanson réduit l’ATQ de la cible de 2 pendant 40 instants. |
 | `miguel.2` | Rappel du bal | Le barde salue deux fois. | Esquive de comptoir gagne 1 charge de plus (10 mana par esquive). |
-| `miguel.3` | Orgue des abysses | La mer chante sous la nef. | Appel des profondeurs donne aussi +3 en armure à tous les alliés pendant 60 tics. |
+| `miguel.3` | Orgue des abysses | La mer chante sous la nef. | Appel des profondeurs donne aussi +3 en armure à tous les alliés pendant 60 instants. |
 
 ## 7. Points de vigilance
 - **Éther** : ce terme du lore est celui de Woody (JDR et GDD). Un terme voisin existe dans d’autres jeux. Le joueur ne voit que « lueurs » dans ces textes ; à reconsidérer avant toute communication publique.

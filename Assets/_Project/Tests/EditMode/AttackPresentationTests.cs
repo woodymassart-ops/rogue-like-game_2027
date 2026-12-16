@@ -71,6 +71,16 @@ namespace RogueLikeGame.Tests.EditMode
                 offensive: Skill(offensive), ultimate: ultimate, preferredRow: row);
 
         [Test]
+        public void RangeUsesOffensiveTargetingEvenWhenRowSuggestsOtherwise()
+        {
+            var melee = Unit("contact", BoardRow.Back, TargetRule.EnemyMelee);
+            var ranged = Unit("distance", BoardRow.Front, TargetRule.EnemyRanged);
+            Assert.AreEqual(("razolnilas", "Corps à corps"), UiText.AttackRange(melee.Offensive.Targeting));
+            Assert.AreEqual(("bow", "Distance"), UiText.AttackRange(ranged.Offensive.Targeting));
+            Assert.AreEqual(("bow", "Distance"), UiText.AttackRange(TargetRule.EnemyBackRowFirst));
+        }
+
+        [Test]
         public void StrikeKindFollowsTargetingAndWeapon()
         {
             Assert.That(StrikeStyle.Of(Unit("guerrier", BoardRow.Front, TargetRule.EnemyMelee), SkillSlot.Offensive), Is.EqualTo(StrikeKind.Melee));

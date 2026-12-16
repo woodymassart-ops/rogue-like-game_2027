@@ -1,3 +1,7 @@
+> **#145 · Fiche d’unité, portée et portraits en boutique · Codex + Claude (netteté des sprites), relu par Claude · Fait (0.69.0)**
+> - Branche `codex/145-fiche-nettete`. Fiche épinglée sur PC, achat par bouton, échange par glissement, portée selon l’attaque, portraits centrés par code. Durées en temps dans UI, Gameplay/Run et Data. Voir docs/design/fiche-unite.md et docs/narrative/textes-prototype.md.
+> - Roslyn C# 9 hors Unity, six assemblies compilées et deux nouveaux tests réussis. Claude doit vérifier EditMode natif, captures `145-fiche` et `145-boutique`, clics, défilement, glisser-déposer et tactile. Aucun changement de Codex dans Art, aucun commit ni push.
+
 > **#139 · Menu Options (son, vidéo, jeu, accessibilité, données) · Codex, relu par Claude · Fait (0.64.0)**
 > - Branche `codex/139-menu-options`. UI, styles, préférences locales, six vues PrototypeShots, tests EditMode et docs/design/options.md. Le zoom du plateau fixe et du titre est plafonné à la place disponible.
 > - Roslyn C# 9 hors Unity, six assemblies compilées. Six cas LocalOptionsTests réussis hors Unity avec System.Text.Json en remplacement de JsonUtility pour les empreintes. Claude doit vérifier EditMode natif, navigation, mixage, retour vidéo, duo et captures 139-* en 720p et 1080p. Aucun lancement d’Unity, du jeu ou de build.ps1, aucun commit ni push.

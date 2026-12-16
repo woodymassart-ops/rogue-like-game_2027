@@ -92,6 +92,28 @@ namespace RogueLikeGame.UI
         // Identifiants de base des PNG déjà dessinés vers la gauche (sprites Agent Sprite Forge des ennemis).
         private static readonly HashSet<string> FacingLeft = new HashSet<string> { "guerrier", "archer", "slime", "petit-slime", "alchimiste", "pion", "tour", "fou", "rejeton", "objet-anime", "ysold", "varimas", "grimoire", "veilleur", "orelie", "orsolf", "orsolf-ombre" };
 
+        private readonly Dictionary<Texture2D, Rect> _silhouettes = new Dictionary<Texture2D, Rect>();
+
+        private Rect Silhouette(Texture2D texture)
+        {
+            if (_silhouettes.TryGetValue(texture, out var bounds)) return bounds;
+            int width = texture.width;
+            bounds = new Rect(0, 0, width, texture.height);
+            if (texture.isReadable)
+            {
+                var pixels = texture.GetPixels32();
+                int left = width, right = -1;
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    if (pixels[i].a < 32) continue;
+                    left = Mathf.Min(left, i % width);
+                    right = Mathf.Max(right, i % width);
+                }
+                if (right >= left) bounds = Rect.MinMaxRect(left, Feet(texture), right + 1, Head(texture));
+            }
+            return _silhouettes[texture] = bounds;
+        }
+
         private readonly Dictionary<Texture2D, int> _heads = new Dictionary<Texture2D, int>();
 
         // Première rangée vide au-dessus de la silhouette (rangées comptées depuis le bas).
@@ -221,8 +243,8 @@ namespace RogueLikeGame.UI
                     mote.style.left = Length.Percent(50);
                     mote.style.bottom = 0;
                 }
-            bool closeUp = parent.ClassListContains("offerBody") ||
-                parent.ClassListContains("turn");
+            bool centered = parent.ClassListContains("offerBody") || parent.ClassListContains("unitHeading");
+            bool closeUp = parent.ClassListContains("turn");
             int cap = piece != null ? 2 : 1;
 
             void Draw()
@@ -254,6 +276,16 @@ namespace RogueLikeGame.UI
                 int feet = clips == null ? Feet(texture) : texture.height - data.anchor[1];
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
+                if (centered && w > 0 && h > 0)
+                {
+                    var bounds = Silhouette(texture);
+                    float zoom = Mathf.Min((float)w / bounds.width, (float)h / bounds.height);
+                    image.image = texture;
+                    SetSize(image, texture.width * zoom / _pixels, texture.height * zoom / _pixels);
+                    float centerX = facing < 0 ? texture.width - bounds.center.x : bounds.center.x;
+                    SetBase(image, (w * .5f - centerX * zoom) / _pixels, (h * .5f - bounds.center.y * zoom) / _pixels);
+                    return;
+                }
                 if (closeUp && w > 0 && h > 0)
                 {
                     // Cadrage au sommet visible, même pour les PNG à marge transparente.

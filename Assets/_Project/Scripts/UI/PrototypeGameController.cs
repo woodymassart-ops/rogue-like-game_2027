@@ -678,12 +678,19 @@ namespace RogueLikeGame.UI
                     else Equip(_held, unit);
                     return;
                 }
-                if (_session.Selected != null && unit != _session.Selected) { Move(_session.Selected); return; }
+                if (_session.Selected != null && unit != _session.Selected && (_mobile || _selectedByKeyboard || unit == null)) { Move(_session.Selected); return; }
                 _session.JustBought = false;
                 _session.Selected = unit == _session.Selected ? null : unit;
                 if (_session.Selected != null) _audio.Play(Sound.BoardPickup);
                 if (!bench && unit != null) Observe(true);
                 RefreshPreparation(false);
+                if (!_mobile && !_selectedByKeyboard && unit != null)
+                {
+                    // La sélection reconstruit les cases. Ancrer la fiche sur la nouvelle case.
+                    var anchor = _unitCells.Find(x => x.unit == unit).cell;
+                    var entry = _unitBubbles.Find(x => x.Source == anchor);
+                    if (entry != null) PinDetails(entry.OpenFullDetails);
+                }
             }
             var cell = bench ? Box(row, "cell action row") : Tile(row, false, rank, column, "spot");
             cell.focusable = true;
@@ -820,20 +827,26 @@ namespace RogueLikeGame.UI
                             Mathf.Max(0, _shop.layout.y - size.y - 10));
                     });
                 }
-                var buy = Click(card, "", _mobile ? (Action)Preview : Purchase, "buySurface", quiet: !_mobile);
-                var tags = T("ui.shop.tags", UiText.Name("race." + data.Race, data.Race.ToString()), ElementName(data.Element));
-                bool front = data.RecommendedRow == BoardRow.Front;
-                var show = Inspect(buy, def, false, preview: id, note: tags + " · " +
-                    UiText.Name("ui.shop.rarity." + cost, new string('◆', cost)) + " · " + T(front ? "ui.board.front" : "ui.board.back") +
-                    (error == CommandError.None ? "" : "\n" + Preparation.Error(error)));
-                if (_shooting && _showOffer == null) _showOffer = _mobile ? (Action)Preview : show;
+                Action show = null;
+                var buy = Click(card, "", () => show(), "buySurface", quiet: !_mobile);
+                var inspect = Inspect(buy, def, false, preview: id,
+                    note: error == CommandError.None ? null : Preparation.Error(error),
+                    purchase: Purchase, canBuy: error == CommandError.None);
+                show = _mobile ? (Action)Preview : () => PinDetails(inspect);
+                if (_shooting && _showOffer == null) _showOffer = show;
                 if (!_mobile) Text(buy, data.DisplayName, "ribbon");
                 var body = Box(buy, "row offerBody");
                 Portrait(body, id);
                 var info = Box(body, "offerInfo");
                 var traits = Box(info, "row traits");
                 FamilyBadges(traits, def);
-                Text(traits, front ? "»" : "«", "gold");
+                var range = UiText.AttackRange(def.Offensive.Targeting);
+                var weapon = Glyph(traits, range.Glyph, 2);
+                weapon.pickingMode = PickingMode.Position;
+                weapon.tooltip = range.Label;
+                weapon.AddToClassList("rangeGlyph");
+                if (!_mobile) Tooltip(weapon, false, false, () => Text(_tip, range.Label, "detail"));
+                weapon.style.marginLeft = 4;
                 var price = Box(info, "row price");
                 if (!_mobile) Icon(price, "Light");
                 price.Add(HudControls.Number(cost.ToString()));

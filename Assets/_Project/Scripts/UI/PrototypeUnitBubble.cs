@@ -273,8 +273,21 @@ namespace RogueLikeGame.UI
             var entry = _activeBubble;
             HideUnitBubble();
             if (entry?.OpenFullDetails == null) return;
+            PinDetails(entry.OpenFullDetails);
+        }
+
+        private void PinDetails(Action open)
+        {
+            HideTip();
             _tipPinned = true;
-            entry.OpenFullDetails();
+            _tip = _pinnedPanel;
+            open();
+            // Après une sélection, les nouvelles cases reçoivent leur position en fin de trame.
+            var anchor = _owner;
+            anchor.schedule.Execute(() =>
+            {
+                if (_tipPinned && _owner == anchor) PositionTip(_tip.layout.size);
+            });
         }
 
         private void UpdateUnitBubble()

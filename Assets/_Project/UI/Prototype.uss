@@ -666,9 +666,28 @@
 .prepMenu .action { flex-shrink: 0; }
 .historyLines { width: 724px; height: 440px; }
 .historyLine { width: 690px; white-space: normal; margin-bottom: 8px; }
-.tip.recruitTip { width: 460px; padding: 12px; }
+.tip.recruitTip { width: 600px; padding: 10px; justify-content: flex-start; }
+.tip .unitHeading .portrait { width: 48px; height: 48px; margin-right: 8px; }
+.tip .unitName { font-size: 22px; -unity-font-style: bold; }
+.tip .unitHeading .unitClose, .tip .unitHeading .unitBuy {
+    flex-shrink: 0; height: 34px; min-height: 34px; margin: 0 0 0 6px; padding: 0 8px;
+    align-items: center; justify-content: center;
+}
+.tip .unitHeading .unitClose { width: 32px; padding: 0; align-self: flex-start; }
+.tip .unitSection { border-top-width: 1px; border-top-color: #675578; margin-top: 3px; padding-top: 3px; flex-shrink: 0; }
+.tip .unitTags, .tip .unitStats { flex-wrap: wrap; }
+.tip .unitStats { justify-content: space-between; }
+.tip .unitChip { background-color: #352e49; border-radius: 6px; margin: 2px 4px 2px 0; padding: 1px 5px; }
+.tip .unitChip, .tip .unitChip .detail, .tip .unitClock { font-size: 14px; }
+.tip .unitChip .icon { width: 14px; height: 14px; }
+.tip .skillType { width: 76px; margin-left: 5px; color: #b7dcec; }
+.tip .skillName { font-size: 17px; }
+.tip .skillDescription { font-size: 14px; padding-left: 20px; margin-top: 0; margin-bottom: 2px; }
+.tip .unitBio { -unity-font-style: italic; color: #c1b6cf; }
+.tip .unitClock { color: #beb4cc; }
 .tip.recruitTip .detail { margin-top: 1px; margin-bottom: 1px; }
 .tip.shortTip { min-height: 0; }
+.tip.rangeTip { width: auto; min-height: 0; padding: 6px 10px; }
 
 .forecast { position: absolute; top: 0; left: 416px; width: 424px; height: 72px; }
 .forecast > .row { justify-content: space-between; }
@@ -1284,3 +1303,6 @@
 .optionsPanel .optionSlider .unity-base-slider__dragger { background-color: #ffda83; border-color: #1b1028; }
 .home .menu .action, .prepMenu .action { min-height: 50px; }
 .compactHud .home .menu .action, .compactHud .prepMenu .action { min-height: 44px; }
+
+/* #145 · le libellé « Acheter (n) » tient dans son bouton */
+.tip .unitHeading .unitBuy, .tip .unitHeading .unitBuy Label { font-size: 16px; }
