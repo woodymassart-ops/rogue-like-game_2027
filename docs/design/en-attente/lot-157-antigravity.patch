@@ -1,0 +1,2039 @@
+diff --git a/Assets/_Project/Scripts/Data/PrototypeAwakenings.cs b/Assets/_Project/Scripts/Data/PrototypeAwakenings.cs
+index 3826c02..8d68f95 100644
+--- a/Assets/_Project/Scripts/Data/PrototypeAwakenings.cs
++++ b/Assets/_Project/Scripts/Data/PrototypeAwakenings.cs
+@@ -65,7 +65,7 @@ private static SkillDefinition Reaction(string name, SkillTrigger trigger, int m
+         private static readonly Dictionary<string, (string name, string flavor, string effect)> French = new()
+         {
+             ["brok.1"] = ("Fer du caveau", "La pierre rend le coup.", "La hache frappe aussi {0} voisin de la cible."),
+-            ["brok.2"] = ("Mur des défunts", "Les morts font bloc.", "Spécial · les voisins gagnent 4 bouclier."),
++            ["brok.2"] = ("Mur des défunts", "Les morts font bloc.", "Mur de terre ajoute +2 armure (45 instants) à Brok et ses voisins."),
+             ["brok.3"] = ("Valse des os", "Les dalles tremblent.", "Le tourbillon frappe les deux rangs ennemis."),
+             ["thierry.1"] = ("Pointe du glas", "La cloche choisit son mort.", "La lance vise l’ennemi qui a le moins de PV."),
+             ["thierry.2"] = ("Pas du spectre", "La mort trébuche.", "À mi-vie, esquive et donne 6 mana aux voisins."),
+@@ -79,93 +79,93 @@ private static SkillDefinition Reaction(string name, SkillTrigger trigger, int m
+             ["nox.1"] = ("Dague de velours", "Le rideau frémit à peine.", "La dague vise en priorité le rang arrière."),
+             ["nox.2"] = ("Sursis", "Le tombeau attendra.", "Esquive le coup mortel et se cache 20 instants."),
+             ["nox.3"] = ("Soif du caveau", "La lame boit la lumière.", "Annihilation vide aussi le mana de la cible."),
+-            ["fab.1"] = ("Instinct du lion", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+-            ["fab.2"] = ("Toison solaire", "La garde tient.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["fab.3"] = ("Fierté du lion", "La puissance se propage.", "Le cri protège tous les alliés."),
+-            ["lysanne.1"] = ("Dernier office", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+-            ["lysanne.2"] = ("Veillée du Rempart", "La garde tient.", "Spécial · les voisins gagnent 6 mana."),
+-            ["lysanne.3"] = ("Chœur du Rempart", "La puissance se propage.", "Sanctuaire régénère 3 PV pendant 2 actions."),
+-            ["yunnah.1"] = ("Courant de fond", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
+-            ["yunnah.2"] = ("Brume épaisse", "La garde tient.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["yunnah.3"] = ("Grande marée", "La puissance se propage.", "Inverse les rangs de la colonne visée."),
++            ["fab.1"] = ("Instinct du lion", "Le prédateur achève et reprend son souffle.", "Vise l’ennemi le plus faible et soigne Fab de 4 PV."),
++            ["fab.2"] = ("Toison solaire", "Sa crinière flamboie quand le combat dure.", "Spécial · +2 ATQ (45 instants) et 6 bouclier aux voisins."),
++            ["fab.3"] = ("Fierté du lion", "Son rugissement porte tout le rang.", "Rugissement protège tous les alliés et donne +2 ATQ (40 instants)."),
++            ["lysanne.1"] = ("Cierge d’interdit", "La flamme blanche calme les ardeurs.", "Vise l’ennemi le plus chargé en mana et retire 5 mana."),
++            ["lysanne.2"] = ("Veillée du Rempart", "Tant que brûle la lampe, la garde veille.", "Spécial · se déclenche deux fois et donne +6 mana aux voisins."),
++            ["lysanne.3"] = ("Chœur du Rempart", "Le cantique porte jusqu’aux créneaux.", "Sanctuaire applique Régénération (3 PV × 2) à tous les alliés."),
++            ["yunnah.1"] = ("Courant de fond", "La vague tire les chevilles vers le large.", "Vise le rang arrière et ralentit de 15 % (2 actions)."),
++            ["yunnah.2"] = ("Brume épaisse", "L’embrun efface sa silhouette du quai.", "Spécial · se cache 20 instants et rend +8 mana."),
++            ["yunnah.3"] = ("Grande marée", "Le ressac renverse toute la jetée.", "Flux et reflux inverse une colonne et la ralentit de 25 % (2 actions)."),
+             ["dorchadas.1"] = ("Œil du vitrail", "Le verre épie les vivants.", "Trait d’ombre vise l’ennemi qui a le plus de mana."),
+             ["dorchadas.2"] = ("Chœur muet", "Même l’écho se tait.", "Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime ({0} mana)."),
+             ["dorchadas.3"] = ("Nuit sans lune", "Les cierges s’éteignent.", "Voile noir vide le mana d’une colonne ennemie."),
+             ["crocs.1"] = ("Éclat de lustre", "Le cristal pleut sur le bal.", "La bombe touche aussi {0} voisin de la cible."),
+             ["crocs.2"] = ("Suie de minuit", "Il ne reste que la fumée.", "+{0} mana au départ. Aux premiers dégâts reçus, se cache {1} instants ({2} mana)."),
+             ["crocs.3"] = ("Bal des braises", "Le bal finit en cendres.", "Grand pétard étourdit les ennemis de la zone pendant {0} instants."),
+-            ["invite.1"] = ("Carton froissé", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["invite.2"] = ("Porte close", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["invite.3"] = ("Banquet froid", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
+-            ["fee.1"] = ("Poudre d’aile", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["fee.2"] = ("Rosée du soir", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["fee.3"] = ("Clairière vive", "Tout le monde est invité.", "L’Ultime touche tous les alliés."),
+-            ["elise.1"] = ("Fil tendu", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["elise.2"] = ("Double nœud", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["elise.3"] = ("Toile royale", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
+-            ["idole.1"] = ("Double reflet", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["idole.2"] = ("Miroir épais", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
+-            ["idole.3"] = ("Galerie des glaces", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["simplepaul.1"] = ("Double pichenette", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["simplepaul.2"] = ("Longue sieste", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["simplepaul.3"] = ("Réveil total", "Tout le monde y a droit.", "Le Réveil étourdit aussi tous les ennemis 15 instants."),
+-            ["elena.1"] = ("Double rapport", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["elena.2"] = ("Guilde soudée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["elena.3"] = ("Mobilisation", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
+-            ["rayat.1"] = ("Double flèche", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["rayat.2"] = ("Raccourci sûr", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["rayat.3"] = ("Battue", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["porte.1"] = ("Deux battants", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["porte.2"] = ("Barre de fer", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["porte.3"] = ("Dernier mot", "Tu as essayé de pousser ?", "En provoquant, protège les voisins (14 bouclier)."),
+-            ["tronc.1"] = ("Fourche basse", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["tronc.2"] = ("Double écorce", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["tronc.3"] = ("Racines profondes", "Je t’attends de pied ferme.", "Après le choc, ralentit de 30 % pour 2 actions."),
+-            ["harpie.1"] = ("Deux serres", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["harpie.2"] = ("Plumes de rechange", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["harpie.3"] = ("Chœur des pitons", "Et maintenant, le contre-ut !", "L’Ultime touche tous les ennemis."),
+-            ["faconneur.1"] = ("Ciseau bifide", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["faconneur.2"] = ("Ailes de secours", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
+-            ["faconneur.3"] = ("Pose longue", "Ne bouge plus. Parfait.", "Le Modelage vole 15 mana à sa cible."),
+-            ["taverniere.1"] = ("Louche double", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["taverniere.2"] = ("Tablier du dimanche", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["taverniere.3"] = ("Marmite familiale", "Pour toi, c’est la maison qui régale.", "Soigne tous les alliés."),
+-            ["bibliothecaire.1"] = ("Renvoi de page", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["bibliothecaire.2"] = ("Reliure renforcée", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
+-            ["bibliothecaire.3"] = ("Inventaire général", "Ton Ultime est en retard.", "L’Ultime touche tous les ennemis."),
+-            ["canon.1"] = ("Arc secondaire", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
+-            ["canon.2"] = ("Plaque de réserve", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
+-            ["canon.3"] = ("Barrage d’éther", "Chargement en cours… encore.", "L’Ultime touche tous les ennemis."),
+-            ["toltaak.1"] = ("Double griffe", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["toltaak.2"] = ("Écailles d’or pur", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["toltaak.3"] = ("Souffle doré", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["seredon.1"] = ("Double lance", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["seredon.2"] = ("Garde royale", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["seredon.3"] = ("Château de lances", "Personne ne passe.", "La phalange donne aussi 15 mana à chacun."),
+-            ["herdoick.1"] = ("Double plan", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["herdoick.2"] = ("Atelier rangé", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
+-            ["herdoick.3"] = ("Plan général", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
+-            ["peikko.1"] = ("Double boulon", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["peikko.2"] = ("Tôle renforcée", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
+-            ["peikko.3"] = ("Tourelle géante", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["ipapip.1"] = ("Double éclat", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["ipapip.2"] = ("Bulle épaisse", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
+-            ["ipapip.3"] = ("Hiver éternel", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["nalthevos.1"] = ("Double piston", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["nalthevos.2"] = ("Chaudière blindée", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
+-            ["nalthevos.3"] = ("Surpression", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
+-            ["tavernier.1"] = ("Double louche", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["tavernier.2"] = ("Tablier doublé", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["tavernier.3"] = ("Tournée générale", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
+-            ["ricksack.1"] = ("Double canne", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["ricksack.2"] = ("Garde renforcée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["ricksack.3"] = ("Toast royal", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
+-            ["kobold.1"] = ("Pioche double", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["kobold.2"] = ("Casque de mine", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["kobold.3"] = ("Coup de grisou général", "Toute la galerie y passe.", "L’Ultime touche tous les ennemis."),
+-            ["cultiste.1"] = ("Double dague", "Une place de plus.", "Frappe aussi un voisin de la cible."),
+-            ["cultiste.2"] = ("Robe doublée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
+-            ["cultiste.3"] = ("Grande pénitence", "Le passé se paie.", "L’Ultime touche tous les ennemis."),
++            ["invite.1"] = ("Couvert subtilisé", "L’argenterie change de main.", "Chaque coup vole 4 mana à sa cible."),
++            ["invite.2"] = ("Chaise réservée", "Personne ne touche à sa place.", "Spécial · se déclenche deux fois et provoque 25 instants."),
++            ["invite.3"] = ("Banquet froid", "La table est dressée pour les ombres.", "Place réservée frappe tout l’avant adverse et retire 12 mana."),
++            ["fee.1"] = ("Pollen lumineux", "Ses ailes sèment une poussière douce.", "Chaque attaque soigne les voisins alliés de 4 PV."),
++            ["fee.2"] = ("Rosée du soir", "Les feuilles boivent avant l’aube.", "Spécial · applique Régénération (4 PV × 2) aux voisins."),
++            ["fee.3"] = ("Clairière vive", "Le sous-bois s’éveille en un souffle.", "Floraison régénère tous les alliés."),
++            ["elise.1"] = ("Fil poisseux", "La soie colle avant même la morsure.", "Chaque tir applique Poison (2 × 2) et Ralentissement (12 %, 2 actions)."),
++            ["elise.2"] = ("Double mue", "Elle laisse son enveloppe vide entre vos doigts.", "Aux premiers dégâts : 12 bouclier et se cache 25 instants (15 mana)."),
++            ["elise.3"] = ("Toile royale", "Un fil frémit et toute la niche se referme.", "Cocon empoisonne et étourdit la cible et ses voisins."),
++            ["idole.1"] = ("Reflet solitaire", "Qui s’écarte du groupe ne voit plus que soi.", "Vise un ennemi isolé et gagne +5 mana."),
++            ["idole.2"] = ("Tain sans faille", "Le coup ricoche sur le verre poli.", "Esquive le premier coup reçu et gagne +12 mana (15 mana)."),
++            ["idole.3"] = ("Galerie des glaces", "Deux visages, deux traîtres.", "Face à face charme aussi un voisin (+20 instants)."),
++            ["simplepaul.1"] = ("Sommeil agité", "Il ronfle de plus en plus fort.", "+20 mana au départ · chaque pichenette donne +8 mana."),
++            ["simplepaul.2"] = ("Longue sieste", "Pas moyen de le réveiller avant l’heure.", "Spécial · esquive 2 coups et applique Régénération (6 PV × 3)."),
++            ["simplepaul.3"] = ("Réveil total", "Quand il ouvre un œil, la salle retient son souffle.", "Le Réveil étourdit aussi tous les ennemis 15 instants."),
++            ["elena.1"] = ("Garde disciplinée", "Chaque pas suit le manuel de la guilde.", "Chaque coup octroie 4 bouclier à Elena."),
++            ["elena.2"] = ("Formation serrée", "Épaule contre épaule, la ligne ne plie pas.", "Spécial · donne +2 armure (45 instants) aux voisins."),
++            ["elena.3"] = ("Mobilisation", "Tout le détachement répond à l’appel.", "Ordre de mission protège tous les alliés et donne +8 mana."),
++            ["rayat.1"] = ("Tir traversant", "Une seule encoche pour deux silhouettes.", "Les flèches traversent toute une colonne ennemie."),
++            ["rayat.2"] = ("Flèche de piste", "La proie laisse sa trace dans la neige.", "Chaque tir marque sa cible (+15 % dégâts subis, 2 actions)."),
++            ["rayat.3"] = ("Battue d’hiver", "Au son du cor, personne ne s’échappe.", "Piste cachée applique aussi Saignement (4 × 2)."),
++            ["porte.1"] = ("Battant claqué", "Elle n’aime pas qu’on entre sans frapper.", "Chaque coup étourdit sa cible 6 instants."),
++            ["porte.2"] = ("Triple serrure", "Trois tours de clé, et le pêne grince.", "Spécial · se déclenche deux fois avec +2 armure (35 instants)."),
++            ["porte.3"] = ("Courant glacé", "Tu as essayé de pousser ?", "En provoquant, donne 14 bouclier aux voisins et Gèle l’ennemi en face."),
++            ["tronc.1"] = ("Sève poisseuse", "Les bottes s’enfoncent dans l’humus.", "Chaque coup ralentit sa cible de 18 % (2 actions)."),
++            ["tronc.2"] = ("Cœur de chêne", "L’aubier se referme sur l’entaille.", "Spécial · +2 armure (40 instants) et Régénération (5 PV × 3)."),
++            ["tronc.3"] = ("Racines profondes", "Je t’attends de pied ferme.", "Racines nouées étourdit tout l’avant et le ralentit de 25 % (2 actions)."),
++            ["harpie.1"] = ("Serres lacérantes", "Un cri aigu, puis le trait rouge.", "Chaque attaque applique Saignement (2 × 2)."),
++            ["harpie.2"] = ("Courant ascendant", "Elle prend de la hauteur avant l’orage.", "+15 mana au départ · Spécial donne Hâte (+20 %, 2 actions)."),
++            ["harpie.3"] = ("Contre-ut brisé", "Et maintenant, le contre-ut !", "Fausse note rend aussi l’avant adverse Muet (1 action)."),
++            ["faconneur.1"] = ("Ciseau précis", "Il rabote l’élan de chaque adversaire.", "Chaque tir réduit l’ATQ de la cible de 1 (30 instants)."),
++            ["faconneur.2"] = ("Élan sculptural", "Ses ailes brassent l’air de l’atelier.", "+15 mana au départ · Spécial donne +8 mana aux voisins."),
++            ["faconneur.3"] = ("Pose longue", "Ne bouge plus. Parfait.", "Modelage vole 18 mana et marque sa cible (+20 % dégâts, 2 actions)."),
++            ["taverniere.1"] = ("Service rapide", "Un pichet bien plein remet d’aplomb.", "Chaque attaque donne +5 mana aux voisins alliés."),
++            ["taverniere.2"] = ("Plat du jour", "Elle ne laisse jamais un convive faiblir.", "Allié à mi-vie : soigne le plus blessé de 14 PV et gagne 6 bouclier (15 mana)."),
++            ["taverniere.3"] = ("Marmite familiale", "Pour toi, c’est la maison qui régale.", "Ragoût maison soigne tous les alliés et applique Régénération (3 PV × 2)."),
++            ["bibliothecaire.1"] = ("Encre rance", "Les marges noircissent sous les doigts.", "Chaque attaque applique Corruption (2 × 3)."),
++            ["bibliothecaire.2"] = ("Chut dans les rayons", "On ne crie pas devant les archives.", "À la 1re Ultime ennemie : 14 bouclier et +10 mana aux voisins (15 mana)."),
++            ["bibliothecaire.3"] = ("Inventaire général", "Ton Ultime est en retard.", "Prêt prolongé touche aussi un voisin et le rend Muet (1 action)."),
++            ["canon.1"] = ("Visée d’éther", "Le faisceau prépare la brèche avant la salve.", "Chaque tir marque (+15 % dégâts, 2 actions) et réduit l’armure de 1."),
++            ["canon.2"] = ("Coque blindée", "Le recul ne fait pas trembler l’affût.", "Spécial · +2 armure (50 instants) et 10 bouclier aux voisins."),
++            ["canon.3"] = ("Barrage d’éther", "Chargement terminé · dégagez le couloir.", "Rayon d’éther traverse deux colonnes ennemies."),
++            ["toltaak.1"] = ("Griffe incandescente", "L’or fond partout où sa patte se pose.", "Chaque coup applique Brûlure (3 × 2)."),
++            ["toltaak.2"] = ("Écailles d’or pur", "Aucune lame commune ne raye le trésor.", "Spécial · +3 armure (60 instants) et Régénération (5 PV × 2)."),
++            ["toltaak.3"] = ("Souffle doré", "Le dragon parle, deux rangées ploient.", "Voix ennemie balaie deux colonnes et marque (+20 % dégâts, 2 actions)."),
++            ["seredon.1"] = ("Lance protectrice", "Le père d’Aurun ne laisse aucun flanc ouvert.", "Chaque coup octroie 5 bouclier aux voisins alliés."),
++            ["seredon.2"] = ("Serment du Faucon", "Un bouclier levé ne s’abaisse jamais.", "Spécial · se déclenche deux fois et bloque une Ultime."),
++            ["seredon.3"] = ("Château de lances", "Personne ne passe.", "La phalange donne aussi 15 mana à chaque allié."),
++            ["herdoick.1"] = ("Cadence d’horloger", "Chaque rouage tourne à la seconde près.", "Chaque attaque donne Hâte (+15 %, 2 actions) à Herdoick."),
++            ["herdoick.2"] = ("Ressort tendu", "L’établi ne connaît pas les temps morts.", "+15 mana au départ · Spécial donne Hâte (+20 %, 2 actions) aux voisins."),
++            ["herdoick.3"] = ("Plan général", "Toute l’équipe manœuvre d’un seul bloc.", "Plan de bataille accélère tous les alliés et donne +10 mana."),
++            ["peikko.1"] = ("Viseur calé", "Il repère la plus grosse cible du tas.", "Vise le plus fort ennemi et le marque (+12 % dégâts, 2 actions)."),
++            ["peikko.2"] = ("Surcharge d’atelier", "Ça fume, donc ça fonctionne.", "+20 mana au départ · Spécial donne +2 ATQ (45 instants)."),
++            ["peikko.3"] = ("Batterie instable", "Un écrou de trop et tout le rang saute.", "Tourelle instable balaie deux colonnes et brûle (3 × 2)."),
++            ["ipapip.1"] = ("Givre fin", "Les aiguilles ralentissent à vue d’œil.", "Chaque tir ralentit sa cible de 20 % (2 actions)."),
++            ["ipapip.2"] = ("Sablier scellé", "L’instant se fige juste avant l’impact.", "+10 mana au départ · Spécial esquive aussi le prochain coup."),
++            ["ipapip.3"] = ("Hiver éternel", "Même le balancier refuse de bouger.", "Temps gelé gèle aussi un voisin et retire 15 mana."),
++            ["nalthevos.1"] = ("Marteau-pilon", "La vapeur fend le meilleur acier.", "Chaque coup réduit l’armure ennemie de 2 (35 instants)."),
++            ["nalthevos.2"] = ("Chaudière blindée", "Les rivets tiennent sous la pression.", "Spécial · provoque 30 instants et donne +3 armure (50 instants)."),
++            ["nalthevos.3"] = ("Surpression", "La valve cède dans un nuage blanc.", "Pleine vapeur étourdit 10 instants et ralentit de 25 % (2 actions)."),
++            ["tavernier.1"] = ("Louche brûlante", "Le bouillon éclabousse le premier venu.", "Chaque coup applique Brûlure (2 × 2)."),
++            ["tavernier.2"] = ("Fond de marmite", "Toujours une assiette chaude au comptoir.", "Spécial · soigne les voisins de 6 PV et donne Régénération (3 PV × 2)."),
++            ["tavernier.3"] = ("Tournée générale", "Ce soir, le tonneau reste ouvert.", "Soupe brûlante soigne tout l’avant allié et lui donne 8 bouclier."),
++            ["ricksack.1"] = ("Pommeau empoisonné", "Une goutte dans le verre, un sourire poli.", "Chaque attaque applique Poison (2 × 3)."),
++            ["ricksack.2"] = ("Tournée du régent", "Il lève sa coupe et les lames s’aiguisent.", "Spécial · donne +2 ATQ (45 instants) aux voisins."),
++            ["ricksack.3"] = ("Toast royal", "À la santé des survivants !", "À la vôtre ! renforce tous les alliés et donne Hâte (+15 %, 2 actions)."),
++            ["kobold.1"] = ("Fissure de galerie", "Il sape la pierre sous vos pieds.", "Chaque coup réduit l’armure ennemie de 1 (35 instants)."),
++            ["kobold.2"] = ("Lampe à grisou", "Une étincelle suffit dans le tunnel.", "Aux premiers dégâts : 10 bouclier et +10 mana (10 mana)."),
++            ["kobold.3"] = ("Coup de grisou général", "Toute la galerie y passe.", "Coup de grisou frappe en zone et applique Brûlure (3 × 2)."),
++            ["cultiste.1"] = ("Dague de contrition", "Le remords ronge plus vite que le fer.", "Vise le plus faible et applique Corruption (2 × 2)."),
++            ["cultiste.2"] = ("Robe de cendre", "Chaque coup reçu nourrit la prière.", "Aux premiers dégâts : 8 bouclier et +12 mana aux voisins (10 mana)."),
++            ["cultiste.3"] = ("Grande pénitence", "Le passé se paie.", "Pénitence applique aussi Corruption (4 × 3) et rend +15 mana."),
+             ["brikk.1"] = ("Clé du caveau", "Deux crânes, un seul tintement.", "La clé frappe aussi {0} voisin de la cible."),
+             ["brikk.2"] = ("Sceau de fonte", "La fissure se referme.", "Réparation donne 8 bouclier aux voisins."),
+             ["brikk.3"] = ("Mors de fer", "Le parquet a des dents.", "Le piège frappe une colonne · {0} dégâts et étourdissement de {1} instants."),
+@@ -181,7 +181,7 @@ private static SkillDefinition Reaction(string name, SkillTrigger trigger, int m
+         {
+             ["brok"] = new Set(
+                 Make("brok.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("brok.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
++                Make("brok.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ArmorBuff(2, 45) }),
+                 Make("brok.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
+ 
+             ["thierry"] = new Set(
+@@ -210,17 +210,35 @@ private static SkillDefinition Reaction(string name, SkillTrigger trigger, int m
+                 Make("nox.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(int.MaxValue) })),
+ 
+             ["fab"] = new Set(
+-                Make("fab.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+-                Make("fab.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("fab.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("fab.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth,
++                    effects: new[] { SkillEffect.Heal(0, 4, EffectScope.Self) }),
++                Make("fab.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.AttackBuff(2, 45, EffectScope.Self),
++                    SkillEffect.Shield(0, 6, EffectScope.AdjacentAllies)
++                }),
++                Make("fab.3", SkillSlot.Ultimate, TargetRule.AllyAll,
++                    effects: new[] { SkillEffect.AttackBuff(2, 40) })),
++
+             ["lysanne"] = new Set(
+-                Make("lysanne.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+-                Make("lysanne.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("lysanne.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 3, 2) })),
++                Make("lysanne.1", SkillSlot.Offensive, TargetRule.EnemyHighestMana,
++                    effects: new[] { SkillEffect.ManaDrain(5) }),
++                Make("lysanne.2", SkillSlot.Defensive, extraCharges: 1,
++                    effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
++                Make("lysanne.3", SkillSlot.Ultimate,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 3, 2) })),
++
+             ["yunnah"] = new Set(
+-                Make("yunnah.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
+-                Make("yunnah.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("yunnah.3", SkillSlot.Ultimate, TargetRule.EnemyColumn)),
++                Make("yunnah.1", SkillSlot.Offensive, TargetRule.EnemyBackRowFirst,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 15, 2) }),
++                Make("yunnah.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.Stealth(20, EffectScope.Self),
++                    SkillEffect.ManaGain(8, EffectScope.Self)
++                }),
++                Make("yunnah.3", SkillSlot.Ultimate, TargetRule.EnemyColumn,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 25, 2) })),
++
+             ["dorchadas"] = new Set(
+                 Make("dorchadas.1", SkillSlot.Offensive, TargetRule.EnemyHighestMana),
+                 Make("dorchadas.2", SkillSlot.Defensive, effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.AdjacentAllies) },
+@@ -234,101 +252,226 @@ private static SkillDefinition Reaction(string name, SkillTrigger trigger, int m
+                 Make("crocs.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(12) })),
+ 
+             ["invite"] = new Set(
+-                Make("invite.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("invite.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("invite.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("invite.1", SkillSlot.Offensive, effects: new[] { SkillEffect.ManaSteal(4) }),
++                Make("invite.2", SkillSlot.Defensive, extraCharges: 1,
++                    effects: new[] { SkillEffect.Taunt(25, EffectScope.Self) }),
++                Make("invite.3", SkillSlot.Ultimate, TargetRule.EnemyFrontRow,
++                    effects: new[] { SkillEffect.ManaDrain(12) })),
++
+             ["fee"] = new Set(
+-                Make("fee.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("fee.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
++                Make("fee.1", SkillSlot.Offensive, effects: new[] { SkillEffect.Heal(0, 4, EffectScope.AdjacentAllies) }),
++                Make("fee.2", SkillSlot.Defensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 4, 2, EffectScope.AdjacentAllies) }),
+                 Make("fee.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++
+             ["elise"] = new Set(
+-                Make("elise.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("elise.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("elise.1", SkillSlot.Offensive, effects: new[]
++                {
++                    SkillEffect.Lasting(EffectKind.Poison, 2, 2),
++                    SkillEffect.Lasting(EffectKind.Slow, 12, 2)
++                }),
++                Make("elise.2", SkillSlot.Defensive,
++                    granted: Reaction("Mue furtive", SkillTrigger.FirstDamageTaken, 15,
++                        SkillEffect.Stealth(25), SkillEffect.Shield(0, 12))),
++                Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemySplash)),
++
+             ["idole"] = new Set(
+-                Make("idole.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("idole.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("idole.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("idole.1", SkillSlot.Offensive, TargetRule.EnemyIsolated,
++                    effects: new[] { SkillEffect.ManaGain(5, EffectScope.Self) }),
++                Make("idole.2", SkillSlot.Defensive,
++                    granted: Reaction("Miroir franc", SkillTrigger.FirstHitReceived, 15,
++                        SkillEffect.NegateNextHit(), SkillEffect.ManaGain(12, EffectScope.Self))),
++                Make("idole.3", SkillSlot.Ultimate, extraTargets: 1, durationBonus: 20)),
++
+             ["simplepaul"] = new Set(
+-                Make("simplepaul.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("simplepaul.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
++                Make("simplepaul.1", SkillSlot.Offensive, startingMana: 20,
++                    effects: new[] { SkillEffect.ManaGain(8, EffectScope.Self) }),
++                Make("simplepaul.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.NegateNextHit(2, EffectScope.Self),
++                    SkillEffect.Lasting(EffectKind.Regeneration, 6, 3, EffectScope.Self)
++                }),
+                 Make("simplepaul.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(15) })),
++
+             ["elena"] = new Set(
+-                Make("elena.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("elena.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("elena.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("elena.1", SkillSlot.Offensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.Self) }),
++                Make("elena.2", SkillSlot.Defensive,
++                    effects: new[] { SkillEffect.ArmorBuff(2, 45, EffectScope.AdjacentAllies) }),
++                Make("elena.3", SkillSlot.Ultimate, TargetRule.AllyAll,
++                    effects: new[] { SkillEffect.ManaGain(8) })),
++
+             ["rayat"] = new Set(
+-                Make("rayat.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("rayat.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("rayat.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("rayat.1", SkillSlot.Offensive, TargetRule.EnemyColumn),
++                Make("rayat.2", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Mark, 15, 2) }),
++                Make("rayat.3", SkillSlot.Ultimate,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Bleed, 4, 2) })),
++
+             ["porte"] = new Set(
+-                Make("porte.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("porte.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("porte.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 14, EffectScope.AdjacentAllies) })),
++                Make("porte.1", SkillSlot.Offensive, effects: new[] { SkillEffect.Stun(6) }),
++                Make("porte.2", SkillSlot.Defensive, extraCharges: 1,
++                    effects: new[] { SkillEffect.ArmorBuff(2, 35, EffectScope.Self) }),
++                Make("porte.3", SkillSlot.Ultimate, effects: new[]
++                {
++                    SkillEffect.Shield(0, 14, EffectScope.AdjacentAllies),
++                    SkillEffect.Lasting(EffectKind.Freeze, 1, 1, EffectScope.MeleeEnemy)
++                })),
++
+             ["tronc"] = new Set(
+-                Make("tronc.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("tronc.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("tronc.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 30, 2) })),
++                Make("tronc.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 18, 2) }),
++                Make("tronc.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.ArmorBuff(2, 40, EffectScope.Self),
++                    SkillEffect.Lasting(EffectKind.Regeneration, 5, 3, EffectScope.Self)
++                }),
++                Make("tronc.3", SkillSlot.Ultimate, TargetRule.EnemyFrontRow,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 25, 2) })),
++
+             ["harpie"] = new Set(
+-                Make("harpie.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("harpie.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("harpie.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("harpie.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Bleed, 2, 2) }),
++                Make("harpie.2", SkillSlot.Defensive, startingMana: 15,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Haste, 20, 2, EffectScope.Self) }),
++                Make("harpie.3", SkillSlot.Ultimate,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Mute, 1, 1) })),
++
+             ["faconneur"] = new Set(
+-                Make("faconneur.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("faconneur.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("faconneur.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaSteal(15) })),
++                Make("faconneur.1", SkillSlot.Offensive, effects: new[] { SkillEffect.AttackBuff(-1, 30) }),
++                Make("faconneur.2", SkillSlot.Defensive, startingMana: 15,
++                    effects: new[] { SkillEffect.ManaGain(8, EffectScope.AdjacentAllies) }),
++                Make("faconneur.3", SkillSlot.Ultimate, effects: new[]
++                {
++                    SkillEffect.ManaSteal(18),
++                    SkillEffect.Lasting(EffectKind.Mark, 20, 2)
++                })),
++
+             ["taverniere"] = new Set(
+-                Make("taverniere.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("taverniere.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("taverniere.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("taverniere.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.ManaGain(5, EffectScope.AdjacentAllies) }),
++                Make("taverniere.2", SkillSlot.Defensive,
++                    granted: new SkillDefinition("Plat du jour", SkillTrigger.AllyHealthAtOrBelow,
++                        TargetRule.AllyMostWounded,
++                        new[] { SkillEffect.Heal(0, 14), SkillEffect.Shield(0, 6, EffectScope.Self) }, 15, 1, 2)),
++                Make("taverniere.3", SkillSlot.Ultimate, TargetRule.AllyAll,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 3, 2) })),
++
+             ["bibliothecaire"] = new Set(
+-                Make("bibliothecaire.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("bibliothecaire.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("bibliothecaire.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("bibliothecaire.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Corruption, 2, 3) }),
++                Make("bibliothecaire.2", SkillSlot.Defensive,
++                    granted: Reaction("Silence en salle", SkillTrigger.FirstEnemyUltimate, 15,
++                        SkillEffect.Shield(0, 14), SkillEffect.ManaGain(10, EffectScope.AdjacentAllies))),
++                Make("bibliothecaire.3", SkillSlot.Ultimate, extraTargets: 1,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Mute, 1, 1) })),
++
+             ["canon"] = new Set(
+-                Make("canon.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("canon.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("canon.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("canon.1", SkillSlot.Offensive, effects: new[]
++                {
++                    SkillEffect.Lasting(EffectKind.Mark, 15, 2),
++                    SkillEffect.ArmorBuff(-1, 30)
++                }),
++                Make("canon.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.ArmorBuff(2, 50, EffectScope.Self),
++                    SkillEffect.Shield(0, 10, EffectScope.AdjacentAllies)
++                }),
++                Make("canon.3", SkillSlot.Ultimate, TargetRule.EnemyTwoColumns)),
++
+             ["toltaak"] = new Set(
+-                Make("toltaak.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("toltaak.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("toltaak.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("toltaak.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Burn, 3, 2) }),
++                Make("toltaak.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.ArmorBuff(3, 60, EffectScope.Self),
++                    SkillEffect.Lasting(EffectKind.Regeneration, 5, 2, EffectScope.Self)
++                }),
++                Make("toltaak.3", SkillSlot.Ultimate, TargetRule.EnemyTwoColumns,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Mark, 20, 2) })),
++
+             ["seredon"] = new Set(
+-                Make("seredon.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("seredon.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
++                Make("seredon.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Shield(0, 5, EffectScope.AdjacentAllies) }),
++                Make("seredon.2", SkillSlot.Defensive, extraCharges: 1,
++                    effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.Self) }),
+                 Make("seredon.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaGain(15) })),
++
+             ["herdoick"] = new Set(
+-                Make("herdoick.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("herdoick.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("herdoick.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("herdoick.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Haste, 15, 2, EffectScope.Self) }),
++                Make("herdoick.2", SkillSlot.Defensive, startingMana: 15,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Haste, 20, 2, EffectScope.AdjacentAllies) }),
++                Make("herdoick.3", SkillSlot.Ultimate, TargetRule.AllyAll,
++                    effects: new[] { SkillEffect.ManaGain(10) })),
++
+             ["peikko"] = new Set(
+-                Make("peikko.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("peikko.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("peikko.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("peikko.1", SkillSlot.Offensive, TargetRule.EnemyHighestAttack,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Mark, 12, 2) }),
++                Make("peikko.2", SkillSlot.Defensive, startingMana: 20,
++                    effects: new[] { SkillEffect.AttackBuff(2, 45, EffectScope.Self) }),
++                Make("peikko.3", SkillSlot.Ultimate, TargetRule.EnemyTwoColumns,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Burn, 3, 2) })),
++
+             ["ipapip"] = new Set(
+-                Make("ipapip.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("ipapip.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("ipapip.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("ipapip.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 20, 2) }),
++                Make("ipapip.2", SkillSlot.Defensive, startingMana: 10,
++                    effects: new[] { SkillEffect.NegateNextHit(1, EffectScope.Self) }),
++                Make("ipapip.3", SkillSlot.Ultimate, extraTargets: 1,
++                    effects: new[] { SkillEffect.ManaDrain(15) })),
++
+             ["nalthevos"] = new Set(
+-                Make("nalthevos.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("nalthevos.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
+-                Make("nalthevos.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("nalthevos.1", SkillSlot.Offensive, effects: new[] { SkillEffect.ArmorBuff(-2, 35) }),
++                Make("nalthevos.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.Taunt(30, EffectScope.Self),
++                    SkillEffect.ArmorBuff(3, 50, EffectScope.Self)
++                }),
++                Make("nalthevos.3", SkillSlot.Ultimate, effects: new[]
++                {
++                    SkillEffect.Stun(10),
++                    SkillEffect.Lasting(EffectKind.Slow, 25, 2)
++                })),
++
+             ["tavernier"] = new Set(
+-                Make("tavernier.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("tavernier.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("tavernier.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("tavernier.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Burn, 2, 2) }),
++                Make("tavernier.2", SkillSlot.Defensive, effects: new[]
++                {
++                    SkillEffect.Heal(0, 6, EffectScope.AdjacentAllies),
++                    SkillEffect.Lasting(EffectKind.Regeneration, 3, 2, EffectScope.Self)
++                }),
++                Make("tavernier.3", SkillSlot.Ultimate, TargetRule.AllyFrontRow,
++                    effects: new[] { SkillEffect.Shield(0, 8) })),
++
+             ["ricksack"] = new Set(
+-                Make("ricksack.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("ricksack.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("ricksack.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
++                Make("ricksack.1", SkillSlot.Offensive,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Poison, 2, 3) }),
++                Make("ricksack.2", SkillSlot.Defensive,
++                    effects: new[] { SkillEffect.AttackBuff(2, 45, EffectScope.AdjacentAllies) }),
++                Make("ricksack.3", SkillSlot.Ultimate, TargetRule.AllyAll,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Haste, 15, 2) })),
++
+             ["kobold"] = new Set(
+-                Make("kobold.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("kobold.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("kobold.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("kobold.1", SkillSlot.Offensive, effects: new[] { SkillEffect.ArmorBuff(-1, 35) }),
++                Make("kobold.2", SkillSlot.Defensive,
++                    granted: Reaction("Casque de mine", SkillTrigger.FirstDamageTaken, 10,
++                        SkillEffect.Shield(0, 10), SkillEffect.ManaGain(10, EffectScope.Self))),
++                Make("kobold.3", SkillSlot.Ultimate, TargetRule.EnemySplash,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Burn, 3, 2) })),
++
+             ["cultiste"] = new Set(
+-                Make("cultiste.1", SkillSlot.Offensive, extraTargets: 1),
+-                Make("cultiste.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
+-                Make("cultiste.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
++                Make("cultiste.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth,
++                    effects: new[] { SkillEffect.Lasting(EffectKind.Corruption, 2, 2) }),
++                Make("cultiste.2", SkillSlot.Defensive,
++                    granted: Reaction("Vœu d’expiation", SkillTrigger.FirstDamageTaken, 10,
++                        SkillEffect.Shield(0, 8), SkillEffect.ManaGain(12, EffectScope.AdjacentAllies))),
++                Make("cultiste.3", SkillSlot.Ultimate, effects: new[]
++                {
++                    SkillEffect.Lasting(EffectKind.Corruption, 4, 3),
++                    SkillEffect.ManaGain(15, EffectScope.Self)
++                })),
++
+             ["brikk"] = new Set(
+                 Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
+                 Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 8, EffectScope.AdjacentAllies) }),
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/Camp.cs b/Assets/_Project/Scripts/Gameplay/Run/Camp.cs
+index 156f44f..4eb587e 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/Camp.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/Camp.cs
+@@ -7,8 +7,64 @@ namespace RogueLikeGame.Gameplay.Run
+     // Circuit horaire depuis la grille.
+     public enum CampPlace { Gate, Chapel, Tent, Fire, Workshop, Bestiary }
+ 
++    public readonly struct DomainUpgrade
++    {
++        public readonly CampChoice Choice;
++        public readonly CampPlace Place;
++        public readonly string Title;
++        public readonly string Summary;
++
++        public DomainUpgrade(CampChoice choice, CampPlace place, string title, string summary)
++        {
++            Choice = choice;
++            Place = place;
++            Title = title;
++            Summary = summary;
++        }
++    }
++
+     public static class CampHub
+     {
++        // #157 : les 7 améliorations du Domaine débloquent des options de variété (+1 % PV chacune, plafond +15 %).
++        public static readonly DomainUpgrade[] Upgrades =
++        {
++            new DomainUpgrade(CampChoice.Front, CampPlace.Tent, "Relance d’ouverture",
++                "+1 relance gratuite au round 1 (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Back, CampPlace.Tent, "Recrue d’avant-garde",
++                "1re recrue commune (coût 1) offerte au round 1 (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Guard, CampPlace.Chapel, "Foyer béni",
++                "+2 reliques en réserve et relance gratuite en salle Repos (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Assault, CampPlace.Chapel, "Souffle d’acte",
++                "+1 relance gratuite au début des actes II et III (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Spur, CampPlace.Workshop, "Remise d’artisan",
++                "+2 objets moteurs en réserve et −1 lueur sur les objets du Marchand (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Incense, CampPlace.Workshop, "Fil d’Ariane",
++                "Relance gratuite après chaque Mystère (+1 % PV)."),
++            new DomainUpgrade(CampChoice.Hourglass, CampPlace.Workshop, "Cadran d’avant-poste",
++                "−1 lueur sur le premier agrandissement au round 1 (+1 % PV).")
++        };
++
++        public static DomainUpgrade[] UpgradesAt(CampPlace place) =>
++            Upgrades.Where(u => u.Place == place).ToArray();
++
++        public static int AffordableCount(CampProfile profile, CampPlace place)
++        {
++            if (profile == null) return 0;
++            int count = 0;
++            if (place == CampPlace.Tent && profile.Tree.Unlocked < HeroTree.TierCount &&
++                profile.Archives >= HeroTree.Cost(profile.Tree.Unlocked + 1))
++                count++;
++            foreach (var upgrade in Upgrades)
++            {
++                if (upgrade.Place != place || profile.Owns(upgrade.Choice)) continue;
++                int price = profile.Price(upgrade.Choice);
++                if (price >= 0 && profile.Archives >= price) count++;
++            }
++            return count;
++        }
++
++        public static bool CanBuyAt(CampProfile profile, CampPlace place) => AffordableCount(profile, place) > 0;
++
+         public static CampPlace Step(CampPlace place, bool forward)
+         {
+             const int count = (int)CampPlace.Bestiary + 1;
+@@ -406,13 +462,17 @@ private static UnitDefinition Companion(UnitDefinition u, HeroTree tree)
+         public static void ApplyTree(RunState state, int seat, HeroTree tree)
+         {
+             var player = state.Players[seat];
+-            if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Ready)
++            if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Tree.DomainMask != 0 || player.Ready)
+                 throw new InvalidOperationException("Préparation invalide.");
+             var principal = player.Units.Find(u => u.Hero);
+             int index = Heroes.Index(principal?.Id);
+             if (index >= 0 && tree.Hero != index)
+                 throw new InvalidOperationException("Cet arbre appartient à un autre héros.");
+             player.Tree = tree;
++            if (tree.HasDomain(CampChoice.Front))
++                player.FreeRoll = true;
++            if (tree.HasDomain(CampChoice.Hourglass) && player.Rank == 1 && player.UpgradeCost > RunPlan.Ranks[1].floor)
++                player.UpgradeCost--;
+             if (tree.Hero == 0 ? tree.Choice2 == 1 : tree.Hero != 4)
+             {
+                 var hero = principal;
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/CampProfile.cs b/Assets/_Project/Scripts/Gameplay/Run/CampProfile.cs
+index 43eabc5..e55061a 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/CampProfile.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/CampProfile.cs
+@@ -71,6 +71,7 @@ public struct HeroTree
+     {
+         public const int TierCount = 4;
+         public const int OptionsPerTier = 2;
++        public const int MaxHealthBonus = 15;
+ 
+         // Anciens rangs #120, conservés uniquement pour la désérialisation et la migration v3 → v4.
+         public int Blade, Guard, Veil;
+@@ -79,15 +80,27 @@ public struct HeroTree
+         public int Unlocked;
+         // Instantané par siège transmis avec les choix à la création de la partie.
+         public int DomainLevel;
++        // Masque des améliorations du Domaine acquises (bits 1..7 = CampChoice.Front..Hourglass).
++        // Si 0 avec DomainLevel > 0 (ancienne sauvegarde), repli ordonné 1..DomainLevel.
++        public int DomainMask;
+         public int Hero;
+-        public int HealthBonus => 5 * Unlocked + 3 * DomainLevel;
++        // #157 : plafond méta PV à +15 % (+2 % par palier héros, +1 % par amélioration du Domaine).
++        public int HealthBonus => Math.Min(MaxHealthBonus, 2 * Unlocked + DomainLevel);
+         public int Choice1, Choice2, Choice3, Choice4;
+ 
++        public bool HasDomain(CampChoice choice)
++        {
++            int bit = (int)choice;
++            if (bit < 1 || bit > CampProfile.DomainMax) return false;
++            return DomainMask != 0 ? (DomainMask & (1 << bit)) != 0 : bit <= DomainLevel;
++        }
++
+         public bool HasLegacy => Blade != 0 || Guard != 0 || Veil != 0;
+         public bool LegacyValid => (uint)Blade <= TierCount && (uint)Guard <= TierCount && (uint)Veil <= TierCount;
+ 
+         public bool Valid =>
+             (uint)Hero < Heroes.Count && !HasLegacy && (uint)DomainLevel <= CampProfile.DomainMax &&
++            (DomainMask & ~0xFE) == 0 &&
+             (uint)Unlocked <= TierCount &&
+             ValidChoice(1, Choice1) &&
+             ValidChoice(2, Choice2) &&
+@@ -190,12 +203,25 @@ public bool Discover(string id)
+         public bool Available(int index) => (uint)index < Heroes.Count &&
+             ((Paid?.Count ?? 0) >= Heroes.Runs(index) || TotalArchives >= Heroes.Archives(index));
+ 
++        public int DomainMask
++        {
++            get
++            {
++                int mask = 0;
++                if (Unlocked != null)
++                    foreach (var c in Unlocked)
++                        if ((int)c >= 1 && (int)c <= DomainMax) mask |= 1 << (int)c;
++                return mask;
++            }
++        }
++
+         public HeroTree ForHero(int index)
+         {
+             var tree = index == Tree.Hero ? Tree : Builds[index];
+             tree.Hero = index;
+             tree.Unlocked = Tree.Unlocked;
+             tree.DomainLevel = Unlocked.Count;
++            tree.DomainMask = DomainMask;
+             return tree;
+         }
+ 
+@@ -205,6 +231,7 @@ public bool SelectHero(int index)
+             Builds[Tree.Hero] = Tree;
+             Tree = ForHero(index);
+             Tree.DomainLevel = 0;
++            Tree.DomainMask = 0;
+             return true;
+         }
+ 
+@@ -226,6 +253,7 @@ public int RelicPool
+                     r >= 9 || a >= 48 ? 6 :
+                     r >= 6 || a >= 30 ? 5 :
+                     r >= 3 || a >= 12 ? 4 : 3;
++                if (Owns(CampChoice.Guard)) byProgress += 2;
+                 int byThreat = MaxThreat switch
+                 {
+                     >= 5 => 10,
+@@ -251,6 +279,7 @@ public int EngineItemPool
+                     r >= 9 || a >= 48 ? 8 :
+                     r >= 6 || a >= 30 ? 6 :
+                     r >= 3 || a >= 12 ? 4 : 2;
++                if (Owns(CampChoice.Spur)) byProgress += 2;
+                 int byThreat = MaxThreat switch
+                 {
+                     >= 4 => 10,
+@@ -272,6 +301,7 @@ public HeroTree RunTree
+             {
+                 var tree = Tree;
+                 tree.DomainLevel = Unlocked.Count;
++                tree.DomainMask = DomainMask;
+                 return tree;
+             }
+         }
+@@ -357,7 +387,7 @@ public bool Validate() =>
+             KnownEngineItems is >= 2 and <= RunEngine.TotalEngineItems && Archives >= 0 && Paid != null && Unlocked != null &&
+             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
+             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
+-            Tree.DomainLevel == 0 && Tree.Valid && Available(Tree.Hero) &&
++            Tree.DomainLevel == 0 && Tree.DomainMask == 0 && Tree.Valid && Available(Tree.Hero) &&
+             Builds?.Length == Heroes.Count && Builds.All(t => t.Valid && t.Unlocked <= Tree.Unlocked) &&
+             (uint)MaxThreat <= 5 && (uint)Threat <= MaxThreat && SeenTopicsMask >= 0;
+ 
+@@ -426,6 +456,7 @@ public bool Migrate()
+             }
+             // Les premiers profils v7 n’avaient que quatre héros.
+             if (Builds?.Length == 4) Array.Resize(ref Builds, Heroes.Count);
++            Tree.DomainMask = 0;
+             return Validate();
+         }
+ 
+@@ -462,6 +493,8 @@ public bool Unlock(CampChoice c)
+             if (cost < 0 || cost > Archives || Owns(c)) return false;
+             Archives -= cost;
+             Unlocked.Add(c);
++            KnownRelics = RelicPool;
++            KnownEngineItems = EngineItemPool;
+             return true;
+         }
+ 
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/Mysteries.cs b/Assets/_Project/Scripts/Gameplay/Run/Mysteries.cs
+index d495fde..2a287ad 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/Mysteries.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/Mysteries.cs
+@@ -694,6 +694,8 @@ void Sacrifice()
+             e.LegacyRoom = false;
+             foreach (var p in players) SyncRelics(p);
+             Prepare(s,e.Loot,e.Bonus, n == 5 ? Array.IndexOf(choices,1) : -1);
++            foreach (var p in players)
++                if (p.Tree.HasDomain(CampChoice.Incense)) p.FreeRoll = true;
+             if (n == 11 && choices[0] == 1)
+                 foreach (var p in players)
+                 {
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/RunEngine.cs b/Assets/_Project/Scripts/Gameplay/Run/RunEngine.cs
+index 20a83ce..5b65e03 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/RunEngine.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/RunEngine.cs
+@@ -16,6 +16,27 @@ public sealed partial class RunEngine
+         private readonly UnitDefinition[] _heroes, _catalogHeroes;
+         private readonly Dictionary<string, ItemDefinition> _items;
+         public ItemDefinition ItemById(string id) => _items[id];
++
++        /// <summary>Prix d'achat effectif d'une recrue (#157 : Recrue d'avant-garde offre la 1re commune au round 1).</summary>
++        public int UnitPrice(RunState state, PlayerState player, string id)
++        {
++            int cost = GetCost(id);
++            if (state != null && state.Round == 1 && player != null &&
++                string.IsNullOrEmpty(player.FirstPurchase) && cost == 1 &&
++                player.Tree.HasDomain(CampChoice.Back))
++                return 0;
++            return cost;
++        }
++
++        public static int VetoLimit(PlayerState player) =>
++            1;
++
++        public static bool CanVetoDoor(RunState state, int seat)
++        {
++            if (state?.Rival == null || seat < 0 || seat >= state.Players.Length) return false;
++            // shortcut: le veto reste unique par acte (Spent est un booléen sérialisé) ; un 2e veto demanderait un compteur et une migration Rival.
++            return state.Rival.CanVeto(seat);
++        }
+         private readonly string _fingerprint, _legacyFingerprint;
+         public const int CurrentVersion = 13;
+         private readonly RivalSettings _rival;
+@@ -474,6 +495,8 @@ private void Prepare(RunState state, int loot, int bonus = 0, int sleeper = -1,
+                 player.OfferedUnitId = 0;
+                 player.RequestedCopy = null;
+                 player.BonusFreeRolls = state.Compensation ? 1 : 0;
++                if (state.Round is 8 or 15 && player.Tree.HasDomain(CampChoice.Assault))
++                    player.FreeRoll = true;
+                 player.BellRolls = 0;
+                 player.BellSales = 0;
+                 player.BellAttack = 0;
+@@ -743,8 +766,8 @@ public CommandResult Apply(RunState state, Command command, bool online = false)
+                     }
+                     string id = p.Offers[command.Slot];
+                     if (command.ExpectedUnitId != id) return new CommandResult(CommandError.OfferChanged, "Offre modifiée.");
+-                    int cost = GetCost(id);
+-                    bool credit = p.Pacts.Contains(Pact.Credit) && state.Round < FinalRound &&
++                    int cost = UnitPrice(state, p, id);
++                    bool credit = cost > 0 && p.Pacts.Contains(Pact.Credit) && state.Round < FinalRound &&
+                         p.Debt == 0 && string.IsNullOrEmpty(p.FirstPurchase);
+                     if (!credit && p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
+                     fusions = new List<Fusion>();
+@@ -920,7 +943,7 @@ public CommandResult Apply(RunState state, Command command, bool online = false)
+                         !Map(state.Seed)[state.Round].Exits(state.CurrentRoom).Contains(command.Slot))
+                         return new CommandResult(CommandError.Offer, "Salle inaccessible.");
+                     if ((uint)command.Amount > 1 || command.Amount == 1 &&
+-                        (state.Rival.DoorCount < 2 || !state.Rival.CanVeto(command.PlayerId)))
++                        (state.Rival.DoorCount < 2 || !CanVetoDoor(state, command.PlayerId)))
+                         return new CommandResult(CommandError.Offer, "Veto indisponible.");
+                     if (online)
+                     {
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/RunPlan.cs b/Assets/_Project/Scripts/Gameplay/Run/RunPlan.cs
+index d93e451..d5e8bbb 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/RunPlan.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/RunPlan.cs
+@@ -27,15 +27,17 @@ public CombatSettings SettingsFor(int players) =>
+                 timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
+         public bool Hand => Boss;
+         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
++        // #157 : recalibré (~0,90×) suite au plafond méta PV +15 % (au lieu de +41 %) pour que le profil vierge M0 atteigne >= 25 %
++        // tout en maintenant le profil complet dans sa bande cible.
+         public int EnemyPercent => Round switch
+         {
+-            6 => 78,
+-            7 => 147,
+-            14 => 101,
+-            >= 15 and <= 21 => 158 + (Round - 15) * 4,
+-            22 => 127,
+-            <= 5 => 116,
+-            _ => 125
++            6 => 70,
++            7 => 132,
++            14 => 91,
++            >= 15 and <= 21 => 142 + (Round - 15) * 3,
++            22 => 114,
++            <= 5 => 104,
++            _ => 112
+         };
+ 
+         // #133 : dès R8, ajuster aussi les attaques en duo et lisser le deuxième gardien.
+diff --git a/Assets/_Project/Scripts/Gameplay/Run/RunTicket.cs b/Assets/_Project/Scripts/Gameplay/Run/RunTicket.cs
+index 2dda465..9e2a4ff 100644
+--- a/Assets/_Project/Scripts/Gameplay/Run/RunTicket.cs
++++ b/Assets/_Project/Scripts/Gameplay/Run/RunTicket.cs
+@@ -71,8 +71,10 @@ private void ResolveRoom(RunState state, MapColumn column, int door)
+             foreach (var player in state.Players)
+             {
+                 // Le mystère sans fiche disponible donne la relance de secours.
+-                player.FreeRoll = column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery && state.Events.Pending == 0 ||
+-                    room == RoomKind.Rest && !heal);
++                // #157 : Foyer béni (Chapelle) accorde aussi une relance gratuite en salle Repos.
++                player.FreeRoll = (room == RoomKind.Rest && player.Tree.HasDomain(CampChoice.Guard)) ||
++                    (column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery && state.Events.Pending == 0 ||
++                    room == RoomKind.Rest && !heal));
+                 if (state.RelicPool == 0)
+                 {
+                     bool buy = room == RoomKind.Merchant && player.BuyAtMerchant && player.Lueurs >= MerchantPrice;
+@@ -164,13 +166,14 @@ private void OpenMerchantRoom(RunState state, MapColumn column, int door)
+                 var offers = new string[3];
+                 var prices = new int[3];
+ 
++                int discount = p.Tree.HasDomain(CampChoice.Spur) ? 1 : 0;
+                 int PriceOf(string id) => TryParseRelicOffer(id, out _) ? MerchantRelicPrice :
+-                    ManorItems.Find(id)?.Rarity switch
++                    Math.Max(1, (ManorItems.Find(id)?.Rarity switch
+                     {
+                         ItemRarity.RareEngine => MerchantRareEnginePrice,
+                         ItemRarity.CommonEngine => MerchantCommonEnginePrice,
+                         _ => MerchantPrice
+-                    };
++                    }) - discount);
+ 
+                 // Offre 0 : 1 Commun moteur (4 lueurs)
+                 offers[0] = PickNext(ce, commons, null, usedItems) ?? Commons[0];
+diff --git a/Assets/_Project/Scripts/UI/PrototypeCamp.cs b/Assets/_Project/Scripts/UI/PrototypeCamp.cs
+index 087f26c..f18b699 100644
+--- a/Assets/_Project/Scripts/UI/PrototypeCamp.cs
++++ b/Assets/_Project/Scripts/UI/PrototypeCamp.cs
+@@ -281,12 +281,25 @@ public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace?
+                 world.pickingMode = PickingMode.Position;
+                 world.focusable = true;
+                 Picture(world, Resources.Load<Texture2D>("Domaine/domaine"), 0, 0);
+-                foreach (var site in Sites)
++                var badges = new Label[Sites.Length];
++                for (int i = 0; i < Sites.Length; i++)
+                 {
++                    var site = Sites[i];
+                     var sign = Text(world, site.title, "domainSign center");
+                     sign.pickingMode = PickingMode.Ignore;
+-                    sign.style.left = site.bounds.center.x - 117;
+-                    sign.style.top = Mathf.Max(116, site.bounds.yMin - 18);
++                    float signLeft = site.bounds.center.x - 117;
++                    float signTop = Mathf.Max(116, site.bounds.yMin - 18);
++                    sign.style.left = signLeft;
++                    sign.style.top = signTop;
++                    if (i <= (int)CampPlace.Bestiary)
++                    {
++                        var badge = Text(world, "", "domainBadge center");
++                        badge.pickingMode = PickingMode.Ignore;
++                        badge.style.left = signLeft + 216;
++                        badge.style.top = signTop - 12;
++                        badge.style.display = DisplayStyle.None;
++                        badges[i] = badge;
++                    }
+                 }
+                 void Fit(Vector2 size)
+                 {
+@@ -355,6 +368,13 @@ void Refresh(string message = "")
+                     balance.text = $"Domaine Steinhart   ·   Menace {p.Threat}";
+                     archives.text = p.Archives.ToString();
+                     loadout.text = $"{Heroes.Name(p.Tree.Hero)} · {HeroTreeCatalog.Summary(p.Tree)}";
++                    for (int i = 0; i <= (int)CampPlace.Bestiary; i++)
++                    {
++                        if (badges[i] == null) continue;
++                        int affordable = CampHub.AffordableCount(p, (CampPlace)i);
++                        badges[i].style.display = affordable > 0 ? DisplayStyle.Flex : DisplayStyle.None;
++                        if (affordable > 0) badges[i].text = affordable > 1 ? $"! {affordable}" : "!";
++                    }
+                     if (shown != p.Tree.Hero)
+                     {
+                         shown = p.Tree.Hero;
+@@ -675,7 +695,7 @@ private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Actio
+                 HeroSelector(panel, p, () => save(false), duo);
+             if (tab == CampPlace.Tent)
+             {
+-                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
++                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +2 % PV par palier · plafond méta +{HeroTree.MaxHealthBonus} % · Choix modifiable gratuitement", "center wrap treeLead");
+                 var hint = new Label("Débloque les paliers dans l’ordre (4, 8, 12, 16 Archives), puis change d’option gratuitement.");
+                 foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
+                 {
+@@ -742,16 +762,29 @@ void Explain() => hint.text = active
+                         button.RegisterCallback<FocusInEvent>(_ => Explain());
+                     }
+                 }
+-                // #133 : la ligne du Domaine remplace l’aide (même hauteur, l’écran tient en 720p).
+-                var upgrade = p.NextUpgrade;
+-                // Domaine et réinitialisation sur une seule rangée : l’onglet tient sans défilement en 720p.
++                // #157 : Domaine (options de variété, +1 % PV par amélioration, plafond +15 %) et réinitialisation sur une rangée.
++                var tentUpgrades = CampHub.UpgradesAt(CampPlace.Tent);
++                var nextTent = Array.Find(tentUpgrades, u => !p.Owns(u.Choice));
++                var upgrade = nextTent.Choice != CampChoice.None ? nextTent.Choice : p.NextUpgrade;
+                 var foot = Box(panel, "row");
+-                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · groupe +{p.RunTree.HealthBonus} % PV";
++                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · +{p.RunTree.HealthBonus} % PV (max +{HeroTree.MaxHealthBonus} %)";
+                 if (upgrade == CampChoice.None) Text(foot, status, "gold center grow");
+-                else Click(foot, $"{status} · +3 % pour {p.Price(upgrade)}", () =>
++                else
+                 {
+-                    if (p.Unlock(upgrade)) save(false);
+-                }, "choice grow", quiet: true).SetEnabled(p.Archives >= p.Price(upgrade));
++                    var info = Array.Find(CampHub.Upgrades, u => u.Choice == upgrade);
++                    int price = p.Price(upgrade);
++                    var buyDomain = Click(foot, $"{info.Title} · {price} A  ({status})", () =>
++                    {
++                        if (p.Unlock(upgrade))
++                        {
++                            _audio.Play(Sound.ItemEquip, gainDb: 2f);
++                            _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
++                            save(true);
++                        }
++                    }, "choice grow", quiet: true);
++                    buyDomain.SetEnabled(price >= 0 && p.Archives >= price);
++                    buyDomain.tooltip = info.Summary;
++                }
+                 Click(foot, $"Réinitialiser · +{p.Tree.Refund} Archives",
+                     () =>
+                     {
+@@ -843,11 +876,39 @@ void Explain() => hint.text = active
+                     _audio.Schedule(Sound.RunReady, .2f);
+                 }, "primary", quiet: true).SetEnabled(!duo || p.Available(_partnerHero));
+             }
++            else if (tab is CampPlace.Chapel or CampPlace.Workshop)
++            {
++                Text(panel, $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · groupe +{p.RunTree.HealthBonus} % PV (plafond +{HeroTree.MaxHealthBonus} %)", "center wrap detail");
++                foreach (var upgrade in CampHub.UpgradesAt(tab))
++                {
++                    var item = upgrade;
++                    bool owned = p.Owns(item.Choice);
++                    int price = p.Price(item.Choice);
++                    bool canBuy = !owned && price >= 0 && p.Archives >= price;
++                    var card = Box(panel, "domainUpgradeCard");
++                    Text(card, item.Title + (owned ? " · Acquis" : ""), owned ? "gold" : "gold");
++                    Text(card, item.Summary, "detail wrap");
++                    if (!owned)
++                    {
++                        string label = price < 0 ? "Prérequis à débloquer" : $"Débloquer · {price} Archives";
++                        var btn = Click(card, label, () =>
++                        {
++                            if (p.Unlock(item.Choice))
++                            {
++                                _audio.Play(Sound.ItemEquip, gainDb: 2f);
++                                _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
++                                save(true);
++                            }
++                        }, canBuy ? "primary" : "choice", quiet: true);
++                        btn.SetEnabled(canBuy);
++                    }
++                }
++            }
+             else
+             {
+                 Text(panel, p.Paid.Count == 0 ? "Bienvenue au Domaine" :
+                     $"{(p.LastWin ? "Victoire" : "Défaite")}   ·   +{p.LastGain} Archives", "gold center");
+-                Text(panel, "Les Archives se dépensent dans la Salle d’armes. Le portail permet de choisir la Menace.", "detail center wrap");
++                Text(panel, "Les Archives se dépensent dans la Salle d’armes, la Chapelle et l’Atelier. Le portail permet de choisir la Menace.", "detail center wrap");
+             }
+         }
+     }
+diff --git a/Assets/_Project/Scripts/UI/PrototypeGameController.cs b/Assets/_Project/Scripts/UI/PrototypeGameController.cs
+index 563246d..9d1eeb3 100644
+--- a/Assets/_Project/Scripts/UI/PrototypeGameController.cs
++++ b/Assets/_Project/Scripts/UI/PrototypeGameController.cs
+@@ -808,10 +808,11 @@ void ActionPrice(string symbol, string label, int price, Action action, CommandE
+                 var card = _offerCards[i] = Box(row, "card offer");
+                 if (string.IsNullOrEmpty(id)) { Text(card, T("ui.shop.soldout"), "muted"); continue; }
+                 var data = DataFor(id);
+-                int cost = _session.Run.Engine.GetCost(id);
++                int baseCost = _session.Run.Engine.GetCost(id);
++                int cost = _session.Run.Engine.UnitPrice(State, Player, id);
+                 var def = data.ToDefinition();
+-                card.AddToClassList(cost switch { 1 => "common", 2 => "uncommon", 3 => "rare", 4 => "epic", _ => "legendary" });
+-                bool credit = Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
++                card.AddToClassList(baseCost switch { 1 => "common", 2 => "uncommon", 3 => "rare", 4 => "epic", _ => "legendary" });
++                bool credit = cost > 0 && Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
+                     string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
+                 var error = Preparation.Purchase(credit ? cost : Player.Lueurs, cost, Bench,
+                     Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1) + (Assisted(id) ? 1 : 0));
+@@ -832,7 +833,7 @@ void Preview()
+                         "ui.board.front" : "ui.board.back"), "detail");
+                     if (error != CommandError.None) Text(_purchase, Preparation.Error(error), "detail");
+                     var actions = Box(_purchase, "row");
+-                    Click(actions, $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
++                    Click(actions, cost == 0 ? "Offert" : $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
+                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
+                         () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
+                     Click(actions, "Fiche", () => PinDetails(inspect), "grow", quiet: true);
+@@ -876,7 +877,7 @@ void Preview()
+                 var price = Box(info, "row price");
+                 if (!_mobile) Icon(price, "Light");
+                 price.Add(HudControls.Number(cost.ToString()));
+-                if (cost >= 4) Text(price, " ◆", "rarity" + cost).tooltip = T("ui.shop.rarity." + cost);
++                if (baseCost >= 4) Text(price, " ◆", "rarity" + baseCost).tooltip = T("ui.shop.rarity." + baseCost);
+                 buy.EnableInClassList("expensive", !credit && Player.Lueurs < cost);
+                 if (!_mobile)
+                 {
+@@ -888,7 +889,7 @@ void Preview()
+                 card.EnableInClassList("pinned", Player.Locked[i]);
+                 var diamonds = Box(card, "row diamonds");
+                 diamonds.pickingMode = PickingMode.Ignore;
+-                for (int d = 0; d < cost; d++) Box(diamonds, "diamond").pickingMode = PickingMode.Ignore;
++                for (int d = 0; d < baseCost; d++) Box(diamonds, "diamond").pickingMode = PickingMode.Ignore;
+                 OfferFusion(card, id);
+             }
+         }
+diff --git a/Assets/_Project/Scripts/UI/PrototypeMap.cs b/Assets/_Project/Scripts/UI/PrototypeMap.cs
+index 9ab4b3d..1dbb1db 100644
+--- a/Assets/_Project/Scripts/UI/PrototypeMap.cs
++++ b/Assets/_Project/Scripts/UI/PrototypeMap.cs
+@@ -1584,10 +1584,12 @@ void Refresh()
+                         string turn = online ? $"Tu es J{player + 1}" : $"J{player + 1} · changer de joueur";
+                         switcher.text = $"{Vote(0)}   {Vote(1)}\n{turn}";
+                         confirm.text = winner < 0 ? "Confirmer" : $"Salle {votes[winner] + 1} · confirmer";
+-                        veto.text = !rival.CanVeto(player) ? "Veto déjà utilisé" :
+-                            vetoes[player] ? "Retirer mon veto" : (ui._mobile ? "Utiliser mon veto\n(1 par acte)" : "Utiliser mon veto (1 par acte)");
++                        int limit = RunEngine.VetoLimit(owner);
++                        bool canVeto = RunEngine.CanVetoDoor(ui.State, player);
++                        veto.text = !canVeto ? "Veto déjà utilisé" :
++                            vetoes[player] ? "Retirer mon veto" : (ui._mobile ? $"Utiliser mon veto\n({limit} par acte)" : $"Utiliser mon veto ({limit} par acte)");
+                         veto.style.display = exits.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+-                        veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
++                        veto.SetEnabled(!owner.Ready && canVeto);
+                     }
+                     foreach (int j in exits) nodes[step, j].SetEnabled(!owner.Ready);
+                     bool engineRooms = ui.State.RelicPool > 0;
+diff --git a/Assets/_Project/Scripts/UI/PrototypeShots.cs b/Assets/_Project/Scripts/UI/PrototypeShots.cs
+index 475cadc..440b186 100644
+--- a/Assets/_Project/Scripts/UI/PrototypeShots.cs
++++ b/Assets/_Project/Scripts/UI/PrototypeShots.cs
+@@ -281,7 +281,7 @@ IEnumerator Capture(string name)
+                             CheckZonesWithin(RelicModal.worldBound, new VisualElement[] { control });
+                         }
+                     }
+-                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche")
++                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
+                     {
+                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
+                         if (destinations.Count != DomainPaths.DoorCount || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
+@@ -299,6 +299,13 @@ IEnumerator Capture(string name)
+                         var hero = _session.Page.Q<Image>(className: "domainHero");
+                         if (hero?.image == null)
+                             throw new InvalidOperationException("Sprite d’Aurun Steinhart absent dans le Domaine");
++                        if (name == "157-domaine-badges")
++                        {
++                            var visibleBadges = _session.Page.Query<Label>(className: "domainBadge").ToList()
++                                .Where(b => b.resolvedStyle.display != DisplayStyle.None).ToList();
++                            if (visibleBadges.Count < 3 || visibleBadges.Any(b => b.isElided || b.worldBound.width <= 0))
++                                throw new InvalidOperationException($"Badges du Domaine absents ou tronqués ({visibleBadges.Count})");
++                        }
+                         if (name == "34e-domaine-marche")
+                         {
+                             var prompt = _session.Page.Q<Label>(className: "doorPrompt");
+@@ -420,7 +427,17 @@ IEnumerator Capture(string name)
+                             warning.worldBound.xMax > _forecast.worldBound.xMax + 1)
+                             throw new InvalidOperationException("Annonce de contre hors frise");
+                     }
+-                    if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres")
++                    if (name == "157-eveils")
++                    {
++                        if (_awakeningOverlay == null)
++                            throw new InvalidOperationException("Fenêtre d’Éveil absente pour 157-eveils");
++                        var labels = _awakeningOverlay.Query<Label>().ToList();
++                        if (labels.Any(l => l.isElided) ||
++                            !labels.Any(l => l.text?.Contains("Tir traversant") == true) ||
++                            !labels.Any(l => l.text?.Contains("Flèche de piste") == true))
++                            throw new InvalidOperationException("Éveils propres de Rayât absents ou tronqués");
++                    }
++                    if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres" or "157-offres-cartes")
+                     {
+                         var modal = _session.Page.Q(className: "encounter");
+                         if (modal == null)
+@@ -434,12 +451,25 @@ IEnumerator Capture(string name)
+                             if (relicIcons.Count == 0 || relicIcons.Any(i => i.image == null))
+                                 throw new InvalidOperationException("Icônes de reliques absentes dans l’Offrande du Seuil");
+                         }
+-                        if (name == "136b-marchand-3offres")
++                        if (name is "136b-marchand-3offres" or "157-offres-cartes")
+                         {
+                             var prices = modal.Query<Label>(className: "merchantPrice").ToList();
+                             if (prices.Count != 3)
+                                 throw new InvalidOperationException($"Trois prix attendus chez le Marchand, obtenu {prices.Count}");
+                         }
++                        if (!_mobile && Screen.width > Screen.height)
++                        {
++                            if (cards[0].worldBound.xMax > cards[1].worldBound.xMin + 1 ||
++                                cards[1].worldBound.xMax > cards[2].worldBound.xMin + 1)
++                                throw new InvalidOperationException($"Les 3 cartes doivent être côte à côte en paysage PC ({name})");
++                            var viewport = modal.Q<ScrollView>().contentViewport;
++                            CheckZonesWithin(viewport.worldBound, modal.Query<Button>(className: "eventChoice").ToList().ToArray());
++                        }
++                        else if (_mobile)
++                        {
++                            if (cards[0].worldBound.yMax > cards[1].worldBound.yMin + 1)
++                                throw new InvalidOperationException($"Liste verticale attendue sur mobile ({name})");
++                        }
+                     }
+                     if (name is "135b-reliques-hud" or "136c-reliques-icones-hud")
+                     {
+@@ -524,7 +554,7 @@ IEnumerator Capture(string name)
+                         var expected = name switch
+                         {
+                             "149-scene-taverne" or "148-taverne-etoiles" or "149-scene-repos" => RoomKind.Rest,
+-                            "149-scene-marchand" or "148-marchand-relique" or "136b-marchand-3offres" => RoomKind.Merchant,
++                            "149-scene-marchand" or "148-marchand-relique" or "136b-marchand-3offres" or "157-offres-cartes" => RoomKind.Merchant,
+                             "135a-offrande-seuil" or "136a-tresor-choix3" => RoomKind.Treasure,
+                             _ => RoomKind.Mystery
+                         };
+@@ -726,6 +756,7 @@ IEnumerator Capture(string name)
+             Player.MerchantPrices = new[] { RunEngine.MerchantCommonEnginePrice, RunEngine.MerchantRareEnginePrice, RunEngine.MerchantRelicPrice };
+             ShowVisit(Visit.Merchant, Me);
+             yield return Capture("136b-marchand-3offres");
++            yield return Capture("157-offres-cartes");
+             Prepare();
+             Player.MerchantOffers = Array.Empty<string>();
+             Player.MerchantPrices = Array.Empty<int>();
+@@ -1298,6 +1329,10 @@ private IEnumerator EndShots(Func<string, IEnumerator> capture)
+             demo.UnlockTier(3, 1);
+             demo.MaxThreat = 4;
+             demo.ChooseThreat(3);
++            var badged = CampProfile.New();
++            badged.Archives = 12;
++            Camp(badged);
++            yield return capture("157-domaine-badges");
+             Camp(demo);
+             yield return capture("34b-campement-ameliore");
+             Camp(demo, walkDirection: 2, walkFrame: 0, startFeet: DomainPaths.Node((int)CampPlace.Workshop));
+@@ -1399,6 +1434,13 @@ private IEnumerator FusionShots(Func<string, IEnumerator> capture)
+                 PressReady();
+                 yield return capture("02e-rappel-pret");
+             }
++            CloseRelic();
++            var rayat = Give("rayat", true, BoardRow.Back, 2);
++            rayat.Stars = 2;
++            rayat.PendingAwakening = true;
++            ShowAwakening(rayat);
++            yield return capture("157-eveils");
++            CloseAwakening();
+         }
+     }
+ }
+diff --git a/Assets/_Project/Scripts/UI/PrototypeVisits.cs b/Assets/_Project/Scripts/UI/PrototypeVisits.cs
+index 95c3daa..43707d3 100644
+--- a/Assets/_Project/Scripts/UI/PrototypeVisits.cs
++++ b/Assets/_Project/Scripts/UI/PrototypeVisits.cs
+@@ -57,7 +57,7 @@ private void ContinueVisit()
+             PrepareAt(CurrentScene);
+         }
+ 
+-        private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0)
++        private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0, bool cardsLayout = false)
+         {
+             ClearPage();
+             _decor.style.display = DisplayStyle.None;
+@@ -66,6 +66,18 @@ private ScrollView VisitPage(RoomKind kind, string title, string story, int choi
+             // Le lieu remplit l'écran, assombri ; le récit tient dans un panneau centré (Woody, 16/12 : « une vraie scène »).
+             page.style.backgroundImage = art;
+             Box(page, "encounterVeil").pickingMode = PickingMode.Ignore;
++            if (cardsLayout)
++            {
++                // #157 · Paysage PC à 3 offres : 3 cartes côte à côte sans défilement (mobile inchangé en liste).
++                page.AddToClassList("cardsVisit");
++                var cardList = Add(page, new ScrollView(), "grow eventList");
++                var header = Box(cardList, "row visitHeader");
++                Box(header, "roomScene").style.backgroundImage = art;
++                var headCopy = Box(header, "grow visitHeaderCopy");
++                Text(headCopy, title, "title wrap");
++                if (story.Length > 0) Text(headCopy, story, "detail wrap");
++                return cardList;
++            }
+             bool split = choices >= 3 && !_mobile && Screen.width > Screen.height;
+             // Paysage à 3 choix ou plus : image à gauche, choix à droite, dans une rangée à part pour ne pas étirer les autres boutons de la page.
+             VisualElement host = page;
+@@ -126,7 +138,9 @@ private void ShowVisit(Visit visit, int seat, string receipt = "", bool handover
+             int count = gift ? p.RelicChoices.Length : trade ? p.MerchantOffers?.Length ?? 0 :
+                 visit == Visit.Treasure ? p.Loot.Count : 0;
+             int choices = trade ? p.MerchantOffers?.Count(id => !string.IsNullOrEmpty(id)) ?? 0 : count;
+-            var list = VisitPage(kind, title, story, choices);
++            bool cardsLayout = visit is Visit.Offering or Visit.Treasure or Visit.Merchant &&
++                choices >= 3 && !_mobile && Screen.width > Screen.height;
++            var list = VisitPage(kind, title, story, choices, cardsLayout);
+             if (trade) _merchantPromptRound = State.Round;
+             if (visit == Visit.Treasure) _relicPromptRound = State.Round;
+             if (receipt.Length > 0) VisitLine(list, trade ? "Light" : "PlanTreasure", receipt);
+@@ -148,26 +162,30 @@ private void ShowVisit(Visit visit, int seat, string receipt = "", bool handover
+                 var item = _session.Run.Engine.RoomItem(State.Seed, State.Round, State.CurrentRoom);
+                 VisitLine(list, "PlanTreasure", item.Name + (trade ? " · Achat décidé sur la carte" : " · Vérifie ta malle"));
+             }
++            VisualElement offersHost = cardsLayout && more ? Box(list, "row visitCards") : (VisualElement)list;
++            VisualElement footerHost = cardsLayout ? Box(list, "row visitFooter") : (VisualElement)list;
+             if (more)
+             {
+                 _refreshVisit = () => ShowVisit(visit, seat, receipt, handover);
+                 for (int i = 0; i < count; i++) Offer(i);
+                 if (visit == Visit.Treasure)
+                 {
+-                    confirm = Click(list, "Choisis un trésor", () => take?.Invoke(), "primary eventChoice", quiet: true);
++                    confirm = Click(footerHost, "Choisis un trésor", () => take?.Invoke(),
++                        cardsLayout ? "primary eventChoice grow" : "primary eventChoice", quiet: true);
+                     confirm.SetEnabled(false);
+                 }
+             }
+             if (!gift || !more)
+             {
+-                Click(list, more && !trade ? "Plus tard" : "Continuer", () =>
++                Click(footerHost, more && !trade ? "Plus tard" : "Continuer", () =>
+                 {
+                     if (handover && !_session.Run.Remote && seat + 1 < State.Players.Length &&
+                         (trade || visit == Visit.Treasure || gift && State.Players[seat + 1].RelicChoices.Length > 0))
+                         ShowVisit(visit, seat + 1);
+                     else ContinueVisit();
+-                }, "primary eventChoice");
++                }, cardsLayout ? "primary eventChoice grow" : "primary eventChoice");
+             }
++            if (cardsLayout && footerHost.childCount == 0) footerHost.style.display = DisplayStyle.None;
+             FocusFirst();
+ 
+             void Offer(int slot)
+@@ -188,7 +206,7 @@ void Offer(int slot)
+                     !relic && p.Chest.Count >= RunEngine.ChestSize ? "Malle pleine" :
+                     p.Lueurs < price ? "Lueurs insuffisantes" : null;
+                 Button card = null;
+-                card = Click(list, "", () =>
++                card = Click(offersHost, "", () =>
+                 {
+                     if (visit != Visit.Treasure) { Choose(); return; }
+                     selected?.RemoveFromClassList("selected");
+@@ -197,15 +215,30 @@ void Offer(int slot)
+                     take = Choose;
+                     confirm.text = "Prendre · " + name;
+                     confirm.SetEnabled(true);
+-                    list.ScrollTo(confirm);
+-                }, "eventChoice relicCard row", quiet: true);
+-                if (relic) RelicArt(card, key, 44);
+-                else ItemArt(card, item, 44);
+-                var copy = Box(card, "grow");
+-                Text(copy, name + (trade ? $" · −{price} lueurs" : "") +
+-                    (reason == null ? "" : " · " + reason), "gold wrap merchantPrice");
+-                Text(copy, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail wrap");
+-                if (gift) Text(copy, RelicHint(key, p.Tree), "muted wrap");
++                    if (!cardsLayout) list.ScrollTo(confirm);
++                }, cardsLayout ? "eventChoice relicCard visitCard" : "eventChoice relicCard row", quiet: true);
++                if (cardsLayout)
++                {
++                    if (relic) RelicArt(card, key, 56);
++                    else ItemArt(card, item, 56);
++                    Text(card, name, "gold center wrap visitCardName");
++                    if (trade)
++                        Text(card, $"−{price} lueurs" + (reason == null ? "" : " · " + reason), "gold center wrap merchantPrice");
++                    else if (reason != null)
++                        Text(card, reason, "error center wrap visitCardReason");
++                    Text(card, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail center wrap visitCardDesc");
++                    if (gift) Text(card, RelicHint(key, p.Tree), "muted center wrap visitCardHint");
++                }
++                else
++                {
++                    if (relic) RelicArt(card, key, 44);
++                    else ItemArt(card, item, 44);
++                    var copy = Box(card, "grow");
++                    Text(copy, name + (trade ? $" · −{price} lueurs" : "") +
++                        (reason == null ? "" : " · " + reason), "gold wrap merchantPrice");
++                    Text(copy, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail wrap");
++                    if (gift) Text(copy, RelicHint(key, p.Tree), "muted wrap");
++                }
+                 card.SetEnabled(reason == null);
+ 
+                 void Choose()
+diff --git a/Assets/_Project/Tests/EditMode/Data/BalanceReport.cs b/Assets/_Project/Tests/EditMode/Data/BalanceReport.cs
+index e0bf5fe..c2c5f07 100644
+--- a/Assets/_Project/Tests/EditMode/Data/BalanceReport.cs
++++ b/Assets/_Project/Tests/EditMode/Data/BalanceReport.cs
+@@ -15,6 +15,63 @@ namespace RogueLikeGame.Tests.EditMode.Data
+ {
+     public sealed partial class RunSimulation
+     {
++        private Func<string, int> _awakeningPick;
++
++        [Test, Explicit("Équilibre isolé des Éveils #157 · écart <= 4 pts")]
++        public void AwakeningIsolatedBalance()
++        {
++            var db = PrototypeGenerator.GenerateInMemory(_assets);
++            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
++            var profile = CampProfile.New();
++            profile.Archives = 82;
++            for (int i = 0; i < 11; i++) Assert.IsTrue(Buy(profile, i));
++            var tree = profile.RunTree;
++            const int seeds = 400;
++
++            int Measure(Func<string, int> pick)
++            {
++                _awakeningPick = pick;
++                try
++                {
++                    int wins = 0;
++                    for (ulong seed = 1; seed <= seeds; seed++)
++                    {
++                        _samples.Clear();
++                        _ratios.Clear();
++                        if (Play(db, seed, Bot.Raisonnable, rival: rival, tree: tree, starsVariant: 3).Phase == RunPhase.Won)
++                            wins++;
++                    }
++                    return wins;
++                }
++                finally { _awakeningPick = null; }
++            }
++
++            int baseline = Measure(_ => 0);
++            double baseRate = 100.0 * baseline / seeds;
++            var report = new StringBuilder();
++            report.AppendLine($"Équilibre isolé des Éveils #157 · profil complet M0 · E3R0 · {seeds} graines");
++            report.AppendLine($"Référence (option 1 partout) · {baseline}/{seeds} ({baseRate:F1} %)");
++            report.AppendLine("Recrue | Option 2 | Victoires | Taux | Écart vs réf.");
++
++            var outliers = new List<string>();
++            foreach (string id in PrototypeAwakenings.UnitIds)
++            {
++                int wins = Measure(unitId => unitId == id ? 1 : 0);
++                double rate = 100.0 * wins / seeds;
++                double delta = rate - baseRate;
++                var set = PrototypeAwakenings.For(id);
++                string flag = Math.Abs(delta) > 4.0 ? " · HORS CIBLE (>4 pts)" : "";
++                string line = $"{id} | {set.Awakenings[1].Name} | {wins}/{seeds} | {rate:F1} % | {delta:+0.0;-0.0;0.0} pts{flag}";
++                report.AppendLine(line);
++                if (Math.Abs(delta) > 4.0) outliers.Add(line);
++            }
++
++            Directory.CreateDirectory("Builds");
++            File.WriteAllText("Builds/awakenings-157.txt", report.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
++            Console.WriteLine(report.ToString());
++            Assert.IsEmpty(outliers, "Éveils dépassant ±4 pts en isolé :\n" + string.Join("\n", outliers));
++        }
++
+         [Test, Explicit("Comparatif #155, profils complets")]
+         public void CompareVariants()
+         {
+@@ -130,17 +187,18 @@ public static double EffectiveDiversity(Dictionary<string, int> counts)
+             return sumSq == 0 ? 0 : (double)(total * total) / sumSq;
+         }
+ 
+-        [Test, Explicit("Témoins solo #134 sur 1 000 graines")]
++        [Test, Explicit("Témoins solo #157 sur 1 000 graines")]
+         public void RelicControls()
+         {
+             int neuf = RelicWins(-1, 0, 0);
+             int mid = RelicWins(-1, 0, 6);
+             int full = RelicWins(-1, 0, 11);
+-            Assert.IsTrue(neuf == 86 && mid == 274 && full == 466,
+-                $"Témoins sans relique ni objet moteur :\n" +
+-                $"  Neuf       : attendu=86  | obtenu={neuf}\n" +
+-                $"  Mi-parcours: attendu=274 | obtenu={mid}\n" +
+-                $"  Complet    : attendu=466 | obtenu={full}");
++            Console.WriteLine($"Témoins #157 · Neuf={neuf}/1000 · Mi-parcours={mid}/1000 · Complet={full}/1000");
++            Assert.IsTrue(neuf >= 250 && mid >= neuf && full >= 415 && full <= 515,
++                $"Témoins sans relique ni objet moteur (#157) :\n" +
++                $"  Neuf       : cible >=250     | obtenu={neuf}\n" +
++                $"  Mi-parcours: cible >=Neuf    | obtenu={mid}\n" +
++                $"  Complet    : cible 415–515   | obtenu={full}");
+         }
+ 
+         private const int BalanceSeeds = 1000;
+diff --git a/Assets/_Project/Tests/EditMode/Data/LongRunTests.cs b/Assets/_Project/Tests/EditMode/Data/LongRunTests.cs
+index 66e4053..fc9187f 100644
+--- a/Assets/_Project/Tests/EditMode/Data/LongRunTests.cs
++++ b/Assets/_Project/Tests/EditMode/Data/LongRunTests.cs
+@@ -394,13 +394,13 @@ public void Clear()
+             _assets.Clear();
+         }
+ 
+-        // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
+-        [TestCase(6, 78)] // #134
+-        [TestCase(7, 147)]
+-        [TestCase(8, 68)]
+-        [TestCase(14, 75)]
+-        [TestCase(15, 87)]
+-        [TestCase(22, 107)]
++        // #157 : PV après recalibrage ennemi (~0,90×) suite au plafond méta +15 %.
++        [TestCase(6, 70)]
++        [TestCase(7, 132)]
++        [TestCase(8, 61)]
++        [TestCase(14, 68)]
++        [TestCase(15, 78)]
++        [TestCase(22, 96)]
+         public void DuoHealthAndAttackByRound(int round, int expectedHealth)
+         {
+             var unit = new UnitDefinition("test", "Test", Race.None, Element.None, 100, 10, 5);
+diff --git a/Assets/_Project/Tests/EditMode/Data/PrototypeDataTests.cs b/Assets/_Project/Tests/EditMode/Data/PrototypeDataTests.cs
+index d694df8..51ccb51 100644
+--- a/Assets/_Project/Tests/EditMode/Data/PrototypeDataTests.cs
++++ b/Assets/_Project/Tests/EditMode/Data/PrototypeDataTests.cs
+@@ -248,5 +248,73 @@ public void InMemoryDefinitionsRunToVictory()
+             Assert.That(result.ActionCount, Is.EqualTo(3));
+             Assert.That(result.Events[result.Events.Count - 1].Time, Is.EqualTo(48));
+         }
++
++        [Test]
++        public void AllAwakeningsAreDistinctUniqueFlavorsAndValidInCombat()
++        {
++            var db = PrototypeGenerator.GenerateInMemory(_assets);
++            var recruits = db.Entries.OfType<UnitData>().Where(u => u.Cost > 0)
++                .OrderBy(u => u.Id, StringComparer.Ordinal).ToArray();
++            var pairs = new HashSet<string>(StringComparer.Ordinal);
++            var names = new HashSet<string>(StringComparer.Ordinal);
++            var flavors = new HashSet<string>(StringComparer.Ordinal);
++            var dummy = new UnitDefinition("cible", "Cible", Race.None, Element.None, 80, 4, 4);
++
++            static string EffectSig(SkillEffect e) =>
++                $"{e.Kind}:{e.Scope}:{e.Percent}:{e.Flat}:{e.StatAmount}:{e.Count}:{e.StrongestOnly}";
++
++            static string SkillSig(SkillDefinition s) => s == null ? "" :
++                $"{s.Trigger}|{s.Targeting}|{s.ManaCost}|{s.ThresholdNumerator}/{s.ThresholdDenominator}|" +
++                string.Join(",", s.Effects.Select(EffectSig));
++
++            static string Sig(AwakeningDefinition a) =>
++                $"{a.Slot}|{a.Targeting}|{a.ExtraTargets}|{a.ExtraCharges}|{a.DurationBonus}|{a.StartingMana}|" +
++                string.Join(",", a.ExtraEffects.Select(EffectSig)) + "|" + SkillSig(a.GrantedSkill);
++
++            foreach (var unit in recruits)
++            {
++                var set = PrototypeAwakenings.For(unit.Id);
++                Assert.IsNotNull(set, $"Éveils absents pour {unit.Id}");
++                Assert.AreEqual(2, set.Awakenings.Count, unit.Id);
++                Assert.IsNotNull(set.Transcendence, unit.Id);
++
++                string s1 = Sig(set.Awakenings[0]);
++                string s2 = Sig(set.Awakenings[1]);
++                Assert.AreNotEqual(s1, s2, $"Deux Éveils ★★ identiques pour {unit.Id}");
++                string pair = string.CompareOrdinal(s1, s2) <= 0 ? s1 + " || " + s2 : s2 + " || " + s1;
++                Assert.IsTrue(pairs.Add(pair), $"Couple d'Éveils ★★ en double pour {unit.Id} : {pair}");
++
++                foreach (var a in new[] { set.Awakenings[0], set.Awakenings[1], set.Transcendence })
++                {
++                    Assert.IsNotEmpty(a.Name, a.Id);
++                    Assert.IsNotEmpty(a.Description, a.Id);
++                    Assert.IsTrue(names.Add(a.Name), $"Nom d'Éveil en double : {a.Name} ({a.Id})");
++                    string flavor = PrototypeAwakenings.Flavor(a.Id);
++                    Assert.IsNotEmpty(flavor, $"Phrase d'ambiance absente : {a.Id}");
++                    Assert.IsTrue(flavors.Add(flavor), $"Phrase d'ambiance en double : « {flavor} » ({a.Id})");
++                    StringAssert.DoesNotContain("Auron", a.Name + " " + a.Description + " " + flavor, a.Id);
++                    StringAssert.DoesNotContain("Défensif", a.Description, a.Id);
++                }
++
++                // Vérifier l'application réelle ★★ (options 1 et 2) et ★★★ + combat déterministe.
++                var def = unit.ToDefinition();
++                foreach (var a in set.Awakenings)
++                {
++                    var two = a.ApplyTo(RunEngine.AtStars(def, 2));
++                    var three = a.ApplyTo(set.Transcendence.ApplyTo(RunEngine.AtStars(def, 3)));
++                    foreach (var variant in new[] { two, three })
++                    {
++                        var setup = new CombatSetup(new[]
++                        {
++                            new UnitPlacement(variant, CombatSide.Player, unit.RecommendedRow, 1),
++                            new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Front, 1)
++                        }, 157UL);
++                        var fight = CombatSimulator.Run(setup);
++                        Assert.Greater(fight.ActionCount, 0, $"{unit.Id}/{a.Id}");
++                        Assert.AreEqual(fight.Fingerprint, CombatSimulator.Run(setup).Fingerprint, $"{unit.Id}/{a.Id}");
++                    }
++                }
++            }
++        }
+     }
+ }
+diff --git a/Assets/_Project/Tests/EditMode/Data/RunSimulation.cs b/Assets/_Project/Tests/EditMode/Data/RunSimulation.cs
+index bb601db..e38927c 100644
+--- a/Assets/_Project/Tests/EditMode/Data/RunSimulation.cs
++++ b/Assets/_Project/Tests/EditMode/Data/RunSimulation.cs
+@@ -762,8 +762,8 @@ int Wins(int hero, int steps, int pool = 0)
+                 Assert.LessOrEqual(Math.Abs(full[i] - control[i]), 50, report);
+                 Assert.LessOrEqual(Math.Abs(expedition[i] - withRelics[i]), 50, report);
+             }
+-            Assert.LessOrEqual(Math.Abs(fresh - 86), 50, report);
+-            Assert.LessOrEqual(Math.Abs(mid - 280), 50, report);
++            Assert.GreaterOrEqual(fresh, 250, report);
++            Assert.GreaterOrEqual(mid, 320, report);
+         }
+ 
+         [Test, Explicit("Arbre d’Auron · 25 configurations sur les graines 1 à 1 000, solo Menace 0")]
+@@ -787,7 +787,7 @@ int Wins(HeroTree tree)
+                 return wins;
+             }
+ 
+-            Assert.AreEqual(92, Wins(default), "Sans arbre");
++            Assert.GreaterOrEqual(Wins(default), 250, "Sans arbre");
+             for (int tier = 1; tier <= 4; tier++)
+             {
+                 int Isolated(int choice) => Wins(HeroTree.WithChoices(4,
+@@ -827,7 +827,7 @@ RunState Simulate(ulong seed, CampProfile profile, int players, int threat, bool
+             {
+                 int previous = 0;
+                 foreach (var (name, steps, min, max) in new[]
+-                    { ("Neuf", 0, 80, 120), ("Mi-parcours", 6, 250, 300), ("Complet", 11, 420, 480) })
++                    { ("Neuf", 0, 250, 380), ("Mi-parcours", 6, 330, 460), ("Complet", 11, 415, 515) })
+                 {
+                     var profile = CampProfile.New();
+                     profile.Archives = 82;
+@@ -1223,7 +1223,7 @@ bool Recruit(int budget)
+                 int budget = fill || !smart ? p.Lueurs : p.Lueurs - savings;
+                 if (budget <= 0) break;
+                 var slots = Enumerable.Range(0, p.Offers.Length)
+-                    .Where(i => !string.IsNullOrEmpty(p.Offers[i]) && engine.GetCost(p.Offers[i]) <= budget)
++                    .Where(i => !string.IsNullOrEmpty(p.Offers[i]) && engine.UnitPrice(state, p, p.Offers[i]) <= budget)
+                     .Where(i => !coordinate || player == 0 || !state.Players[0].Units.Any(u => u.Id == p.Offers[i]))
+                     .Where(i => fill || p.Units.Any(u => u.Id == p.Offers[i] && u.Stars < 3))
+                     .OrderByDescending(i => smart ? RunEngine.FusionStarsOnBuy(p, p.Offers[i]) : 0)
+@@ -1236,11 +1236,11 @@ bool Recruit(int budget)
+                     // Chaque fusion remplace trois unités par une, y compris en cascade.
+                     fusions += (count + 1 - p.Units.Count) / 2;
+                     foreach (var u in RunEngine.PendingAwakenings(p))
+-                        Send(Command.ChooseAwakening(player, r, u.InstanceId, 0));
++                        Send(Command.ChooseAwakening(player, r, u.InstanceId, _awakeningPick?.Invoke(u.Id) ?? 0));
+                     Deploy();
+                 }
+                 else if (!fill && Recruit(budget)) continue;
+-                else if (smart && (budget > 1 || bot == Bot.Archetype && p.BonusFreeRolls > 0)) Send(Command.Reroll(player, r));
++                else if (smart && (budget > 1 || p.RerollPrice == 0) && !p.Locked.All(x => x)) Send(Command.Reroll(player, r));
+                 else break;
+             }
+             Deploy();
+diff --git a/Assets/_Project/Tests/EditMode/Gameplay/Run/CampTests.cs b/Assets/_Project/Tests/EditMode/Gameplay/Run/CampTests.cs
+index 2f9e349..d6f29e8 100644
+--- a/Assets/_Project/Tests/EditMode/Gameplay/Run/CampTests.cs
++++ b/Assets/_Project/Tests/EditMode/Gameplay/Run/CampTests.cs
+@@ -209,7 +209,7 @@ public void HeroRaceIsNeutralAndThreatStacks()
+                     var hero = setup.Placements.First(x => x.Side == CombatSide.Player).Definition;
+                     Assert.AreEqual(Race.None, hero.Race);
+                     Assert.AreEqual(Element.Flame, hero.Element);
+-                    Assert.AreEqual(baselineHero.MaxHealth * 120 / 100, hero.MaxHealth); // #133
++                    Assert.AreEqual(baselineHero.MaxHealth * 108 / 100, hero.MaxHealth); // #157 : +2 % par palier (plafond méta +15 %)
+                     Assert.AreEqual(baselineHero.Attack - 1, hero.Attack);
+                     Assert.AreEqual(baselineHero.Armor, hero.Armor);
+                     Assert.AreEqual(0, hero.CritChancePercent);
+@@ -232,10 +232,10 @@ public void DomainSurvivesTreeResetAndRemainsSpecificToEachSeat()
+             while (profile.UnlockNextTier()) { }
+             while (profile.Unlock(profile.NextUpgrade)) { }
+             Assert.AreEqual(0, profile.Archives);
+-            Assert.AreEqual(41, profile.RunTree.HealthBonus);
++            Assert.AreEqual(15, profile.RunTree.HealthBonus);
+             profile.ResetTree();
+             Assert.AreEqual(40, profile.Archives);
+-            Assert.AreEqual(21, profile.RunTree.HealthBonus);
++            Assert.AreEqual(7, profile.RunTree.HealthBonus);
+             Assert.IsTrue(profile.Validate());
+ 
+             var assets = new List<ScriptableObject>();
+@@ -248,8 +248,8 @@ int Health(int seat) => engine.PreparedDefinition(state,
+                 int first = Health(0), second = Health(1);
+                 RunEngine.ApplyTree(state, 1, profile.ForHero(1));
+                 Assert.AreEqual(first, Health(0));
+-                Assert.AreEqual(second * 121 / 100, Health(1));
+-                Assert.AreEqual(second * 121 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");
++                Assert.AreEqual(second * 107 / 100, Health(1));
++                Assert.AreEqual(second * 107 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");
+             }
+             finally
+             {
+@@ -288,7 +288,7 @@ public void ExclusiveChoicesStayWithinPowerBoundsAndPreserveBaseFingerprint()
+                     Assert.AreEqual(c2 == 1 ? BoardRow.Back : BoardRow.Front, unit.Row);
+                     var def = engine.PreparedDefinition(s, unit, 0);
+                     Assert.AreEqual(Race.None, def.Race);
+-                    Assert.AreEqual(baseHero.MaxHealth * 120 / 100, def.MaxHealth); // #133
++                    Assert.AreEqual(baseHero.MaxHealth * 108 / 100, def.MaxHealth); // #157 : +2 % par palier
+                     Assert.LessOrEqual(def.Attack, baseHero.Attack);
+                     Assert.AreEqual(baseHero.Armor, def.Armor);
+                     Assert.AreEqual(baseHero.Speed, def.Speed);
+@@ -550,5 +550,183 @@ public void MigrationPreservesWalletAndPaidRuns()
+             p.Version++;
+             Assert.IsFalse(p.Migrate());
+         }
++
++        [Test]
++        public void MetaHealthBonusIsCappedAtFifteenPercentAndDomainUpgradesUnlockVariety()
++        {
++            var profile = CampProfile.New();
++            profile.Archives = 82;
++            Assert.AreEqual(0, profile.RunTree.HealthBonus);
++            Assert.AreEqual(3, profile.RelicPool);
++            Assert.AreEqual(2, profile.EngineItemPool);
++
++            while (profile.UnlockNextTier()) { }
++            Assert.AreEqual(8, profile.RunTree.HealthBonus);
++            foreach (var choice in new[] { Front, Back, Guard, Assault, Spur, Incense, Hourglass })
++                Assert.IsTrue(profile.Unlock(choice), choice.ToString());
++            Assert.AreEqual(HeroTree.MaxHealthBonus, profile.RunTree.HealthBonus);
++            Assert.AreEqual(15, profile.RunTree.HealthBonus);
++            Assert.GreaterOrEqual(profile.RelicPool, 5);
++            Assert.GreaterOrEqual(profile.EngineItemPool, 4);
++
++            // Même un instantané manipulé ne dépasse pas +15 % PV.
++            var maxed = new HeroTree { Unlocked = HeroTree.TierCount, DomainLevel = CampProfile.DomainMax };
++            Assert.LessOrEqual(maxed.HealthBonus, HeroTree.MaxHealthBonus);
++
++            var assets = new List<ScriptableObject>();
++            try
++            {
++                var db = PrototypeGenerator.GenerateInMemory(assets);
++                var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
++                var engine = PrototypeManor.CreateEngine(db, 22, rival);
++                var state = engine.Create(17, 2, relicPool: profile.RelicPool, engineItemPool: profile.EngineItemPool);
++                int costBefore = state.Players[0].UpgradeCost;
++                RunEngine.ApplyTree(state, 0, profile.RunTree);
++                var p = state.Players[0];
++
++                // Front : +1 relance gratuite au round 1.
++                Assert.IsTrue(p.FreeRoll);
++                // Hourglass : -1 lueur sur le premier agrandissement au round 1.
++                Assert.AreEqual(costBefore - 1, p.UpgradeCost);
++                // Back : 1re recrue commune (coût 1) offerte au round 1.
++                string common = db.Entries.OfType<UnitData>().First(u => u.Cost == 1).Id;
++                p.Offers[0] = common;
++                p.Offers[1] = common;
++                Assert.AreEqual(0, engine.UnitPrice(state, p, common));
++                int lueurs = p.Lueurs;
++                Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, common)).Success);
++                Assert.AreEqual(lueurs, p.Lueurs, "La première commune au round 1 est offerte.");
++                Assert.AreEqual(1, engine.UnitPrice(state, p, common), "La deuxième commune retrouve son prix normal.");
++
++                // Incense : relance gratuite après Mystère (le veto reste unique par acte).
++                Assert.AreEqual(1, RunEngine.VetoLimit(p));
++                state.Events.Pending = 4;
++                p.FreeRoll = false;
++                Assert.IsTrue(engine.Apply(state, Command.Mystery(1, 0, 0)).Success);
++                Assert.IsTrue(p.FreeRoll, "Fil d’Ariane accorde une relance gratuite après un Mystère.");
++
++                // Spur : -1 lueur sur les objets (non-reliques) du Marchand.
++                int merchantRound = Enumerable.Range(2, 18).First(r => engine.Map(state)[r].Doors.Contains(RoomKind.Merchant));
++                int merchantDoor = engine.Map(state)[merchantRound].Doors.ToList().IndexOf(RoomKind.Merchant);
++                var plain = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
++                var discounted = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
++                RunEngine.ApplyTree(discounted, 0, profile.RunTree);
++                foreach (var run in new[] { plain, discounted })
++                {
++                    run.Round = merchantRound - 1;
++                    run.Rival.Votes[0] = merchantDoor;
++                    run.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
++                    Assert.IsTrue(engine.Apply(run, Command.Ready(0, run.Round)).Success);
++                    var win = CombatSimulator.Run(engine.BuildCombatSetup(run, new[]
++                    {
++                        new RunEnemy(new UnitPlacement(new UnitDefinition("m", "M", Race.None, Element.None, 1, 0, 1),
++                            CombatSide.Enemy, BoardRow.Front, 0), 1)
++                    }));
++                    Assert.IsTrue(engine.ApplyCombatResult(run, win).Success);
++                }
++                Assert.AreEqual(plain.Players[0].MerchantPrices[0] - 1, discounted.Players[0].MerchantPrices[0]);
++                Assert.AreEqual(plain.Players[0].MerchantPrices[1] - 1, discounted.Players[0].MerchantPrices[1]);
++                if (RunEngine.TryParseRelicOffer(plain.Players[0].MerchantOffers[2], out _))
++                    Assert.AreEqual(RunEngine.MerchantRelicPrice, discounted.Players[0].MerchantPrices[2]);
++
++                // Guard : relance gratuite en salle Repos même si le Voile est soigné.
++                int restRound = Enumerable.Range(2, 18).First(r => engine.Map(state)[r].Doors.Contains(RoomKind.Rest));
++                int restDoor = engine.Map(state)[restRound].Doors.ToList().IndexOf(RoomKind.Rest);
++                var rested = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
++                RunEngine.ApplyTree(rested, 0, profile.RunTree);
++                rested.Round = restRound - 1;
++                rested.Veil = 10;
++                rested.Rival.Votes[0] = restDoor;
++                rested.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
++                Assert.IsTrue(engine.Apply(rested, Command.Ready(0, rested.Round)).Success);
++                var restWin = CombatSimulator.Run(engine.BuildCombatSetup(rested, new[]
++                {
++                    new RunEnemy(new UnitPlacement(new UnitDefinition("m", "M", Race.None, Element.None, 1, 0, 1),
++                        CombatSide.Enemy, BoardRow.Front, 0), 1)
++                }));
++                Assert.IsTrue(engine.ApplyCombatResult(rested, restWin).Success);
++                Assert.IsTrue(rested.Players[0].FreeRoll, "Foyer béni accorde la relance gratuite au Repos.");
++
++                // Assault : relance gratuite au début des actes II (R8) et III (R15).
++                var actRun = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
++                RunEngine.ApplyTree(actRun, 0, profile.RunTree);
++                actRun.Round = 7;
++                actRun.Players[0].FreeRoll = false;
++                actRun.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
++                Assert.IsTrue(engine.Apply(actRun, Command.Ready(0, 7)).Success);
++                var bossWin = CombatSimulator.Run(engine.BuildCombatSetup(actRun, new[]
++                {
++                    new RunEnemy(new UnitPlacement(new UnitDefinition("b", "B", Race.None, Element.None, 1, 0, 1),
++                        CombatSide.Enemy, BoardRow.Front, 0), 1)
++                }));
++                Assert.IsTrue(engine.ApplyCombatResult(actRun, bossWin).Success);
++                Assert.AreEqual(8, actRun.Round);
++                Assert.IsTrue(actRun.Players[0].FreeRoll, "Souffle d'acte accorde une relance gratuite au R8.");
++            }
++            finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
++        }
++
++        [Test]
++        public void SaveMigrationKeepsPreviousPurchasesAndLegacyDomainFallback()
++        {
++            var profile = CampProfile.New();
++            profile.Archives = 60;
++            Assert.IsTrue(profile.UnlockTier(1, 2));
++            Assert.IsTrue(profile.UnlockTier(2, 1));
++            Assert.IsTrue(profile.Unlock(Front));
++            Assert.IsTrue(profile.Unlock(Guard));
++            Assert.IsTrue(profile.Unlock(Spur));
++
++            // Simuler une ancienne sauvegarde v8 dépourvue de DomainMask.
++            string json = JsonUtility.ToJson(profile).Replace("\"DomainMask\":0,", "");
++            var loaded = JsonUtility.FromJson<CampProfile>(json);
++            Assert.IsTrue(loaded.Migrate());
++            Assert.IsTrue(loaded.Owns(Front));
++            Assert.IsTrue(loaded.Owns(Guard));
++            Assert.IsTrue(loaded.Owns(Spur));
++            Assert.AreEqual(2, loaded.Tree.Unlocked);
++            Assert.AreEqual(2, loaded.Tree.Choice1);
++            Assert.AreEqual(1, loaded.Tree.Choice2);
++            Assert.AreEqual(7, loaded.RunTree.HealthBonus); // 2*2 + 3 = 7
++            Assert.IsTrue(loaded.RunTree.HasDomain(Front));
++            Assert.IsTrue(loaded.RunTree.HasDomain(Guard));
++            Assert.IsTrue(loaded.RunTree.HasDomain(Spur));
++            Assert.IsFalse(loaded.RunTree.HasDomain(Back));
++
++            // Instantané de run hérité (DomainLevel > 0, DomainMask == 0) reste rétrocompatible.
++            var legacyTree = new HeroTree { Unlocked = 3, Choice1 = 1, Choice2 = 1, Choice3 = 1, DomainLevel = 3 };
++            Assert.IsTrue(legacyTree.Valid);
++            Assert.AreEqual(9, legacyTree.HealthBonus);
++            Assert.IsTrue(legacyTree.HasDomain(Front));
++            Assert.IsTrue(legacyTree.HasDomain(Back));
++            Assert.IsTrue(legacyTree.HasDomain(Guard));
++            Assert.IsFalse(legacyTree.HasDomain(Assault));
++        }
++
++        [Test]
++        public void DomainBadgesReflectAffordablePurchasesPerBuilding()
++        {
++            var profile = CampProfile.New();
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Tent));
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
++
++            profile.Archives = 4;
++            Assert.AreEqual(2, CampHub.AffordableCount(profile, CampPlace.Tent)); // Palier 1 + Front
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
++
++            profile.Archives = 8;
++            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Tent));
++            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Chapel));
++            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Workshop));
++
++            profile.Archives = 82;
++            while (profile.UnlockNextTier()) { }
++            while (profile.Unlock(profile.NextUpgrade)) { }
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Tent));
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
++            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
++        }
+     }
+ }
+diff --git a/Assets/_Project/UI/Prototype.uss b/Assets/_Project/UI/Prototype.uss
+index 05547c4..a0792b7 100644
+--- a/Assets/_Project/UI/Prototype.uss
++++ b/Assets/_Project/UI/Prototype.uss
+@@ -1401,3 +1401,57 @@
+ .planTerrain { justify-content: center; flex-wrap: wrap; }
+ .planTerrainIcon { width: 30px; height: 30px; margin: 3px; }
+ .compactHud .planTerrainIcon { width: 36px; height: 36px; margin: 0; }
++
++/* #157 · Badges de notification du Domaine et cartes d'améliorations */
++.domainBadge {
++    position: absolute; min-width: 34px; height: 28px; padding: 0 7px;
++    font-size: 17px; -unity-font-style: bold; color: #1a1026;
++    background-color: #ffcf4d; border-color: #fff6d6; border-width: 2px;
++    border-radius: 14px; -unity-text-align: middle-center;
++    text-shadow: none; -unity-text-outline: 0 rgba(0, 0, 0, 0);
++}
++.domainUpgradeCard {
++    margin: 5px 0; padding: 8px 10px;
++    background-color: rgba(15, 9, 28, 0.68);
++    border-color: #7c5c3e; border-width: 1px; border-radius: 6px;
++}
++
++/* #157 · Écrans à 3 offres en paysage PC : 3 cartes côte à côte sans défilement (mobile inchangé) */
++.cardsVisit { padding: 12px 0; }
++.cardsVisit .eventList {
++    width: 92%; min-width: 820px; max-width: 1180px;
++    padding: 12px 18px;
++}
++.cardsVisit .visitHeader { align-items: center; margin-bottom: 6px; flex-shrink: 0; }
++.cardsVisit .visitHeader .roomScene {
++    width: 168px; height: 90px; margin: 0 14px 0 0; flex-shrink: 0;
++}
++.cardsVisit .visitHeaderCopy { justify-content: center; min-width: 0; }
++.cardsVisit .visitHeaderCopy .title { -unity-text-align: middle-left; margin: 0 0 2px 0; }
++.cardsVisit .visitHeaderCopy .detail { -unity-text-align: middle-left; margin: 0; }
++.cardsVisit .visitCards {
++    flex-direction: row; align-items: stretch; justify-content: center;
++    margin: 6px 0; flex-shrink: 0;
++}
++.cardsVisit .action.relicCard.visitCard {
++    flex-direction: column; align-items: center; justify-content: flex-start;
++    flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 250px;
++    margin: 0 8px; padding: 12px 12px;
++}
++.cardsVisit .visitCard Image, .cardsVisit .visitCard .relicIcon { margin: 0 0 8px 0; flex-shrink: 0; }
++.cardsVisit .visitCardName { font-size: 18px; -unity-font-style: bold; margin: 2px 0 4px 0; }
++.cardsVisit .visitCard .merchantPrice {
++    font-size: 16px; -unity-font-style: bold; margin: 0 0 6px 0;
++    padding: 2px 8px; border-radius: 4px;
++    background-color: rgba(255, 207, 77, 0.14);
++}
++.cardsVisit .visitCardDesc { font-size: 15px; margin: 2px 0; }
++.cardsVisit .visitCardHint { font-size: 13px; margin: 6px 0 0 0; }
++.cardsVisit .visitCardReason { font-size: 14px; margin: 0 0 4px 0; }
++.cardsVisit .visitFooter {
++    flex-direction: row; justify-content: center; align-items: center;
++    margin-top: 8px; flex-shrink: 0;
++}
++.cardsVisit .visitFooter .eventChoice {
++    flex-basis: 0; flex-grow: 1; max-width: 340px; margin: 0 8px; min-height: 48px;
++}
+diff --git a/TASKS.md b/TASKS.md
+index e213f63..3001215 100644
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -1,3 +1,5 @@
++> **#157 · Profondeur et progression · Codex · À relire** — Branche `codex/157-profondeur`. (1) **Éveils uniques (`PrototypeAwakenings.cs`)** : les 37 recrues ont chacune un couple 2★ propre, une transcendance 3★ propre et 111 noms/phrases uniques (aucun doublon, vocabulaire « Spécial » et « Aurun »). (2) **Méta-progression plafonnée à +15 % PV (`CampProfile.cs`, `Camp.cs`, `RunPlan.cs`, `RunEngine.cs`, `RunTicket.cs`, `Mysteries.cs`, `PrototypeGameController.cs`, `PrototypeMap.cs`)** : `2 * Unlocked + DomainLevel` (max 15 %), 7 options de variété réparties sur Salle d’armes, Chapelle et Atelier, recalibrage ennemi ~0,90× (cible vierge M0 ≥ 25 %, complet ±5 pts), sauvegardes rétrocompatibles. (3) **Badges du Domaine (`PrototypeCamp.cs`, `Prototype.uss`)** : pastille dorée (`!`) sur chaque bâtiment ayant un achat abordable, Chapelle et Atelier ouvrables directement. (4) **Écrans 3 offres en cartes PC (`PrototypeVisits.cs`, `Prototype.uss`)** : Offrande du Seuil, Grande Halte, Trésor et Marchand en 3 cartes côte à côte sans défilement en paysage PC ; mobile inchangé en liste. (5) **Tests & captures (`PrototypeDataTests.cs`, `CampTests.cs`, `LongRunTests.cs`, `RunSimulation.cs`, `BalanceReport.cs`, `PrototypeShots.cs`)** : unicité des 37 Éveils, plafond +15 %, 7 effets variété, migration de sauvegarde, badges, captures `157-eveils`, `157-domaine-badges` et `157-offres-cartes` ; docs mises à jour (`docs/design/lot-b-profondeur.md`, `docs/design/heros-et-progression.md`, `docs/BALANCE.md`). Aucun PNG créé/modifié, aucun commit ni push. À faire par Claude sous Unity : compiler, lancer EditMode + `AwakeningIsolatedBalance` / `RelicControls` / `RogueliteCurve`, compléter les mesures dans `docs/BALANCE.md` et vérifier les captures `157-*` en 720p, 1080p et mobile.
++
+ > **#156 · Lisibilité et Aurun Steinhart · Codex · relu par Claude · Fait (0.78.0)** — Combat et bilan, carte, préparation, Taverne, Domaine, Bestiaire, coop, textes et règles documentées. Compilation C# hors Unity réussie. 461 tests réussis, dont les trois nouveaux, et 7 échecs ManorReferenceTeam identiques à la référence avec substituts. Empreintes conservées. À vérifier dans Unity en 720p, 1080p et mobile avec 156-combat-terrain, 156-resultat-recap, 156-carte-types, 156-fin-domaine et 156-code-coop, puis tester le presse-papiers Relay à deux. Aucun PNG généré. La Taverne est prévue selon l’état actuel des événements.
+ 
+ > **#155 · Étoiles et rattrapage · Codex · relu par Claude · Fait (0.77.0)** — [Comparatif de 280 000 parties](docs/design/etoiles-et-rattrapage.md). E0R3 par défaut, victoire M0 52,66 % (+4,47 points), sorties 67,35 %. Protocole 7. Compilation hors Unity réussie, 458 tests réussis, 7 échecs ManorReferenceTeam identiques à la branche de départ avec substituts. Vérifier dans Unity les scénarios 155-determination et 155-apercu-ennemi sur PC et mobile. Aucun PNG généré.
+diff --git a/docs/BALANCE.md b/docs/BALANCE.md
+index ad61f65..81da5d4 100644
+--- a/docs/BALANCE.md
++++ b/docs/BALANCE.md
+@@ -1,5 +1,21 @@
+ # BALANCE — Chiffrage du prototype
+ 
++## #157 · Profondeur, Éveils uniques et plafond méta · 17 décembre 2026 · Codex
++
++- **Éveils 2★/3★ (`PrototypeAwakenings.cs`).** Les 37 recrues disposent chacune de deux Éveils 2★ mécaniquement distincts (aucun couple en double), d’une transcendance 3★ propre et de 111 noms et phrases d’ambiance uniques. Tableau complet dans [lot-b-profondeur.md](design/lot-b-profondeur.md).
++  - **Équilibre isolé** : méthode `RunSimulation.AwakeningIsolatedBalance` ajoutée dans `BalanceReport.cs` (profil complet M0, E3R0, 400 graines, sortie `Builds/awakenings-157.txt`, garde-fou `<= ±4 pts`). **Chiffres à mesurer par Claude sous Unity.**
++- **Méta-progression plafonnée (+15 % PV) et variété (`CampProfile.cs`, `Camp.cs`, `RunPlan.cs`, `RunEngine.cs`, `RunTicket.cs`, `Mysteries.cs`).**
++  - `HeroTree.HealthBonus` passe de `5 * Unlocked + 3 * DomainLevel` (max +41 %) à `Min(15, 2 * Unlocked + DomainLevel)` (max **+15 %** : +8 % arbre + +7 % Domaine).
++  - Les 7 améliorations du Domaine débloquent des options de variété (relance R1, 1re recrue commune R1 offerte, +2 reliques + relance Repos, relances R8/R15, +2 objets moteurs + remise Marchand −1, +1 veto duo + relance après Mystère, agrandissement R1 −1).
++  - Recalibrage ennemi `RunPlan.EnemyPercent` (~0,90×) : R1–5 `116 → 104`, R6 `78 → 70`, R7 `147 → 132`, R8–13 `125 → 112`, R14 `101 → 91`, R15–21 `158+4k → 142+3k`, R22 `127 → 114`.
++
++| Indicateur M0 (1 000 graines, solo bot raisonnable) | Avant (#151/#154) | Cible #157 | Mesure #157 |
++|---|---:|---:|---:|
++| Profil vierge (0 achat) | 6,8–8,6 % | **≥ 25 %** | *à mesurer par Claude (`RelicControls` / `RogueliteCurve`)* |
++| Profil mi-parcours (6 achats) | 24,7–27,4 % | ≥ vierge (33–46 %) | *à mesurer par Claude* |
++| Profil complet (11 achats, témoin) | 43,0–46,6 % | **41,5–51,5 %** (±5 pts) | *à mesurer par Claude* |
++| Écart isolé max d’un Éveil 2★ | — | **≤ +4,0 pts** | *à mesurer par Claude (`AwakeningIsolatedBalance`)* |
++
+ ## #155 · Étoiles et rattrapage · 17 décembre 2026 · Codex
+ 
+ [Comparatif complet et protocole](design/etoiles-et-rattrapage.md) · 280 000 parties solo, 10 couples E/R, M0 et M4, graines 1 à 1 000 de #151/#154.
+diff --git a/docs/design/heros-et-progression.md b/docs/design/heros-et-progression.md
+index a338ca0..c9bff75 100644
+--- a/docs/design/heros-et-progression.md
++++ b/docs/design/heros-et-progression.md
+@@ -70,7 +70,28 @@ Aurun Steinhart (identifiant **auron**) dispose de **quatre paliers de choix exc
+ 
+ La partie conserve les choix actifs au départ. L’arbre ne donne ni Lueurs ni relance gratuite. Flamme et Élan tactique réunis donnent 40 mana initial. La race du héros reste dans les textes et le catalogue ; le moteur l’ignore pour les familles raciales.
+ 
+-### #133 · Progression du Domaine · 15 décembre 2026 · Codex
++### #157 · Plafond méta PV (+15 %) et déblocages de variété · 17 décembre 2026 · Codex
++
++Pour respecter le principe du GDD (« variété, pas puissance brute ») et éviter de bloquer les nouveaux joueurs (auparavant 6,8–8,6 % de victoires sur profil vierge), le bonus PV méta (`HeroTree.HealthBonus`) est **plafonné à +15 %** au lieu de +41 % :
++
++- **Salle d’armes (4 paliers d’arbre)** : **+2 % PV** par palier acquis (+8 % max), en plus des options exclusives modifiables gratuitement.
++- **Domaine (7 améliorations réparties sur 3 bâtiments)** : **+1 % PV** par amélioration (+7 % max, total plafonné à **+15 %**), et chaque amélioration débloque désormais une **option de variété** réutilisant les systèmes existants :
++
++| Bâtiment | Amélioration | Coût | Prérequis | Option de variété débloquée |
++|---|---|---:|---|---|
++| Salle d’armes | **Relance d’ouverture** (`Front`) | 4 A | — | +1 relance gratuite au round 1 (+1 % PV). |
++| Salle d’armes | **Recrue d’avant-garde** (`Back`) | 4 A | Relance d’ouverture | 1re recrue commune (coût 1) offerte au round 1 (+1 % PV). |
++| Chapelle | **Foyer béni** (`Guard`) | 8 A | — | +2 reliques en réserve de Bibliothèque et relance gratuite en salle Repos même si le Voile est soigné (+1 % PV). |
++| Chapelle | **Souffle d’acte** (`Assault`) | 6 A | Foyer béni | +1 relance gratuite au début des actes II (R8) et III (R15) (+1 % PV). |
++| Atelier de Gromvir | **Remise d’artisan** (`Spur`) | 8 A | — | +2 objets moteurs en réserve de Bibliothèque et −1 lueur sur les objets (non-reliques) du Marchand (+1 % PV). |
++| Atelier de Gromvir | **Droit de veto** (`Incense`) | 6 A | Remise d’artisan | +1 veto par acte en duo (2 au lieu de 1) et relance gratuite après chaque salle Mystère (+1 % PV). |
++| Atelier de Gromvir | **Cadran d’avant-poste** (`Hourglass`) | 6 A | Remise d’artisan | −1 lueur sur le premier agrandissement d’avant-poste au round 1 (+1 % PV). |
++
++- **Badges du Domaine.** Chaque bâtiment proposant au moins un achat accessible avec les Archives disponibles affiche un badge doré (`!` ou `! N`) sur son panonceau (`CampHub.AffordableCount`). La Chapelle et l’Atelier de Gromvir ouvrent directement leurs améliorations au clic.
++- **Rétrocompatibilité des sauvegardes.** Tous les achats `Unlocked` et paliers `Tree` déjà faits restent acquis sans perte. Les anciennes sauvegardes v1–v8 sans champ `DomainMask` migrent silencieusement (`HasDomain` reconstitue le masque depuis `Unlocked`, et un instantané de partie hérité avec `DomainLevel > 0` conserve son repli ordonné).
++- **Recalibrage des vagues (`RunPlan.EnemyPercent`, ~0,90×).** Cible en M0 : profil vierge **≥ 25 %** de victoires, profil complet dans la bande actuelle **±5 points** (mesures à exécuter par Claude, voir [BALANCE.md](../BALANCE.md)).
++
++### #133 · Progression du Domaine (historique, remplacé par #157) · 15 décembre 2026 · Codex
+ 
+ Dans la Salle d’armes, chaque palier acquis ajoute 5 % de PV au héros et à ses recrues, même si son option est désactivée. Les sept améliorations du Domaine coûtent successivement 4, 4, 8, 6, 8, 6 et 6 Archives et ajoutent chacune 3 % de PV. Les bonus s’additionnent avant arrondi inférieur sur les PV après étoiles. Le maximum est de +41 %. Réinitialiser l’arbre retire ses bonus et rend les Archives correspondantes. Le Domaine reste acquis. En duo, chaque joueur apporte ses propres bonus à ses unités.
+ 
+diff --git a/docs/design/lot-b-profondeur.md b/docs/design/lot-b-profondeur.md
+index 6d86273..cab834f 100644
+--- a/docs/design/lot-b-profondeur.md
++++ b/docs/design/lot-b-profondeur.md
+@@ -37,49 +37,50 @@ Les quatre rangs et les options 1 et 2 conservent leurs identifiants. Les profil
+ | Sœur Lysanne | Drain ou soin des voisins | Bouclier ou cible chargée | Soin personnel ou recharge voisine | Groupe ou avant |
+ | Yunnah | Vol ou garde des voisins | Ralentissement ou priorité arrière | Soin personnel ou brume partagée | Inversion ou double invocation |
+ 
+-## Audit des 36 recrues
++## Audit des 37 recrues (#157 · tous distincts)
+ 
+-À 2★, choisir entre les deux colonnes. La frappe étendue valorise les cibles groupées, le soutien dépend du placement des voisins et du déclenchement défensif. À 3★, la transcendance automatique s’ajoute à l’option conservée. Aucune fenêtre supplémentaire. Aucune paire supprimée. Le tableau reprend les effets du catalogue généré.
++À 2★, chaque recrue propose désormais deux Éveils propres, liés à son rôle, sa famille, son élément, ses effets durables ou ses combinaisons — aucun couple 2★ n’est partagé entre deux recrues et les 111 noms et phrases d’ambiance sont uniques. À 3★, la transcendance automatique s’ajoute à l’option conservée. Impact isolé en victoire : **à mesurer par Claude** via `RunSimulation.AwakeningIsolatedBalance` (cible ≤ +4 points par Éveil).
+ 
+-| Recrue | 2★ A | 2★ B | 3★ automatique |
+-|---|---|---|---|
+-| Brikk la Clé | La clé frappe aussi 1 voisin de la cible. | Réparation donne 8 bouclier aux voisins. | Le piège frappe une colonne · 36 dégâts et étourdissement de 50 instants. |
+-| Raider Brok | La hache frappe aussi 1 voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | Le tourbillon frappe les deux rangs ennemis. |
+-| Canon à éther | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les ennemis. |
+-| Crocs-de-Suie | La bombe touche aussi 1 voisin de la cible. | +15 mana au départ. Aux premiers dégâts reçus, se cache 30 instants (15 mana). | Grand pétard étourdit les ennemis de la zone pendant 12 instants. |
+-| Frère repenti | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Dagslys | Le rayon vise l’ennemi qui a le plus d’ATQ. | Prière rend aussi 10 PV aux voisins. | Aube donne aussi 16 de bouclier à tous les alliés. |
+-| Dorchadas | Trait d’ombre vise l’ennemi qui a le plus de mana. | Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime (10 mana). | Voile noir vide le mana d’une colonne ennemie. |
+-| Elena | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les alliés. |
+-| Elise | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Fab | Vise l’ennemi le plus faible. | Défensif · les voisins gagnent 4 bouclier. | Le cri protège tous les alliés. |
+-| Façonneur ailé | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | Le Modelage vole 15 mana à sa cible. |
+-| Fée | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les alliés. |
+-| Haraald | À mi-vie d’un allié, provoque 100 instants et se régénère (4 PV × 2). | Allié à mi-vie ou moins : provoque 60 instants et donne 12 de bouclier aux voisins (10 mana). | Rempart protège les deux rangs alliés. |
+-| Harpie | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Herdoick | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les alliés. |
+-| L’Idole | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les ennemis. |
+-| Ignaf | Le poing étourdit sa cible pendant 10 instants. | À mi-vie, attire les coups 25 instants et gagne 6 armure pour 90 instants. | Éboulement retire aussi 15 mana au premier rang. |
+-| L’Invité | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Ipapip | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les ennemis. |
+-| Kobold mineur | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Sœur Lysanne | Vise l’ennemi le plus faible. | Défensif · les voisins gagnent 6 mana. | Sanctuaire régénère 3 PV pendant 2 actions. |
+-| Miguel Karolos | La chanson réduit l’ATQ de la cible de 2 pendant 40 instants. | Esquive le premier coup et soigne les voisins de 8 PV. | Après l’appel, chaque allié esquive un coup. |
+-| Le Nalthevos | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les ennemis. |
+-| Nox | La dague vise en priorité le rang arrière. | Esquive le coup mortel et se cache 20 instants. | Annihilation vide aussi le mana de la cible. |
+-| Peikko | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 6 mana. | L’Ultime touche tous les ennemis. |
+-| Porte parlante | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | En provoquant, protège les voisins (14 bouclier). |
+-| Rayât | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Ricksack | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les alliés. |
+-| Seredon | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | La phalange donne aussi 15 mana à chacun. |
+-| Simple Paul | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | Le Réveil étourdit aussi tous les ennemis 15 instants. |
+-| Tavernier | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les alliés. |
+-| Tavernière | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | Soigne tous les alliés. |
+-| Thierry | La lance vise l’ennemi qui a le moins de PV. | À mi-vie, esquive et donne 6 mana aux voisins. | La charge traverse deux colonnes ennemies. |
+-| Toltaak | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | L’Ultime touche tous les ennemis. |
+-| Tronc vivant | Frappe aussi un voisin de la cible. | Défensif · les voisins gagnent 4 bouclier. | Après le choc, ralentit de 30 % pour 2 actions. |
+-| Yunnah | Vise l’ennemi le plus faible. | Défensif · les voisins gagnent 4 bouclier. | Inverse les rangs de la colonne visée. |
++| Recrue | 2★ A | 2★ B | 3★ automatique | Impact isolé |
++|---|---|---|---|---|
++| Bibliothécaire | Encre rance · applique Corruption (2 × 3). | Chut dans les rayons · à la 1re Ultime ennemie : 14 bouclier et +10 mana aux voisins (15 mana). | Inventaire général · Prêt prolongé touche aussi un voisin et le rend Muet (1 action). | à mesurer |
++| Brikk la Clé | Clé du caveau · la clé frappe aussi 1 voisin de la cible. | Sceau de fonte · Réparation donne 8 bouclier aux voisins. | Mors de fer · le piège frappe une colonne · 36 dégâts et étourdissement de 50 instants. | à mesurer |
++| Canon à éther | Visée d’éther · marque (+15 % dégâts, 2 actions) et −1 armure (30 instants). | Coque blindée · Spécial · +2 armure (50 instants) et 10 bouclier aux voisins. | Barrage d’éther · Rayon d’éther traverse deux colonnes ennemies. | à mesurer |
++| Crocs-de-Suie | Éclat de lustre · la bombe touche aussi 1 voisin de la cible. | Suie de minuit · +15 mana au départ · aux 1ers dégâts, se cache 30 instants (15 mana). | Bal des braises · Grand pétard étourdit la zone pendant 12 instants. | à mesurer |
++| Dagslys | Feu du vitrail · vise l’ennemi qui a le plus d’ATQ. | Psaume des veilles · Prière rend aussi 10 PV aux voisins. | Aube de nacre · Aube donne aussi 16 bouclier à tous les alliés. | à mesurer |
++| Dorchadas | Œil du vitrail · vise l’ennemi qui a le plus de mana. | Chœur muet · contre la 1re Ultime qui le vise et ses voisins bloquent une Ultime (10 mana). | Nuit sans lune · Voile noir vide le mana d’une colonne ennemie. | à mesurer |
++| Elena | Garde disciplinée · chaque coup octroie 4 bouclier à Elena. | Formation serrée · Spécial · +2 armure (45 instants) aux voisins. | Mobilisation · Ordre de mission protège tous les alliés et donne +8 mana. | à mesurer |
++| Elise | Fil poisseux · applique Poison (2 × 2) et Ralentissement (12 %, 2 actions). | Double mue · aux 1ers dégâts : 12 bouclier et se cache 25 instants (15 mana). | Toile royale · Cocon empoisonne et étourdit la cible et ses voisins. | à mesurer |
++| Fab | Instinct du lion · vise l’ennemi le plus faible et soigne Fab de 4 PV. | Toison solaire · Spécial · +2 ATQ (45 instants) et 6 bouclier aux voisins. | Fierté du lion · Rugissement protège tous les alliés et donne +2 ATQ (40 instants). | à mesurer |
++| Façonneur ailé | Ciseau précis · chaque tir réduit l’ATQ de la cible de 1 (30 instants). | Élan sculptural · +15 mana au départ · Spécial donne +8 mana aux voisins. | Pose longue · Modelage vole 18 mana et marque (+20 % dégâts, 2 actions). | à mesurer |
++| Fée | Pollen lumineux · chaque attaque soigne les voisins alliés de 4 PV. | Rosée du soir · Spécial · applique Régénération (4 PV × 2) aux voisins. | Clairière vive · Floraison régénère tous les alliés. | à mesurer |
++| Frère repenti | Dague de contrition · vise le plus faible et applique Corruption (2 × 2). | Robe de cendre · aux 1ers dégâts : 8 bouclier et +12 mana aux voisins (10 mana). | Grande pénitence · Pénitence applique Corruption (4 × 3) et rend +15 mana. | à mesurer |
++| Haraald | Vœu de garde · à mi-vie d’un allié, provoque 100 instants et Régénération (4 PV × 2). | Fer des grilles · allié à mi-vie : provoque 60 instants et 12 bouclier aux voisins (10 mana). | Enceinte sacrée · Rempart protège les deux rangs alliés. | à mesurer |
++| Harpie | Serres lacérantes · chaque attaque applique Saignement (2 × 2). | Courant ascendant · +15 mana au départ · Spécial donne Hâte (+20 %, 2 actions). | Contre-ut brisé · Fausse note rend aussi l’avant adverse Muet (1 action). | à mesurer |
++| Herdoick | Cadence d’horloger · chaque attaque donne Hâte (+15 %, 2 actions) à Herdoick. | Ressort tendu · +15 mana au départ · Spécial donne Hâte (+20 %, 2 actions) aux voisins. | Plan général · Plan de bataille accélère tous les alliés et donne +10 mana. | à mesurer |
++| Ignaf | Glas de pierre · le poing étourdit sa cible pendant 10 instants. | Peau de gisant · à mi-vie, provoque 25 instants et gagne +6 armure (90 instants). | Chute de la nef · Éboulement retire aussi 15 mana au premier rang. | à mesurer |
++| Ipapip | Givre fin · chaque tir ralentit sa cible de 20 % (2 actions). | Sablier scellé · +10 mana au départ · Spécial esquive aussi le prochain coup. | Hiver éternel · Temps gelé gèle aussi un voisin et retire 15 mana. | à mesurer |
++| Kobold mineur | Fissure de galerie · chaque coup réduit l’armure ennemie de 1 (35 instants). | Lampe à grisou · aux 1ers dégâts : 10 bouclier et +10 mana (10 mana). | Coup de grisou général · Coup de grisou frappe en zone et brûle (3 × 2). | à mesurer |
++| L’Idole | Reflet solitaire · vise un ennemi isolé et gagne +5 mana. | Tain sans faille · esquive le 1er coup reçu et gagne +12 mana (15 mana). | Galerie des glaces · Face à face charme aussi un voisin (+20 instants). | à mesurer |
++| L’Invité | Couvert subtilisé · chaque coup vole 4 mana à sa cible. | Chaise réservée · Spécial · se déclenche deux fois et provoque 25 instants. | Banquet froid · Place réservée frappe tout l’avant adverse et retire 12 mana. | à mesurer |
++| Le Nalthevos | Marteau-pilon · chaque coup réduit l’armure ennemie de 2 (35 instants). | Chaudière blindée · Spécial · provoque 30 instants et +3 armure (50 instants). | Surpression · Pleine vapeur étourdit 10 instants et ralentit de 25 % (2 actions). | à mesurer |
++| Miguel Karolos | Marche funèbre · la chanson réduit l’ATQ de la cible de 2 (40 instants). | Rappel du bal · esquive le 1er coup et soigne les voisins de 8 PV. | Orgue des abysses · après l’appel, chaque allié esquive un coup. | à mesurer |
++| Nox | Dague de velours · la dague vise en priorité le rang arrière. | Sursis · esquive le coup mortel et se cache 20 instants. | Soif du caveau · Annihilation vide aussi le mana de la cible. | à mesurer |
++| Peikko | Viseur calé · vise le plus fort ennemi et le marque (+12 % dégâts, 2 actions). | Surcharge d’atelier · +20 mana au départ · Spécial donne +2 ATQ (45 instants). | Batterie instable · Tourelle instable balaie deux colonnes et brûle (3 × 2). | à mesurer |
++| Porte parlante | Battant claqué · chaque coup étourdit sa cible 6 instants. | Triple serrure · Spécial · se déclenche deux fois avec +2 armure (35 instants). | Courant glacé · en provoquant, donne 14 bouclier aux voisins et Gèle l’ennemi en face. | à mesurer |
++| Raider Brok | Fer du caveau · la hache frappe aussi 1 voisin de la cible. | Mur des défunts · Mur de terre ajoute +2 armure (45 instants) à Brok et ses voisins. | Valse des os · le tourbillon frappe les deux rangs ennemis. | à mesurer |
++| Rayât | Tir traversant · les flèches traversent toute une colonne ennemie. | Flèche de piste · chaque tir marque sa cible (+15 % dégâts subis, 2 actions). | Battue d’hiver · Piste cachée applique aussi Saignement (4 × 2). | à mesurer |
++| Ricksack | Pommeau empoisonné · chaque attaque applique Poison (2 × 3). | Tournée du régent · Spécial · donne +2 ATQ (45 instants) aux voisins. | Toast royal · À la vôtre ! renforce tous les alliés et donne Hâte (+15 %, 2 actions). | à mesurer |
++| Seredon | Lance protectrice · chaque coup octroie 5 bouclier aux voisins alliés. | Serment du Faucon · Spécial · se déclenche deux fois et bloque une Ultime. | Château de lances · la phalange donne aussi 15 mana à chaque allié. | à mesurer |
++| Simple Paul | Sommeil agité · +20 mana au départ · chaque pichenette donne +8 mana. | Longue sieste · Spécial · esquive 2 coups et Régénération (6 PV × 3). | Réveil total · le Réveil étourdit aussi tous les ennemis 15 instants. | à mesurer |
++| Sœur Lysanne | Cierge d’interdit · vise l’ennemi le plus chargé en mana et retire 5 mana. | Veillée du Rempart · Spécial · se déclenche deux fois et +6 mana aux voisins. | Chœur du Rempart · Sanctuaire applique Régénération (3 PV × 2) à tous les alliés. | à mesurer |
++| Tavernier | Louche brûlante · chaque coup applique Brûlure (2 × 2). | Fond de marmite · Spécial · soigne les voisins de 6 PV et Régénération (3 PV × 2). | Tournée générale · Soupe brûlante soigne tout l’avant allié et donne 8 bouclier. | à mesurer |
++| Tavernière | Service rapide · chaque attaque donne +5 mana aux voisins alliés. | Plat du jour · allié à mi-vie : soigne le plus blessé de 14 PV et 6 bouclier (15 mana). | Marmite familiale · Ragoût maison soigne tous les alliés et Régénération (3 PV × 2). | à mesurer |
++| Thierry | Pointe du glas · la lance vise l’ennemi qui a le moins de PV. | Pas du spectre · à mi-vie, esquive et donne 6 mana aux voisins. | Brèche du chœur · la charge traverse deux colonnes ennemies. | à mesurer |
++| Toltaak | Griffe incandescente · chaque coup applique Brûlure (3 × 2). | Écailles d’or pur · Spécial · +3 armure (60 instants) et Régénération (5 PV × 2). | Souffle doré · Voix ennemie balaie deux colonnes et marque (+20 % dégâts, 2 actions). | à mesurer |
++| Tronc vivant | Sève poisseuse · chaque coup ralentit sa cible de 18 % (2 actions). | Cœur de chêne · Spécial · +2 armure (40 instants) et Régénération (5 PV × 3). | Racines profondes · Racines nouées étourdit tout l’avant et ralentit de 25 % (2 actions). | à mesurer |
++| Yunnah | Courant de fond · vise le rang arrière et ralentit de 15 % (2 actions). | Brume épaisse · Spécial · se cache 20 instants et rend +8 mana. | Grande marée · Flux et reflux inverse une colonne et ralentit de 25 % (2 actions). | à mesurer |
+ 
+ ## Contrôle
+ 
+-Voir [les mesures #151](../BALANCE.md). Dans PrototypeShots, vérifier les quatre paliers de l’Ordre (151-familles-paliers), le compteur de couleurs (151-prismatique) et le seuil unique de Paul (151-legendaire-trait). Scénarios préparés hors Unity, rendu à contrôler dans l’éditeur.
++Voir [les mesures #151 et #157](../BALANCE.md). Dans PrototypeShots, vérifier les quatre paliers de l’Ordre (151-familles-paliers), le compteur de couleurs (151-prismatique), le seuil unique de Paul (151-legendaire-trait) et les Éveils propres de Rayât (157-eveils). Scénarios préparés hors Unity, rendu à contrôler dans l’éditeur.
