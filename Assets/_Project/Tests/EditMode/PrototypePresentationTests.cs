@@ -17,9 +17,9 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                // #157 · vagues recalibrées contre l'équipe fixe de l'outil d'équilibrage.
-                var fingerprints = new[] { "EC3BA66FB624E6CB", "E7AA72CCC4155617", "55EDAF40547E23A5",
-                    "F94539CCF8B9AB5A", "34C180606F206AF8", "C4E2DE48534C8DDB", "3ABA073DB7DA4F93" };
+                // #165 · Le replay inclut les boucliers de Relève d’Aurun et Haraald.
+                var fingerprints = new[] { "858CDCE8B5C61027", "7FBC867E16FD4A45", "B5EC794C2289ADAE",
+                    "C3CB394307CB0178", "B604E076FDECB201", "AC9CB876E20CF2D7", "0C9AFD6CC7102759" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

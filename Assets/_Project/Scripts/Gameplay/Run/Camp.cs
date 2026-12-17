@@ -238,6 +238,24 @@ namespace RogueLikeGame.Gameplay.Run
 
         public static HeroTreeTier[] For(int hero) => Trees[hero];
 
+        public static string TalentFamily(string id, int choice) => choice switch
+        {
+            1 => id switch
+            {
+                "peikko" => "chope",
+                "auron" or "lysanne" or "dorchadas" => "labyrinthe",
+                _ => "ordre"
+            },
+            2 => id switch
+            {
+                "fab" => "labyrinthe",
+                "dorchadas" => "atelier",
+                "yunnah" => "reflets",
+                _ => "prismatiques"
+            },
+            _ => null
+        };
+
         public static string Summary(HeroTree tree)
         {
             if (tree.Unlocked == 0) return "0/4 paliers";
@@ -254,9 +272,9 @@ namespace RogueLikeGame.Gameplay.Run
 
     public sealed partial class RunEngine
     {
-        // Les données et les textes conservent la race. Seule la copie de combat est neutre.
+        // Peikko conserve sa race pour la synergie gobeline.
         // Un choix par palier. Les apports de mana de Flamme et d’Élan se cumulent.
-        private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree, int level = 1)
+        public static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree, int level = 1)
         {
             if (u == null) return null;
             if (u.Id is "fab" or "lysanne" or "yunnah") return Guardian(u, tree);
@@ -332,7 +350,8 @@ namespace RogueLikeGame.Gameplay.Run
             return new UnitDefinition(u.Id, u.Name, Race.None, element,
                 u.MaxHealth, attack, u.Speed, u.Armor, u.MaxMana, startingMana,
                 u.CritChancePercent, offensive, defensive, ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
-                preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, principal: true);
+                preferredRow, u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, principal: true,
+                talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));
         }
 
         private static UnitDefinition Guardian(UnitDefinition u, HeroTree tree)
@@ -404,7 +423,8 @@ namespace RogueLikeGame.Gameplay.Run
             }
             return new UnitDefinition(u.Id, u.Name, Race.None, u.Element, hp, attack, u.Speed, armor,
                 u.MaxMana, Math.Min(mana, u.MaxMana), u.CritChancePercent, basic, defense, ult, u.ManaPerAttack,
-                u.ManaPerHitTaken, u.PreferredRow, principal: true);
+                u.ManaPerHitTaken, u.PreferredRow, principal: true,
+                talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));
         }
 
         private static UnitDefinition Companion(UnitDefinition u, HeroTree tree)
@@ -463,9 +483,10 @@ namespace RogueLikeGame.Gameplay.Run
             if (tree.Choice2 == 2) target = TargetRule.EnemyBackRowLowestHealth;
             var offensive = new SkillDefinition(hunter ? "Trait solaire" : brewer ? "Fiole" : "Embuscade",
                 SkillTrigger.EveryTurn, target, effects.ToArray());
-            return new UnitDefinition(u.Id, u.Name, Race.None, element, health, attack, u.Speed, u.Armor,
+            return new UnitDefinition(u.Id, u.Name, u.Id == "peikko" ? u.Race : Race.None, element, health, attack, u.Speed, u.Armor,
                 u.MaxMana, Math.Min(mana, u.MaxMana), u.CritChancePercent, offensive, u.Defensive, ultimate,
-                u.ManaPerAttack, u.ManaPerHitTaken, BoardRow.Back, principal: true);
+                u.ManaPerAttack, u.ManaPerHitTaken, BoardRow.Back, principal: true,
+                talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));
         }
 
         public static void ApplyTree(RunState state, int seat, HeroTree tree)

@@ -1138,65 +1138,55 @@
 .campDrawer.progression .action { margin: 2px 3px; font-size: 16px; min-height: 44px; }
 .progression .unavailable { opacity: 0.65; }
 
-/* #130 · Salle d'armes : 4 paliers de choix exclusifs côte à côte. */
-.progression .treeLead, .progression .treeHint { font-size: 15px; color: #dcd6ec; }
-.treeTier {
-    align-items: stretch;
-    margin: 2px 0;
-    padding: 3px 4px;
-    border-radius: 6px;
-    background-color: rgba(15, 9, 28, 0.55);
+/* #165 · Les deux voies convergent vers le libellé de chaque palier. */
+.progression .treeLead { font-size: 15px; color: #dcd6ec; }
+.campDrawer.progression .talentHeading { font-size: 19px; -unity-font-style: bold; margin: 0 0 4px; }
+.treeTier { height: 72px; justify-content: center; }
+.treeLink {
+    position: absolute;
+    left: 50%; top: 50%; width: 4px; height: 72px;
+    background-color: #856744;
 }
+.treeWest { margin-left: -121px; }
+.treeEast { margin-left: 117px; }
 .treeTierHead {
-    width: 176px;
-    flex-shrink: 0;
-    justify-content: center;
-    padding: 2px 6px;
+    width: 174px; flex-shrink: 0; justify-content: center;
+    background-color: #211932; border-radius: 12px;
+    border-width: 1px; border-color: #776044; padding: 3px 0;
 }
-.campDrawer.progression .treeTierTitle { font-size: 16px; -unity-font-style: bold; margin: 0; }
-.campDrawer.progression .treeTierStatus { font-size: 13px; margin: 1px 0 0 0; }
-.treeOptions { align-items: stretch; }
+.campDrawer.progression .treeTierTitle { font-size: 16px; -unity-font-style: bold; color: #ffda83; margin: 0; }
+.campDrawer.progression .treeTierStatus { font-size: 14px; margin: 0; color: #e6ddfa; }
 .campDrawer.progression .action.treeOption {
-    flex-basis: 0;
-    flex-grow: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    min-height: 66px;
-    height: auto;
-    margin: 2px 4px;
-    padding: 6px 10px;
-    -unity-text-align: upper-left;
+    background-image: none; background-color: rgba(15,9,28,0);
+    height: 66px; margin: 0; padding: 0; border-width: 2px; border-color: transparent;
+    border-radius: 10px; align-items: center; justify-content: flex-start; flex-direction: row;
 }
-.campDrawer.progression .treeOptionTitle {
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: #ffda83;
-    margin: 0 0 2px 0;
-    white-space: normal;
+.campDrawer.progression .action.treeOption.treeLeft { flex-direction: row-reverse; }
+.treeCopy { margin: 0 10px; flex-shrink: 1; }
+.campDrawer.progression .treeOptionTitle { color: #c1bdca; -unity-font-style: bold; margin: 0; }
+.campDrawer.progression .treeBonus { font-size: 14px; color: #90e9ce; margin: 0; }
+.treeLeft .treeCopy Label { -unity-text-align: middle-right; }
+.talentGlow { padding: 4px; border-radius: 14px; flex-shrink: 0; }
+.talentFrame {
+    width: 52px; height: 52px; border-radius: 10px; border-width: 3px;
+    border-color: #766f85; background-color: #211c2c; justify-content: center; align-items: center;
 }
-.campDrawer.progression .treeOptionDesc {
-    font-size: 14px;
-    color: #f4eeff;
-    margin: 0;
-    white-space: normal;
-}
-.campDrawer.progression .action.treeOption.treeActive {
-    border-width: 3px;
-    border-color: #fff2b8;
-}
-.campDrawer.progression .action.treeOption.treeActive .treeOptionTitle,
-.campDrawer.progression .action.treeOption.treeActive .treeOptionDesc {
-    color: #2a1a33;
-    text-shadow: 0 0 0 rgba(0,0,0,0);
-}
-.campDrawer.progression .action.treeOption.treeUnlockable {
-    border-width: 2px;
-    border-color: #bf8957;
+.talentArt { width: 42px; height: 42px; }
+.treeLocked .talentArt { opacity: 0.56; }
+.talentLock { position: absolute; right: -5px; bottom: -5px; background-color: #150f21; border-radius: 4px; }
+.treeUnlockable .talentFrame { border-color: #d09954; }
+.treeActive .talentGlow { background-color: rgba(255,185,57,0.38); }
+.treeActive .talentFrame { border-color: #ffdf71; background-color: #533519; }
+.campDrawer.progression .treeActive .treeOptionTitle { color: #ffe28c; text-shadow: 0 0 5px #996016; }
+.campDrawer.progression .action.treeOption:hover,
+.campDrawer.progression .action.treeOption:focus,
+.campDrawer.progression .action.treeOption.treeArmed { border-color: #98e3e1; background-color: rgba(96,182,208,0.1); }
+.campDrawer.progression .treeHint {
+    min-height: 60px; padding: 4px 12px; font-size: 15px; color: #f3edff;
+    border-radius: 8px; background-color: #191428; flex-shrink: 0;
 }
 .compactHud .campDrawer.progression { left: 4%; width: 92%; top: 12%; bottom: 3%; }
-.compactHud .treeTier { flex-direction: column; }
-.compactHud .treeTierHead { width: auto; }
+.compactHud .treeCopy { margin: 0 3px; }
 
 /* #125 · Dévoilement progressif : case à cocher et bandeau « Nouveau ». */
 .discoveryToggle {

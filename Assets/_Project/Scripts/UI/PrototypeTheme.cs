@@ -769,7 +769,7 @@ namespace RogueLikeGame.UI
             {
                 var progress = lines?.Find(l => l.Data == family) ??
                     new SynergyLine(family, System.Array.Empty<UnitDefinition>());
-                var chip = FamilyChip(families, family, progress);
+                var chip = FamilyChip(families, family, progress, unit.TalentFamily == family.Id);
                 chip.userData = new ChipHelp(T("glossary.Famille") + " " + T("ui.synergy.distinct"));
             }
 
@@ -788,20 +788,24 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private VisualElement FamilyChip(VisualElement parent, RogueLikeGame.Data.SynergyData family, SynergyLine line = null)
+        private VisualElement FamilyChip(VisualElement parent, RogueLikeGame.Data.SynergyData family, SynergyLine line = null,
+            bool talent = false)
         {
             var chip = Box(parent, "row unitChip familyChip");
             Icon(chip, FamilyIcon(family));
-            string name = family.Id switch
+            string name = FamilyName(family);
+            if (talent) name += " · talent";
+            Text(chip, name + (line == null ? "" : $" {line.Count}/{line.Goal}"), "detail");
+            if (line?.Active == true) chip.AddToClassList("familyActive");
+            return chip;
+        }
+
+        private static string FamilyName(RogueLikeGame.Data.SynergyData family) => family.Id switch
             {
                 "gobelins" => "Gobelins", "esprits" => "Esprits", "atelier" => "Atelier",
                 "chope" => "Chope", "ordre" => "Ordre", "labyrinthe" => "Labyrinthe",
                 _ => UiText.Name("synergy." + family.Id + ".name", family.DisplayName)
             };
-            Text(chip, name + (line == null ? "" : $" {line.Count}/{line.Goal}"), "detail");
-            if (line?.Active == true) chip.AddToClassList("familyActive");
-            return chip;
-        }
 
         private static string ComboEffect(UltimateCombo combo) => combo switch
         {

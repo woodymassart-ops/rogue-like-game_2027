@@ -61,6 +61,25 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Tournée : soin des voisins orthogonaux.</summary>
         public const int TourneeHeal = 9;
 
-        public static bool Has(string[] family, UnitDefinition unit) => Array.IndexOf(family, unit.Id) >= 0;
+        // Les recrues homonymes conservent leurs listes du catalogue.
+        public static string HeroClass(string id) => id switch
+        {
+            "auron" or "lysanne" => "ordre",
+            "dagslys" or "dorchadas" => "reflets",
+            "peikko" => "atelier",
+            "yunnah" => "chope",
+            _ => null
+        };
+
+        public static bool HeroHas(string family, UnitDefinition unit) =>
+            family != null && (family == HeroClass(unit.Id) || family == unit.TalentFamily);
+
+        public static bool Has(string[] family, UnitDefinition unit)
+        {
+            if (!unit.Principal) return Array.IndexOf(family, unit.Id) >= 0;
+            return HeroHas(family == Atelier ? "atelier" : family == Chope ? "chope" :
+                family == Reflets ? "reflets" : family == Labyrinthe ? "labyrinthe" :
+                family == Ordre ? "ordre" : family == Prismatiques ? "prismatiques" : null, unit);
+        }
     }
 }

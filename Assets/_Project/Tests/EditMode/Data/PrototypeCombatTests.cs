@@ -21,6 +21,42 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(_database.Validate(), Is.Empty);
         }
 
+        [TestCase(0, "celeste,ordre")]
+        [TestCase(1, "celeste,reflets")]
+        [TestCase(2, "atelier,gobelins")]
+        [TestCase(3, "neant,reflets")]
+        [TestCase(4, "celeste")]
+        [TestCase(5, "celeste,ordre")]
+        [TestCase(6, "chope")]
+        public void HeroFamiliesFollowTheThirdTier(int index, string expected)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22, hero: index);
+            var families = _database.Entries.OfType<SynergyData>();
+            var tree = HeroTree.WithChoices(3);
+            tree.Hero = index;
+            foreach (int choice in new[] { 0, 1, 2 })
+            {
+                var run = engine.Create(165);
+                tree.Choice3 = choice;
+                RunEngine.ApplyTree(run, 0, tree);
+                run = UnityEngine.JsonUtility.FromJson<RunState>(UnityEngine.JsonUtility.ToJson(run));
+                Assert.IsTrue(engine.ValidateLoad(run).Success);
+                var hero = run.Players[0].Units.Single(u => u.Hero);
+                var def = engine.PreparedDefinition(run, hero, 0);
+                var lines = SynergyView.Lines(families, new[] { def, def });
+                var ids = expected.Split(',').ToList();
+                if (choice != 0) ids.Add(HeroTreeCatalog.TalentFamily(def.Id, choice));
+                CollectionAssert.AreEquivalent(ids, lines.Select(l => l.Data.Id));
+                Assert.IsTrue(lines.All(l => l.Count == 1));
+                foreach (var group in new[] { CombatFamilies.Ordre, CombatFamilies.Atelier,
+                    CombatFamilies.Chope, CombatFamilies.Reflets, CombatFamilies.Labyrinthe, CombatFamilies.Prismatiques })
+                {
+                    var data = families.Single(s => s.Units.SequenceEqual(group));
+                    Assert.AreEqual(ids.Contains(data.Id), CombatFamilies.Has(group, def));
+                }
+            }
+        }
+
         [Test]
         public void HeroNameIsConsistentAcrossVisibleTexts()
         {
@@ -192,13 +228,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // #159 · Dès R5, Aurun niveau 2 lance Essence partagée à 16 dégâts et 12 soins.
-        [TestCase(1, CombatOutcome.Victory, 90, "0397E2492AD0FD6C")]
-        [TestCase(2, CombatOutcome.Victory, 120, "A93405F014423351")]
-        [TestCase(3, CombatOutcome.Victory, 100, "70E9EA06AA01DB23")]
-        [TestCase(4, CombatOutcome.Victory, 144, "1AD1A722044B29DC")]
-        [TestCase(5, CombatOutcome.Victory, 225, "6693A648E860CED8")]
-        [TestCase(6, CombatOutcome.Victory, 168, "EB760F4E3F8E81A0")]
-        [TestCase(7, CombatOutcome.Defeat, 380, "A57D4E56FDBC1BD9")]
+        [TestCase(1, CombatOutcome.Victory, 90, "12E2AE55C02A90B8")]
+        [TestCase(2, CombatOutcome.Victory, 120, "AAE2946A57E891DC")]
+        [TestCase(3, CombatOutcome.Victory, 100, "70EC9D35746C02CE")]
+        [TestCase(4, CombatOutcome.Victory, 144, "233BBCA3EEA6890D")]
+        [TestCase(5, CombatOutcome.Victory, 228, "47817DA2B1C955E0")]
+        [TestCase(6, CombatOutcome.Victory, 168, "00741619C4E9F994")]
+        [TestCase(7, CombatOutcome.Defeat, 400, "488B293A561F529C")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

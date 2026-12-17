@@ -1,3 +1,11 @@
+> #165 · Codex · relu par Claude · Fait (0.87.0)
+>
+> Sept héros avec une ou deux familles de base et une famille au choix au palier 3. Fiche, rail des synergies et arbre vertical du Domaine avec aperçu au survol, au focus et avant confirmation tactile. [Brief des 56 icônes](docs/design/icones-talents.md) et [règles](docs/DECISIONS.md). Pas de modification des recrues, de l’échelle des sprites ni de DrawTerrain.
+>
+> Contrôle M0 R22, graines 2001–4000, bot raisonnable, Rival 1, E0R3, 3/10 reliques, hors Découverte. Solo 662 → 709 sur 2 000 (33,10 → 35,45 %, +2,35 pts), duo 594 → 591 (29,70 → 29,55 %, −0,15 pt). Pas de compensation. Empreintes des formations fixes actualisées pour les boucliers de Relève d’Aurun avec Haraald. Les sept issues de référence restent identiques, durées modifiées en R5 et R7.
+>
+> 694 tests EditMode hors Unity réussis. Compilation C# jeu et démo réussie. Protocole coop 11 et journal 4, chargement des anciens combats concernés au début du replay. Scénarios PrototypeShots `165-arbre-talents` et `165-familles-heros` ajoutés. À contrôler dans Unity en 720p et 1080p, au tactile et avec les icônes finales. Aucun PNG généré par Codex.
+
 > #164b · Codex · relu par Claude · Fait (0.86.0)
 >
 > Le bouton et le HUD distinguent la salle actuelle de la destination. Après une visite, la carte s’ouvre même pour une sortie unique. Confirmer laisse le pion sur place et rend la main pour préparer l’équipe. Aucun envoi automatique de Prêt. Moteur et sauvegardes inchangés.

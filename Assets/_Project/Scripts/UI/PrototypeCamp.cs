@@ -410,7 +410,7 @@ namespace RogueLikeGame.UI
                         ui.Bestiary(drawer, p, Close);
                         return;
                     }
-                    Text(drawer, Sites[(int)selected].title, "gold center");
+                    Text(drawer, selected == CampPlace.Tent ? "Salle d’armes   ·   +2 % PV par palier" : Sites[(int)selected].title, "gold center");
                     ui.CampOffers(drawer, p, selected, _ =>
                     {
                         bool ok = demo != null || WriteCamp(p);
@@ -692,6 +692,40 @@ namespace RogueLikeGame.UI
                 }
         }
 
+        private static string Specialty(int hero) => hero switch
+        {
+            1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
+            2 => "Alchimiste · fioles de poison ou de feu et transformation du terrain",
+            3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
+            4 => "Lion de lumière · rugit pour protéger le premier rang",
+            5 => "Dernier Rempart · boucliers et une résurrection par combat",
+            6 => "Port Vaillant · invoque un esprit, attire et repousse",
+            _ => "Lances d’argent · protection, Flamme ou Néant"
+        };
+
+        private static readonly string[] TalentColors =
+            { "#9edaff", "#ffcf63", "#a9eb72", "#c89aff", "#ff9957", "#ffe4ae", "#6ce3dd" };
+
+        private static void TalentArt(Button button, string id, int tier, int choice, bool locked)
+        {
+            var glow = Box(button, "talentGlow");
+            var frame = Box(glow, "talentFrame");
+            var texture = Resources.Load<Texture2D>($"HeroTalents/{id}/{tier}-{choice}");
+            if (texture == null)
+            {
+                string symbol = (tier, choice) switch
+                {
+                    (1, 1) => "Flame", (1, 2) => "Mana", (2, 1) => "Sword", (2, 2) => "Rare",
+                    (3, 1) => "Shield", (3, 2) => "Heart", (4, 1) => "Celestial", _ => "Void"
+                };
+                texture = Resources.Load<Texture2D>("Manor/" + symbol) ??
+                    PrototypeGlyphs.Get(choice == 1 ? PrototypeGlyphs.Star : PrototypeGlyphs.Awakening);
+            }
+            var art = Add(frame, new Image { image = texture, scaleMode = ScaleMode.ScaleToFit }, "talentArt");
+            if (!button.ClassListContains("treeActive")) art.tintColor = new Color(.62f, .60f, .66f);
+            if (locked) Glyph(frame, PrototypeGlyphs.Lock, 2, "talentLock");
+        }
+
         private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save,
             string message, Action depart, bool duo = false)
         {
@@ -701,8 +735,14 @@ namespace RogueLikeGame.UI
                 HeroSelector(panel, p, () => save(false), duo);
             if (tab == CampPlace.Tent)
             {
-                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +2 % PV par palier · plafond méta +{HeroTree.MaxHealthBonus} % · Choix modifiable gratuitement", "center wrap treeLead");
-                var hint = new Label("Débloque les paliers dans l’ordre (4, 8, 12, 16 Archives), puis change d’option gratuitement.");
+                int hero = p.Tree.Hero;
+                string id = Heroes.Id(hero);
+                var preview = RunEngine.HeroDefinition(DataFor(id).ToDefinition(), p.Tree);
+                var families = Synergies.Where(s => SynergyView.Belongs(s, preview)).Select(FamilyName);
+                var heading = Text(panel, $"{Heroes.Name(hero)}  ·  {Specialty(hero).Split('·')[0].Trim()}   |   {string.Join("  +  ", families)}", "center talentHeading");
+                if (ColorUtility.TryParseHtmlString(TalentColors[hero], out var accent)) heading.style.color = accent;
+                var hint = new Label { enableRichText = true, pickingMode = PickingMode.Ignore };
+                Button armed = null;
                 foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
                 {
                     int tierIndex = tier.Tier;
@@ -712,21 +752,34 @@ namespace RogueLikeGame.UI
                     int activeChoice = p.Tree.Choice(tierIndex);
 
                     var row = Box(panel, "row treeTier");
+                    if (tierIndex < HeroTree.TierCount)
+                    {
+                        Box(row, "treeLink treeWest").pickingMode = PickingMode.Ignore;
+                        Box(row, "treeLink treeEast").pickingMode = PickingMode.Ignore;
+                    }
                     var head = Box(row, "treeTierHead");
-                    Text(head, $"Palier {tierIndex} · {tier.Title}", "gold treeTierTitle");
-                    string headStatus = unlocked
-                        ? (activeChoice == 0 ? $"Base · {tier.BaseSummary}" : "Débloqué · gratuit")
-                        : nextTier ? $"{tier.Cost} Archives" : $"Verrouillé · {tier.Cost} A";
-                    Text(head, headStatus, unlocked ? "detail treeTierStatus" : "muted treeTierStatus");
-
-                    var optionsBox = Box(row, "row treeOptions grow");
+                    Text(head, $"{tierIndex} · {tier.Title}", "center treeTierTitle");
+                    Text(head, unlocked ? (activeChoice == 0 ? tier.BaseSummary : "Gratuit") :
+                        $"{tier.Cost} Archives", "center treeTierStatus");
                     for (int optIndex = 1; optIndex <= HeroTree.OptionsPerTier; optIndex++)
                     {
                         int chosenOption = optIndex;
                         var option = tier.GetOption(optIndex);
                         bool active = p.Tree.IsActive(tierIndex, optIndex);
-                        var button = Click(optionsBox, "", () =>
+                        string added = tierIndex == 3 ? HeroTreeCatalog.TalentFamily(id, chosenOption) : null;
+                        string bonus = added == null ? "" : "+1 " + FamilyName((SynergyData)_database.FindById(added));
+                        Button button = null;
+                        bool touch = false;
+                        button = Click(row, "", () =>
                         {
+                            if ((_mobile || touch) && armed != button)
+                            {
+                                armed?.RemoveFromClassList("treeArmed");
+                                armed = button;
+                                armed.AddToClassList("treeArmed");
+                                Explain();
+                                return;
+                            }
                             if (unlocked)
                             {
                                 int target = active ? 0 : chosenOption;
@@ -744,30 +797,35 @@ namespace RogueLikeGame.UI
                             }
                         }, "choice grow treeOption", quiet: true);
 
-                        string badge = active ? " · Actif" : unlocked ? "" : $" · {tier.Cost} A";
-                        var title = Text(button, option.Name + badge, "treeOptionTitle");
-                        title.pickingMode = PickingMode.Ignore;
-                        var desc = Text(button, option.Description, "treeOptionDesc");
-                        desc.pickingMode = PickingMode.Ignore;
-
-                        button.EnableInClassList("primary", active);
+                        if (chosenOption == 1)
+                        {
+                            row.Insert(row.IndexOf(head), button);
+                            button.AddToClassList("treeLeft");
+                        }
                         button.EnableInClassList("treeActive", active);
+                        button.EnableInClassList("treeLocked", !unlocked);
                         button.EnableInClassList("treeUnlockable", canAfford);
-                        button.EnableInClassList("unavailable", !unlocked && !canAfford);
-
-                        void Explain() => hint.text = active
-                            ? $"{option.Name} (actif) · Cliquer pour revenir au trait de base ({tier.BaseSummary})."
-                            : unlocked
-                                ? $"{option.Name} · Changement gratuit (remplace l’autre option du palier {tierIndex})."
-                                : canAfford
-                                    ? $"Débloquer le palier {tierIndex} pour {tier.Cost} Archives avec {option.Name}."
-                                    : nextTier
-                                        ? $"Archives insuffisantes ({tier.Cost} nécessaires) pour le palier {tierIndex}."
-                                        : $"Débloque d’abord le palier {tierIndex - 1} ({tier.Cost} Archives).";
+                        TalentArt(button, id, tierIndex, chosenOption, !unlocked);
+                        var copy = Box(button, "treeCopy");
+                        Text(copy, (active ? "✓ " : "") + option.Name, "treeOptionTitle");
+                        if (bonus.Length > 0) Text(copy, bonus, "treeBonus");
+                        foreach (var child in button.Query<VisualElement>().ToList())
+                            if (child != button) child.pickingMode = PickingMode.Ignore;
+                        void Explain()
+                        {
+                            string action = active ? $"Retour à la base · {tier.BaseSummary}" :
+                                unlocked ? "Sélection gratuite" : canAfford ? $"Débloquer · {tier.Cost} Archives" :
+                                nextTier ? $"Il manque {tier.Cost - p.Archives} Archives" : $"Palier {tierIndex - 1} requis";
+                            string confirm = armed == button && (unlocked || canAfford) ? " · Retoucher pour confirmer" : "";
+                            hint.text = $"<b><color={TalentColors[hero]}>{option.Name}</color></b>   {bonus}   ·   {action}{confirm}\n{option.Description}";
+                        }
+                        button.RegisterCallback<PointerDownEvent>(e => touch = e.pointerType == UnityEngine.UIElements.PointerType.touch, TrickleDown.TrickleDown);
                         button.RegisterCallback<PointerEnterEvent>(_ => Explain());
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
+                hint.text = "Survolez ou touchez un talent pour lire son effet.";
+                Add(panel, hint, "center wrap treeHint");
                 // #157 : Domaine (options de variété, +1 % PV par amélioration, plafond +15 %) et réinitialisation sur une rangée.
                 var tentUpgrades = CampHub.UpgradesAt(CampPlace.Tent);
                 var nextTent = Array.Find(tentUpgrades, u => !p.Owns(u.Choice));
@@ -838,16 +896,7 @@ namespace RogueLikeGame.UI
             }
             else if (tab == CampPlace.Gate)
             {
-                string specialty = p.Tree.Hero switch
-                {
-                    1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
-                    2 => "Alchimiste · fioles de poison ou de feu et transformation du terrain",
-                    3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
-                    4 => "Lion de lumière · rugit pour protéger le premier rang",
-                    5 => "Dernier Rempart · boucliers et une résurrection par combat",
-                    6 => "Port Vaillant · invoque un esprit, attire et repousse",
-                    _ => "Lances d’argent · protection, Flamme ou Néant"
-                };
+                string specialty = Specialty(p.Tree.Hero);
                 Text(panel, $"{Heroes.Name(p.Tree.Hero)} · {specialty}", "center wrap treeLead");
                 Text(panel, $"Menace {p.Threat}{(p.Threat == 0 ? " · " + Constraints[0] : "")} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
                 var levels = Box(panel, "row");

@@ -177,6 +177,12 @@ namespace RogueLikeGame.UI
             row.ElementAt(0).RemoveFromHierarchy();
             Icon(row, FamilyIcon(line.Data));
             row.Q<Image>()?.SendToBack();
+            if (line.Members.Any(m => m.Principal))
+            {
+                var star = Glyph(row, PrototypeGlyphs.Star, 1);
+                star.style.position = Position.Absolute;
+                star.style.top = star.style.right = 2;
+            }
             foreach (var item in row.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
             row.pickingMode = PickingMode.Position;
             _familyTips[line.Data] = Tooltip(row, true, false, () => FamilyTip(line));
@@ -205,7 +211,8 @@ namespace RogueLikeGame.UI
             }
             if (line.Data.Races.Count > 0)
                 Text(_tip, T("ui.synergy.races", string.Join(", ", line.Data.Races.Select(r => UiText.Name("race." + r, r.ToString())))), "detail");
-            Text(_tip, T("ui.synergy.members", string.Join(", ", line.Members.Select(m => m.Name))), "detail");
+            Text(_tip, T("ui.synergy.members", string.Join(", ", line.Members.Select(m =>
+                !m.Principal ? m.Name : m.Name + (m.TalentFamily == line.Data.Id ? " ★ talent" : " ★ héros")))), "detail");
             var waiting = Player.Units.Where(u => u.OnBench).Select(u => _session.Run.Engine.PreparedDefinition(State, u, Me))
                 .Where(d => SynergyView.Progresses(line.Data, line.Members, d)).Select(d => d.Name).Distinct().ToList();
             if (waiting.Count > 0) Text(_tip, T("ui.synergy.bench", string.Join(", ", waiting)), "detail muted");

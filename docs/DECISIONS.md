@@ -122,3 +122,9 @@ Woody accepte l'orientation du [roster JDR](design/roster-jdr.md) : 8 familles, 
 ## 2026-12-17 — #160 · Charme et Éveil — Woody, mise en œuvre Codex
 
 Le charme reporte l’Éveil jusqu’à la première impulsion effective sur une cible valide. Cette impulsion purifie la Corruption une seule fois par porteur et par combat. Le journal et la simulation utilisent la même action de déclenchement. Protocole coop 9 pour séparer les versions du moteur. À la reprise, un journal antérieur à la version 2 avec Éveil déployé repart au début du combat pour éviter un curseur décalé.
+
+## 2026-12-17 — #165 · Familles des héros — Woody, mise en œuvre Codex
+
+Chaque héros compte une fois par famille sur le plateau. Aurun apporte Céleste et Ordre, Dagslys Céleste et Reflets, Peikko Gobelins et Atelier, Dorchadas Néant et Reflets, Fab Céleste, Sœur Lysanne Céleste et Ordre, Yunnah Chope. La spécialisation élémentaire d’Aurun remplace Céleste et conserve Ordre. Dagslys peut retrouver Prismatiques au palier 3. Les recrues gardent les familles de leur fiche d’origine.
+
+Au palier 3, chaque choix ajoute une famille liée à la technique. Revenir au trait de base la retire. Le jeu déduit cette famille des choix déjà sauvegardés. Le protocole coop 11 sépare les simulations incompatibles. Le journal 4 reprend au premier événement les anciens combats susceptibles d’avoir changé, sans perdre la progression.

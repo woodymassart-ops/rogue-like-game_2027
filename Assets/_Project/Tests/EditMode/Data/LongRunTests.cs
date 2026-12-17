@@ -649,11 +649,29 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var original = NewRun();
             original.State.Round = round;
             Assert.IsTrue(original.Apply(Command.Ready(0, round)).Success);
-            string json = original.Save(3).Replace("\"ReplayVersion\":3", "\"ReplayVersion\":2");
+            string json = original.Save(3).Replace("\"ReplayVersion\":4", "\"ReplayVersion\":2");
             var restored = NewRun();
             Assert.IsTrue(restored.TryLoad(json, out int cursor));
             Assert.AreEqual(expectedCursor, cursor);
             Assert.AreEqual(original.RunId, restored.RunId);
+        }
+
+        [Test]
+        public void LegacyFamilyJournalRestartsWithoutLosingTheTeam()
+        {
+            UI.SoloRun NewRun() => new UI.SoloRun(_engine, 165, r => PrototypeManor.Enemies(_db, r));
+            var original = NewRun();
+            var state = original.State;
+            var hero = original.Player.Units.Single(u => u.Hero);
+            original.Player.Units.Add(new RunUnit { Id = "haraald", InstanceId = state.NextUnitId++,
+                Stars = 1, Column = (hero.Column + 1) % RunEngine.ColumnsPerPlayer, Row = BoardRow.Front });
+            Assert.IsTrue(original.Apply(Command.Ready(0, 1)).Success);
+            string json = original.Save(3).Replace("\"ReplayVersion\":4", "\"ReplayVersion\":3");
+            var loaded = NewRun();
+            Assert.IsTrue(loaded.TryLoad(json, out int cursor));
+            Assert.AreEqual(0, cursor);
+            Assert.AreEqual(original.RunId, loaded.RunId);
+            Assert.AreEqual(original.Combat.Fingerprint, loaded.Combat.Fingerprint);
         }
 
         [Test]

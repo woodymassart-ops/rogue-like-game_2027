@@ -1,0 +1,289 @@
+{
+  "character": "idole",
+  "canvas": [
+    104,
+    71
+  ],
+  "anchor": [
+    27,
+    69
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/idole_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "idole_idle_sheet.png",
+      "frameSize": [
+        104,
+        71
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            4,
+            52,
+            69
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            3,
+            55,
+            69
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            2,
+            58,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            56,
+            69
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "idole_attack_sheet.png",
+      "frameSize": [
+        104,
+        71
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            6,
+            51,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            5,
+            63,
+            66
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            5,
+            82,
+            66
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            5,
+            102,
+            66
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            52,
+            66
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "idole_hit_sheet.png",
+      "frameSize": [
+        104,
+        71
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            1,
+            67,
+            65
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            9,
+            55,
+            64
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "idole_death_sheet.png",
+      "frameSize": [
+        104,
+        71
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            1,
+            51,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            6,
+            58,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            74,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            36,
+            91,
+            71
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "idole_ultimate_sheet.png",
+      "frameSize": [
+        104,
+        71
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            67,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            70,
+            63
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            87,
+            63
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            1,
+            94,
+            66
+          ]
+        }
+      ]
+    }
+  }
+}

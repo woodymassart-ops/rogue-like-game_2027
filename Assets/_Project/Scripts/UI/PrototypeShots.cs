@@ -369,7 +369,7 @@ namespace RogueLikeGame.UI
                     if (name == "164-fusion-celebree" && _fusionOverlay?.Q(className: "fusionBanner") == null)
                         throw new InvalidOperationException("Célébration absente");
                     bool ending = name is "06-fin" or "163-fin-demo" or "164-victoire";
-                    if (ending || name is "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
+                    if (ending || name is "34-campement" or "34c-arbre" or "165-arbre-talents" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
                         var panel = _session.Page.Q(className: ending ? "ending" : "campDrawer");
                         if (panel == null || ending &&
@@ -388,8 +388,11 @@ namespace RogueLikeGame.UI
                                 b.worldBound.xMax > panel.worldBound.xMax + 1) ||
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
-                        if (name == "34c-arbre" || name.StartsWith("137-arbre-") || name.StartsWith("138-arbre-"))
+                        if (name == "165-arbre-talents" || name == "34c-arbre" || name.StartsWith("137-arbre-") || name.StartsWith("138-arbre-"))
                         {
+                            if (!_mobile) CheckZonesWithin(panel.worldBound, buttons.ToArray());
+                            if (panel.Query<Image>(className: "talentArt").ToList().Count(i => i.image != null) != 8)
+                                throw new InvalidOperationException("Icônes de talents incomplètes");
                             var tiers = panel.Query<VisualElement>(className: "treeTier").ToList();
                             if (tiers.Count != HeroTree.TierCount)
                                 throw new InvalidOperationException("Quatre paliers attendus dans la Salle d’armes");
@@ -1451,6 +1454,7 @@ namespace RogueLikeGame.UI
             yield return capture("34-campement");
             Camp(demo, CampPlace.Tent);
             yield return capture("34c-arbre");
+            yield return capture("165-arbre-talents");
             Camp(demo, CampPlace.Gate);
             yield return capture("34d-menace");
             demo.Archives = 80;
@@ -1474,6 +1478,14 @@ namespace RogueLikeGame.UI
             Prepare();
             yield return null;
             yield return capture("138-recrues");
+            RunEngine.ApplyTree(State, 0, HeroTree.WithChoices(3, c3: 1));
+            RefreshPreparation(false);
+            yield return null;
+            var principal = _unitCells.First(x => x.unit.Hero);
+            var definition = _session.Run.Engine.PreparedDefinition(State, principal.unit, 0);
+            Inspect(principal.cell, definition, false, bearer: principal.unit)();
+            yield return capture("165-familles-heros");
+            HideTip();
         }
 
         /// <summary>
