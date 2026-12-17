@@ -126,7 +126,7 @@ namespace RogueLikeGame.UI
                 var icons = tile.RestIcons;
                 int items = EnemyAt(entry.Key.Item1, entry.Key.Item2).Items?.Count ?? 0;
                 int expected = items + (tile.Terrain == TerrainKind.None ? 0 : 1);
-                if (icons.childCount != expected || tile.TerrainBand?.resolvedStyle.opacity > 0)
+                if (icons.childCount != expected || tile.TerrainBand?.resolvedStyle.opacity > .85f)
                     throw new InvalidOperationException($"Indicateurs ennemis incorrects au repos en {entry.Key}");
                 foreach (var icon in icons.Children())
                 {

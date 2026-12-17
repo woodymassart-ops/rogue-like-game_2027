@@ -131,6 +131,10 @@ namespace RogueLikeGame.UI
 
         public static Texture2D TerrainIcon(TerrainKind kind) => LoadResource(TerrainIconPath(kind));
 
+        // Sol dessiné posé sous la case (Woody, 17/12 : « vrai changement de terrain »).
+        public static Texture2D TerrainFloor(TerrainKind kind) =>
+            TerrainIconPath(kind) is string path ? LoadResource(path + "-sol") : null;
+
         public static Texture2D RelicIcon(ExpeditionRelic relic) => LoadResource(RelicIconPath(relic));
 
         public static Texture2D AuronWalk(string direction, int frame, string hero = "Auron") => LoadResource(AuronWalkPath(direction, frame, hero));

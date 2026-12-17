@@ -329,9 +329,24 @@ namespace RogueLikeGame.UI
             band.pickingMode = PickingMode.Ignore;
             SetBounds(band, feet.x * Logical - half, feet.y * Logical - 20, 2 * half, 40);
             band.style.position = Position.Absolute;
-            band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
-            band.style.borderTopColor = band.style.borderBottomColor =
-                band.style.borderLeftColor = band.style.borderRightColor = color;
+            var floor = PrototypeGlyphs.TerrainFloor(cell.Kind);
+            if (floor != null)
+            {
+                // Le sol dessiné remplace l'ovale coloré ; même rectangle, un peu plus haut pour garder ses proportions.
+                SetBounds(band, feet.x * Logical - half, feet.y * Logical - half * .38f, 2 * half, half * .76f);
+                band.style.backgroundColor = Color.clear;
+                band.style.borderTopWidth = band.style.borderBottomWidth =
+                    band.style.borderLeftWidth = band.style.borderRightWidth = 0;
+                var ground = Add(band, new Image { image = floor, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore }, "terrainFloor");
+                ground.style.position = Position.Absolute;
+                ground.style.left = ground.style.top = ground.style.right = ground.style.bottom = 0;
+            }
+            else
+            {
+                band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
+                band.style.borderTopColor = band.style.borderBottomColor =
+                    band.style.borderLeftColor = band.style.borderRightColor = color;
+            }
             var marker = Box(_terrainIcons, "terrainFoot");
             marker.pickingMode = PickingMode.Ignore;
             marker.style.position = Position.Absolute;
@@ -404,7 +419,9 @@ namespace RogueLikeGame.UI
             {
                 if (TerrainBand != null)
                 {
-                    float opacity = _hover || panel.focusController.focusedElement == this ? 1 : 0;
+                    // Un sol dessiné reste visible sous l'ennemi ; il s'éclaire au survol.
+                    float rest = TerrainBand.Q(className: "terrainFloor") != null ? .8f : 0;
+                    float opacity = _hover || panel.focusController.focusedElement == this ? 1 : rest;
                     if (TerrainBand.style.opacity.value != opacity) TerrainBand.style.opacity = opacity;
                 }
                 Texture2D art = null;
@@ -477,7 +494,7 @@ namespace RogueLikeGame.UI
                             terrain.Row == row && terrain.Column == column)
                         {
                             tile.TerrainBand = layer;
-                            layer.style.opacity = 0;
+                            layer.style.opacity = layer.Q(className: "terrainFloor") != null ? .8f : 0;
                             var marker = _terrainIcons.Children().First(m => m.userData == layer);
                             marker.style.display = DisplayStyle.None;
                             var icon = Add(icons, new Image { image = marker.Q<Image>()?.image,
