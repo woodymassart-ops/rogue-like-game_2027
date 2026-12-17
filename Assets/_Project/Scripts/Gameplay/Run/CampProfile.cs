@@ -172,7 +172,16 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class CampProfile
     {
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
+        public List<string> Discovered = new List<string>();
+        public int DiscoveryCount => Discovered.Count;
+
+        public bool Discover(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id) || Discovered.Contains(id)) return false;
+            Discovered.Add(id);
+            return true;
+        }
 
         // Les Archives achètent les paliers du groupe. Chaque héros mémorise ses options.
         public HeroTree[] Builds = new HeroTree[Heroes.Count];
@@ -341,7 +350,8 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public bool Validate() =>
-            Version == CurrentVersion && KnownRelics is >= 3 and <= RunEngine.TotalRelics &&
+            Version == CurrentVersion && Discovered != null && !Discovered.Any(string.IsNullOrWhiteSpace) &&
+            Discovered.Distinct().Count() == DiscoveryCount && KnownRelics is >= 3 and <= RunEngine.TotalRelics &&
             KnownEngineItems is >= 2 and <= RunEngine.TotalEngineItems && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
@@ -360,7 +370,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Kit = default;
                 Version = 2;
             }
-            if (Version is not (2 or 3 or 4 or 5 or 6 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
+            if (Version is not (2 or 3 or 4 or 5 or 6 or 7 or CurrentVersion) || Archives < 0 || Paid == null || Unlocked == null ||
                 !Kit.Valid || !Owns(Kit.Talent) || !Owns(Kit.Ultimate) || !Owns(Kit.Tool) ||
                 !Unlocked.TrueForAll(c => Price(c) >= 0) ||
                 (uint)MaxThreat > 5 || (uint)Threat > MaxThreat || SeenTopicsMask < 0) return false;
@@ -405,6 +415,11 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Builds = new HeroTree[Heroes.Count];
                 Tree.Hero = 0;
+                Version = 7;
+            }
+            if (Version == 7)
+            {
+                Discovered = new List<string>();
                 Version = CurrentVersion;
             }
             // Les premiers profils v7 n’avaient que quatre héros.

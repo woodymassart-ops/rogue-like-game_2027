@@ -245,18 +245,27 @@ namespace RogueLikeGame.UI
                             throw new InvalidOperationException("Bande de terrain absente ou pastille encore visible au focus");
                     }
                     if (name == "146-glossaire" && (_definition.resolvedStyle.display == DisplayStyle.None ||
-                        !_definition.text.Contains(UiText.T(_mobile ? "glossary.Rival" : "glossary.Mana"))))
+                        !_definition.text.Contains(UiText.T("glossary.Mana"))))
                         throw new InvalidOperationException("Infobulle du glossaire absente");
                     if (name == "17-menu") CheckMenuLayout();
-                    if (!_mobile && name == "145-fiche")
+                    if (name == "145-fiche" || name == "153-fiche")
                     {
                         var buy = _tip.Q<Button>(className: "unitBuy");
                         var close = _tip.Q<Button>(className: "unitClose");
                         if (!_tipPinned || buy == null || close == null || buy.isElided || _tip.worldBound.height <= 0)
                             throw new InvalidOperationException("Fiche épinglée ou commandes manquantes");
+                        if (name == "153-fiche" && (_tip.Q(className: "familyChip")?.Q<Image>() == null ||
+                            _tip.Q(className: "comboChip")?.Query<Image>().ToList().Count != 2))
+                            throw new InvalidOperationException("Icônes de famille ou de combinaison absentes");
                         CheckZones(_tip);
                         CheckZonesWithin(_tip.worldBound, new VisualElement[] { buy, close });
                     }
+                    if (name == "153-bestiaire" && !_session.Page.Query<Button>(className: "archiveCard")
+                        .ToList().Any(b => !b.enabledSelf))
+                        throw new InvalidOperationException("Silhouettes absentes du Bestiaire");
+                    if (name == "153-bestiaire-detail" && (_session.Page.Q<Image>(className: "archivePortrait")?.image == null ||
+                        _session.Page.Q<Label>(className: "archiveStory")?.text != UiText.Story(Heroes.Id(0), "bio")))
+                        throw new InvalidOperationException("Portrait ou chronique absent du Bestiaire");
                     if (name == "145-boutique")
                         foreach (var card in _shop.Query<Button>(className: "buySurface").ToList())
                             if (card.Q<Image>(className: "rangeGlyph")?.image == null)
@@ -712,13 +721,20 @@ namespace RogueLikeGame.UI
             yield return Capture("145-boutique");
             _showOffer();
             yield return Capture("145-fiche");
-            // Sur mobile, toucher l’offre ouvre le panneau d’achat rapide sans statistiques.
-            if (_mobile) ExplainTerm(_rivalButton);
-            else ExplainTerm(_tip.Q(className: "unitStats").Query<Label>().ToList().First(l => l.text.StartsWith("Mana")));
+            ExplainTerm(_tip.Q(className: "unitStats").Query<Label>().ToList().First(l => l.text.StartsWith("Mana")));
             yield return Capture("146-glossaire");
             ExplainTerm(null);
             yield return Capture("02b-info-unite");
             HideTip();
+            string savedOffer = Player.Offers[0];
+            Player.Offers[0] = "brok";
+            RefreshPreparation(true);
+            yield return null;
+            _showOffer();
+            yield return Capture("153-fiche");
+            HideTip();
+            Player.Offers[0] = savedOffer;
+            RefreshPreparation(true);
             int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);
             if (slot < 0) { Application.Quit(1); yield break; }
             Send(Command.Buy(0, State.Round, slot, Player.Offers[slot]));
@@ -1223,6 +1239,12 @@ namespace RogueLikeGame.UI
             var demo = CampProfile.New();
             Camp(demo);
             yield return capture("34a-campement-base");
+            demo.Discover(Heroes.Id(0));
+            Camp(demo, CampPlace.Bestiary);
+            yield return capture("153-bestiaire");
+            _showBestiaryDetail();
+            yield return capture("153-bestiaire-detail");
+            _showBestiaryDetail = null;
             demo.Settle("demo", State);
             demo.Archives = 32;
             demo.UnlockTier(1, 1);

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,6 +37,87 @@ namespace RogueLikeGame.UI
                 return true;
             }
             catch (PlayerPrefsException) { return false; }
+        }
+
+        private void RecordDiscoveries(IEnumerable<string> ids)
+        {
+            if (_shooting) return;
+            var profile = ReadCamp();
+            if (profile == null) return;
+            bool changed = false;
+            foreach (var id in ids)
+                if (!string.IsNullOrEmpty(id) && _database.FindById(id) is UnitData)
+                    changed |= profile.Discover(id);
+            if (changed) WriteCamp(profile);
+        }
+
+        private Action _showBestiaryDetail;
+
+        private void Bestiary(ScrollView drawer, CampProfile profile, Action close)
+        {
+            _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
+            var entries = _database.Entries.OfType<UnitData>().OrderBy(u => u.DisplayName).ToArray();
+            int Group(UnitData unit) => Heroes.Index(unit.Id) >= 0 ? 0 :
+                unit.Cost > 0 || unit.Id is "maree" or "objet-anime" ? 1 : 2;
+            bool Known(UnitData unit) => profile.Discovered.Contains(unit.Id);
+            var tabs = new[] { "Héros", "Recrues", "Ennemis" };
+
+            void Show(int tab, UnitData selected = null)
+            {
+                drawer.Clear();
+                drawer.scrollOffset = Vector2.zero;
+                var header = Box(drawer, "row");
+                Text(header, $"Bestiaire · {entries.Count(Known)}/{entries.Length}", "gold grow");
+                Action back = selected == null ? close : () => Show(tab);
+                _menuBack = back;
+                var exit = Click(header, selected == null ? "Domaine" : "Retour", back, "choice");
+                if (selected != null)
+                {
+                    var image = Add(drawer, new Image { scaleMode = ScaleMode.ScaleToFit }, "archivePortrait");
+                    var idle = AnimationsFor(selected.Id)?.animations.idle;
+                    var frames = Frames(selected.Id);
+                    void Animate()
+                    {
+                        float time = Time.unscaledTime;
+                        int index = IdleCycle[Mathf.FloorToInt(time * 5) % IdleCycle.Length];
+                        image.image = idle?.Sample(time) ?? frames[index]?.texture;
+                    }
+                    Animate();
+                    if (!_reduced) image.schedule.Execute(Animate).Every(66);
+                    Text(drawer, selected.DisplayName, "gold center");
+                    var families = Box(drawer, "row archiveGrid");
+                    var definition = selected.ToDefinition();
+                    foreach (var family in Synergies.Where(s => SynergyView.Belongs(s, definition)))
+                        FamilyChip(families, family);
+                    string story = UiText.Story(selected.Id, "bio");
+                    Text(drawer, string.IsNullOrEmpty(story) ? "Aucune chronique disponible." : story, "wrap archiveStory");
+                    exit.Focus();
+                    return;
+                }
+
+                var filters = Box(drawer, "row");
+                for (int i = 0; i < tabs.Length; i++)
+                {
+                    int group = i;
+                    var button = Click(filters, tabs[i], () => Show(group), i == tab ? "primary grow" : "grow");
+                    if (i == tab) button.Focus();
+                }
+                var grid = Box(drawer, "row archiveGrid");
+                foreach (var unit in entries.Where(u => Group(u) == tab))
+                {
+                    bool known = Known(unit);
+                    void Select() => Show(tab, unit);
+                    var card = Click(grid, "", Select, "archiveCard");
+                    var image = Add(card, new Image { image = Frames(unit.Id)[0]?.texture ??
+                        Resources.Load<Texture2D>("Manor/Enemy"),
+                        scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "archiveArt");
+                    if (!known) image.tintColor = new Color(.07f, .05f, .11f);
+                    Text(card, known ? unit.DisplayName : "?", "center wrap").pickingMode = PickingMode.Ignore;
+                    card.SetEnabled(known);
+                    if (_shooting && known && unit.Id == Heroes.Id(0)) _showBestiaryDetail = Select;
+                }
+            }
+            Show(0);
         }
 
         private void CampReward(VisualElement panel)
@@ -122,7 +205,7 @@ namespace RogueLikeGame.UI
             ("Tente · Salle d’armes", new Rect(231, 359, 285, 186), null),
             ("Bibliothèque", new Rect(1150, 98, 277, 335), null),
             ("Atelier de Gromvir", new Rect(112, 565, 383, 214), null),
-            ("Manoir Steinhart", new Rect(528, 74, 512, 281), "Bientôt : choix du héros"),
+            ("Bestiaire", new Rect(528, 74, 512, 281), null),
             ("Taverne", new Rect(1052, 481, 393, 284), "Bientôt : jouer à deux")
         };
 
@@ -233,6 +316,7 @@ namespace RogueLikeGame.UI
                     ui._audio.Play(Sound.MetaDoorClose);
                     open = null;
                     drawer.style.display = DisplayStyle.None;
+                    drawer.Clear();
                     world.SetEnabled(true);
                     exit.SetEnabled(true);
                     hints.style.display = DisplayStyle.Flex;
@@ -270,7 +354,13 @@ namespace RogueLikeGame.UI
                     drawer.style.display = DisplayStyle.Flex;
                     drawer.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
                     drawer.Clear();
-                    drawer.EnableInClassList("progression", selected is CampPlace.Tent or CampPlace.Gate);
+                    drawer.EnableInClassList("progression", selected is CampPlace.Tent or CampPlace.Gate or CampPlace.Bestiary);
+                    drawer.EnableInClassList("bestiary", selected == CampPlace.Bestiary);
+                    if (selected == CampPlace.Bestiary)
+                    {
+                        ui.Bestiary(drawer, p, Close);
+                        return;
+                    }
                     Text(drawer, Sites[(int)selected].title, "gold center");
                     ui.CampOffers(drawer, p, selected, _ =>
                     {

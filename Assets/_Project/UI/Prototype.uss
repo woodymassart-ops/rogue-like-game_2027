@@ -690,7 +690,28 @@
 .tip .skillType { width: 76px; margin-left: 5px; color: #b7dcec; }
 .tip .skillName { font-size: 17px; }
 .tip .skillDescription { font-size: 14px; padding-left: 20px; margin-top: 0; margin-bottom: 2px; }
-.tip .unitBio { -unity-font-style: italic; color: #c1b6cf; }
+.tip .familyActive, .unitBubble .familyActive { background-color: #235448; }
+.tip .familyActive .detail, .unitBubble .familyActive .detail { color: #adffd6; -unity-font-style: bold; }
+.comboChip:hover, .familyChip:hover { background-color: #624664; }
+.unitBubble .unitTags { flex-wrap: wrap; }
+.unitBubble .unitChip, .bestiary .unitChip { margin: 2px; padding: 2px 6px; border-radius: 6px; background-color: #352e49; }
+.unitBubble .unitChip .detail { font-size: 14px; }
+.unitBubble .unitChip .icon, .tip .unitSection .icon { width: 16px; height: 16px; }
+.compactHud .tip .comboChip, .compactHud .tip .familyChip { min-height: 44px; }
+.bestiary .archiveGrid { flex-wrap: wrap; justify-content: center; }
+.campDrawer.bestiary .action.archiveCard {
+    flex-direction: column; width: 132px; height: 142px; padding: 4px; margin: 5px;
+    align-items: center; justify-content: center; background-color: #352e49;
+}
+.campDrawer.bestiary .action.archiveCard:hover { background-color: #594264; }
+.campDrawer.bestiary .action.archiveCard:disabled { opacity: 1; background-color: #282339; }
+.bestiary .archiveCard Label { width: 100%; color: #ffdda0; }
+.archiveArt { width: 88px; height: 88px; }
+.archivePortrait { width: 100%; height: 220px; flex-shrink: 0; }
+.campDrawer.bestiary .archiveStory { font-size: 19px; margin: 12px 6%; }
+.compactHud .archivePortrait { height: 136px; }
+.compactHud .campDrawer.bestiary .archiveStory { font-size: 17px; }
+.compactHud .purchase .row { flex-wrap: wrap; }
 .tip .unitClock { color: #beb4cc; }
 .tip.recruitTip .detail { margin-top: 1px; margin-bottom: 1px; }
 .tip.shortTip { min-height: 0; }
@@ -720,9 +741,6 @@
 .railBadge.tier0 { opacity: 0.74; }
 .forecast, .rail, .action.rivalToggle { opacity: 0.78; }
 .forecast:hover, .rail:hover, .action.rivalToggle:hover, .action.rivalToggle:focus { opacity: 1; }
-.glossary { flex-wrap: wrap; flex-shrink: 0; }
-.glossary .detail { color: var(--gold); padding: 5px 8px; }
-.compactHud .glossary .detail { min-height: 36px; }
 .glossaryTip {
     position: absolute; background-color: #171328; color: #fff1ce;
     border-width: 2px; border-color: #dc9759; padding: 8px; white-space: normal;
@@ -1257,14 +1275,6 @@
     margin: 0 5px 0 0;
     padding: 0;
     white-space: nowrap;
-}
-.unitBubbleMeta {
-    color: var(--muted);
-    font-size: 14px;
-    margin: 0 0 4px 0;
-    padding: 0;
-    white-space: normal;
-    -unity-text-align: middle-left;
 }
 .unitBubbleSkill {
     color: var(--cream);

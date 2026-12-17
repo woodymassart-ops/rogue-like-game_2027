@@ -755,6 +755,7 @@ namespace RogueLikeGame.UI
 
         private void Shop()
         {
+            RecordDiscoveries(Player.Offers.Concat(Player.Units.Select(u => u.Id)));
             _showOffer = null;
             var bar = Box(_shop, "marketActions");
             void Guard(Button button, CommandError error)
@@ -810,6 +811,7 @@ namespace RogueLikeGame.UI
                     if (error == CommandError.None) Send(Command.Buy(Me, State.Round, slot, id));
                     else { _notice.text = Preparation.Error(error); _audio.Play(Sound.ShopDenied); }
                 }
+                Action inspect = null;
                 void Preview()
                 {
                     HideTip();
@@ -824,6 +826,7 @@ namespace RogueLikeGame.UI
                     Click(actions, $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
                         () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
+                    Click(actions, "Fiche", () => PinDetails(inspect), "grow", quiet: true);
                     OnSizeChanged(_purchase, size =>
                     {
                         if (_raisedOffer != card) return;
@@ -834,7 +837,7 @@ namespace RogueLikeGame.UI
                 }
                 Action show = null;
                 var buy = Click(card, "", () => show(), "buySurface", quiet: !_mobile);
-                var inspect = Inspect(buy, def, false, preview: id,
+                inspect = Inspect(buy, def, false, preview: id,
                     note: error == CommandError.None ? null : Preparation.Error(error),
                     purchase: Purchase, canBuy: error == CommandError.None);
                 show = _mobile ? (Action)Preview : () => PinDetails(inspect);
@@ -847,7 +850,7 @@ namespace RogueLikeGame.UI
                         else if (e.button == 0 && e.clickCount == 2) { HideTip(); Purchase(); e.StopPropagation(); }
                     }, TrickleDown.TrickleDown);
                 }
-                if (_shooting && _showOffer == null) _showOffer = show;
+                if (_shooting && _showOffer == null) _showOffer = () => PinDetails(inspect);
                 if (!_mobile) Text(buy, data.DisplayName, "ribbon");
                 var body = Box(buy, "row offerBody");
                 Portrait(body, id);

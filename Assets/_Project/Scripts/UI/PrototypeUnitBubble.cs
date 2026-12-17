@@ -19,6 +19,7 @@ namespace RogueLikeGame.UI
             public int ActorId;
             public bool IsEnemy;
             public RunEnemy Enemy;
+            public RunUnit Bearer;
             public Action OpenFullDetails;
             public Action OnInspect;
         }
@@ -41,7 +42,7 @@ namespace RogueLikeGame.UI
         }
 
         private void RegisterUnitBubble(VisualElement source, UnitDefinition unit, CombatReplay.Piece piece,
-            RunEnemy enemy, Action openFullDetails, Action onInspect = null)
+            RunEnemy enemy, Action openFullDetails, Action onInspect, RunUnit bearer)
         {
             if (source == null || unit == null) return;
             int actorId = piece?.Id ?? -1;
@@ -56,6 +57,7 @@ namespace RogueLikeGame.UI
                 ActorId = actorId,
                 IsEnemy = isEnemy,
                 Enemy = enemy,
+                Bearer = bearer,
                 OpenFullDetails = openFullDetails,
                 OnInspect = onInspect
             };
@@ -203,21 +205,8 @@ namespace RogueLikeGame.UI
             Icon(stats, "Sword");
             Text(stats, unit.Attack.ToString(), "unitBubbleStat");
 
-            // Famille(s) et élément.
-            var metaParts = new List<string>();
-            if (_database != null)
-                foreach (var family in Synergies.Where(s => SynergyView.Belongs(s, unit)))
-                {
-                    string familyName = UiText.Name("synergy." + family.Id + ".name", family.DisplayName);
-                    if (!metaParts.Contains(familyName)) metaParts.Add(familyName);
-                }
-            if (unit.Element != Element.None)
-            {
-                string elementName = ElementName(unit.Element);
-                if (!metaParts.Contains(elementName)) metaParts.Add(elementName);
-            }
-            if (metaParts.Count == 0) metaParts.Add(UiText.Name("race." + unit.Race, unit.Race.ToString()));
-            Text(_unitBubble, string.Join(" · ", metaParts), "unitBubbleMeta");
+            if (_database != null && _replay == null && !_activeBubble.IsEnemy)
+                RecruitAffinities(_unitBubble, unit, _activeBubble.Bearer);
 
             // Capacité en une phrase.
             var skill = piece?.CurrentUltimate ?? unit.Ultimate ?? unit.Periodic ?? unit.Defensive ?? unit.OnDeath ?? unit.Offensive;

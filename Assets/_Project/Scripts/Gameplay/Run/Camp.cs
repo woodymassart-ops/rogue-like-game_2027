@@ -5,13 +5,13 @@ using RogueLikeGame.Gameplay.Combat;
 namespace RogueLikeGame.Gameplay.Run
 {
     // Circuit horaire depuis la grille.
-    public enum CampPlace { Gate, Chapel, Tent, Fire, Workshop }
+    public enum CampPlace { Gate, Chapel, Tent, Fire, Workshop, Bestiary }
 
     public static class CampHub
     {
         public static CampPlace Step(CampPlace place, bool forward)
         {
-            const int count = (int)CampPlace.Workshop + 1;
+            const int count = (int)CampPlace.Bestiary + 1;
             return (CampPlace)(((int)place + (forward ? 1 : count - 1)) % count);
         }
 

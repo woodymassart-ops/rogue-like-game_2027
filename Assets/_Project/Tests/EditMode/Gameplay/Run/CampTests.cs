@@ -425,10 +425,46 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
         }
 
         [Test]
+        public void BestiaryHasAStoryForEveryCharacter()
+        {
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var db = PrototypeGenerator.GenerateInMemory(assets);
+                foreach (var unit in db.Entries.OfType<UnitData>())
+                    Assert.IsNotEmpty(UiText.Story(unit.Id, "bio"), unit.Id);
+            }
+            finally
+            {
+                foreach (var asset in assets) Object.DestroyImmediate(asset);
+            }
+        }
+
+        [Test]
+        public void BestiaryMigratesAndCountsUniqueDiscoveriesAfterReload()
+        {
+            var profile = CampProfile.New();
+            profile.Version = 7;
+            profile.Archives = 12;
+            profile.Discovered = null;
+            Assert.IsTrue(profile.Migrate());
+            Assert.AreEqual(0, profile.DiscoveryCount);
+            Assert.IsFalse(profile.Discover(""));
+            Assert.IsTrue(profile.Discover("auron"));
+            Assert.IsTrue(profile.Discover("brok"));
+            var loaded = JsonUtility.FromJson<CampProfile>(JsonUtility.ToJson(profile));
+            Assert.IsTrue(loaded.Migrate());
+            Assert.IsFalse(loaded.Discover("auron"));
+            Assert.AreEqual(2, loaded.DiscoveryCount);
+            Assert.Contains("brok", loaded.Discovered);
+            Assert.AreEqual(12, loaded.Archives);
+        }
+
+        [Test]
         public void CircuitWrapsAndReverses()
         {
             var current = CampPlace.Gate;
-            foreach (var next in new[] { CampPlace.Chapel, CampPlace.Tent, CampPlace.Fire, CampPlace.Workshop, CampPlace.Gate })
+            foreach (var next in new[] { CampPlace.Chapel, CampPlace.Tent, CampPlace.Fire, CampPlace.Workshop, CampPlace.Bestiary, CampPlace.Gate })
             {
                 Assert.AreEqual(next, CampHub.Step(current, true));
                 Assert.AreEqual(current, CampHub.Step(next, false));

@@ -111,6 +111,7 @@ namespace RogueLikeGame.UI
                 ui.PrepareStrikes(board);
                 ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
+                ui.RecordDiscoveries(ui._session.Run.Combat.Units.Select(u => u.Definition.Id));
                 ui._replay = new CombatReplay(ui._session.Run.Combat);
                 ui.BuildPlaybackControls();
                 ui.CloseCutIn();

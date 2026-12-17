@@ -118,7 +118,14 @@ namespace RogueLikeGame.UI
             var viewport = Box(root, "viewport canvas");
             _session.Page = Box(viewport, "page");
             _tip = _mobile ? Add(root, new ScrollView(), "tip") : Box(root, "tip");
-            if (!_mobile) _tip.pickingMode = PickingMode.Ignore;
+            if (!_mobile)
+            {
+                _tip.pickingMode = PickingMode.Ignore;
+                _tip.RegisterCallback<PointerLeaveEvent>(_ =>
+                {
+                    if (!_tipPinned && _previewPanel.ClassListContains("recruitTip")) HideTip();
+                });
+            }
             OnSizeChanged(_tip, PositionTip);
             _previewPanel = _tip;
             _pinnedPanel = Add(root, new ScrollView(), "tip");
@@ -298,6 +305,12 @@ namespace RogueLikeGame.UI
         {
             _definition.style.display = DisplayStyle.None;
             if (source == null) return;
+            for (var node = source; node != null; node = node.parent)
+                if (node.userData is ChipHelp help)
+                {
+                    ShowDefinition(node, help.Text);
+                    return;
+                }
             string label = (source as TextElement)?.text;
             for (var node = source; node != null && string.IsNullOrEmpty(label); node = node.parent)
             {
@@ -310,6 +323,17 @@ namespace RogueLikeGame.UI
                 .Select(term => term + " · " + T("glossary." + term));
             string message = string.Join("\n", matches);
             if (message.Length == 0) return;
+            ShowDefinition(source, message);
+        }
+
+        private sealed class ChipHelp
+        {
+            public readonly string Text;
+            public ChipHelp(string text) => Text = text;
+        }
+
+        private void ShowDefinition(VisualElement source, string message)
+        {
             _definition.text = message;
             var root = _definition.parent;
             var center = root.WorldToLocal(source.worldBound.center);
@@ -576,7 +600,11 @@ namespace RogueLikeGame.UI
 
         private static void Icon(VisualElement parent, string key)
         {
-            var art = Resources.Load<Texture2D>("Manor/" + key);
+            var art = key == "Poison" ? PrototypeGlyphs.EffectIcon(EffectKind.Poison) :
+                Resources.Load<Texture2D>("Manor/" + (key switch
+                {
+                    "Gravity" => "Down", "Crystallization" => "Rare", "Destruction" => "Sword", _ => key
+                }));
             if (art != null) Add(parent, new Image { image = art, pickingMode = PickingMode.Ignore }, "icon");
         }
 
@@ -621,11 +649,12 @@ namespace RogueLikeGame.UI
             _owner = null;
             _tipPinned = false;
             _tip.style.display = DisplayStyle.None;
+            if (_definition != null) _definition.style.display = DisplayStyle.None;
             _tip = _previewPanel;
             if (!keepBubble) HideUnitBubble();
         }
 
-        /// <summary>Ce que fait une compétence, chiffres compris : « 14 dégâts à l’ennemi le plus faible. » (+ la note de la donnée).</summary>
+        /// <summary>Ce que fait une compétence, chiffres compris : « 14 dégâts à l’ennemi le plus faible. »</summary>
         private string SkillText(UnitDefinition unit, SkillDefinition skill)
         {
             if (skill == null) return "";
@@ -637,17 +666,19 @@ namespace RogueLikeGame.UI
                 string signed(int value) => (value >= 0 ? "+" : "") + value;
                 string part = effect.Kind switch
                 {
-                    EffectKind.Poison => $"Poison ({effect.Flat} doses, 1 dégât par dose et par action, ignore l’armure, {effect.Count} actions)",
-                    EffectKind.Burn => $"Brûlure ({amount} dégâts par action, soins divisés par 2, {effect.Count} actions)",
-                    EffectKind.Corruption => $"Corruption ({amount} dégâts par action pendant {effect.Count} actions, PV perdus rendus au lanceur en mana à la fin)",
-                    EffectKind.Regeneration => $"Régénération (+{amount} PV par action pendant {effect.Count} actions)",
-                    EffectKind.Bleed => $"Saignement ({amount} doses, 1 dégât par dose à chacune des {effect.Count} prochaines attaques)",
-                    EffectKind.Haste => $"Accélération (+{amount} % VIT pendant {effect.Count} actions)",
-                    EffectKind.Mark => $"Marque (+{effect.Flat} % dégâts reçus, {effect.Count} actions)",
-                    EffectKind.SoulLink => $"Lien d’âme (partage 50/50 avec le lanceur, {effect.Count} actions de la cible)",
-                    EffectKind.Mute => $"Mutisme (ni gain de mana ni Ultime, {effect.Count} action{(effect.Count > 1 ? "s" : "")})",
-                    EffectKind.Freeze => $"Gel (passe 1 tour, puis immunité {effect.Count} actions)",
-                    EffectKind.Slow => $"Ralentissement (−{Mathf.Min(amount, 50)} % VIT pendant {effect.Count} actions)",
+                    EffectKind.Poison => $"poison ×{effect.Flat} ({effect.Count} actions)",
+                    EffectKind.Burn => $"brûlure {amount} × {effect.Count}",
+                    EffectKind.Corruption => $"corruption {amount} × {effect.Count}",
+                    EffectKind.Regeneration => $"régénération +{amount} × {effect.Count}",
+                    EffectKind.Bleed => $"saignement {amount} × {effect.Count} attaques",
+                    EffectKind.Haste => $"+{amount} % VIT ({effect.Count} actions)",
+                    EffectKind.Mark => $"+{effect.Flat} % dégâts reçus ({effect.Count} actions)",
+                    EffectKind.SoulLink => $"lien d’âme 50/50 ({effect.Count} actions)",
+                    EffectKind.Mute => $"mutisme ({effect.Count} actions)",
+                    EffectKind.Freeze => "gel pendant 1 tour",
+                    EffectKind.FrostWard => "protection contre le gel",
+                    EffectKind.SwapWithCaster => "échange sa place avec la cible",
+                    EffectKind.Slow => $"−{Mathf.Min(amount, 50)} % VIT ({effect.Count} actions)",
                     EffectKind.Damage => amount + " dégâts",
                     EffectKind.Heal => "soigne " + amount + " PV",
                     EffectKind.Shield => "bouclier de " + amount,
@@ -671,6 +702,7 @@ namespace RogueLikeGame.UI
                 {
                     if (effect.Kind != EffectKind.Summon) part += " sur soi";
                 }
+                else if (effect.Scope == EffectScope.AdjacentAllies) part += " aux alliés voisins";
                 else if (effect.Scope == EffectScope.MeleeEnemy) part += " sur l’ennemi à portée de mêlée";
                 else if (effect.Scope == EffectScope.PrimaryTarget) part += " à la cible principale";
                 else if (effect.Scope == EffectScope.SecondaryTargets) part += " aux voisins";
@@ -702,13 +734,10 @@ namespace RogueLikeGame.UI
             if (lastTarget >= 0 && target.Length > 0) parts[lastTarget] += " " + target;
             string text = parts.Count == 0 ? "" : char.ToUpper(parts[0][0]) + string.Join(", ", parts).Substring(1)
                 + (skill.ExtraTargets > 0 ? " (+" + skill.ExtraTargets + " cible)" : "") + ".";
-            if (_database != null && _database.FindById(unit.Id + "-ult") is RogueLikeGame.Data.SkillData data
-                && data.DisplayName == skill.Name && !string.IsNullOrWhiteSpace(data.Limitations))
-                text = (text.Length > 0 ? text + " " : "") + data.Limitations.Trim();
             return text;
         }
 
-        private void RecruitAffinities(UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
+        private void RecruitAffinities(VisualElement parent, UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
         {
             Element borrowed = Element.None;
             if (bearer != null && _session.Run != null)
@@ -716,34 +745,62 @@ namespace RogueLikeGame.UI
                 int owner = System.Array.FindIndex(State.Players, p => p.Units.Contains(bearer));
                 if (owner >= 0) borrowed = _session.Run.Engine.BorrowedElement(State, bearer, owner);
             }
-            var families = Synergies.Where(s => SynergyView.Belongs(s, unit) ||
-                    borrowed != Element.None && s.Element == borrowed)
-                .Select(s => UiText.Name("synergy." + s.Id + ".name", s.DisplayName)).Distinct().ToArray();
-            var section = Box(_tip, "unitSection");
-            void Chips(string key, System.Collections.Generic.IEnumerable<string> values)
+            var lines = _session.Run == null ? null : SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers());
+            var section = Box(parent, "unitSection");
+            var families = Box(section, "row unitTags");
+            foreach (var family in Synergies.Where(s => SynergyView.Belongs(s, unit) ||
+                         borrowed != Element.None && s.Element == borrowed))
             {
-                var line = Box(section, "row unitTags");
-                Text(line, T(key), "detail gold");
-                foreach (string value in values.DefaultIfEmpty(T("ui.none")))
-                    Text(line, value, "detail unitChip");
+                var progress = lines?.Find(l => l.Data == family) ??
+                    new SynergyLine(family, System.Array.Empty<UnitDefinition>());
+                var chip = FamilyChip(families, family, progress);
+                chip.userData = new ChipHelp(T("glossary.Famille") + " " + T("ui.synergy.distinct"));
             }
-            Chips("ui.inspect.families", families);
-            if (borrowed != Element.None)
-                Text(_tip, "Élément emprunté (Caméléon) : " + ElementName(borrowed), "detail wrap gold");
 
-            var pairs = UltimateCombos.Compatible(unit.Element)
-                .Concat(borrowed != Element.None ? UltimateCombos.Compatible(borrowed) : Enumerable.Empty<(Element Element, UltimateCombo Combo)>())
-                .Distinct().ToArray();
-            if (pairs.Length == 0) return;
-            var options = pairs.Select(pair => ElementName(pair.Element) + " (" + T("ui.combo." + pair.Combo) + ")");
-            Chips("ui.inspect.combos", options);
-            if (_session.Run == null) return;
-            var partner = State.Players.SelectMany((player, owner) => player.Units
-                    .Select(u => (u.OnBench, Unit: _session.Run.Engine.PreparedDefinition(State, u, owner))))
-                .OrderBy(x => x.OnBench).Select(x => x.Unit)
-                .FirstOrDefault(ally => pairs.Any(pair => pair.Element == ally.Element));
-            Text(_tip, T("ui.inspect.partner", partner?.Name ?? "aucun allié compatible"), "detail wrap gold");
+            var combos = Box(section, "row unitTags");
+            var seen = new System.Collections.Generic.HashSet<UltimateCombo>();
+            foreach (var element in new[] { unit.Element, borrowed })
+            foreach (var pair in UltimateCombos.Compatible(element))
+            {
+                if (!seen.Add(pair.Combo)) continue;
+                var chip = Box(combos, "row unitChip comboChip");
+                Icon(chip, element.ToString());
+                Icon(chip, pair.Element.ToString());
+                Text(chip, T("ui.combo." + pair.Combo), "detail");
+                chip.userData = new ChipHelp(ElementName(element) + " + " + ElementName(pair.Element) +
+                    " · " + ComboEffect(pair.Combo));
+            }
         }
+
+        private VisualElement FamilyChip(VisualElement parent, RogueLikeGame.Data.SynergyData family, SynergyLine line = null)
+        {
+            var chip = Box(parent, "row unitChip familyChip");
+            Icon(chip, FamilyIcon(family));
+            string name = family.Id switch
+            {
+                "gobelins" => "Gobelins", "esprits" => "Esprits", "atelier" => "Atelier",
+                "chope" => "Chope", "ordre" => "Ordre", "labyrinthe" => "Labyrinthe",
+                _ => UiText.Name("synergy." + family.Id + ".name", family.DisplayName)
+            };
+            Text(chip, name + (line == null ? "" : $" {line.Count}/{line.Goal}"), "detail");
+            if (line?.Active == true) chip.AddToClassList("familyActive");
+            return chip;
+        }
+
+        private static string ComboEffect(UltimateCombo combo) => combo switch
+        {
+            UltimateCombo.Brasier => "Brûle et empoisonne la cible pendant 3 actions.",
+            UltimateCombo.Vapeurs => "Brûle la cible et ses voisins pendant 3 actions.",
+            UltimateCombo.Eboulement => "Étourdit la cible pendant 20 instants.",
+            UltimateCombo.Eclipse => "Vole 8 mana à la cible.",
+            UltimateCombo.Gouffre => "Dissipe tout le bouclier de la cible.",
+            UltimateCombo.Eclats => "Inflige 30 % des dégâts à un voisin.",
+            UltimateCombo.Fonte => "Retire 2 points d’armure à la cible.",
+            UltimateCombo.Racines => "Ralentit la cible et ses voisins de 30 % pendant 2 actions.",
+            UltimateCombo.Aurore => "Rend la moitié des dégâts en PV à l’allié le plus blessé.",
+            UltimateCombo.Corruption => "Corrompt la cible pour 3 dégâts par action pendant 3 actions.",
+            _ => ""
+        };
 
         private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
@@ -759,6 +816,7 @@ namespace RogueLikeGame.UI
                     if (purchase != null)
                         available = Mathf.Min(available, source.worldBound.yMin - (Screen.height - Screen.safeArea.yMax) / _pixels - 12);
                     _tip.style.maxHeight = Mathf.Max(260, available);
+                    if (_mobile) _tip.style.height = Mathf.Clamp(available, 260, 540);
                 }
                 var heading = Box(_tip, "row unitHeading");
                 Portrait(heading, unit.Id);
@@ -822,6 +880,7 @@ namespace RogueLikeGame.UI
                     if (unit.MaxMana > 0) Gauge(gauges, piece.Mana, unit.MaxMana, "mana");
                 }
 
+                if (_replay == null && enemy.Placement == null) RecruitAffinities(_tip, unit, bearer);
                 var skills = Box(_tip, "unitSection");
                 void Ability(string title, string glyph, SkillDefinition skill)
                 {
@@ -829,20 +888,33 @@ namespace RogueLikeGame.UI
                     Glyph(line, glyph);
                     Text(line, T(title), "detail skillType");
                     Text(line, skill?.Name ?? T("ui.none"), "gold grow wrap skillName");
-                    if (skill != null)
-                        foreach (var kind in skill.Effects.Select(e => e.Kind)
-                            .Where(k => k >= EffectKind.Poison && k <= EffectKind.FrostWard).Distinct())
-                            EffectIconElement(line, kind, 16);
                     if (!_options.Details || skill == null) return;
+                    foreach (var kind in skill.Effects.Select(e => e.Kind).Distinct())
+                    {
+                        if (kind >= EffectKind.Poison && kind <= EffectKind.FrostWard)
+                            EffectIconElement(line, kind, 16);
+                        else if (kind is EffectKind.Damage or EffectKind.AttackBuff) Icon(line, "Sword");
+                        else if (kind == EffectKind.Heal) Icon(line, "Heart");
+                        else if (kind is EffectKind.Shield or EffectKind.ArmorBuff) Icon(line, "Shield");
+                        else if (kind is EffectKind.ManaGain or EffectKind.ManaDrain or EffectKind.ManaSteal) Icon(line, "Mana");
+                    }
                     string description = SkillText(unit, skill);
-                    if (description.Length > 0) Text(skills, description, "detail wrap skillDescription");
+                    if (description.Length == 0) return;
+                    var label = Text(skills, System.Text.RegularExpressions.Regex.Replace(description,
+                        @"[+−-]?\d+(?: %)?", "<color=#ffda83><b>$0</b></color>"), "detail wrap skillDescription");
+                    label.enableRichText = true;
+                    if (_database?.FindById(unit.Id + "-ult") is RogueLikeGame.Data.SkillData info &&
+                        info.DisplayName == skill.Name && !string.IsNullOrWhiteSpace(info.Limitations))
+                    {
+                        label.pickingMode = PickingMode.Position;
+                        label.userData = new ChipHelp(info.Limitations);
+                    }
                 }
                 Ability("ui.offense", range.Glyph, unit.Offensive);
                 Ability("ui.combat.turn_special", PrototypeGlyphs.Awakening, unit.Periodic ?? unit.Defensive ?? unit.OnDeath);
                 Ability("ui.combat.turn_ult", PrototypeGlyphs.Star, piece?.CurrentUltimate ?? unit.Ultimate);
                 if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
                     Text(_tip, $"À {unit.PhaseThreshold} % de PV · {unit.PhaseTwo.Name}", "detail wrap");
-                if (_replay == null && enemy.Placement == null && _options.Details) RecruitAffinities(unit, bearer);
                 if (unit.Awakening != null)
                     Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail wrap awakeningLine");
                 else if (_session.Run != null && (preview != null || bearer != null))
@@ -886,16 +958,10 @@ namespace RogueLikeGame.UI
                         ItemArt(line, item, 18);
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
-                Text(_tip, Story(unit.Id, "bio"), "detail wrap unitSection unitBio");
-                if (_tip is ScrollView)
-                {
-                    var glossary = Box(_tip, "row unitSection glossary");
-                    foreach (string term in Terms) Text(glossary, term, "detail").pickingMode = PickingMode.Position;
-                }
             }, suppressMouseOverlay: unitBubble || purchase != null);
             if (unitBubble)
             {
-                RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect);
+                RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect, bearer);
                 // Les cases manipulables passent par Drag, qui distingue clic et déplacement.
                 if (tap && !_mobile)
                     source.RegisterCallback<ClickEvent>(e => { if (e.button == 0) PinDetails(openDetails); });
@@ -934,6 +1000,7 @@ namespace RogueLikeGame.UI
             {
                 if (_mobile && _purchase != null) HideTip();
                 _owner = source;
+                if (_mobile) _tip.style.height = StyleKeyword.Null;
                 _tip.RemoveFromClassList("recruitTip");
                 _tip.EnableInClassList("rangeTip", source.ClassListContains("rangeGlyph"));
                 _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
@@ -952,7 +1019,13 @@ namespace RogueLikeGame.UI
                         if (_owner == source && !_tipPinned && _purchase == null && !_mobile) HideTip();
                     }).StartingIn(_options.Duration * 1000);
                 if (_tip is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
-                else foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
+                else
+                {
+                    bool interactive = _tip.ClassListContains("recruitTip");
+                    _tip.pickingMode = interactive ? PickingMode.Position : PickingMode.Ignore;
+                    if (!interactive)
+                        foreach (var item in _tip.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
+                }
                 _tip.style.display = DisplayStyle.Flex;
                 _tip.BringToFront();
                 PositionTip(_tip.layout.size);
@@ -988,6 +1061,22 @@ namespace RogueLikeGame.UI
             {
                 source.RegisterCallback<PointerEnterEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Show(); });
                 source.RegisterCallback<PointerLeaveEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Leave(); });
+            }
+            else if (!_mobile && _replay == null)
+            {
+                IVisualElementScheduledItem hover = null;
+                source.RegisterCallback<PointerEnterEvent>(e =>
+                {
+                    if (e.pointerType != PointerType.mouse) return;
+                    hover?.Pause();
+                    hover = source.schedule.Execute(() => { if (!UnitBubbleOpen) Show(); }).StartingIn(350);
+                });
+                source.RegisterCallback<PointerLeaveEvent>(e =>
+                {
+                    hover?.Pause();
+                    if (!_tipPinned && _owner == source && !_previewPanel.worldBound.Contains(e.position))
+                        Leave();
+                });
             }
             source.RegisterCallback<DetachFromPanelEvent>(_ => Leave());
             if (tap)
