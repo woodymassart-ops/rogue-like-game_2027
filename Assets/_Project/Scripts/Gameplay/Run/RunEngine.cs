@@ -280,7 +280,9 @@ namespace RogueLikeGame.Gameplay.Run
                 return new CommandResult(CommandError.Catalog, "Ancien catalogue incompatible.");
             if (!check.Success) return check;
             var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
-            if (state.Round < 1 || state.Round > FinalRound || state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
+            if (state.Round < 1 || state.Round > FinalRound ||
+                (uint)state.StarsVariant > 3 || (uint)state.RetryVariant > 3 ||
+                state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
                 state.Reserve == null || state.Reserve.Length != _catalog.Count || state.EnemyWeights == null ||
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
@@ -351,15 +353,18 @@ namespace RogueLikeGame.Gameplay.Run
         public int VeilLimit(int threat) => Plan.VeilMax - (threat >= 1 ? 2 : 0);
         private static int ChallengeFor(int threat) => threat >= 5 ? 2 : threat >= 3 ? 1 : 0;
 
-        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1)
+        public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1,
+            int starsVariant = 0, int retryVariant = 0)
         {
             if ((uint)threat > 5) throw new ArgumentOutOfRangeException(nameof(threat));
             if (threat > 0) challengeMode = ChallengeFor(threat);
             if (playerCount != 1 && playerCount != 2)
                 throw new ArgumentOutOfRangeException(nameof(playerCount));
             bool activeDiscovery = discovery && playerCount == 1 && threat == 0 && challengeMode == 0;
+            if ((uint)starsVariant > 3 || (uint)retryVariant > 3) throw new ArgumentOutOfRangeException();
             var state = new RunState
             {
+                StarsVariant = starsVariant, RetryVariant = retryVariant,
                 Version = CurrentVersion,
                 Threat = threat, Veil = VeilLimit(threat),
                 Discovery = activeDiscovery,
@@ -467,7 +472,7 @@ namespace RogueLikeGame.Gameplay.Run
                 player.RelayUsed = false;
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
-                player.BonusFreeRolls = 0;
+                player.BonusFreeRolls = state.Compensation ? 1 : 0;
                 player.BellRolls = 0;
                 player.BellSales = 0;
                 player.BellAttack = 0;
@@ -482,7 +487,7 @@ namespace RogueLikeGame.Gameplay.Run
                     income -= Math.Min(upkeep, Math.Max(0, income - floor));
                 }
                 int seatExtra = extraBonus != null && pi < extraBonus.Length ? extraBonus[pi] : 0;
-                player.Lueurs += income + bonus + seatExtra - (state.Threat >= 4 && (sleeper < 0 || state.Players[sleeper] != player) ? 1 : 0);
+                player.Lueurs += income + bonus + seatExtra + state.CompensationLights - (state.Threat >= 4 && (sleeper < 0 || state.Players[sleeper] != player) ? 1 : 0);
                 if (sleeper >= 0 && state.Players[sleeper] == player) player.Lueurs -= Plan[state.Round].BaseIncome;
                 if (state.Round > 1 && !player.Upgraded && player.Rank < MaxRank)
                     player.UpgradeCost = Math.Max(RunPlan.Ranks[player.Rank].floor, player.UpgradeCost - 1);
@@ -542,7 +547,7 @@ namespace RogueLikeGame.Gameplay.Run
             var rng = new Pcg32(player.ShopRandom);
             var allowed = state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
             for (int i = 0; i < player.Offers.Length; i++)
-                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed, Plan[state.Round].Act);
+                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed, Plan[state.Round].Act, state.WeightedShop ? player : null);
             player.ShopRandom = rng.GetState();
         }
 
@@ -615,8 +620,11 @@ namespace RogueLikeGame.Gameplay.Run
                     stock.Remaining = 0;
         }
 
-        public static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null, int act = 1)
+        public static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null, int act = 1, PlayerState owner = null)
         {
+            // Demi-copies pour les poids 1 / 1,5 / 2. La réserve reste en copies réelles.
+            int Weight(Stock stock) => checked(stock.Remaining * (owner == null ? 1 :
+                owner.Units.Any(u => !u.Hero && u.Id == stock.Id) ? (act == 1 ? 3 : 4) : 2));
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
             // La baisse des communes alimente les rares. Les deux derniers paliers
@@ -630,18 +638,19 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 int total = 0;
                 foreach (var stock in pool)
-                    if (price(stock.Id) == cost && (allowed == null || allowed.Contains(stock.Id))) total += stock.Remaining;
+                    if (price(stock.Id) == cost && (allowed == null || allowed.Contains(stock.Id))) total = checked(total + Weight(stock));
                 if (total == 0) continue;
                 int index = rng.NextInt(total);
                 foreach (var stock in pool)
                 {
                     if (price(stock.Id) != cost || (allowed != null && !allowed.Contains(stock.Id))) continue;
-                    if (index < stock.Remaining)
+                    int weight = Weight(stock);
+                    if (index < weight)
                     {
                         stock.Remaining--;
                         return stock.Id;
                     }
-                    index -= stock.Remaining;
+                    index -= weight;
                 }
             }
             return "";
@@ -739,7 +748,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (!credit && p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     fusions = new List<Fusion>();
                     var purchase = new RunUnit { Id = id, InstanceId = state.NextUnitId };
-                    if (!FitsFusion(p, purchase, PairFusion(state, purchase.Id))) return FullChest();
+                    if (!FitsFusion(p, purchase, PairFusion(state, purchase.Id), state.PairStars)) return FullChest();
                     if (!Receive(state, p, purchase, fusions))
                         return new CommandResult(CommandError.BenchFull, "Banc plein.");
                     SyncRelics(p);
@@ -848,7 +857,7 @@ namespace RogueLikeGame.Gameplay.Run
                             if (gift == null || !gift.OnBench || gift.PendingAwakening || gift.Hero)
                                 return new CommandResult(CommandError.Transfer, "Recrue indisponible.");
                             fusions = new List<Fusion>();
-                            if (!FitsFusion(p, gift, PairFusion(state, gift.Id))) return FullChest();
+                            if (!FitsFusion(p, gift, PairFusion(state, gift.Id), state.PairStars)) return FullChest();
                             if (!Receive(state, p, gift, fusions)) return new CommandResult(CommandError.BenchFull, "Banc plein.");
                             ally.Units.Remove(gift);
                             if (p.RequestedCopy == gift.Id) p.RequestedCopy = null;

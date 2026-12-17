@@ -33,10 +33,10 @@ namespace RogueLikeGame.Gameplay.Run
         /// Étoiles obtenues si le joueur achète maintenant cette unité : 0 sans fusion, 2 pour une ★★, 3 si la ★★ créée
         /// complète une ★★★ (une partenaire en fusion assistée, deux sinon).
         /// </summary>
-        public static int FusionStarsOnBuy(PlayerState player, string unitId, bool assisted = false)
+        public static int FusionStarsOnBuy(PlayerState player, string unitId, bool assisted = false, bool pairStars = false)
         {
             if (player == null || string.IsNullOrEmpty(unitId) || OwnedCopies(player, unitId, 1) < (assisted ? 1 : 2)) return 0;
-            return OwnedCopies(player, unitId, 2) >= (assisted ? 1 : 2) ? 3 : 2;
+            return OwnedCopies(player, unitId, 2) >= PartnersNeeded(2, assisted, pairStars) ? 3 : 2;
         }
 
         /// <summary>Les unités dont l'Éveil reste à choisir, par ordre d'arrivée (Prêt refusé tant qu'il y en a).</summary>

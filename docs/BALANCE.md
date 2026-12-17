@@ -1,5 +1,13 @@
 # BALANCE — Chiffrage du prototype
 
+## #155 · Étoiles et rattrapage · 17 décembre 2026 · Codex
+
+[Comparatif complet et protocole](design/etoiles-et-rattrapage.md) · 280 000 parties solo, 10 couples E/R, M0 et M4, graines 1 à 1 000 de #151/#154.
+
+**E0R3 retenu par défaut en jeu.** En M0, les victoires progressent de 48,19 % à 52,66 % (+4,47 points), les parties avec une 3★ de 79,40 % à 80,41 % et les sorties de blocage de 48,35 % à 67,35 %. Les victoires dès la première revanche passent de 33,57 % à 58,42 % des blocages. En M4, 9,29 % → 11,48 % de victoires et 48,63 % → 60,44 % de sorties.
+
+Le bot a une 3★ dans toutes ses victoires. E1R0 (79,95 %), E2R0 (65,34 %) et E3R3 (87,03 %) dépassent le plafond M0 de 54,19 %. Ces réglages restent jouables depuis les Options pour confronter la simulation au ressenti de Woody.
+
 ## #154 · Peuple gobelin · 17 décembre 2026 · Codex
 
 Même protocole que #151. Exécution hors Unity du calcul de `RunSimulation.PrincipalWinRates`, parallélisé par profil, graines 1 à 1 000, solo M0, Rival 1, bot raisonnable. La famille dominante est recalculée au dernier combat de chaque partie. La moyenne inclut les parties sans famille active et exclut les deux profils incomplets. Le témoin avant réglage reproduit #151. Deux passages du réglage retenu donnent les mêmes totaux.

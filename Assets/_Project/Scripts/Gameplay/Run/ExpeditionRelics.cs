@@ -165,7 +165,7 @@ namespace RogueLikeGame.Gameplay.Run
                     p.MerchantPrices.Any(price => price < 0) ||
                     p.BoardRelicAct is < 0 or > 3 || p.MerchantRelicAct is < 0 or > 3 ||
                     p.QueuedLoot == null || p.QueuedLoot.Count is not (0 or 3) ||
-                    p.BonusFreeRolls is < 0 or > 1 || p.BellRolls is < 0 or > 1 ||
+                    p.BonusFreeRolls < 0 || p.BonusFreeRolls > (state.Compensation ? 2 : 1) || p.BellRolls is < 0 or > 1 ||
                     p.BellSales is < 0 or > 3 || p.BellAttack is < 0 or > 6 || p.BellHealth is < 0 or > 24 ||
                     p.RelicChoices.Length > 3 || p.RelicChoices.Length > 0 &&
                     (p.Ready || state.Round is not (1 or 8 or 15) || state.Phase != RunPhase.Preparation)) return false;

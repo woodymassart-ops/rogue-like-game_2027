@@ -48,8 +48,10 @@ namespace RogueLikeGame.Gameplay.Run
                 tips.Add($"{lights} lueurs restantes. Dépense le surplus avant le combat.");
             if (bench > 0)
                 tips.Add("Une recrue renforcée est en réserve. Compare-la aux titulaires.");
-            if (run.Phase == RunPhase.Lost && run.Attempt > 0)
-                tips.Add($"Boss affronté {run.Attempt + 1} fois. Change ta première ligne entre les essais.");
+            if (run.Phase == RunPhase.Lost && !string.IsNullOrEmpty(run.DefeatCause))
+                tips.Add(run.DefeatCause);
+            else if (run.Phase == RunPhase.Lost && run.Attempt > 0)
+                tips.Add($"Boss affronté {run.Attempt + 1} fois.");
             if (tips.Count == 0)
                 tips.Add(stars == 0
                     ? "Aucune unité trois étoiles. Achète des doublons pour fusionner."

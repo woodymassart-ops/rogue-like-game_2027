@@ -277,6 +277,18 @@ namespace RogueLikeGame.UI
             _rivalButton = Click(_rival, "", () => ShowRival(!_drawerOpen), "rivalToggle");
             _rivalBody = _mobile ? Add(_rival, new ScrollView(), "rivalBody") : Box(_rival, "rivalBody");
             if (_mobile) Text(_rivalBody, _rivalCaption, "gold");
+            if (State.Attempt > 0 && State.RetryVariant == 3)
+            {
+                Text(_rivalBody, "Adversaires · colonnes du plateau", "gold");
+                foreach (var rank in Ranks)
+                {
+                    var cells = _currentEnemies.Where(e => e.Placement.Row == rank)
+                        .OrderBy(e => e.Placement.Column)
+                        .Select(e => $"{e.Placement.Column + 1} · {e.Placement.Definition.Name}");
+                    Text(_rivalBody, (rank == BoardRow.Front ? "Avant  " : "Arrière  ") +
+                        string.Join("   ", cells), "detail wrap");
+                }
+            }
             foreach (var ghost in ghosts)
             {
                 var line = Box(_rivalBody, "row");
@@ -347,7 +359,7 @@ namespace RogueLikeGame.UI
             if (move != null && !ghost) turns = _session.Run.Forecast(count, null);
             _forecast.Clear();
             string hint = ghost && _held != null ? "Aperçu de l’équipement" : T(ghost ? "ui.forecast.ghost" : "ui.forecast.help");
-            if (!ghost && (State.Round == 2 || State.Round == 3)) hint = T("ui.fusion.onboarding");
+            if (!ghost && (State.Round == 2 || State.Round == 3)) hint = T("ui.fusion.onboarding", State.PairStars ? 2 : 3);
             if (!_mobile && (ghost || _forecastHelp && State.Attempt == 0 || State.Round == 2 || State.Round == 3))
                 Text(_forecast, hint, "hint");
             var row = Box(_forecast, ghost ? "row projected" : "row");
@@ -752,7 +764,7 @@ namespace RogueLikeGame.UI
                         u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive);
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
                         $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
-                    Text(panel, $"Round {round}   ·   {fact}", "muted center");
+                    Text(panel, $"Round {round}   ·   {fact}   ·   {ui.State.Variant}", "muted center");
                     ui.CampReward(panel);
                     var actions = Box(panel, "row endActions");
                     ui.Click(actions, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "primary");
@@ -772,7 +784,10 @@ namespace RogueLikeGame.UI
                 if (ui._lesson == Lesson.Result) ui.Bubble(panel);
                 if (ui.State.Phase == RunPhase.Preparation)
                 {
-                    Text(panel, T("ui.result.flavor." + outcome), "detail");
+                    Text(panel, string.IsNullOrEmpty(ui.State.DefeatCause)
+                        ? T("ui.result.flavor." + outcome) : ui.State.DefeatCause, "detail");
+                    if (ui.State.Compensation)
+                        Text(panel, $"Compensation incluse · +{ui.State.CompensationLights} lueurs et une relance offerte", "gold");
                     var line = ui._session.Run.Engine.Plan[round];
                     if (line.Halt && result == CombatOutcome.Victory)
                         Text(panel, $"Grande halte · Prime de {line.Bonus} lueurs incluse · Relique au choix", "hint");

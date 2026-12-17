@@ -117,14 +117,18 @@ namespace RogueLikeGame.Gameplay.Run
 
         // L'arrivant peut fusionner même sans place libre. À chaque palier, priorité
         // au plateau, puis avant/arrière, colonne croissante, enfin au banc.
-        internal static bool FitsFusion(PlayerState player, RunUnit incoming, bool assisted = false)
+        private static int PartnersNeeded(int stars, bool assisted, bool pairStars) =>
+            assisted || stars == 2 && pairStars ? 1 : 2;
+
+        internal static bool FitsFusion(PlayerState player, RunUnit incoming, bool assisted = false, bool pairStars = false)
         {
             var pair = Partners(player, incoming);
-            int needed = assisted ? 1 : 2;
+            int needed = PartnersNeeded(incoming.Stars, assisted, pairStars);
             if (pair.Count < needed) return true;
             var merged = pair.Take(needed).Append(incoming);
             var upgraded = new RunUnit { Id = incoming.Id, Stars = incoming.Stars + 1 };
             var next = Partners(player, upgraded);
+            if (pairStars) needed = 1;
             if (next.Count >= needed) merged = merged.Concat(next.Take(needed));
             var items = merged.SelectMany(u => u.Items).ToList();
             return player.Chest.Count + items.Count - items.Select(x => x.Definition.Slot).Distinct().Count() <= ChestSize;
@@ -144,13 +148,13 @@ namespace RogueLikeGame.Gameplay.Run
             Plan[state.Round].Act >= 2 && !string.IsNullOrEmpty(id) && GetCost(id) == 1;
 
         private bool Receive(RunState state, PlayerState player, RunUnit incoming, List<Fusion> fusions) =>
-            Receive(player, incoming, fusions, Awaken, BenchSize, PairFusion(state, incoming.Id));
+            Receive(player, incoming, fusions, Awaken, BenchSize, PairFusion(state, incoming.Id), state.PairStars);
 
         internal static bool Receive(PlayerState player, RunUnit incoming, List<Fusion> fusions,
-            System.Action<RunUnit> awaken, int capacity, bool assisted = false)
+            System.Action<RunUnit> awaken, int capacity, bool assisted = false, bool pairStars = false)
         {
             var pair = Partners(player, incoming);
-            int needed = assisted ? 1 : 2;
+            int needed = PartnersNeeded(incoming.Stars, assisted, pairStars);
             if (pair.Count < needed)
             {
                 int slot = 0;
@@ -164,13 +168,14 @@ namespace RogueLikeGame.Gameplay.Run
             }
 
             var survivor = pair[0];
-            MergeGroup(survivor, incoming, assisted ? null : pair[1]);
+            MergeGroup(survivor, incoming, needed == 1 ? null : pair[1]);
             pair = Partners(player, survivor);
+            if (pairStars) needed = 1;
             if (pair.Count >= needed)
             {
                 var best = Ordered(pair.Take(needed).Append(survivor)).First();
                 var others = pair.Take(needed).Append(survivor).Where(x => x != best).ToArray();
-                MergeGroup(best, others[0], assisted ? null : others[1]);
+                MergeGroup(best, others[0], needed == 1 ? null : others[1]);
             }
             return true;
 

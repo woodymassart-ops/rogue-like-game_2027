@@ -362,15 +362,22 @@ namespace RogueLikeGame.Gameplay.Run
             if ((n,c) is (12,3) or (20,1) or (DuoBook,3) or (DuoUrn,1) && Gift(p,giftId) == null) return "Banc sans recrue libre";
             if ((n,c) is (12,3) or (20,1) or (DuoUrn,1) && Due(s,s.Round+1) == 0) return "Aucun combat libre";
             if (n == DuoBook && c == 4 && Donation(p,donationId) == null) return "Malle vide";
-            if (n == DuoBook && c == 3 && (!FitsFusion(other,Gift(p,giftId), PairFusion(s, Gift(p,giftId).Id)) ||
-                other.Units.Count(u => u.OnBench) >= BenchSize && Partners(other,Gift(p,giftId)).Count < (PairFusion(s, Gift(p,giftId).Id) ? 1 : 2))) return "Banc allié plein";
+            if (n == DuoBook && c == 3)
+            {
+                var gift = Gift(p, giftId);
+                bool assisted = PairFusion(s, gift.Id);
+                if (!FitsFusion(other, gift, assisted, s.PairStars) ||
+                    other.Units.Count(u => u.OnBench) >= BenchSize &&
+                    Partners(other, gift).Count < PartnersNeeded(gift.Stars, assisted, s.PairStars))
+                    return "Banc allié plein";
+            }
             if ((n,c) is (8,1) or (15,3) or (12,1))
             {
                 if (p.Units.Count(u => u.OnBench) >= BenchSize) return "Banc plein";
                 var ghost = s.Rival.Revenants.Find(g => g.Owner == i && g.Round > s.Round);
                 if (n == 12 && ghost == null) return "Aucun Revenant libre";
                 var id = n == 12 ? ghost.Id : Recruit(s,n == 15)?.Id;
-                if (id == null || !FitsFusion(p,new RunUnit { Id = id, Stars = ghost != null && n == 12 ? ghost.Stars : 1 }, PairFusion(s, id)))
+                if (id == null || !FitsFusion(p,new RunUnit { Id = id, Stars = ghost != null && n == 12 ? ghost.Stars : 1 }, PairFusion(s, id), s.PairStars))
                     return "Recrue indisponible";
                 if (n == 15 && s.Players.Sum(x => x.Units.Count(u => !u.OnBench && !u.Hero && Goblin(_catalog[u.Id].Definition))) < 2)
                     return "Deux gobelins requis";
@@ -427,7 +434,7 @@ namespace RogueLikeGame.Gameplay.Run
                 var stock = Recruit(s,n == 15);
                 if (n == 8 || stock.Remaining == 1) exclude = stock.Id;
                 var second = Recruit(s,n == 15,exclude);
-                if (second == null || !FitsFusion(players[1],new RunUnit { Id = second.Id }, PairFusion(s, second.Id)))
+                if (second == null || !FitsFusion(players[1],new RunUnit { Id = second.Id }, PairFusion(s, second.Id), s.PairStars))
                     return Fail("Réserve insuffisante.");
             }
             if (n == 20 && a == 2 && b == 2 && s.Veil <= 4) return Fail("Voile insuffisant.");

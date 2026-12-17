@@ -74,7 +74,7 @@ namespace RogueLikeGame.Gameplay.Run
                 var unit = new RunUnit { Id = ghost.Id, InstanceId = ghost.InstanceId,
                     Stars = ghost.Stars, Returned = true };
                 if (unit.Stars > 1) Awaken(unit);
-                if (player.Units.Count(x => x.OnBench) < BenchSize && FitsFusion(player, unit, PairFusion(state, unit.Id)) &&
+                if (player.Units.Count(x => x.OnBench) < BenchSize && FitsFusion(player, unit, PairFusion(state, unit.Id), state.PairStars) &&
                     Receive(state, player, unit, null))
                 {
                     SyncRelics(player);
@@ -311,7 +311,7 @@ namespace RogueLikeGame.Gameplay.Run
                     }
                 }
             }
-            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeList.ToArray(), borrowedList);
+            var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeList.ToArray(), borrowedList, state.Determination);
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -396,7 +396,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
             List<RunUnit> deployed, MysteryState events, PlayerState[] players, UnitDefinition[] runeMembers,
-            Element[] borrowedElements = null)
+            Element[] borrowedElements = null, int determination = 0)
         {
             var synergyPool = board.Select(x => x.Definition).ToList();
             if (borrowedElements != null)
@@ -471,6 +471,11 @@ namespace RogueLikeGame.Gameplay.Run
                     mana += goblins >= 4 ? 6 : 1;
                     death = new SkillDefinition("Peuple gobelin", SkillTrigger.OnDeath, TargetRule.AllyAll,
                         new[] { SkillEffect.ManaGain(goblins >= 4 ? 8 : 1) });
+                }
+                if (!enemy && determination > 0)
+                {
+                    attack += ((cell.Definition.Attack + attack) * determination + 50) / 100;
+                    health += ((cell.Definition.MaxHealth + health) * determination + 50) / 100;
                 }
                 if ((enemy || unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10))
                     && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null && borrowed == Element.None) continue;
@@ -576,6 +581,32 @@ namespace RogueLikeGame.Gameplay.Run
             state.LastFamily = family;
         }
 
+        private static string ExplainDefeat(CombatResult result)
+        {
+            if (result.EndReason == CombatEndReason.TimeLimit)
+                return "Le temps a expiré avant la chute de l’ennemi.";
+            var front = new HashSet<int>(result.Units.Where(u => u.Side == CombatSide.Player &&
+                !u.IsSummon && u.StartRow == BoardRow.Front).Select(u => u.Id));
+            int turns = 0, collapse = -1;
+            long silence = 0, damage = 0;
+            foreach (var e in result.Events)
+            {
+                if (e.Type == CombatEventType.TurnStarted) turns++;
+                if (e.Type == CombatEventType.UnitDied && front.Remove(e.Target) && front.Count == 0)
+                    collapse = turns;
+                if (e.Type != CombatEventType.Damage || result.Units[e.Target].Side != CombatSide.Player) continue;
+                damage += e.Amount;
+                if ((e.Flags & CombatEventFlags.Silence) != 0) silence += e.Amount;
+            }
+            if (silence > 0 && silence * 4 >= damage)
+                return $"Le Silence a infligé {100 * silence / damage} % des dégâts subis.";
+            if (collapse >= 0 && collapse * 2 <= turns)
+                return $"Ton premier rang est tombé après {collapse} tours sur {turns}.";
+            int left = result.CountSurvivors(CombatSide.Enemy);
+            return left == 1 ? "Un seul adversaire tenait encore debout, hors invocations." :
+                $"À la défaite, {left} adversaires tenaient encore debout, hors invocations.";
+        }
+
         public CommandResult ApplyCombatResult(RunState state, CombatResult result)
         {
             if (state == null || state.Phase != RunPhase.Combat || result == null)
@@ -644,6 +675,7 @@ namespace RogueLikeGame.Gameplay.Run
                         kills++;
                 scaleRewards[seat] = Math.Min(2, kills);
             }
+            state.DefeatCause = !won && line.Retry ? ExplainDefeat(result) : "";
             if (state.Veil == 0 || (won && state.Round >= FinalRound))
             {
                 state.Phase = won ? RunPhase.Won : RunPhase.Lost;

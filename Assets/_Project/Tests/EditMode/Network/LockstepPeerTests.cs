@@ -177,10 +177,10 @@ namespace RogueLikeGame.Tests.EditMode.Network
             first.DomainLevel = 7;
             second.DomainLevel = 2;
             second.Hero = 1;
-            var state = _engine.Create(77, 2, threat: 4);
+            var state = _engine.Create(77, 2, threat: 4, starsVariant: 2, retryVariant: 3);
             RunEngine.ApplyTree(state, 0, first);
             var server = new LockstepPeer(true, host, "v", "db", 77, c => _engine.Apply(state, c),
-                tree: first, threat: 4);
+                tree: first, threat: 4, starsVariant: 2, retryVariant: 3);
             server.GuestPrepared += tree => RunEngine.ApplyTree(state, 1, tree);
             void Connect(HeroTree local)
             {
@@ -188,7 +188,9 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 var client = new LockstepPeer(false, guest, "v", "db", 0, c => _engine.Apply(copy, c), tree: local);
                 client.Welcomed += (seed, log) =>
                 {
-                    copy = _engine.Create(seed, 2, threat: client.Threat);
+                    copy = _engine.Create(seed, 2, threat: client.Threat,
+                        starsVariant: client.StarsVariant, retryVariant: client.RetryVariant);
+                    Assert.AreEqual("E2R3", copy.Variant);
                     RunEngine.ApplyTree(copy, 0, client.HostTree);
                     RunEngine.ApplyTree(copy, 1, client.GuestTree);
                     foreach (var command in log) Assert.IsTrue(_engine.Apply(copy, command).Success);

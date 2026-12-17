@@ -15,6 +15,72 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
+        [Test, Explicit("Comparatif #155, profils complets")]
+        public void CompareVariants()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            Console.WriteLine("Variante M parties victoires 3★ victoires3★ combats essais blocages sorties rapides épuisements médiane");
+            foreach (int code in new[] { 0, 1, 2, 3, 10, 20, 30, 31, 32, 33 })
+                foreach (int threat in new[] { 0, 4 })
+                    MeasureVariant(db, code, threat);
+        }
+
+        private void MeasureVariant(GameDatabase db, int code, int threat)
+        {
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            int wins = 0, stars = 0, wonStars = 0, fights = 0, tries = 0;
+            int blocked = 0, escaped = 0, quick = 0, exhausted = 0;
+            var durations = new List<long>();
+            for (int profile = 0; profile < Heroes.Count * 2; profile++)
+            {
+                var p = CampProfile.New();
+                p.Archives = 82;
+                p.SelectHero(profile % Heroes.Count);
+                for (int i = 0; i < 11; i++) Buy(p, i);
+                for (ulong seed = 1; seed <= 1000; seed++)
+                {
+                    _samples.Clear();
+                    _ratios.Clear();
+                    bool three = false;
+                    long duration = 0;
+                    var run = Play(db, seed, Bot.Raisonnable, rival: rival, tree: p.RunTree,
+                        relicPool: profile >= Heroes.Count ? RunEngine.TotalRelics : 0,
+                        threat: threat, starsVariant: code / 10, retryVariant: code % 10,
+                        track: (state, result, retry) =>
+                        {
+                            three |= state.Players[0].Units.Any(u => !u.Hero && u.Stars == 3);
+                            duration += result.EndTime;
+                            if (!retry) return;
+                            tries++;
+                            bool won = result.Outcome == CombatOutcome.Victory;
+                            if (state.Attempt == 0)
+                            {
+                                fights++;
+                                if (!won) blocked++;
+                            }
+                            else if (won)
+                            {
+                                escaped++;
+                                if (state.Attempt == 1) quick++;
+                            }
+                        });
+                    durations.Add(duration);
+                    if (three) stars++;
+                    if (run.Phase == RunPhase.Won)
+                    {
+                        wins++;
+                        if (three) wonStars++;
+                    }
+                    else if (run.Attempt > 0) exhausted++;
+                }
+            }
+            durations.Sort();
+            int mid = durations.Count / 2;
+            double median = (durations[mid - 1] + durations[mid]) / 2.0;
+            Console.WriteLine(string.Join(" ", $"E{code / 10}R{code % 10}", threat, durations.Count, wins,
+                stars, wonStars, fights, tries, blocked, escaped, quick, exhausted, median));
+        }
+
         public int RelicWins(int start, int threat, int steps = 11, int count = 1000, int players = 1,
             int relicPool = -1, int engineItemPool = -1, string starterItem = null,
             List<long> r14Tics = null, List<long> r22Tics = null, Dictionary<string, int> winningTeams = null)

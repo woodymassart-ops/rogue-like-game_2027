@@ -879,13 +879,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
             HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
-            int relicPool = -1, int engineItemPool = -1, string starterItem = null)
+            int relicPool = -1, int engineItemPool = -1, string starterItem = null, int starsVariant = 0, int retryVariant = 0,
+            Action<RunState, CombatResult, bool> track = null)
         {
             int? partner = players == 2 ? (tree.Hero == 0 ? 1 : 0) : (int?)null;
             RunEngine Engine() => PrototypeManor.CreateEngine(db, 22, rival, tree.Hero, partner);
             var engine = Engine();
             int pool = relicPool >= 0 ? relicPool : (starter.HasValue || bot == Bot.Archetype ? RunEngine.TotalRelics : 0);
-            var state = engine.Create(seed, players, challengeMode, threat, discovery, pool, engineItemPool);
+            var state = engine.Create(seed, players, challengeMode, threat, discovery, pool, engineItemPool, starsVariant, retryVariant);
             // Mesure conditionnelle sur les mêmes graines, même si la carte ne serait pas sortie.
             if (starter.HasValue && players == 1 && !state.Discovery && state.Players[0].RelicChoices.Length > 0)
             {
@@ -945,6 +946,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (r == 22 && state.Attempt == 0) observeFinal?.Invoke(setup);
                 var result = CombatSimulator.Run(setup);
                 observeCombat?.Invoke(result);
+                track?.Invoke(state, result, engine.Plan[r].Retry);
                 hashes?.Add(result.Fingerprint);
                 before = Gold();
                 var applied = engine.ApplyCombatResult(state, result);

@@ -223,7 +223,9 @@ namespace RogueLikeGame.UI
             _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival,
                 first.Hero, second?.Hero), seed,
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
-                relicPool, enginePool);
+                relicPool, enginePool,
+                onlineSeat >= 0 && !handshake ? _peer.StarsVariant : _options.StarsVariant,
+                onlineSeat >= 0 && !handshake ? _peer.RetryVariant : _options.RetryVariant);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
             RunEngine.ApplyTree(State, 0, first);
             if (second.HasValue) RunEngine.ApplyTree(State, 1, second.Value);
@@ -350,8 +352,15 @@ namespace RogueLikeGame.UI
             else if (_banner.ClassListContains("roundPlate"))
             {
                 var title = Box(_banner, "row");
-                Text(title, "Round", "title");
+                if (!_mobile || State.Determination == 0) Text(title, "Round", "title");
                 title.Add(HudControls.Number($"{State.Round}/{_session.Run.Engine.FinalRound}"));
+                if (State.Determination > 0)
+                {
+                    var flame = Box(title, "row");
+                    EffectIconElement(flame, EffectKind.Burn, 16);
+                    Text(flame, $"×{State.Determination / 8}", "gold");
+                    flame.tooltip = $"Détermination du Rempart · +{State.Determination} % ATQ et PV max pour tous les alliés. +8 % par échec, maximum 24 %, jusqu’au prochain round.";
+                }
                 if (_mobile) return;
                 string room = CurrentScene == ManorScene.Salon ? (State.Attempt == 0 ? "Manoir des Haukke" : "Salon") :
                     CurrentScene == ManorScene.Bibliotheque ? "Bibliothèque" : "Crypte";
@@ -784,7 +793,7 @@ namespace RogueLikeGame.UI
                 if (error == CommandError.None) Tooltip(button, false, false, () => Text(_tip, help, "detail"));
             }
             ActionPrice("dice", "Relancer", Player.RerollPrice, () => Send(Command.Reroll(Me, State.Round)),
-                Preparation.Refresh(Player.FreeRoll ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.RerollPrice));
+                Preparation.Refresh(Player.RerollPrice == 0 ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.RerollPrice));
             bool max = Player.Rank >= _session.Run.Engine.MaxRank;
             ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
                 () => Send(Command.LevelUpOutpost(Me, State.Round)),

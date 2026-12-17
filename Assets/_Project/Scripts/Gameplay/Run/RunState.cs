@@ -173,6 +173,15 @@ namespace RogueLikeGame.Gameplay.Run
         public EnemyWeight[] EnemyWeights = Array.Empty<EnemyWeight>();
         public int Round = 1;
         public int Attempt;
+        public string DefeatCause;
+        public int StarsVariant, RetryVariant;
+        // E1/E3 : fusion courte. E2/E3 : tirage pondéré. Zéro conserve les anciennes sauvegardes.
+        public bool WeightedShop => StarsVariant >= 2;
+        public bool PairStars => (StarsVariant & 1) != 0;
+        public bool Compensation => Attempt > 0 && (RetryVariant & 1) != 0;
+        public int CompensationLights => !Compensation ? 0 : Attempt == 1 ? 4 : 6;
+        public int Determination => RetryVariant >= 2 ? Math.Min(Attempt, 3) * 8 : 0;
+        public string Variant => $"E{StarsVariant}R{RetryVariant}";
         public int MiniBossWins, BossWins, EliteWins;
         public int Veil = 20;
         public int Streak; // positif après victoire, négatif après défaite

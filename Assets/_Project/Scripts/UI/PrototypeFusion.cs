@@ -56,13 +56,15 @@ namespace RogueLikeGame.UI
         private void OfferFusion(VisualElement card, string id)
         {
             int copies = RunEngine.OwnedCopies(Player, id);
-            int stars = RunEngine.FusionStarsOnBuy(Player, id, Assisted(id));
-            if (copies > 0)
+            int stars = RunEngine.FusionStarsOnBuy(Player, id, Assisted(id), State.PairStars);
+            int doubles = RunEngine.OwnedCopies(Player, id, 2);
+            if (copies > 0 || doubles > 0)
             {
                 var pips = Box(card, "row dots");
-                pips.pickingMode = PickingMode.Ignore;
+                pips.pickingMode = PickingMode.Position;
                 for (int i = 0; i < (Assisted(id) ? 2 : 3); i++) Box(pips, i < copies ? "dot on" : "dot");
-                pips.tooltip = T(Assisted(id) ? "ui.fusion.pair" : "ui.fusion.copies", copies);
+                pips.tooltip = T("ui.fusion.copies", copies, Assisted(id) ? 2 : 3, doubles,
+                    Assisted(id) || State.PairStars ? 2 : 3);
             }
             if (stars > 0)
             {
@@ -89,7 +91,7 @@ namespace RogueLikeGame.UI
         private void NoteFusionSources(Command command)
         {
             _fusionSources.Clear();
-            if (command.Kind != CommandKind.BuyUnit || RunEngine.FusionStarsOnBuy(Player, command.ExpectedUnitId, Assisted(command.ExpectedUnitId)) == 0) return;
+            if (command.Kind != CommandKind.BuyUnit || RunEngine.FusionStarsOnBuy(Player, command.ExpectedUnitId, Assisted(command.ExpectedUnitId), State.PairStars) == 0) return;
             foreach (var (unit, cell) in _unitCells)
                 if (!unit.Hero && unit.Id == command.ExpectedUnitId && unit.Stars == 1) _fusionSources.Add(cell.worldBound.center);
             if (command.Slot >= 0 && command.Slot < _offerCards.Length && _offerCards[command.Slot] != null)

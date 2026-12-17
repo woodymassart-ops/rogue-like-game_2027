@@ -54,7 +54,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 6;
+        public const int Protocol = 7;
 
         // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
         // distingue aussi deux essais du même round. Seul l'hôte valide les clics.
@@ -97,6 +97,8 @@ namespace RogueLikeGame.Network
 
         private void SendPlayback() => _link.Send(FormattableString.Invariant(
             $"PLAYBACK|{_log.Count}|{_speeds[0]}|{_speeds[1]}|{_skipMask}"));
+        public int StarsVariant { get; private set; }
+        public int RetryVariant { get; private set; }
         public int Threat { get; private set; }
         public HeroTree HostTree { get; private set; }
         public HeroTree GuestTree { get; private set; }
@@ -134,11 +136,11 @@ namespace RogueLikeGame.Network
 
         public LockstepPeer(bool host, IMessageLink link, string version, string catalog, ulong seed,
             Func<Command, CommandResult> apply, Func<bool> canApply = null, Func<string> checksum = null,
-            HeroTree? tree = null, int threat = 0)
+            HeroTree? tree = null, int threat = 0, int starsVariant = 0, int retryVariant = 0)
         {
             var selection = tree ?? new HeroTree { Hero = host ? 0 : 1 };
-            if (!selection.Valid || (uint)threat > 5) throw new ArgumentException("Préparation invalide.");
-            if (host) { Threat = threat; HostTree = selection; }
+            if ((uint)starsVariant > 3 || (uint)retryVariant > 3 || !selection.Valid || (uint)threat > 5) throw new ArgumentException("Préparation invalide.");
+            if (host) { StarsVariant = starsVariant; RetryVariant = retryVariant; Threat = threat; HostTree = selection; }
             IsHost = host;
             _link = link ?? throw new ArgumentNullException(nameof(link));
             Version = version ?? "";
@@ -282,7 +284,7 @@ namespace RogueLikeGame.Network
                             _initialized = true;
                             GuestPrepared?.Invoke(tree);
                         }
-                        var log = new CommandLog { Commands = _log.ToArray(), Threat = Threat,
+                        var log = new CommandLog { Commands = _log.ToArray(), StarsVariant = StarsVariant, RetryVariant = RetryVariant, Threat = Threat,
                             HostTree = HostTree, GuestTree = GuestTree };
                         _link.Send(Join("WELCOME", Seed.ToString(CultureInfo.InvariantCulture), JsonUtility.ToJson(log)));
                         Partner = true;
@@ -297,9 +299,11 @@ namespace RogueLikeGame.Network
                     CommandLog snapshot;
                     try { snapshot = JsonUtility.FromJson<CommandLog>(Rest(part, 2)); }
                     catch (ArgumentException) { Refusal = "Préparation illisible."; return; }
-                    if (snapshot == null || !snapshot.HostTree.Valid || !snapshot.GuestTree.Valid ||
+                    if (snapshot == null || (uint)snapshot.StarsVariant > 3 || (uint)snapshot.RetryVariant > 3 || !snapshot.HostTree.Valid || !snapshot.GuestTree.Valid ||
                         snapshot.HostTree.Hero == snapshot.GuestTree.Hero ||
                         (uint)snapshot.Threat > 5) { Refusal = "Préparation invalide."; return; }
+                    StarsVariant = snapshot.StarsVariant;
+                    RetryVariant = snapshot.RetryVariant;
                     Threat = snapshot.Threat;
                     HostTree = snapshot.HostTree;
                     GuestTree = snapshot.GuestTree;
@@ -354,7 +358,7 @@ namespace RogueLikeGame.Network
         [Serializable]
         private sealed class CommandLog
         {
-            public int Threat;
+            public int Threat, StarsVariant, RetryVariant;
             public HeroTree HostTree, GuestTree;
             public Command[] Commands;
         }

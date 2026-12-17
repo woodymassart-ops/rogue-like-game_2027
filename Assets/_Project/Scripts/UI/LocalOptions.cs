@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RogueLikeGame.UI
 {
-    // Aucun réglage ne fait partie de RunState ou du protocole réseau.
+    // Seuls les choix E/R sont copiés à la création de la partie.
     public sealed class LocalOptions
     {
         public const string Prefix = "Options.";
@@ -15,6 +15,7 @@ namespace RogueLikeGame.UI
         public int[] Volumes = { 80, 80, 80, 80 };
         public bool Mute, VSync, Reduced, Contrast;
         public bool Confirm = true, Numbers = true, Details = true, Shake = true;
+        public int StarsVariant, RetryVariant = 3;
         public int Mode = -1, Width, Height, Limit = -1, Scale = 100, Speed = 1, Font = 100, Duration;
 
         public LocalOptions Copy()
@@ -46,6 +47,8 @@ namespace RogueLikeGame.UI
             }
             for (int i = 0; i < Volumes.Length; i++)
                 Volumes[i] = Number(PrototypeAudio.Parameters[i], Volumes[i], 0, 100);
+            StarsVariant = Number(nameof(StarsVariant), StarsVariant, 0, 3);
+            RetryVariant = Number(nameof(RetryVariant), RetryVariant, 0, 3);
             Mute = Flag(nameof(Mute), Mute);
             Mode = Number(nameof(Mode), Mode, -1, 2);
             Width = Number(nameof(Width), Width, 0, 32768);

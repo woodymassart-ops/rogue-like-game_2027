@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.76.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.77.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17/12 | Codex + Claude | **0.77.0 livrée** : 16 variantes d’équilibrage 3★ × rattrapage comparées sur 280 000 simulations ; par défaut E0R3 (Détermination du Rempart +8 %/essai, compensation, relance gratuite, aperçu de l’ennemi) ; option de test dans ≡ → Options → Jeu |
 | 17/12 | Codex + Claude | **0.76.0 livrée** : Gobelins rééquilibrés (61 → 53 %), mini-scènes à 3 choix sans défilement (image à gauche, choix à droite), premiers ennemis animés (Orsolf, Chevalier noir, Cultiste) |
 | 17/12 | Codex + Claude | **0.75.0 livrée** : fiche d’unité en icônes (familles avec progression, combinaisons, effets), lore retiré de la fiche ; Bestiaire au Domaine (71 personnages, silhouettes des non découverts, filtres, portrait animé et lore) |
 | 17/12 | Claude | **0.74.0 livrée** : Canon à éther et Ysold animés (fond vert pour les personnages roses, découpe régulière quand un effet relie deux images) |

@@ -296,6 +296,14 @@ namespace RogueLikeGame.UI
                         Toggle("Afficher les dégâts chiffrés", draft.Numbers, v => draft.Numbers = v);
                         Toggle("Infobulles détaillées", draft.Details, v => draft.Details = v);
                         Toggle("Secousses d’écran", draft.Shake, v => draft.Shake = v);
+                        // Variantes d’équilibrage (#155) : une ligne d’aide seulement, l’onglet doit tenir sans défilement en 720p.
+                        Text(body, "Équilibrage (test) · prochaine partie · en ligne, l’hôte choisit", "detail wrap");
+                        Pick("Fusion 3★", new[] { 0, 1, 2, 3 }, draft.StarsVariant,
+                            v => new[] { "E0 · Classique", "E1 · Deux 2★", "E2 · Boutique", "E3 · Les deux" }[v],
+                            v => draft.StarsVariant = v);
+                        Pick("Après défaite", new[] { 0, 1, 2, 3 }, draft.RetryVariant,
+                            v => new[] { "R0 · Classique", "R1 · Butin", "R2 · Détermination", "R3 · Tout + aperçu" }[v],
+                            v => draft.RetryVariant = v);
                         Click(body, title ? "Relancer le tutoriel" : "Relancer le tutoriel à la prochaine partie solo", () =>
                         {
                             if (tutorial != null)

@@ -804,6 +804,18 @@ namespace RogueLikeGame.UI
                 State.Round = 15;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("08-crypte");
+                State.Round = 14;
+                int retryVariant = State.RetryVariant;
+                State.RetryVariant = 3;
+                State.Attempt = 2;
+                PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+                ShowRival(false);
+                yield return Capture("155-determination");
+                ShowRival(true);
+                yield return Capture("155-apercu-ennemi");
+                ShowRival(false);
+                State.Attempt = 0;
+                State.RetryVariant = retryVariant;
                 State.Round = 22;
                 PrepareAt(ManorScenes.SceneFor(State.Round, 22));
                 yield return Capture("09-boss-orsolf");

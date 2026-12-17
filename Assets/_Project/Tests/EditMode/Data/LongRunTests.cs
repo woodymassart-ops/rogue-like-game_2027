@@ -57,6 +57,130 @@ namespace RogueLikeGame.Tests.EditMode.Data
             foreach (var id in new[] { "seredon", "canon", "toltaak" }) Assert.AreEqual(4, _engine.GetCost(id));
         }
 
+        [TestCase(1)]
+        [TestCase(3)]
+        public void SixPurchasesFuseAndPreviewThreeStars(int variant)
+        {
+            var s = _engine.Create(17, starsVariant: variant);
+            var p = s.Players[0];
+            p.Lueurs = 30;
+            var stock = s.Reserve.First(x => x.Remaining >= 6 && _engine.GetCost(x.Id) == 2);
+            int before = stock.Remaining;
+            for (int i = 0; i < 6; i++)
+            {
+                stock.Remaining--;
+                p.Offers[0] = stock.Id;
+                if (i == 5) Assert.AreEqual(3, RunEngine.FusionStarsOnBuy(p, stock.Id, false, s.PairStars));
+                Assert.IsTrue(_engine.Apply(s, Command.Buy(0, 1, 0, stock.Id)).Success);
+            }
+            var unit = p.Units.Single(x => x.Id == stock.Id);
+            Assert.AreEqual(3, unit.Stars);
+            Assert.AreEqual(3, unit.GrantedCopies);
+            Assert.IsTrue(_engine.Apply(s, Command.Sell(0, 1, unit.InstanceId)).Success);
+            Assert.AreEqual(before, stock.Remaining);
+        }
+
+        [TestCase(1, true, 6000)]
+        [TestCase(2, false, 6667)]
+        [TestCase(3, true, 6667)]
+        public void OwnedWeightUsesBoardAndBench(int act, bool bench, int expected)
+        {
+            var owner = new PlayerState();
+            owner.Units.Add(new RunUnit { Id = "a", OnBench = bench });
+            var pool = new[] { new Stock { Id = "a" }, new Stock { Id = "b" } };
+            var rng = new RogueLikeGame.Gameplay.Random.Pcg32(155, 0);
+            int count = 0;
+            for (int i = 0; i < 10000; i++)
+            {
+                pool[0].Remaining = pool[1].Remaining = 1;
+                if (RunEngine.Draw(pool, 1, rng, _ => 1, act: act, owner: owner) == "a") count++;
+            }
+            Assert.That(count, Is.InRange(expected - 150, expected + 150));
+        }
+
+        [Test]
+        public void LegacyCheckpointKeepsControlRulesAndRejectsUnknownVariants()
+        {
+            string json = JsonUtility.ToJson(_engine.Create(42));
+            foreach (string field in new[] { "StarsVariant", "RetryVariant", "DefeatCause" })
+                json = json.Replace("\"" + field + "\"", "\"ignored" + field + "\"");
+            var state = JsonUtility.FromJson<RunState>(json);
+            Assert.IsTrue(_engine.ValidateLoad(state).Success);
+            Assert.AreEqual("E0R0", state.Variant);
+            state.RetryVariant = 4;
+            Assert.IsFalse(_engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
+        public void WeightedShopReplaysFromCheckpoint()
+        {
+            var s = _engine.Create(155, starsVariant: 2);
+            var p = s.Players[0];
+            p.Lueurs = 30;
+            Assert.IsTrue(_engine.Apply(s, Command.Buy(0, 1, 0, p.Offers[0])).Success);
+            var copy = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(s));
+            Assert.IsTrue(_engine.ValidateLoad(copy).Success);
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.IsTrue(_engine.Apply(s, Command.Reroll(0, 1)).Success);
+                Assert.IsTrue(_engine.Apply(copy, Command.Reroll(0, 1)).Success);
+                CollectionAssert.AreEqual(p.Offers, copy.Players[0].Offers);
+            }
+        }
+
+        [Test]
+        public void RetryRewardsSurviveReloadAndExpireOnVictory()
+        {
+            var state = _engine.Create(42, starsVariant: 3, retryVariant: 3);
+            var control = _engine.Create(42);
+            state.Round = control.Round = 7;
+            for (int attempt = 1; attempt <= 2; attempt++)
+            {
+                control.Players[0].Lueurs = state.Players[0].Lueurs;
+                Resolve(control, PrototypeManor.Enemies(_db, 7));
+                Resolve(state, PrototypeManor.Enemies(_db, 7));
+                state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(_engine.ValidateLoad(state).Success);
+                Assert.AreEqual("E3R3", state.Variant);
+                Assert.IsNotEmpty(state.DefeatCause);
+                Assert.AreEqual(8 * attempt, state.Determination);
+                var p = state.Players[0];
+                Assert.AreEqual(control.Players[0].Lueurs + (attempt == 1 ? 4 : 6), p.Lueurs);
+                Assert.AreEqual(1, p.BonusFreeRolls);
+                int funds = p.Lueurs;
+                Assert.IsTrue(_engine.Apply(state, Command.Reroll(0, 7)).Success);
+                Assert.AreEqual(funds, p.Lueurs);
+                Assert.AreEqual(0, p.BonusFreeRolls);
+            }
+            state.Attempt = 4;
+            Assert.AreEqual(24, state.Determination);
+            Resolve(state);
+            Assert.AreEqual(8, state.Round);
+            Assert.AreEqual(0, state.Determination);
+            Assert.AreEqual(0, state.Players[0].BonusFreeRolls);
+            Assert.IsEmpty(state.DefeatCause);
+        }
+
+        [Test]
+        public void DeterminationBoostsBothSeatsOnly()
+        {
+            var state = _engine.Create(42, 2, retryVariant: 2);
+            state.Round = 7;
+            state.Attempt = 1;
+            foreach (int seat in new[] { 0, 1 })
+                Assert.IsTrue(_engine.Apply(state, Command.Ready(seat, 7)).Success);
+            var setup = _engine.BuildCombatSetup(state, PrototypeManor.Enemies(_db, 7, 2));
+            var allies = setup.StartModifiers.Where(m => m.Side == CombatSide.Player).ToArray();
+            Assert.AreEqual(2, allies.Length);
+            foreach (var m in allies)
+            {
+                var u = setup.Placements.Single(c => c.Side == m.Side && c.Row == m.Row && c.Column == m.Column).Definition;
+                Assert.AreEqual((u.Attack * 8 + 50) / 100, m.Attack);
+                Assert.AreEqual((u.MaxHealth * 8 + 50) / 100, m.MaxHealth);
+            }
+            Assert.IsFalse(setup.StartModifiers.Any(m => m.Side == CombatSide.Enemy && (m.Attack != 0 || m.MaxHealth != 0)));
+        }
+
         [Test]
         public void FivePricesRespectActAndRank()
         {

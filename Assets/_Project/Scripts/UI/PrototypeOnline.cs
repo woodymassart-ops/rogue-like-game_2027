@@ -192,7 +192,7 @@ namespace RogueLikeGame.UI
             if (!host) { _session.Run.Link = _peer; return; }
             _peer = new LockstepPeer(true, _netLink, Application.version, State.CatalogFingerprint, seed,
                 command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
-                ReadCamp()?.RunTree ?? default, State.Threat);
+                ReadCamp()?.RunTree ?? default, State.Threat, State.StarsVariant, State.RetryVariant);
             _peer.GuestPrepared += tree =>
             {
                 CreateRun(seed, 2, onlineSeat: 0);
