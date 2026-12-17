@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.91.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.92.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17/12 | Codex + Claude | **0.92.0 livrée** : audit UI lot 3 : portes et carte harmonisées (destination explicite, accord duo, achat prévu), combat (jauges renforcées, lanceur et cibles signalés, bandeau court), résultats et récompenses clarifiés (gains immédiats / différés, porteur, Archives) |
 | 17/12 | Codex + Claude | **0.91.0 livrée** : audit UI lot 2 : boutique allégée (prix, fusion et verrou clairs), rang = « +1 place » distinct du niveau du héros, avertissements avant combat regroupés, synergies, fiches et tutoriel réorganisés |
 | 17/12 | Codex + Claude | **0.90.0 livrée** : audit UI lot 1 : menu titre clarifié (Continuer, solo, coop locale, coop en ligne, reprise), hiérarchie des boutons, focus clavier, options défilantes et repliables, avertissement avant d’abandonner des réglages |
 | 17/12 | Codex + Claude | **0.89.0 livrée** : interface allégée (fiche au clic droit / appui long / I, cases au sol seulement au placement, onglet Ordre, Banc et Malle repliables, #167) ; coop en ligne : déplacements corrigés, reconnexion avec le même code, attente 5 min, protocole 13 (#168) ; audit UI 0.88 (docs/QA/audit-ui-0.88.md) |

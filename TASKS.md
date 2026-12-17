@@ -1,3 +1,11 @@
+> #169.3 · Codex · relu par Claude · Fait (0.92.0)
+>
+> Correctif PrototypeShots · Les contrôles de l’Ultime et des jauges en combat dense interrogent désormais `_stage`, qui contient les cases. `_field` est son frère. Pose et rendu inchangés. 721 tests réussis hors Unity. À revérifier dans le build à 720p et 1080p.
+>
+> [Audit UI 0.88 · lot 3](docs/QA/audit-ui-0.88.md) · Aperçu commun des portes, accord et achat prévu sur la carte. Jauges décalées, résumé de combat et journal complet. Bilan avec focus sur la suite, butin et porteur, score et Archives avant le calcul dépliable. Les trois offres modernes restent achetées sur place. Seules les anciennes parties permettent une commande sur la carte.
+>
+> 721 tests EditMode hors Unity réussis. Compilations avec assertions réussies en version complète et démo. Douze scénarios PrototypeShots `169-3-` ajoutés. À contrôler dans Unity à 720p et 1080p, au clavier, en tactile et en coop sur deux postes. Aucun PNG généré ou modifié. Simulation, empreintes, échelle des sprites et DrawTerrain inchangés.
+
 > #169.2 · Codex · relu par Claude · Fait (0.91.0)
 >
 > [Audit UI 0.88 · lot 2](docs/QA/audit-ui-0.88.md) · Préparation, offres, synergies, fiche et tutoriel. Prix réel, refus près de la carte, verrouillage séparé, capacité de recrues et confirmation commune avant combat. Le rang indique le gain réel de places ou la rareté en duo au plafond. Conseils de découverte mémorisés localement. Commandes de #167 et réseau de #168 conservés.

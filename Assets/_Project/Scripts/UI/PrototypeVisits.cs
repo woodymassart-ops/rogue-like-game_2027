@@ -92,6 +92,11 @@ namespace RogueLikeGame.UI
 
     public sealed partial class PrototypeGameController
     {
+        // Les anciennes parties livrent directement la commande à l’arrivée.
+        // Comparer les instances évite de compter un objet identique déjà possédé.
+        private (string run, int round, int next) _stockBeforeArrival;
+        private void RememberStock() => _stockBeforeArrival = (_session.Run.RunId, State.Round, State.NextItemId);
+
         private bool _mapBeforePreparation;
         private Action<bool> _visitReply;
         private Action _refreshVisit;
@@ -212,7 +217,13 @@ namespace RogueLikeGame.UI
             if (State.RelicPool == 0 && !more && receipt == "" && (trade || visit == Visit.Treasure))
             {
                 var item = _session.Run.Engine.RoomItem(State.Seed, State.Round, State.CurrentRoom);
-                VisitLine(list, "PlanTreasure", item.Name + (trade ? " · Achat décidé sur la carte" : " · Vérifie ta malle"));
+                string message = UiText.T("ui.loot.old", item.Name);
+                var before = _stockBeforeArrival;
+                if (trade && before.run == _session.Run.RunId && before.round == State.Round - 1)
+                    message = p.Chest.Any(x => x.Id == item.Id && x.InstanceId >= before.next)
+                        ? UiText.T("ui.route.paid", item.Name, RunEngine.MerchantPrice)
+                        : UiText.T("ui.route.none", item.Name);
+                VisitLine(list, "PlanTreasure", message);
             }
             VisualElement offersHost = cardsLayout && more ? Box(list, "row visitCards") : (VisualElement)list;
             VisualElement footerHost = cardsLayout ? Box(list, "row visitFooter") : (VisualElement)list;
@@ -234,8 +245,13 @@ namespace RogueLikeGame.UI
                     if (handover && !_session.Run.Remote && seat + 1 < State.Players.Length &&
                         (trade || visit == Visit.Treasure || gift && State.Players[seat + 1].RelicChoices.Length > 0))
                         ShowVisit(visit, seat + 1);
-                    else ContinueVisit();
-                }, cardsLayout ? "primary eventChoice grow" : "primary eventChoice");
+                    else
+                    {
+                        ContinueVisit();
+                        if (visit == Visit.Treasure && more && _notice?.panel != null)
+                            _notice.text = UiText.T("ui.loot.resume");
+                    }
+                }, (more && !trade ? "choice" : "primary") + (cardsLayout ? " eventChoice grow" : " eventChoice"));
             }
             if (cardsLayout && footerHost.childCount == 0) footerHost.style.display = DisplayStyle.None;
             FocusFirst();
@@ -265,7 +281,7 @@ namespace RogueLikeGame.UI
                     selected = card;
                     selected.AddToClassList("selected");
                     take = Choose;
-                    confirm.text = "Prendre · " + name;
+                    confirm.text = UiText.T(relic ? "ui.loot.active" : "ui.loot.chest", name);
                     confirm.SetEnabled(true);
                     if (!cardsLayout) list.ScrollTo(confirm);
                 }, cardsLayout ? "eventChoice relicCard visitCard" : "eventChoice relicCard row", quiet: true);
@@ -311,7 +327,7 @@ namespace RogueLikeGame.UI
                         _session.Page.SetEnabled(true);
                         if (ok) _audio.CommandSound(command.Kind);
                         else _audio.Play(Sound.ShopDenied);
-                        string gain = "+ " + name + (trade ? $" · −{price} lueurs" : "");
+                        string gain = UiText.T(relic ? "ui.loot.applied" : "ui.loot.kept", name) + (trade ? $" · −{price} lueurs" : "");
                         ShowVisit(visit, seat, ok ? (receipt == "" ? gain : receipt + "\n" + gain) : receipt, handover);
                     }
                 }

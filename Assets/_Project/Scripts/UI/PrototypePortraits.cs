@@ -165,7 +165,10 @@ namespace RogueLikeGame.UI
             if (onboard && overhead != null)
             {
                 box.Add(overhead);
-                overhead.style.left = 72 * Logical - 28;
+                // Décaler les jauges des deux rangs sans déplacer les silhouettes.
+                float side = piece?.Row == Gameplay.Combat.BoardRow.Back ? -1 : 1;
+                float stagger = (piece?.Column ?? 0) % 2 == 0 ? 1 : -1;
+                overhead.style.left = 72 * Logical - 28 + side * (_duo ? 4 : 7) + stagger * 5;
                 overhead.style.right = StyleKeyword.Auto;
                 overhead.style.alignItems = Align.FlexStart;
             }

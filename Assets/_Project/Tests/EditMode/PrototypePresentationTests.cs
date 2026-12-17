@@ -28,7 +28,15 @@ namespace RogueLikeGame.Tests.EditMode
                     var result = CombatSimulator.Run(new CombatSetup(players.Concat(enemies), 22UL, database.Settings.ToDefinition()));
                     actual[round - 1] = result.Fingerprint.ToString("X16");
                     var replay = new CombatReplay(result);
-                    while (replay.Step()) { }
+                    while (replay.Step())
+                    {
+                        Assert.That(replay.Headline, Is.Not.Null.And.Not.Empty);
+                        StringAssert.DoesNotContain("   /   ", replay.Headline);
+                        StringAssert.DoesNotContain(UiText.T("ui.combat.tick", replay.Time), replay.Headline);
+                        if (!replay.Message.Contains("   /   ")) continue;
+                        Assert.That(replay.JournalMessage, Is.EqualTo(replay.AwakeningName == null
+                            ? replay.Message : replay.Message.Replace("   /   ", "\n")));
+                    }
                     Assert.That(replay.Pieces.Count(), Is.EqualTo(result.Units.Count));
                     foreach (var piece in replay.Pieces)
                     {

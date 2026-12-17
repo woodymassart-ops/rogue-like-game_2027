@@ -216,6 +216,7 @@ namespace RogueLikeGame.UI
             _synergyPrimed = false;
             ClearItem(false);
             _relicPromptRound = 0;
+            _pendingBearerItem = null;
             _merchantPromptRound = 0;
             _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
@@ -469,6 +470,7 @@ namespace RogueLikeGame.UI
         {
             ClearItem(false);
             NoteFusionSources(command);
+            if (command.Kind == CommandKind.Ready) RememberStock();
             var result = _session.Run.Send(command);
             if (result.Code == CommandError.Pending)
             {
@@ -567,6 +569,7 @@ namespace RogueLikeGame.UI
                     FlyPurchase(purchase.Value, _session.Selected.InstanceId);
                 if (_session.Run.Remote && Player.Ready) _session.Page.SetEnabled(false);
                 if (handover) _notice.text = T("ui.team.handover", Me + 1);
+                if (command.Kind == CommandKind.ChooseLoot) OpenLootBearer();
             }
         }
 

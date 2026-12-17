@@ -138,9 +138,23 @@ namespace RogueLikeGame.UI
         private void CampReward(VisualElement panel)
         {
             var score = new RunScore(State);
+            Text(panel, UiText.T("ui.end.score", score.Total), "gold center finalValue").name = "scoreTotal";
+            var receiptLabel = Text(panel, "", "center finalValue");
+            receiptLabel.name = "campReceipt";
+            var details = new VisualElement { name = "scoreDetails" };
+            Button toggle = null;
+            bool expanded = false;
+            toggle = Click(panel, UiText.T("ui.end.expand"), () =>
+            {
+                expanded = !expanded;
+                details.style.display = expanded ? DisplayStyle.Flex : DisplayStyle.None;
+                toggle.text = UiText.T(expanded ? "ui.end.collapse" : "ui.end.expand");
+            }, "discreet scoreToggle");
+            panel.Add(details);
+            details.style.display = DisplayStyle.None;
             void Line(string label, int points)
             {
-                var row = Box(panel, "row scoreLine");
+                var row = Box(details, "row scoreLine");
                 Text(row, label, "detail");
                 Text(row, points.ToString(), "gold");
             }
@@ -151,8 +165,8 @@ namespace RogueLikeGame.UI
             Line($"Lueurs restantes · {score.RemainingLights} (max. 10 pts)", score.Lights);
             Line($"Unités trois étoiles · {score.ThreeStars} (max. 30 pts)", score.Stars);
             Line("Bonus de victoire", score.Victory);
-            Text(panel, $"Score {score.Total} · Menace {State.Threat} ({score.Percent} %) · Archives · 1 + 1 tous les 3 rounds + 1 si victoire", "gold center wrap").name = "scoreTotal";
-            foreach (string tip in score.Tips) Text(panel, "• " + tip, "detail scoreTip");
+            Text(details, UiText.T("ui.end.calculation", State.Threat, score.Percent), "gold center wrap");
+            foreach (string tip in score.Tips) Text(details, "• " + tip, "detail scoreTip");
 
             var profile = _shooting ? CampProfile.New() : ReadCamp();
             int prevMaxThreat = profile?.MaxThreat ?? 0;
@@ -164,9 +178,8 @@ namespace RogueLikeGame.UI
                 return;
             }
             if (!_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
-            string receipt = paid ? $"+{profile.LastGain} Archives versées" : $"+{score.Archives} Archives déjà versées";
-            var receiptLabel = Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center");
-            receiptLabel.name = "campReceipt";
+            receiptLabel.text = UiText.T(paid ? "ui.end.balance" : "ui.end.paid",
+                paid ? profile.LastGain : score.Archives, profile.Archives);
 
             if (_shooting) return;
             float baseDelay = State.Phase == RunPhase.Lost ? 2.2f : 1.8f;
@@ -181,7 +194,7 @@ namespace RogueLikeGame.UI
             int ticks = Math.Min(10, Math.Max(1, (gain + step - 1) / step));
             int balance = profile.Archives;
             bool skipped = false;
-            string Receipt(int n) => $"+{n} Archives versées   ·   Solde {balance - gain + n}";
+            string Receipt(int n) => UiText.T("ui.end.balance", n, balance - gain + n);
             RewardCounter(receiptLabel, gain, ticks, baseDelay + .15f, n => Receipt(skipped ? gain : n));
             for (int k = 0; k < ticks; k++)
             {

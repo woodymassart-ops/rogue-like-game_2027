@@ -1216,7 +1216,7 @@ namespace RogueLikeGame.UI
 
         private static class MapScreen
         {
-            public static void Show(PrototypeGameController ui)
+            public static void Show(PrototypeGameController ui, int? previewDoor = null)
             {
                 if (ui._mapOverlay != null || ui.State.Events.Pending != 0) return;
                 ui._audio.Play(Sound.MetaPage, forcedTake: 0);
@@ -1238,33 +1238,34 @@ namespace RogueLikeGame.UI
                 bool agreement = online && exits.Count > 1;
                 bool waiting = false;
                 int confirmations = rival.DoorConfirmations;
-                int player = online ? ui.Me : 0;
+                int player = online || previewDoor.HasValue ? ui.Me : 0;
                 var votes = (int[])rival.Votes.Clone();
                 var vetoes = (bool[])rival.Vetoes.Clone();
                 var buys = ui.State.Players.Select(p => p.BuyAtMerchant).ToArray();
+                if (previewDoor.HasValue && exits.Contains(previewDoor.Value)) votes[player] = previewDoor.Value;
                 int choice = votes[player];
                 string act = new[] { "Salon", "Bibliothèque", "Crypte" }[target.Act];
                 var header = Box(panel, "row");
-                Text(header, $"Plan du manoir · Acte {target.Act + 1} · {act}", "grow title");
+                Text(header, T(ui._mobile ? "ui.route.compact" : "ui.route.title", target.Act + 1, act),
+                    ui._mobile ? "grow wrap" : "grow title");
                 Text(header, "Voile  ", "gold");
                 header.Add(HudControls.Number(ui.State.Veil.ToString(), "gold"));
                 var purse = Text(header, "", "gold");
-                var pressure = Box(panel, "row pressure");
-                Text(pressure, "Intérêt du duc  ");
-                pressure.Add(HudControls.Number(rival.Interest.ToString(), "gold"));
-                Text(pressure, " / 5  ");
-                for (int k = 0; k < 5; k++) Box(pressure, k < rival.Interest ? "pip lit" : "pip");
+                Text(header, T("ui.route.interest", rival.Interest), "muted");
                 string cause = string.Join(" · ", new[] { rival.LastCombatCauses, rival.Causes }.Where(x => !string.IsNullOrEmpty(x)));
-                Text(pressure, cause.Length > 0 ? "  " + cause : "  Aucune variation", "gold");
+                if (cause.Length > 0) Text(panel, cause, "center wrap");
                 var floor = Box(panel, "planFloor grow");
                 var scroll = Add(floor, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
                 var preview = Add(floor, new ScrollView(), "planPreview");
-                Text(preview, VisitFlow.Location(VisitFlow.Current(ui._session.Run.Engine, ui.State)), "center");
+                ScrollOnFocus(scroll);
                 var caption = Text(preview, "", "center gold wrap");
-                var milestone = Text(preview, "", "center planSummary gold");
+                var effectLabel = Text(preview, "", "center planSummary");
                 var scene = Box(preview, "roomScene");
                 var summary = Text(preview, "", "center planSummary");
                 var terrain = Box(preview, "row planTerrain");
+                var prices = Text(preview, "", "center planSummary");
+                var milestone = Text(preview, "", "center planSummary gold");
+                Text(preview, VisitFlow.Location(VisitFlow.Current(ui._session.Run.Engine, ui.State)), "center wrap muted");
                 var controls = duo ? Box(panel, "row") : null;
                 var graph = Box(scroll, "mapGraph");
                 float minGraphHeight = ManorPlan.GraphHeight(columns.Length);
@@ -1297,9 +1298,9 @@ namespace RogueLikeGame.UI
                 }
                 VisualElement pawn = null;
                 var footer = Box(panel, "row");
-                ui.Click(footer, "Retour", ui.CloseMap, "grow");
-                merchant = ui.Click(footer, "", () => { buys[player] = !buys[player]; Refresh(); }, "grow");
-                confirm = ui.Click(footer, "Confirmer", () =>
+                ui.Click(footer, "Retour", ui.CloseMap, "discreet grow");
+                merchant = ui.Click(footer, "", () => { buys[player] = !buys[player]; Refresh(); }, "choice grow routeOrder");
+                confirm = ui.Click(footer, "", () =>
                 {
                     if (ui._mapMoving) return;
                     if (agreement)
@@ -1310,7 +1311,7 @@ namespace RogueLikeGame.UI
                         return;
                     }
                     ui.StartCoroutine(ConfirmRoute());
-                }, "primary grow", quiet: true);
+                }, "primary grow routeConfirm", quiet: true);
 
                 System.Collections.IEnumerator ConfirmRoute()
                 {
@@ -1345,7 +1346,14 @@ namespace RogueLikeGame.UI
                 bool Tavern(MapColumn column, int index) => column.Doors[index] == RoomKind.Mystery &&
                     ui._session.Run.Engine.PreviewTavern(ui.State, column);
                 string TypeName(MapColumn column, int index) =>
-                    Tavern(column, index) ? "Taverne" : RoomName(column.Doors[index]);
+                    Tavern(column, index) ? T("ui.route.tavern") : RoomName(column.Doors[index]);
+
+                string MerchantRates()
+                {
+                    int discount = ui.State.Players[player].Tree.HasDomain(CampChoice.Spur) ? 1 : 0;
+                    return T("ui.route.rates", RunEngine.MerchantCommonEnginePrice - discount,
+                        RunEngine.MerchantRareEnginePrice - discount, RunEngine.MerchantRelicPrice);
+                }
 
                 string Description(MapColumn column, int index)
                 {
@@ -1356,9 +1364,9 @@ namespace RogueLikeGame.UI
                     string effect = kind switch
                     {
                         RoomKind.Rest => "+2 Voile ou une relance si plein",
-                        RoomKind.Merchant when engineRooms => "Étal · 3 offres (4 / 7 / 12 lueurs)",
+                        RoomKind.Merchant when engineRooms => MerchantRates(),
                         RoomKind.Treasure when engineRooms => "Trésor · choix 1 parmi 3",
-                        RoomKind.Merchant => item + " · 2 lueurs",
+                        RoomKind.Merchant => T("ui.route.price", item, RunEngine.MerchantPrice),
                         RoomKind.Treasure => item + " · offert",
                         RoomKind.Mystery when Tavern(column, index) => "Recrue ou sceau d’ascension",
                         RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0
@@ -1457,7 +1465,8 @@ namespace RogueLikeGame.UI
                         art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + (tavern ? RoomKind.Rest : column.Doors[j]));
                         int xp = RunEngine.Experience(column.Doors[j]);
                         if (xp > 0) Text(node, $"+{xp} XP", "mapXp center").pickingMode = PickingMode.Ignore;
-                        if (tavern) Text(node, "Taverne", "mapBadge center").pickingMode = PickingMode.Ignore;
+                        if (accessible) Text(node, TypeName(column, j), "exitName center").pickingMode = PickingMode.Ignore;
+                        else if (tavern) Text(node, "Taverne", "mapBadge center").pickingMode = PickingMode.Ignore;
                         if (!revealed) continue;
                         bool suite = column.Doors[j] == RoomKind.Mystery && ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0;
                         string badge = map.Audacious(column.Round, j, rival.Level) ? "+1" : suite ? "?!" : threats.Length > 0 ? "!" : "";
@@ -1506,7 +1515,7 @@ namespace RogueLikeGame.UI
 
                 pawn = Box(graph, "mapPawn");
                 pawn.pickingMode = PickingMode.Ignore;
-                Text(pawn, "Ici", "pawnLabel center").pickingMode = PickingMode.Ignore;
+                Text(pawn, T("ui.route.here"), "pawnLabel center").pickingMode = PickingMode.Ignore;
                 pawn.style.backgroundImage = Resources.Load<Texture2D>("Manor/PlanPawn");
                 Vector2 ToLocal(PlanPoint p) => new Vector2(p.X * graph.layout.width, p.Y * graph.layout.height);
                 Vector2 Center(VisualElement room) => graph.WorldToLocal(room.worldBound.center);
@@ -1540,8 +1549,13 @@ namespace RogueLikeGame.UI
                     }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
-                    caption.text = (ui._session.Run.Engine.HasCombat(ui.State) ? "Après ce combat" : "Ensuite") +
-                        "\n→ " + TypeName(target, choice);
+                    string Destination(int i) => TypeName(target, i);
+                    bool retained = rival.SelectedDoor == choice && (!agreement || rival.DoorAgreed);
+                    bool proposed = agreement && (waiting || rival.DoorConfirmed(player) && rival.Votes[player] == choice);
+                    caption.text = T(retained ? "ui.route.kept" : proposed ? "ui.route.proposed" : "ui.route.preview",
+                        Destination(choice));
+                    confirm.text = T("ui.route.confirm", Destination(choice));
+                    confirm.SetEnabled(!ui.State.Players[player].Ready || duo && !online && ui.State.Players.Any(p => !p.Ready));
                     int xpToLevel = RunState.LevelCost - ui.State.HeroXp % RunState.LevelCost;
                     bool levelHere = ui.State.HeroXp < RunState.MaxHeroXp && RunEngine.Experience(room) >= xpToLevel;
                     milestone.text = ui.NextLevel(player, levelHere);
@@ -1555,20 +1569,22 @@ namespace RogueLikeGame.UI
                     if (agreement)
                     {
                         int other = 1 - player;
-                        string ally = rival.DoorConfirmed(other) ? $"salle {votes[other] + 1}" : "en attente";
-                        string status = waiting ? "En attente de l'allié" : "Confirme la même salle";
-                        switcher.text = $"Moi · salle {choice + 1}    Allié · {ally}\n{status}";
-                        confirm.text = waiting ? "En attente…" : "Confirmer";
-                        confirm.SetEnabled(!waiting && !owner.Ready);
+                        bool matching = rival.DoorConfirmed(other) && votes[other] == choice;
+                        string ally = rival.DoorConfirmed(other) ? Destination(votes[other]) : T("ui.route.ally_pending");
+                        switcher.text = T("ui.route.ally", Destination(choice), ally);
+                        bool pending = proposed && !matching;
+                        confirm.text = T(pending ? "ui.route.wait" : matching ? "ui.route.confirm" : "ui.route.propose",
+                            Destination(choice));
+                        confirm.SetEnabled(!pending && !waiting && !owner.Ready);
                         veto.style.display = DisplayStyle.None;
                     }
                     else if (duo)
                     {
                         int winner = rival.WinningPlayer(votes, vetoes);
-                        string Vote(int i) => $"J{i + 1} · salle {votes[i] + 1}" + (vetoes[i] ? " (veto)" : "");
+                        string Vote(int i) => T("ui.route.vote", i + 1, Destination(votes[i])) + (vetoes[i] ? " (veto)" : "");
                         string turn = online ? $"Tu es J{player + 1}" : $"J{player + 1} · changer de joueur";
                         switcher.text = $"{Vote(0)}   {Vote(1)}\n{turn}";
-                        confirm.text = winner < 0 ? "Confirmer" : $"Salle {votes[winner] + 1} · confirmer";
+                        confirm.text = T(winner < 0 ? "ui.route.agree" : "ui.route.confirm", Destination(votes[Mathf.Max(0, winner)]));
                         bool canVeto = rival.CanVeto(player);
                         veto.text = !canVeto ? "Veto déjà utilisé" :
                             vetoes[player] ? "Retirer mon veto" : "Utiliser mon veto";
@@ -1580,17 +1596,19 @@ namespace RogueLikeGame.UI
                     bool full = owner.Chest.Count >= RunEngine.ChestSize;
                     bool trade = room == RoomKind.Merchant && !engineRooms;
                     merchant.style.display = trade ? DisplayStyle.Flex : DisplayStyle.None;
-                    merchant.text = buy ? "Annuler achat" : "Acheter · 2";
+                    merchant.text = buy ? T("ui.route.cancel") : T("ui.route.buy", RunEngine.MerchantPrice);
                     merchant.SetEnabled(!owner.Ready && (buy || (!full && owner.Lueurs >= RunEngine.MerchantPrice)));
+                    merchant.EnableInClassList("selected", buy);
                     string effect = room switch
                     {
                         RoomKind.Rest when ui.State.Veil < ui._session.Run.Engine.VeilLimit(ui.State.Threat) => "+2 Voile",
                         RoomKind.Rest or RoomKind.Combat when target.IsFork => "1 relance gratuite",
-                        RoomKind.Merchant when engineRooms => "Étal · 3 offres (4 / 7 / 12 lueurs)",
+                        RoomKind.Merchant when engineRooms => "",
                         RoomKind.Treasure when engineRooms => "Trésor · choix 1 parmi 3",
                         RoomKind.Merchant or RoomKind.Treasure when full => "Malle pleine",
-                        RoomKind.Merchant or RoomKind.Treasure => ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name +
-                            (trade ? (buy ? " · achat prévu" : " · 2 lueurs") : " · offert"),
+                        RoomKind.Merchant => T(owner.Lueurs < RunEngine.MerchantPrice ? "ui.route.short" : "ui.route.price",
+                            ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name, RunEngine.MerchantPrice),
+                        RoomKind.Treasure => ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name + " · offert",
                         RoomKind.Mystery when Tavern(target, choice) => "Recrue ou sceau d’ascension",
                         RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, next) switch
                         {
@@ -1609,7 +1627,13 @@ namespace RogueLikeGame.UI
                     alert.text = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0] : $"{counters.Length} lots";
                     alert.tooltip = string.Join("\n", counters.Select(ManorRules.Describe));
                     summary.text = $"R{next} · {plan}\n{gain.TrimStart(' ', '·')}";
-                    detail.text = effect;
+                    prices.style.display = room == RoomKind.Merchant && engineRooms ? DisplayStyle.Flex : DisplayStyle.None;
+                    prices.text = room == RoomKind.Merchant && engineRooms ? MerchantRates() : "";
+                    effectLabel.text = effect;
+                    effectLabel.style.display = room == RoomKind.Merchant ? DisplayStyle.None : DisplayStyle.Flex;
+                    detail.text = trade ? effect : "";
+                    detail.style.display = trade ? DisplayStyle.Flex : DisplayStyle.None;
+                    info.style.display = trade || counters.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     terrain.Clear();
                     foreach (var cell in ui._session.Run.Engine.PreviewTerrain(ui.State, choice))
                     {

@@ -126,8 +126,8 @@ namespace RogueLikeGame.Tests.EditMode
                 PageRect(4, 0, 260, 60),
                 PageRect(4, 66, 260, 62),          // actorPlate
                 PageRect(416, 0, 424, 92),         // forecast + turnMark
-                PageRect(4, 704 - 8 - 44, 424, 44), // battleLog
-                PageRect(1256 - 4 - 344, 704 - 8 - 48, 344, 48) // battleSpeeds
+                PageRect(4, 704 - 8 - 48, 424, 48), // battleLog
+                PageRect(1256 - 4 - 504, 704 - 8 - 48, 504, 48) // battleSpeeds, largeur maximale en ligne
             };
 
             int[] frontX = { 264, 269, 260, 265, 256 };

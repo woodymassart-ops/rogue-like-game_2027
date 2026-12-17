@@ -84,6 +84,7 @@ namespace RogueLikeGame.UI
         private readonly HashSet<int> _announced = new HashSet<int>();
         public string AwakeningName { get; private set; }
         public string Message { get; private set; }
+        public string Headline { get; private set; }
         public string JournalMessage { get; private set; }
         public EffectKind? StepEffect { get; private set; }
         // Les événements portent les PV effectifs, hors absorption et soins excédentaires.
@@ -142,6 +143,7 @@ namespace RogueLikeGame.UI
                 piece.ShieldDelta = piece.DamageTaken = 0;
                 piece.Acting = piece.Hit = false;
             }
+            int start = Cursor;
             var messages = new List<string>();
             do
             {
@@ -160,9 +162,42 @@ namespace RogueLikeGame.UI
                 if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
                     (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == EffectTick || next.Type == Damage || next.Type == Heal))) break;
             } while (Cursor < _result.Events.Count);
+            Headline = Summarize(start, messages);
             Message = string.Join("   /   ", messages);
             JournalMessage = AwakeningName == null ? Message : string.Join("\n", messages);
             return true;
+        }
+
+        // Une seule conséquence dans le bandeau. Le journal conserve toute la salve.
+        private string Summarize(int start, List<string> messages)
+        {
+            for (int i = start; i < Cursor; i++)
+            {
+                var e = _result.Events[i];
+                if (e.Type != Damage && e.Type != Heal && e.Type != ShieldGained) continue;
+                if (!_pieces.TryGetValue(e.Target, out var target)) continue;
+                string effect = e.Type switch
+                {
+                    Damage when e.Amount == 0 && e.Absorbed > 0 => T("ui.combat.absorb", e.Absorbed),
+                    Damage => T("ui.combat.damage", e.Amount),
+                    Heal => T("ui.combat.heal", e.Amount),
+                    _ => T("ui.combat.ward", e.Amount)
+                };
+                if (!_pieces.TryGetValue(e.Actor, out var source) || source == target)
+                    return T("ui.combat.log.skill", target.Unit.Name, effect);
+                return T("ui.combat.target", source.Unit.Name, target.Unit.Name, effect);
+            }
+            if (Casting && CastTargets.Count > 0 && _pieces.TryGetValue(CastTargets[0], out var first))
+            {
+                string targets = CastTargets.Count == 1 ? first.Unit.Name :
+                    T("ui.combat.others", first.Unit.Name, CastTargets.Count - 1);
+                string skill = CastSlot == SkillSlot.Ultimate ? T("ui.combat.turn_ult") :
+                    CastSlot == SkillSlot.Periodic ? T("ui.combat.turn_special") :
+                    CastSlot == SkillSlot.Offensive ? T("ui.combat.basic") :
+                    CastSlot == SkillSlot.Defensive ? T("ui.combat.guard") : T("ui.combat.attack");
+                return T("ui.combat.target", _pieces[Caster].Unit.Name, targets, skill);
+            }
+            return messages.FirstOrDefault() ?? Headline ?? T("ui.combat.start");
         }
 
         private void EndAction()

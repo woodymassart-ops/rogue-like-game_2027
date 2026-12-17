@@ -17,6 +17,7 @@ namespace RogueLikeGame.UI
         private int _relicPromptRound, _merchantPromptRound;
         private Action<int> _pickRelic;
         private Action _confirmRelic;
+        private string _pendingBearerItem;
 
         private void OpenModal(string classes)
         {
@@ -206,13 +207,18 @@ namespace RogueLikeGame.UI
                 : Player.RelicPending ? T("ui.relic.title")
                 : treasure ? "Trésor · 1 choix parmi 3" : "Butin · 1 choix parmi 3";
             Text(Box(modal, "row awakeningTitle"), heading, "title");
-            Text(modal, "Choisis une récompense parmi ces trois offres.", "muted wrap center");
+            var step = Text(modal, T("ui.loot.pick"), "muted wrap center lootStep");
             var row = Box(modal, "row awakeningCards");
             var cards = new Dictionary<int, Button>();
             int? picked = null;
             var footer = Box(modal, "row relicFooter");
-            var later = Click(footer, T("ui.awakening.later"), CloseRelic, "choice later");
-            var confirm = Click(footer, "Choisis un objet", () => _confirmRelic?.Invoke(), "primary relicConfirm", quiet: true);
+            var later = Click(footer, T("ui.awakening.later"), () =>
+            {
+                CloseRelic();
+                _notice.text = T("ui.loot.resume");
+                _session.Page.Q<Button>(className: "stockLoot")?.Focus();
+            }, "choice later");
+            var confirm = Click(footer, T("ui.loot.first"), () => _confirmRelic?.Invoke(), "primary relicConfirm", quiet: true);
             confirm.SetEnabled(false);
             string OfferTitle(string id) => RunEngine.TryParseRelicOffer(id, out var er)
                 ? ExpeditionCard(er).title : _session.Run.Engine.ItemById(id).Name;
@@ -220,19 +226,20 @@ namespace RogueLikeGame.UI
             {
                 picked = relic;
                 foreach (var pair in cards) pair.Value.EnableInClassList("selected", pair.Key == relic);
-                confirm.text = T("ui.relic.confirm", OfferTitle(Player.Loot[relic]));
-                confirm.SetEnabled(true);
+                string id = Player.Loot[relic];
+                bool immediate = RunEngine.TryParseRelicOffer(id, out _);
+                bool full = !immediate && Player.Chest.Count >= RunEngine.ChestSize;
+                step.text = T(full ? "ui.loot.full" : immediate ? "ui.loot.now" : "ui.loot.next");
+                confirm.text = T(immediate ? "ui.loot.active" : "ui.relic.confirm", OfferTitle(id));
+                confirm.SetEnabled(!full);
             };
             _confirmRelic = () =>
             {
-                if (picked == null) return;
-                bool isExpRelic = RunEngine.TryParseRelicOffer(Player.Loot[picked.Value], out _);
-                int next = State.NextItemId;
+                if (picked == null || !confirm.enabledSelf) return;
+                string id = Player.Loot[picked.Value];
+                _pendingBearerItem = RunEngine.TryParseRelicOffer(id, out _) ? null : id;
                 CloseRelic();
                 Send(Command.ChooseLoot(Me, State.Round, picked.Value));
-                if (isExpRelic) return;
-                var item = Player.Chest.Find(x => x.InstanceId == next);
-                if (item != null) ShowRelicBearer(item);
             };
             for (int i = 0; i < Player.Loot.Count; i++)
             {
@@ -266,6 +273,16 @@ namespace RogueLikeGame.UI
             if (HasMerchantOffers && !Player.Ready) ShowVisit(Visit.Merchant, Me, handover: false);
         }
 
+        // Après l’accusé de réception, y compris si l’hôte a traité d’autres commandes entre-temps.
+        private void OpenLootBearer()
+        {
+            string id = _pendingBearerItem;
+            _pendingBearerItem = null;
+            if (id == null) return;
+            var item = Player.Chest.LastOrDefault(x => x.Id == id && x.InstanceId == State.NextItemId - 1);
+            if (item != null) ShowRelicBearer(item);
+        }
+
         private void ShowRelicBearer(ItemInstance item)
         {
             var def = Definition(item);
@@ -273,6 +290,7 @@ namespace RogueLikeGame.UI
             var modal = RelicModal;
             Text(modal, T("ui.relic.bearer.title", def.Name), "title");
             Text(modal, def.Description, "gold wrap center");
+            Text(modal, T("ui.loot.bearer"), "center wrap lootStep");
             var row = Box(modal, "row bearers");
             foreach (var unit in Player.Units.OrderBy(u => u.OnBench).ThenBy(u => u.Row).ThenBy(u => u.Column))
             {
@@ -282,7 +300,13 @@ namespace RogueLikeGame.UI
                 Text(card, (unit.OnBench ? "Banc " : RowName(unit.Row) + " ") + (unit.Column + 1), "gold");
             }
             var footer = Box(modal, "row relicFooter");
-            var keep = Click(footer, "Garder dans la Malle", CloseRelic, "choice later");
+            var keep = Click(footer, T("ui.loot.keep"), () =>
+            {
+                CloseRelic();
+                _chestFolded = false;
+                RefreshPreparation(true);
+                _notice.text = T("ui.loot.kept", def.Name);
+            }, "choice keepLoot");
             modal.schedule.Execute(() => keep.Focus());
             _relicOverlay.RegisterCallback<NavigationCancelEvent>(_ => CloseRelic());
         }
@@ -339,7 +363,7 @@ namespace RogueLikeGame.UI
 
         private void Chest(VisualElement side, VisualElement headings)
         {
-            if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, "Butin", ShowRelicChoice, "stockLoot");
+            if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, T("ui.loot.button"), ShowRelicChoice, "stockLoot");
             if (HasMerchantOffers) Click(_mobile ? _guide : _reserve, "Marchand", ShowMerchant, "stockLoot");
             _chest = StockPanel(side, headings, Player.Chest.Count, RunEngine.ChestSize, false);
             for (int i = 0; i < RunEngine.ChestSize; i++)

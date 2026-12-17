@@ -748,9 +748,9 @@
 
 .rivalDrawer { position: absolute; top: 64px; right: 4px; align-items: flex-end; }
 .action.rivalToggle { width: 200px; height: 36px; min-height: 36px; margin: 0; color: var(--enemy); }
-.rivalBody { width: 400px; padding: 8px; border-color: #bf7781; }
+.rivalBody { width: 368px; padding: 8px; border-color: #bf7781; }
 .rivalBody .detail { margin: 0; padding: 0; }
-.rivalBody .rivalUnit { height: 36px; }
+.rivalBody .rivalUnit { height: 32px; }
 .rivalUnit.revenant { border-width: 2px; border-color: var(--ally); }
 .doorStars { position: absolute; top: 0; left: 0; }
 .rail { position: absolute; top: 72px; left: 4px; width: 74px; height: 504px; }
@@ -879,14 +879,14 @@
     background-color: var(--ink); -unity-text-align: middle-center; white-space: nowrap;
 }
 .action.battleLog {
-    position: absolute; bottom: 8px; left: 4px; margin: 0; padding: 0 8px; width: 424px;
+    position: absolute; bottom: 8px; left: 4px; margin: 0; padding: 0 8px; width: 424px; height: 48px;
     background-image: none; background-color: var(--ink); border-width: 2px; border-color: #936544;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
+    white-space: normal; overflow: hidden; text-overflow: clip; -unity-text-align: middle-left;
 }
 .battleSpeeds { position: absolute; bottom: 8px; right: 4px; }
 .battleSpeeds .action { width: 64px; height: 48px; margin: 0; font-size: var(--value); }
 .battleSpeeds .segment.current { background-image: none; background-color: var(--gold); color: var(--ink); text-shadow: none; }
-.battleSpeeds .battleSkip { width: 136px; margin-left: 16px; font-size: var(--body); }
+.battleSpeeds .battleSkip { white-space: normal; width: 178px; margin-left: 16px; font-size: var(--body); }
 
 /* Paysage ×2. Les largeurs flexibles absorbent les marges de l’encoche. */
 .compactHud .main { height: 0; }
@@ -914,8 +914,8 @@
 .compactHud .actorHud.actorPlate { left: 0; top: 44px; width: 182px; }
 .compactHud .battleSpeeds { right: 0; bottom: 0; }
 .compactHud .battleSpeeds .action { width: 48px; height: 44px; }
-.compactHud .battleSpeeds .battleSkip { width: 96px; margin-left: 8px; }
-.compactHud .action.battleLog { bottom: 0; left: 0; width: 54%; }
+.compactHud .battleSpeeds .battleSkip { width: 132px; margin-left: 8px; }
+.compactHud .action.battleLog { bottom: 0; left: 0; width: 47%; height: 44px; padding: 0 3px; }
 .compactHud .rivalDrawer { top: 44px; right: 0; }
 .compactHud .action.rivalToggle { width: 84px; height: 40px; }
 .compactHud .rivalBody { position: absolute; right: 88px; top: 10px; width: 364px; height: 196px; padding: 4px; }
@@ -1473,8 +1473,8 @@
 .encounter .unitHeading .portrait { width: 56px; height: 56px; overflow: hidden; }
 .encounter .unitTags { flex-wrap: wrap; }
 .reportList, .reportRow { flex-shrink: 0; }
-.reportRow { height: 30px; }
-.reportName { width: 31%; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.reportRow { min-height: 32px; }
+.reportName { width: 31%; margin: 0; }
 .reportStat { width: 22%; margin: 0; padding: 0; }
 .reportRow .reportStat { background-color: #271f38; margin-right: 2px; }
 .reportFill { position: absolute; top: 0; bottom: 0; left: 0; }
@@ -1557,3 +1557,41 @@
 .compactHud .roundPlate .hudValue { font-size: 16px; }
 .compactHud .resources .resourceStrip .hudChip { min-width: 44px; padding: 0 2px; height: 44px; }
 .compactHud .resourceStrip .hudValue { font-size: 16px; }
+
+/* #169.3 · Les sorties, le résumé du tour et le bilan. */
+.doors .door:focus { border-color: #99ffed; border-width: 3px; }
+.routePanel .unity-scroller--vertical { width: 20px; margin: 0 2px; }
+.routePanel .unity-base-slider__dragger { background-color: #ebc587; border-color: #ffe4ab; border-width: 1px; }
+.routePanel .unity-base-slider__tracker { background-color: #201830; }
+.routePanel .unity-scroller__low-button, .routePanel .unity-scroller__high-button { background-color: #48395c; }
+.compactHud .routePanel .unity-scroller--vertical { width: 26px; }
+.exitName {
+    position: absolute; bottom: -7px; padding: 0 3px; margin: 0; white-space: nowrap;
+    font-size: 16px; background-color: #241a29; color: #fff3dc;
+}
+.selectedRoom .exitName { background-color: #ffda83; color: #241a29; }
+.mapPawn .pawnLabel { left: -6px; width: 44px; border-width: 1px; border-color: #99ffed; }
+.routePanel .routeOrder, .routePanel .routeConfirm { white-space: normal; height: auto; min-height: 48px; }
+.routePanel .routeConfirm { flex-grow: 1.4; }
+.routePanel .mapDetail { height: auto; min-height: 32px; }
+.routePanel .planPreview .unity-scroll-view__content-container { justify-content: flex-start; }
+.routePanel .planSummary { flex-shrink: 0; }
+
+.overhead .track.pip { background-color: #100d1c; border-color: #100d1c; height: 9px; margin-top: 0; }
+.overhead .track.pip.thin { height: 6px; }
+.overhead .shield { height: 3px; bottom: auto; background-color: #ffe598; }
+.overhead .status, .actorPlate .gaugeWell { background-color: #171326; }
+.castSource .overhead .pip, .castTarget .overhead .pip { border-color: #ffe598; }
+.castTarget .overhead .pip { border-color: #99ffed; }
+.battleSpeeds .segment.current { border-bottom-width: 5px; border-bottom-color: #7e4826; }
+.battleSpeeds .segment.current:focus { border-color: #99ffed; }
+.compactHud .battleSpeeds .action.battleSkip { padding: 0 2px; font-size: 16px; }
+.reportName .portrait { width: 30px; height: 30px; margin-right: 4px; }
+.reportName .unity-label { margin: 0; padding: 0; }
+.reportList .reportStat { min-height: 26px; justify-content: center; }
+.roundReport .reportJournal, .ending .scoreToggle { align-self: center; margin: 0; padding: 0 14px; }
+.roundReport .gains, .ending .endTools, .ending .endActions { flex-wrap: wrap; justify-content: center; }
+.ending .endTools .action { padding: 0 10px; white-space: normal; }
+.ending .finalValue { font-size: var(--value); white-space: normal; margin: 4px 0; }
+.relicFooter .keepLoot { min-width: 240px; white-space: normal; }
+.relicModal .lootStep { min-height: 28px; }
