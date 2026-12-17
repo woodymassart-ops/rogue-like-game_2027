@@ -57,7 +57,7 @@ namespace RogueLikeGame.UI
             PrepareAt(CurrentScene);
         }
 
-        private ScrollView VisitPage(RoomKind kind, string title, string story)
+        private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0)
         {
             ClearPage();
             _decor.style.display = DisplayStyle.None;
@@ -66,8 +66,17 @@ namespace RogueLikeGame.UI
             // Le lieu remplit l'écran, assombri ; le récit tient dans un panneau centré (Woody, 16/12 : « une vraie scène »).
             page.style.backgroundImage = art;
             Box(page, "encounterVeil").pickingMode = PickingMode.Ignore;
-            var list = Add(page, new ScrollView(), "grow eventList");
-            Box(list, "roomScene").style.backgroundImage = art;
+            bool split = choices >= 3 && !_mobile && Screen.width > Screen.height;
+            // Paysage à 3 choix ou plus : image à gauche, choix à droite, dans une rangée à part pour ne pas étirer les autres boutons de la page.
+            VisualElement host = page;
+            if (split)
+            {
+                page.AddToClassList("splitVisit");
+                host = Box(page, "splitRow grow");
+                Box(host, "roomScene").style.backgroundImage = art;
+            }
+            var list = Add(host, new ScrollView(), "grow eventList");
+            if (!split) Box(list, "roomScene").style.backgroundImage = art;
             Text(list, title, "title wrap center");
             if (story.Length > 0) Text(list, story, "detail center");
             return list;
@@ -114,7 +123,10 @@ namespace RogueLikeGame.UI
             if (receipt != "" && !trade && p.Loot.Count == 0)
                 story = gift ? "La relique vous accompagnera pendant l’expédition." : "Le coffre se referme derrière vous.";
             if (State.Players.Length == 2) title += $" · J{seat + 1}";
-            var list = VisitPage(kind, title, story);
+            int count = gift ? p.RelicChoices.Length : trade ? p.MerchantOffers?.Length ?? 0 :
+                visit == Visit.Treasure ? p.Loot.Count : 0;
+            int choices = trade ? p.MerchantOffers?.Count(id => !string.IsNullOrEmpty(id)) ?? 0 : count;
+            var list = VisitPage(kind, title, story, choices);
             if (trade) _merchantPromptRound = State.Round;
             if (visit == Visit.Treasure) _relicPromptRound = State.Round;
             if (receipt.Length > 0) VisitLine(list, trade ? "Light" : "PlanTreasure", receipt);
@@ -139,7 +151,6 @@ namespace RogueLikeGame.UI
             if (more)
             {
                 _refreshVisit = () => ShowVisit(visit, seat, receipt, handover);
-                int count = gift ? p.RelicChoices.Length : trade ? p.MerchantOffers.Length : p.Loot.Count;
                 for (int i = 0; i < count; i++) Offer(i);
                 if (visit == Visit.Treasure)
                 {

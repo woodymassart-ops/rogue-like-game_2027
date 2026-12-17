@@ -256,7 +256,7 @@ namespace RogueLikeGame.EditorTools
                 Ult("crocs", "Grand pétard", EnemySplash, new Effect(EffectKind.Damage, 10, scope: EffectScope.PrimaryTarget),
                     second: new Effect(EffectKind.Damage, 5, scope: EffectScope.SecondaryTargets)),
                 1, Race.Goblin, Element.Flame);
-            Unit("brikk", "Brikk la Clé", Back, 40, 5, 0, 5, 60, "Clé à molette lancée",
+            Unit("brikk", "Brikk la Clé", Back, 46, 5, 0, 4, 60, "Clé à molette lancée",
                 Defense("brikk", "Réparation", 20, Heal(15), "Sans restriction de voisinage.", AllyHealthAtOrBelow, AllyMostWounded),
                 Ult("brikk", "Piège à ressort", EnemyMelee, Damage(8), second: new Effect(EffectKind.Stun, 30)),
                 2, Race.Hobgoblin, Element.Gravity);
@@ -349,8 +349,8 @@ namespace RogueLikeGame.EditorTools
             });
             Entry<SynergyData>("gobelins").Configure("gobelins", "Peuple gobelin", Element.None, new[]
             {
-                new Tier(2, "Départ · 5 mana. Mort gobeline · 6 mana à tous."),
-                new Tier(4, "Départ · 15. Mort · 20. Premier Ultime · 8 mana à l’avant."),
+                new Tier(2, "Départ · 1 mana. Mort gobeline · 1 mana à tous."),
+                new Tier(4, "Départ · 6. Mort · 8. Premier Ultime · 8 mana à l’avant."),
                 new Tier(6, "Premier Ultime · hâte de 25 % pour 2 actions à tous."),
                 new Tier(8, "Premier Ultime · 60 mana à tous.")
             }, Race.Goblin, Race.Hobgoblin, Race.GoblinSpirit);

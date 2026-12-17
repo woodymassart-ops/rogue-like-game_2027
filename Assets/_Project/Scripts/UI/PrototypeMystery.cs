@@ -42,7 +42,7 @@ namespace RogueLikeGame.UI
 
                 void Render(string error = "")
                 {
-                    var panel = ui.VisitPage(art, card[0], "");
+                    var panel = ui.VisitPage(art, card[0], "", RunEngine.ChoiceCount(n));
                     var p = ui.State.Players[player];
                     var header = Box(panel,"row");
                     Text(header,"Voile  ","gold");

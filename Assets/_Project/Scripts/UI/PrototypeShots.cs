@@ -509,8 +509,15 @@ namespace RogueLikeGame.UI
                         if (art == null || art != ManorPlan.Scene(expected) || _guide?.panel != null ||
                             _shop?.panel != null || _allies?.panel != null || _enemies?.panel != null)
                             throw new InvalidOperationException("Illustration absente ou plateau encore monté · " + name);
+                        var choices = encounter.Query<Button>(className: "eventChoice").ToList().ToArray();
+                        if (!_mobile && name.StartsWith("149-scene-"))
+                        {
+                            var viewport = encounter.Q<ScrollView>().contentViewport;
+                            CheckZones(viewport);
+                            CheckZonesWithin(viewport.worldBound, choices);
+                        }
                         if (encounter.Query<Label>().ToList().Any(l => l.isElided) ||
-                            encounter.Query<Button>(className: "eventChoice").ToList().Any(b => b.isElided || b.worldBound.height < 44))
+                            choices.Any(b => b.isElided || b.worldBound.height < 44))
                             throw new InvalidOperationException("Texte tronqué · " + name);
                         if (name is "32-pnj" or "33-secret")
                         {

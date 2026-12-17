@@ -1056,6 +1056,9 @@
 .encounter .action:disabled { opacity: 0.67; background-color: #413e49; }
 .encounter .voteSummary { height: auto; min-height: 48px; white-space: normal; }
 .encounter .eventList { min-height: 0; margin: 6px 0; }
+.splitVisit .splitRow { flex-direction: row; justify-content: center; align-items: center; width: 100%; min-height: 0; }
+.splitVisit .roomScene { width: 32%; height: 65%; margin: 0 16px 0 0; }
+.splitVisit .eventList { height: 98%; width: 60%; min-width: 560px; flex-grow: 0; flex-shrink: 0; }
 .encounter .detail { white-space: normal; margin: 4px; }
 .encounter .eventChoice { height: auto; min-height: 58px; white-space: normal; padding: 6px 10px; flex-shrink: 0; }
 .compactHud .encounter .eventChoice { min-height: 48px; padding: 4px 8px; }

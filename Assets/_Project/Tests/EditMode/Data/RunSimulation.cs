@@ -741,15 +741,19 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Console.WriteLine(report);
             if (legacy)
             {
-                // Catalogue réduit de #137, avec l’économie et les raretés de #148.
-                Assert.AreEqual(69, fresh, report);
-                Assert.AreEqual(264, mid, report);
-                CollectionAssert.AreEqual(new[] { 474, 486, 465, 496 }, full, report);
-                CollectionAssert.AreEqual(new[] { 542, 546, 643, 565 }, expedition, report);
+                // Catalogue réduit de #137, après le réglage gobelin de #154.
+                Assert.AreEqual(63, fresh, report);
+                Assert.AreEqual(255, mid, report);
+                CollectionAssert.AreEqual(new[] { 445, 458, 453, 477 }, full, report);
+                CollectionAssert.AreEqual(new[] { 535, 524, 621, 538 }, expedition, report);
                 return;
             }
             foreach (var entry in totals)
                 Console.WriteLine($"{entry.Key} {entry.Value.wins}/{entry.Value.games}");
+            var goblins = totals["gobelins"];
+            double mean = (double)totals.Values.Sum(t => t.wins) / totals.Values.Sum(t => t.games);
+            Assert.LessOrEqual(Math.Abs((double)goblins.wins / goblins.games - mean), 0.05,
+                $"Gobelins dominants {goblins.wins}/{goblins.games}, moyenne {mean:P2}");
             // Référence #148, avant les nouveaux paliers et éveils.
             int[] control = { 463, 450, 432, 469, 432, 476, 439 };
             int[] withRelics = { 558, 505, 576, 538, 549, 525, 555 };

@@ -1,5 +1,25 @@
 # BALANCE — Chiffrage du prototype
 
+## #154 · Peuple gobelin · 17 décembre 2026 · Codex
+
+Même protocole que #151. Exécution hors Unity du calcul de `RunSimulation.PrincipalWinRates`, parallélisé par profil, graines 1 à 1 000, solo M0, Rival 1, bot raisonnable. La famille dominante est recalculée au dernier combat de chaque partie. La moyenne inclut les parties sans famille active et exclut les deux profils incomplets. Le témoin avant réglage reproduit #151. Deux passages du réglage retenu donnent les mêmes totaux.
+
+| Arbres complets | Avant | Après |
+|---|---:|---:|
+| Gobelins dominants, témoin | 368/672 | 322/675 |
+| Gobelins dominants, expédition | 453/672 | 399/683 |
+| Gobelins dominants, ensemble | 821/1 344 (61,09 %) | 721/1 358 (53,09 %) |
+| Toutes les parties | 7 030/14 000 (50,21 %) | 6 747/14 000 (48,19 %) |
+| Écart à la moyenne, avant arrondi | +10,87 points | **+4,90 points** |
+
+Le mana de départ et le don à tous à la mort passent respectivement de 5/6 à **1/1 au seuil 2** et de 15/20 à **6/8 au seuil 4**. Les réactions au premier Ultime et les seuils 6 et 8 restent inchangés. Brikk passe de 5 à 4 en vitesse et de 40 à 46 PV pour espacer ses actions tout en préservant sa survie. Ses compétences et son coût restent identiques.
+
+Le seuil 4 seul à 6/7 laisse +10,36 points. Même à 1/1 et 5/6 sans toucher aux recrues, il reste +6,87 points. Avec Brikk à 4 en vitesse et 40 PV, le profil intermédiaire descend à 227 victoires pour un minimum de 230. À 46 PV, conserver le départ à 15 au seuil 4 laisse +5,22 points et conserver le don à 20 laisse +5,12 points.
+
+Les 16 profils restent à cinq points ou moins de #148. Auron neuf et intermédiaire gagnent 62 et 231 fois. Dans l’ordre du tableau #151, les titulaires complets gagnent 430, 447, 445, 451, 401, 439 et 408 fois en témoin, puis 546, 508, 589, 532, 532, 498 et 521 fois en expédition. Catalogue réduit #137 sur les mêmes graines, 63 et 255 victoires, puis 445, 458, 453 et 477 en témoin et 535, 524, 621 et 538 en expédition.
+
+**Limites.** La moyenne recule de 2,02 points. Terre (55,65 %) et Esprits (54,29 %) dépassent toujours la borne haute, comme en #151. Sur les graines 1 001 à 2 000, réservées à un contrôle après réglage, les Gobelins gagnent 695/1 315 parties (52,85 %) contre 6 512/14 000 (46,51 %) en moyenne. L’écart de +6,34 points dépasse la cible sur ce second échantillon. Le taux gobelin varie peu, mais la moyenne est plus basse.
+
 ## #151 · Profondeur · 16 décembre 2026 · Codex
 
 Protocole #148, RunSimulation.PrincipalWinRates hors Unity. Bot raisonnable, solo M0, Rival 1, graines 1 à 1 000 pour chacun des 16 profils. Les écarts en points comparent chaque profil à #148.

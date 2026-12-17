@@ -18,9 +18,9 @@ MonoBehaviour:
   _races: 03000000040000001b000000i
   _tiers:
   - <Count>k__BackingField: 2
-    <Description>k__BackingField: "Départ · 5 mana. Mort gobeline · 6 mana à tous."
+    <Description>k__BackingField: "Départ · 1 mana. Mort gobeline · 1 mana à tous."
   - <Count>k__BackingField: 4
-    <Description>k__BackingField: "Départ · 15. Mort · 20. Premier Ultime · 8 mana à l’avant."
+    <Description>k__BackingField: "Départ · 6. Mort · 8. Premier Ultime · 8 mana à l’avant."
   - <Count>k__BackingField: 6
     <Description>k__BackingField: "Premier Ultime · hâte de 25 % pour 2 actions à tous."
   - <Count>k__BackingField: 8

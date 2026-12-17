@@ -468,9 +468,9 @@ namespace RogueLikeGame.Gameplay.Run
                 SkillDefinition death = null;
                 if (goblins >= 2 && Goblin(cell.Definition))
                 {
-                    mana += goblins >= 4 ? 15 : 5;
+                    mana += goblins >= 4 ? 6 : 1;
                     death = new SkillDefinition("Peuple gobelin", SkillTrigger.OnDeath, TargetRule.AllyAll,
-                        new[] { SkillEffect.ManaGain(goblins >= 4 ? 20 : 6) });
+                        new[] { SkillEffect.ManaGain(goblins >= 4 ? 8 : 1) });
                 }
                 if ((enemy || unit.Items.Count == 0 && cell.Definition.StartingMana <= Math.Max(0, cell.Definition.MaxMana - 10))
                     && shield == 0 && mana == 0 && attack == 0 && health == 0 && !steal && death == null && borrowed == Element.None) continue;
