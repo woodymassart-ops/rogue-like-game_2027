@@ -103,7 +103,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static readonly string[] Ids = { "auron", "dagslys", "peikko", "dorchadas", "fab", "lysanne", "yunnah" };
         public static string Id(int index) => Ids[index];
         public static int Index(string id) => Array.IndexOf(Ids, id);
-        public static string Name(int index) => index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
+        public static string Name(int index) => index == 0 ? "Aurun Steinhart" : index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
         public static int Runs(int index) => (index == 4 ? 0 : index > 4 ? index - 1 : index) * 2;
         public static int Archives(int index) => Runs(index) * 4;
     }
@@ -114,16 +114,16 @@ namespace RogueLikeGame.Gameplay.Run
         {
             new HeroTreeTier(
                 1, "Élément", "Céleste",
-                new HeroTreeOption(1, "Flamme", "Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana."),
-                new HeroTreeOption(2, "Néant", "Auron devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
+                new HeroTreeOption(1, "Flamme", "Aurun Steinhart devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana."),
+                new HeroTreeOption(2, "Néant", "Aurun Steinhart devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
             new HeroTreeTier(
                 2, "Lances", "Mêlée (6 ATQ)",
                 new HeroTreeOption(1, "Lances de portée", "Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant)."),
                 new HeroTreeOption(2, "Lances de braise", "Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ).")),
             new HeroTreeTier(
                 3, "Garde", "Garde du Faucon",
-                new HeroTreeOption(1, "Rempart du Domaine", "Son Défensif protège ses voisins (14 bouclier) et provoque 20 instants."),
-                new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier.")),
+                new HeroTreeOption(1, "Rempart du Domaine", "Son Spécial protège ses voisins (14 bouclier) et provoque 20 instants."),
+                new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Spécial tombe à 10 bouclier.")),
             new HeroTreeTier(
                 4, "Ultime", "Essence partagée",
                 new HeroTreeOption(1, "Jugement en ligne", "Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin."),
@@ -161,7 +161,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Tier(1, "Lion", "Griffe", "Croc", "Chaque griffe rend 2 PV à Fab.", "Crinière", "Chaque griffe protège les voisins (2 bouclier)."),
                 Tier(2, "Charge", "Mêlée", "Défi", "Marque 10 % pendant 2 actions.", "Poursuite", "Vise le plus faible."),
-                Tier(3, "Garde", "12 bouclier", "Égide", "Son Défensif donne 6 bouclier aux voisins.", "Défi du lion", "Son Défensif provoque pendant 20 instants."),
+                Tier(3, "Garde", "12 bouclier", "Égide", "Son Spécial donne 6 bouclier aux voisins.", "Défi du lion", "Son Spécial provoque pendant 20 instants."),
                 Tier(4, "Cri", "10 à l’avant", "Rugissement royal", "11 bouclier à l’avant.", "Meute", "8 bouclier à tous.")
             },
             new[]

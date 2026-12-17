@@ -23,7 +23,7 @@ Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’ar
 
 | Héros | Accès | Rôle du titulaire | Affinité au Seuil |
 |---|---|---|---|
-| Auron Steinhart | Immédiat | Lances et protection, Céleste de base | Tirage habituel |
+| Aurun Steinhart | Immédiat | Lances et protection, Céleste de base | Tirage habituel |
 | Dagslys Myrkhur | 2 parties ou 8 Archives | Chasseur céleste qui marque sa cible et soigne le groupe | Balancier fou |
 | Peikko | 4 parties ou 16 Archives | Alchimiste hobgobelin qui transforme les cases et lance des fioles | Compas d’arpenteur |
 | Dorchadas Myrkhur | 6 parties ou 24 Archives | Voleur du Néant qui contre un Ultime et vise les blessés | Givre d’horloge |
@@ -31,13 +31,13 @@ Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’ar
 | Sœur Lysanne | 8 parties ou 32 Archives | Prêtresse céleste du Dernier Rempart à l’arrière, boucliers et résurrection | Cloche des revenants |
 | Yunnah | 10 parties ou 40 Archives | Invokeuse de Port Vaillant à l’arrière, inversion des rangs et esprit des marées | Sifflet de Gromvir |
 
-Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Auron est recruté ensuite.
+Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Aurun Steinhart est recruté ensuite.
 
 **Boutique.** Le titulaire reste sur le plateau. Les autres héros participent à la rotation normale des recrues (coût 2, sauf Fab à 3), même avant leur déblocage au Domaine. Ils gardent leurs compétences de recrues. La sélection exclut les deux titulaires en duo.
 
 **Duo.** Sur un écran, les deux sièges utilisent le même Domaine et choisissent deux héros distincts au Portail. Il faut donc avoir débloqué au moins Dagslys. En ligne, chacun apporte son propre arbre. L’invité choisit avant de rejoindre. En cas de doublon, il doit choisir un autre héros avant de réessayer. Le protocole 6 rejoue les choix initiaux à la reconnexion.
 
-**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des sept arbres. Les sauvegardes v7 de #137 conservent leurs quatre arbres et gagnent trois emplacements vides. Les profils antérieurs retrouvent Auron et ses choix après migration.
+**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des sept arbres. Les sauvegardes v7 de #137 conservent leurs quatre arbres et gagnent trois emplacements vides. Les profils antérieurs retrouvent Aurun Steinhart et ses choix après migration.
 
 | Palier | Dagslys | Peikko | Dorchadas |
 |---|---|---|---|
@@ -59,11 +59,11 @@ Fab rejoint les lycanthropes en boutique. Lysanne et Yunnah sont humaines. Tant 
 
 ## 4. Salle d’armes · choix exclusifs (#130, refonte de #120)
 
-Auron Steinhart (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Auron sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Auron. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
+Aurun Steinhart (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Aurun Steinhart sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Aurun Steinhart. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
 
 | Palier | Coût | Thème | Option 1 | Option 2 | Trait de base (si inactif) |
 |---:|---:|---|---|---|---|
-| **1** | 4 Archives | **Élément** | **Flamme** — Auron devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana. | **Néant** — Auron devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
+| **1** | 4 Archives | **Élément** | **Flamme** — Aurun Steinhart devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana. | **Néant** — Aurun Steinhart devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
 | **2** | 8 Archives | **Lances** | **Lances de portée** — Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant). | **Lances de braise** — Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ). | Avant · mêlée (6 ATQ) |
 | **3** | 12 Archives | **Garde** | **Rempart du Domaine** — Son Défensif protège ses voisins (14 bouclier) et provoque 20 tics. | **Élan tactique** — Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier. | Garde du Faucon (20 bouclier sur soi, 0 mana) |
 | **4** | 16 Archives | **Ultime** | **Jugement en ligne** — Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin. | **Lien d’essence** — Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ). | Essence partagée (14 dégâts + 10 soin sur soi) |
@@ -116,7 +116,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
-3. Arbre d’Auron réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
+3. Arbre d’Aurun Steinhart réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
 4. Dagslys, Peikko et Dorchadas intégrés dans #137. Fab, Sœur Lysanne et Yunnah intégrés dans #138.
 5. Tenues.
 
@@ -164,9 +164,9 @@ Avant chaque combat, quelques **cases du plateau reçoivent un effet**, des deux
 |---|---|---|
 | Autel | +20 % de dégâts | Manoir, salle du duc |
 | Ronces | −2 PV par action | Labyrinthe |
-| Brume | 30 % d'esquive, mais −1 portée | Crypte |
+| Brume | Ignore le premier coup reçu | Crypte |
 | Source | Soin de 2 PV par action | Campement, mystères |
-| Givre | Mana gagné −50 % | Acte 3 |
+| Givre | Ralentissement de 25 % pendant 3 actions | Acte 3 |
 | Braises | Les attaques reçues brûlent (dégâts sur la durée) | Boss Flamme |
 | Pierre runique | Compte comme un membre de plus pour sa famille | Rare, récompense |
 

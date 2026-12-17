@@ -64,7 +64,7 @@ namespace RogueLikeGame.Gameplay.Run
         // Les renommages d'affichage ne doivent pas invalider les sauvegardes : l'empreinte garde l'ancien nom.
         private static readonly Dictionary<string, string> FingerprintAliases = new Dictionary<string, string>
         {
-            { "Aurun Steinhart", "Auron Steinhart" },
+            { "Auron Steinhart", "Aurun Steinhart" },
         };
 
         private static string FingerprintName(string name) =>
@@ -79,7 +79,8 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 writer.Write(skill != null);
                 if (skill == null) return;
-                writer.Write(skill.Name ?? "");
+                // Conserver la clé de catalogue des sauvegardes antérieures au tutoiement.
+                writer.Write(skill.Name == "À ton service" ? "À votre service" : skill.Name ?? "");
                 writer.Write(skill.ExtraTargets);
                 writer.Write(skill.Charges);
                 writer.Write((int)skill.Trigger);
@@ -683,12 +684,12 @@ namespace RogueLikeGame.Gameplay.Run
             if (state.Events.Pending != 0)
                 return command.Kind == CommandKind.ObserveMystery ? ObserveSecret(state, command.PlayerId) :
                     command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
-                    new CommandResult(CommandError.Phase, "Terminez la rencontre.");
+                    new CommandResult(CommandError.Phase, "Termine la rencontre.");
             var p = state.Players[command.PlayerId];
             if (p.RelicChoices.Length > 0)
             {
                 if (command.Kind != CommandKind.ChooseExpeditionRelic || (uint)command.Slot >= p.RelicChoices.Length)
-                    return new CommandResult(CommandError.Phase, "Choisissez votre relique.");
+                    return new CommandResult(CommandError.Phase, "Choisis ta relique.");
                 p.ExpeditionRelics.Add(p.RelicChoices[command.Slot]);
                 p.RelicChoices = Array.Empty<ExpeditionRelic>();
                 if (state.Players.Length == 1 && p.Choices.Length == 0) OpenShop(state, p);
@@ -697,7 +698,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (p.Choices?.Length > 0)
             {
                 if (p.PactVote != 0 || command.Kind != CommandKind.ChoosePact || (uint)command.Slot >= p.Choices.Length)
-                    return new CommandResult(CommandError.Phase, "Choisissez votre pacte.");
+                    return new CommandResult(CommandError.Phase, "Choisis ton pacte.");
                 if (state.Round == 8 && state.Players.Length == 2)
                 {
                     p.PactVote = command.Slot + 1;
@@ -870,7 +871,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (p.RelayUsed) return new CommandResult(CommandError.Transfer, "Relais déjà proposé.");
                     if (unit == null || unit.Hero || !unit.OnBench) return new CommandResult(CommandError.Transfer, "Le relais exige une unité du banc.");
                     // Seul le propriétaire choisit l'Éveil ; une ★★ éveillée garde le sien chez l'allié.
-                    if (unit.PendingAwakening) return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
+                    if (unit.PendingAwakening) return new CommandResult(CommandError.PendingAwakening, "Choisis un Éveil.");
                     p.RelayUsed = true;
                     p.OfferedUnitId = unit.InstanceId;
                     break;
@@ -934,10 +935,10 @@ namespace RogueLikeGame.Gameplay.Run
                     break;
                 case CommandKind.Ready:
                     if (online && state.Rival != null && !state.Rival.DoorAgreed)
-                        return new CommandResult(CommandError.Ally, "Confirmez tous les deux la même salle sur la carte.");
+                        return new CommandResult(CommandError.Ally, "Confirme avec ton allié la même salle sur la carte.");
                     if (p.Units.Any(x => x.PendingAwakening))
-                        return new CommandResult(CommandError.PendingAwakening, "Choisissez un Éveil.");
-                    if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisissez une relique.");
+                        return new CommandResult(CommandError.PendingAwakening, "Choisis un Éveil.");
+                    if (p.RelicPending) return new CommandResult(CommandError.PendingRelic, "Choisis une relique.");
                     if (!p.Units.Any(x => !x.OnBench)) return new CommandResult(CommandError.EmptyBoard, "Plateau vide.");
                     // Malle pleine : conserver le choix jusqu'à la prochaine victoire, sans bloquer le combat.
                     while (p.Loot.Count > 0)

@@ -36,36 +36,36 @@ namespace RogueLikeGame.UI
         {
             ExpeditionRelic.SootFuse => ("encensoir", "Mèche de suie",
                 "À la mort d’un ennemi embrasé, le feu gagne ses voisins (+2, max. 15) et rend 25 mana à sa source.",
-                "Auron Flamme brûle à chaque attaque · 3 sur 2 actions"),
+                "Aurun Steinhart Flamme brûle à chaque attaque · 3 sur 2 actions"),
             ExpeditionRelic.MadPendulum => ("cadran", "Balancier fou",
                 "Agir deux fois entre deux actions ennemies donne +2 ATQ (max. +20), avec un délai minimal de 5 instants.",
-                "Auron gagne 30 % de Hâte sur son Ultime · 2 actions"),
+                "Aurun Steinhart gagne 30 % de Hâte sur son Ultime · 2 actions"),
             ExpeditionRelic.CollectorPurse => ("dice", "Bourse du percepteur",
-                "Gagnez 1 intérêt par tranche de 8 lueurs (max. 8), mais une relance coûte 2 dès 20 lueurs.",
+                "Gagne 1 intérêt par tranche de 8 lueurs (max. 8), mais une relance coûte 2 dès 20 lueurs.",
                 "Épargne · Fusions"),
             ExpeditionRelic.CrackedVial => ("orbe", "Fiole fêlée",
                 "À la mort d’un ennemi, son poison passe au plus proche et chaque dose au-delà de 10 inflige 6 dégâts.",
-                "Les lances d’Auron posent 3 doses · Poison"),
+                "Les lances d’Aurun Steinhart posent 3 doses · Poison"),
             ExpeditionRelic.GromvirWhistle => ("eperon", "Sifflet de Gromvir",
-                "Vos trois premières invocations tuées infligent 10 dégâts au tueur et à ses voisins et activent le don gobelin acquis.",
-                "Auron · Lien d’essence · Peuple gobelin"),
+                "Tes trois premières invocations tuées infligent 10 dégâts au tueur et à ses voisins et activent le don gobelin acquis.",
+                "Aurun Steinhart · Lien d’essence · Peuple gobelin"),
             ExpeditionRelic.SplitMirror => ("sceau", "Miroir fendu",
                 "Deux partenaires peuvent assister un Ultime (+75 % au total) et Bis rend 25 % de mana jusqu’à 4 fois.",
-                "Auron Flamme ou Néant · Reflets"),
+                "Aurun Steinhart Flamme ou Néant · Reflets"),
             ExpeditionRelic.CoffinNail => ("coffin_nail", "Clou de cercueil",
                 "Tant qu’un allié a du bouclier, chaque coup direct renvoie 30 % du bouclier actuel (2 à 18) à l’attaquant.",
-                "Auron commence avec +10 bouclier · Terre / Céleste / Ordre"),
+                "Aurun Steinhart commence avec +10 bouclier · Terre / Céleste / Ordre"),
             ExpeditionRelic.SurveyorCompass => ("surveyor_compass", "Compas d’arpenteur",
-                "Double l’effet des cases de terrain occupées par vos unités et ajoute 1 Autel ou Pierre runique par combat.",
+                "Double l’effet des cases de terrain occupées par tes unités et ajoute 1 Autel ou Pierre runique par combat.",
                 "Placement tactique · Terrains · Synergies"),
             ExpeditionRelic.ClockworkFrost => ("clockwork_frost", "Givre d’horloge",
                 "Chaque Étourdissement, Gel ou Ralentissement inflige 6 dégâts bruts et −10 mana. Immunité Gel réduite à 1 action.",
-                "L’Ultime d’Auron ralentit ses cibles · Contrôle"),
+                "L’Ultime d’Aurun Steinhart ralentit ses cibles · Contrôle"),
             ExpeditionRelic.DawnBanner or ExpeditionRelic.NightBanner => ("sceau",
                 T(relic == ExpeditionRelic.DawnBanner ? "ui.banner.dawn" : "ui.banner.night"), T("ui.banner.effect"), T("ui.banner.hint")),
             _ => ("revenant_bell", "Cloche des revenants",
                 "Vendre une recrue (coût ≥ 2 ou ★★+) offre +1 relance gratuite (1/round). Chaque vente (max. 3) donne +1 Atq / +4 PV (×2 dès ★★) au combattant le plus à gauche.",
-                "Auron à gauche · Ventes tactiques · Fusions")
+                "Aurun Steinhart à gauche · Ventes tactiques · Fusions")
         };
 
         private static string RelicHint(ExpeditionRelic relic, HeroTree tree)
@@ -73,17 +73,17 @@ namespace RogueLikeGame.UI
             string name = Heroes.Name(tree.Hero);
             return relic switch
             {
-                ExpeditionRelic.SootFuse when tree.Hero != 0 && tree.Hero != 2 => "Recrutez des alliés qui infligent Brûlure.",
+                ExpeditionRelic.SootFuse when tree.Hero != 0 && tree.Hero != 2 => "Recrute des alliés qui infligent Brûlure.",
                 ExpeditionRelic.SootFuse when tree.Hero == 2 => "Peikko · Feu liquide ajoute Brûlure 3 sur 2 actions.",
                 ExpeditionRelic.CoffinNail when tree.Hero == 4 => "Fab · +10 bouclier au départ, renvoi sur le rang protégé.",
-                ExpeditionRelic.RevenantBell when tree.Hero == 5 => "Lysanne · placez l’allié à renforcer à gauche avant de vendre.",
+                ExpeditionRelic.RevenantBell when tree.Hero == 5 => "Lysanne · place l’allié à renforcer à gauche avant de vendre.",
                 ExpeditionRelic.GromvirWhistle when tree.Hero == 6 => "Yunnah · les esprits des marées explosent à leur mort.",
                 ExpeditionRelic.GromvirWhistle when tree.Hero != 0 => "Invocations et Peuple gobelin",
                 ExpeditionRelic.SplitMirror when tree.Hero != 0 => name + " · Combinaisons et Reflets",
                 ExpeditionRelic.CrackedVial => name + " applique 3 doses de poison par attaque.",
                 ExpeditionRelic.ClockworkFrost => name + " ralentit les ennemis touchés par son Ultime.",
                 ExpeditionRelic.SurveyorCompass when tree.Hero == 2 => "Peikko · double l’effet de sa source.",
-                _ => ExpeditionCard(relic).hint.Replace("Auron", name)
+                _ => ExpeditionCard(relic).hint.Replace("Aurun Steinhart", name)
             };
         }
 
@@ -137,7 +137,7 @@ namespace RogueLikeGame.UI
             Text(Box(modal, "row awakeningTitle"), $"Acte {_session.Run.Engine.Plan[State.Round].Act} · Pacte" +
                 (State.Players.Length > 1 ? $" · J{player + 1}" : ""), "title");
             bool vote = State.Round == 8 && State.Players.Length == 2;
-            Text(modal, vote ? "Vote commun · la graine départage les voix." : "Choisissez un engagement pour toute la partie.", "muted wrap center");
+            Text(modal, vote ? "Vote commun · la graine départage les voix." : "Choisis un engagement pour toute la partie.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
             row.style.width = Length.Percent(100);
             for (int i = 0; i < 3; i++)
@@ -177,7 +177,7 @@ namespace RogueLikeGame.UI
             var modal = RelicModal;
             Text(modal, $"Round {round} · Terrain", "title");
             for (int i = 0; i < counters.Length; i++)
-                Text(modal, (i == 0 && reserved ? "Le Duc a reconnu votre formation · " : "") +
+                Text(modal, (i == 0 && reserved ? "Le Duc a reconnu ta formation · " : "") +
                     ManorRules.Describe(counters[i]), "gold wrap center");
             var back = Click(Box(modal, "row relicFooter"), "Retour", () =>
             {
@@ -206,7 +206,7 @@ namespace RogueLikeGame.UI
                 : Player.RelicPending ? T("ui.relic.title")
                 : treasure ? "Trésor · 1 choix parmi 3" : "Butin · 1 choix parmi 3";
             Text(Box(modal, "row awakeningTitle"), heading, "title");
-            Text(modal, "Choisissez une récompense parmi ces trois offres.", "muted wrap center");
+            Text(modal, "Choisis une récompense parmi ces trois offres.", "muted wrap center");
             var row = Box(modal, "row awakeningCards");
             var cards = new Dictionary<int, Button>();
             int? picked = null;
@@ -307,11 +307,11 @@ namespace RogueLikeGame.UI
         private Label _saleTarget;
         private Button _equipButton;
 
-        private static void StockHeading(VisualElement parent, string icon, int count, int max, string hint)
+        private static void StockHeading(VisualElement parent, int count, int max, string hint)
         {
             var heading = Box(parent, "row stockHeading");
             heading.tooltip = hint;
-            Icon(heading, icon);
+            Text(heading, hint, "gold center stockTitle");
             heading.Add(HudControls.Number($"{count}/{max}", "hudBody"));
         }
         private ItemInstance _held;
@@ -319,7 +319,7 @@ namespace RogueLikeGame.UI
 
         private void Chest(VisualElement side)
         {
-            StockHeading(side, "Shield", Player.Chest.Count, RunEngine.ChestSize, "Malle");
+            StockHeading(side, Player.Chest.Count, RunEngine.ChestSize, "Malle");
             if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, "Butin", ShowRelicChoice, "stockLoot");
             if (HasMerchantOffers) Click(_mobile ? _guide : _reserve, "Marchand", ShowMerchant, "stockLoot");
             _chest = Box(side, "chest");
@@ -474,7 +474,7 @@ namespace RogueLikeGame.UI
             Text(head, def.Name + " · " + SlotName(def.Slot), "gold grow wrap");
             Text(_detail, def.Description, "detail");
             _preview = Box(_detail, "comparison");
-            Text(_preview, "Choisissez une unité du plateau ou du banc.", "detail");
+            Text(_preview, "Choisis une unité du plateau ou du banc.", "detail");
             if (!Player.Chest.Contains(item)) Click(_detail, "Ranger dans la Malle", ReturnItem, "itemOption", quiet: true);
             if (State.Players.Length > 1) Click(_detail, "Donner à l’allié", () => FromChest(item, true), "itemOption", quiet: true);
             var actions = Box(_detail, "row controls");
@@ -549,7 +549,7 @@ namespace RogueLikeGame.UI
             PlaceEquipment();
             foreach (var entry in _unitCells) entry.cell.EnableInClassList("itemOver", entry.unit == unit);
             _preview.Clear();
-            string reason = unit == null ? "Choisissez une unité." : Refusal(_held, unit);
+            string reason = unit == null ? "Choisis une unité." : Refusal(_held, unit);
             _equipButton.SetEnabled(reason == null);
             if (reason != null)
             {
@@ -699,7 +699,7 @@ namespace RogueLikeGame.UI
             }
             var before = Values(incoming == null ? new List<ItemInstance>() : unit.Items);
             var after = Values(items);
-            var labels = new[] { "Atq", "PV", "Armure", "Mana initial", "1er tour (temps)", "Délai offensif", "Mana/offensif" };
+            var labels = new[] { "Atq", "PV", "Armure", "Mana initial", "1re action (instants)", "Délai d’attaque", "Mana/attaque" };
             var stats = new List<string>();
             for (int i = 0; i < labels.Length; i++)
             {

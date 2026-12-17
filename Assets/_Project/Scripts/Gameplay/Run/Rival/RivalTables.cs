@@ -67,9 +67,9 @@ namespace RogueLikeGame.Gameplay.Run
             ["rival.boss.7"]="Le Chandelier-mère s’embrase.",
             ["rival.boss.14"]="L'archiviste range ses livres.",
             ["rival.boss.22"]="Le Gisant se lève.",
-            ["rival.adapt.back"]="Il a repéré votre arrière-garde.",
-            ["rival.adapt.mana"]="Il a vu vos Ultimes : il vient les cueillir.",
-            ["rival.adapt.wall"]="Il a vu votre mur : il apporte de quoi le ronger."
+            ["rival.adapt.back"]="Il a repéré ton arrière-garde.",
+            ["rival.adapt.mana"]="Il a vu tes Ultimes : il vient les cueillir.",
+            ["rival.adapt.wall"]="Il a vu ton mur : il apporte de quoi le ronger."
         };
     }
 }

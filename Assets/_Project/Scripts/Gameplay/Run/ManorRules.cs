@@ -29,12 +29,12 @@ namespace RogueLikeGame.Gameplay.Run
 
         public static (string title, string price, string gain, string example) Card(Pact p) => p switch
         {
-            Pact.Credit => ("Crédit court", "Aucun intérêt.", "Premier achat à crédit avant R22. Dette au prochain revenu.", "Recrutez un cogneur coûteux."),
-            Pact.Deposit => ("Consigne", "Verrouillage interdit.", "Le premier achat revient à la prochaine préparation si disponible.", "Préparez une fusion."),
-            Pact.Legacy => ("Héritage", "Objets sans mana initial.", "Le premier équipé tombé lègue son bonus d’attaque au plus proche.", "Armez votre avant."),
-            Pact.Breath => ("Dernier souffle", "Aucun vol de mana de synergie.", "Chaque mort hors invocation cède jusqu’à 25 mana au Néant le plus proche.", "Gardez Nox derrière."),
-            Pact.Passage => ("Passage secret", "Le premier arrière à gauche perd son Défensif.", "Son premier Offensif simple vise le plus chargé en mana.", "Placez un tireur à gauche."),
-            _ => ("Mascarade", "Le premier avant à gauche perd son bouclier initial.", "Il reste caché jusqu’à sa première action.", "Avancez un soutien fragile.")
+            Pact.Credit => ("Crédit court", "Aucun intérêt.", "Premier achat à crédit avant R22. Dette au prochain revenu.", "Recrute un cogneur coûteux."),
+            Pact.Deposit => ("Consigne", "Verrouillage interdit.", "Le premier achat revient à la prochaine préparation si disponible.", "Prépare une fusion."),
+            Pact.Legacy => ("Héritage", "Objets sans mana initial.", "Le premier équipé tombé lègue son bonus d’attaque au plus proche.", "Arme ton avant."),
+            Pact.Breath => ("Dernier souffle", "Aucun vol de mana de synergie.", "Chaque mort hors invocation cède jusqu’à 25 mana au Néant le plus proche.", "Garde Nox derrière."),
+            Pact.Passage => ("Passage secret", "Le premier arrière à gauche perd son Spécial.", "Sa première Attaque simple vise le plus chargé en mana.", "Place un tireur à gauche."),
+            _ => ("Mascarade", "Le premier avant à gauche perd son bouclier initial.", "Il reste caché jusqu’à sa première action.", "Avance un soutien fragile.")
         };
 
         public static Counter[] ForRoom(RunState s) =>

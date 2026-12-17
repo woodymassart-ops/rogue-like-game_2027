@@ -23,7 +23,7 @@ namespace RogueLikeGame.UI
             _onlineSpeed.text = $"Moi ×{_peer.MySpeed} · Allié ×{_peer.AllySpeed}\nCombat ×{_speed}";
             _onlineSkip.text = _peer.WantsSkip ? "En attente de l'allié (1/2)" :
                 _peer.AllyWantsSkip ? "Passer (1/2)" : "Passer »";
-            _onlineSkip.tooltip = _peer.WantsSkip ? "Cliquer pour annuler" : "Passer avec votre allié";
+            _onlineSkip.tooltip = _peer.WantsSkip ? "Cliquer pour annuler" : "Passer avec ton allié";
             if (_peer.SkipAgreed) FinishReplay();
         }
 
@@ -495,8 +495,9 @@ namespace RogueLikeGame.UI
             Text(_actorHud, actor?.Unit.Name ?? T("ui.combat.timeline"), "muted count");
             if (actor != null)
             {
-                Gauge(_actorHud, actor.Health, actor.Maximum, "health");
-                if (actor.Unit.MaxMana > 0) Gauge(_actorHud, actor.Mana, actor.Unit.MaxMana, "mana");
+                Gauge(_actorHud, actor.Health, actor.Maximum, "health",
+                    $"PV {actor.Health}/{actor.Maximum}" + (actor.Shield > 0 ? $"  +{actor.Shield}" : ""));
+                if (actor.Unit.MaxMana > 0) Gauge(_actorHud, actor.Mana, actor.Unit.MaxMana, "mana", $"Mana {actor.Mana}/{actor.Unit.MaxMana}");
             }
             foreach (var slot in _slots)
             {
@@ -715,10 +716,11 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private static void Gauge(VisualElement parent, int amount, int maximum, string kind)
+        private static void Gauge(VisualElement parent, int amount, int maximum, string kind, string label = null)
         {
             var frame = Box(parent, kind == "mana" ? "gauge manaFrame" : "gauge");
             Fill(Box(frame, "gaugeWell"), amount, maximum, kind);
+            if (label != null) Text(frame, label, "gaugeValue center");
         }
 
         private static void Fill(VisualElement track, int amount, int maximum, string kind)
@@ -747,6 +749,38 @@ namespace RogueLikeGame.UI
         /// <summary>Bilan d'un round, ou fin de la partie (victoire ou défaite) quand la phase n'est plus la préparation.</summary>
         private void Summary(VisualElement panel, int round, CombatOutcome result) => EndScreen.Show(this, panel, round, result);
 
+        private void CombatReport(VisualElement panel)
+        {
+            panel.AddToClassList("roundReport");
+            var combat = _session.Run.Combat;
+            var rows = combat.Units.Where(u => u.Side == CombatSide.Player)
+                .Select(u => (u.Definition.Name, stats: CombatReplay.Totals(combat.Events, u.Id))).ToArray();
+            int peak = rows.Select(r => Mathf.Max(r.stats.dealt, r.stats.healed, r.stats.taken)).DefaultIfEmpty().Max();
+            var header = Box(panel, "row recap");
+            Text(header, "Équipe", "reportName gold");
+            foreach (string title in new[] { "Dégâts infligés", "Soins", "Dégâts encaissés" })
+                Text(header, title, "reportStat center wrap");
+            var list = Add(panel, new ScrollView(), "reportList");
+            list.style.height = 30 * Mathf.Min(rows.Length, _mobile ? 3 : 6);
+            foreach (var (name, stats) in rows)
+            {
+                var row = Box(list, "row reportRow");
+                Text(row, name, "reportName");
+                void Bar(int amount, Color color)
+                {
+                    var track = Box(row, "reportStat");
+                    var fill = Box(track, "reportFill");
+                    fill.style.width = Length.Percent(100f * amount / Mathf.Max(1, peak));
+                    fill.style.backgroundColor = color;
+                    Text(track, amount.ToString(), "center");
+                }
+                Bar(stats.dealt, new Color32(155, 61, 43, 255));
+                Bar(stats.healed, new Color32(35, 108, 76, 255));
+                Bar(stats.taken, new Color32(61, 83, 147, 255));
+            }
+            Click(panel, "Journal du combat", LastCombat, "choice reportJournal");
+        }
+
         private static class EndScreen
         {
             public static void Show(PrototypeGameController ui, VisualElement panel, int round, CombatOutcome result)
@@ -767,7 +801,13 @@ namespace RogueLikeGame.UI
                     Text(panel, $"Round {round}   ·   {fact}   ·   {ui.State.Variant}", "muted center");
                     ui.CampReward(panel);
                     var actions = Box(panel, "row endActions");
-                    ui.Click(actions, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "primary");
+                    ui.Click(actions, "Domaine", () =>
+                    {
+                        if (ui._session.Run.Remote) ui.CloseOnline();
+                        ui.CreateRun(ReferenceSeed);
+                        ui.Camp();
+                    }, "primary");
+                    ui.Click(actions, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "choice");
                     ui.Click(actions, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
                     return;
                 }
@@ -780,6 +820,7 @@ namespace RogueLikeGame.UI
                 Text(gains, ui._session.Run.VeilLost < 0 ? $"Voile restauré  +{-ui._session.Run.VeilLost}" : T("ui.result.veil_lost", ui._session.Run.VeilLost), ui._session.Run.VeilLost > 0 ? "red gainText" : "gold gainText");
                 Icon(gains, "Light");
                 Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", ui._session.Run.Income), "gold gainText");
+                ui.CombatReport(panel);
                 ui._lesson = Preparation.ResultLesson(ui._lesson);
                 if (ui._lesson == Lesson.Result) ui.Bubble(panel);
                 if (ui.State.Phase == RunPhase.Preparation)

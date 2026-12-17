@@ -357,7 +357,7 @@ namespace RogueLikeGame.UI
             ExplainTerm(null);
             _unitBubbles.Clear();
             ClearDiscoveryBanner();
-            _stage = _foregroundLayer = _runeFloor = _highlights = null;
+            _stage = _foregroundLayer = _runeFloor = _highlights = _terrainIcons = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
             _session.Page.RemoveFromClassList("salon");
@@ -552,6 +552,7 @@ namespace RogueLikeGame.UI
                 var back = Click(row, "Retour", PreparationMenu);
                 options.schedule.Execute(back.Focus);
             }, "choice");
+            Click(menu, "Copier le billet", () => GUIUtility.systemCopyBuffer = State.Ticket.ToString(), "choice");
             SeedControls(menu);
             Click(menu, "Retour au menu principal", () => ConfirmMenu(
                 "La partie est sauvegardée, tu pourras la reprendre", "Retour au menu principal",
@@ -588,8 +589,9 @@ namespace RogueLikeGame.UI
                 }
             void Back()
             {
-                if (_replay == null) PreparationMenu();
-                else { CloseRelic(); _log.Focus(); }
+                var journal = _session.Page.Q<Button>(className: "reportJournal");
+                if (_replay == null && journal == null) PreparationMenu();
+                else { CloseRelic(); (journal ?? _log).Focus(); }
             }
             var back = Click(menu, "Retour", Back, "choice");
             menu.schedule.Execute(back.Focus);
@@ -682,14 +684,14 @@ namespace RogueLikeGame.UI
                     EffectKind.Damage => amount + " dégâts",
                     EffectKind.Heal => "soigne " + amount + " PV",
                     EffectKind.Shield => "bouclier de " + amount,
-                    EffectKind.Stun => "étourdit " + effect.Flat + " temps",
+                    EffectKind.Stun => "étourdit " + effect.Flat + " instants",
                     EffectKind.ManaGain => "+" + effect.Flat + " mana",
                     EffectKind.ManaDrain => effect.Flat == int.MaxValue ? "vide la jauge de mana" : "retire " + effect.Flat + " mana",
                     EffectKind.ManaSteal => "vole " + effect.Flat + " mana",
                     EffectKind.SwapRows => "échange ses rangs",
                     EffectKind.Summon => "invoque " + (effect.Count > 1 ? effect.Count + " × " : "") + (effect.SummonUnit?.Name ?? "un allié"),
-                    EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " temps)" : ""),
-                    EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " temps)" : ""),
+                    EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " instants)" : ""),
+                    EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " instants)" : ""),
                     EffectKind.Taunt => $"attire les coups pendant {effect.Flat} instants",
                     EffectKind.Stealth => $"se cache pendant {effect.Flat} instants",
                     EffectKind.Charm => $"charme pendant {effect.Flat} instants",

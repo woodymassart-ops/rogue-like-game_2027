@@ -4,7 +4,7 @@
 
 ## Portail et boutique
 
-Auron et Fab sont disponibles immédiatement. Les identifiants des sept arbres restent stables. Dagslys, Peikko, Dorchadas, Lysanne et Yunnah demandent respectivement 2, 4, 6, 8 et 10 parties terminées, ou 8, 16, 24, 32 et 40 Archives cumulées.
+Aurun Steinhart et Fab sont disponibles immédiatement. Les identifiants des sept arbres restent stables. Dagslys, Peikko, Dorchadas, Lysanne et Yunnah demandent respectivement 2, 4, 6, 8 et 10 parties terminées, ou 8, 16, 24, 32 et 40 Archives cumulées.
 
 | Coût | Rareté | Réserve par recrue | Changement |
 |---:|---|---:|---|

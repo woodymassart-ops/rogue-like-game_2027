@@ -205,11 +205,16 @@ namespace RogueLikeGame.Gameplay.Run
             return enemies;
         }
 
-        public TerrainCell[] TerrainFor(RunState state)
+        public TerrainCell[] TerrainFor(RunState state) =>
+            TerrainFor(state, state.Round, state.CurrentRoom, CombatRoom(state), state.Counters);
+
+        public TerrainCell[] PreviewTerrain(RunState state, int door) =>
+            TerrainFor(state, state.Round + 1, door, Map(state)[state.Round + 1].Doors[door], PreviewCounters(state, door));
+
+        private TerrainCell[] TerrainFor(RunState state, int round, int door, RoomKind room, Counter[] counters)
         {
-            var room = CombatRoom(state);
-            var baseCells = TerrainCell.Draw(state.Seed, state.Round, state.CurrentRoom, room,
-                ColumnsPerPlayer * state.Players.Length, state.Counters, IsDiscoveryAct(state));
+            var baseCells = TerrainCell.Draw(state.Seed, round, door, room,
+                ColumnsPerPlayer * state.Players.Length, counters, state.Discovery && Plan[round].Act == 1);
             var cells = new List<TerrainCell>(baseCells);
             foreach (var player in state.Players)
             {
@@ -225,7 +230,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 if (!state.Players[seat].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)) continue;
                 var rng = new RogueLikeGame.Gameplay.Random.Pcg32(state.Seed, 0)
-                    .Fork(FormattableString.Invariant($"compass/{state.Round}/{state.CurrentRoom}/p{seat}"));
+                    .Fork(FormattableString.Invariant($"compass/{round}/{door}/p{seat}"));
                 var kind = rng.NextBool() ? TerrainKind.Altar : TerrainKind.Rune;
                 int startSlot = rng.NextInt(2 * ColumnsPerPlayer);
                 for (int offset = 0; offset < 2 * ColumnsPerPlayer; offset++)

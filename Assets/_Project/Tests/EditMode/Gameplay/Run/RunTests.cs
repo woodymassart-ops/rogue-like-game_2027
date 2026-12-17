@@ -21,6 +21,20 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         [SetUp]
         public void ResetState() => _state = null;
 
+        [Test]
+        public void LegacyHeroSaveUsesCurrentDisplayName()
+        {
+            RunEngine Engine(string name) => new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) },
+                new UnitDefinition("auron", name, Race.None, Element.None, 70, 6, 5));
+            var save = Engine("Auron Steinhart").Create(42);
+            var current = Engine("Aurun Steinhart");
+            var loaded = current.ValidateLoad(save);
+            Assert.That(loaded.Success, Is.True, loaded.Error);
+            var hero = save.Players[0].Units.Single(u => u.Hero);
+            Assert.That(hero.Id, Is.EqualTo("auron"));
+            Assert.That(current.PreparedDefinition(save, hero, 0).Name, Is.EqualTo("Aurun Steinhart"));
+        }
+
         private PlayerState P => _state.Players[0];
 
         private Command Cmd(CommandKind kind, int slot = 0, int unit = 0, int col = 0,

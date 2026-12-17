@@ -111,17 +111,17 @@ namespace RogueLikeGame.UI
             var (kind, title, story) = visit switch
             {
                 Visit.Rest => (RoomKind.Rest, "Repos", "Le feu tient encore. Les ombres reculent derrière la porte."),
-                Visit.Vigil => (RoomKind.Rest, "La Veille", "Au-delà de cette porte, le duc vous attend."),
-                Visit.Mystery => (RoomKind.Mystery, "Mystère", "Le couloir est désert. Vous avez le temps de changer vos plans."),
+                Visit.Vigil => (RoomKind.Rest, "La Veille", "Au-delà de cette porte, le duc t’attend."),
+                Visit.Mystery => (RoomKind.Mystery, "Mystère", "Le couloir est désert. Tu as le temps de changer tes plans."),
                 Visit.Merchant => (RoomKind.Merchant, "Marchand", "Le colporteur déplie son étal. Une seule relique par acte."),
                 Visit.Offering => (RoomKind.Treasure, State.Round == 1 ? "Offrande du Seuil" : "Grande Halte",
-                    "Le Domaine vous prête une relique pour cette expédition."),
-                _ => (RoomKind.Treasure, "Trésor", "La serrure cède. Vous pouvez emporter un seul trésor.")
+                    "Le Domaine te prête une relique pour cette expédition."),
+                _ => (RoomKind.Treasure, "Trésor", "La serrure cède. Tu peux emporter un seul trésor.")
             };
             if (visit == Visit.Treasure && p.QueuedLoot.Count > 0)
-                story = "Avant d’ouvrir le coffre, choisissez le butin du combat précédent.";
+                story = "Avant d’ouvrir le coffre, choisis le butin du combat précédent.";
             if (receipt != "" && !trade && p.Loot.Count == 0)
-                story = gift ? "La relique vous accompagnera pendant l’expédition." : "Le coffre se referme derrière vous.";
+                story = gift ? "La relique t’accompagnera pendant l’expédition." : "Le coffre se referme derrière toi.";
             if (State.Players.Length == 2) title += $" · J{seat + 1}";
             int count = gift ? p.RelicChoices.Length : trade ? p.MerchantOffers?.Length ?? 0 :
                 visit == Visit.Treasure ? p.Loot.Count : 0;
@@ -146,7 +146,7 @@ namespace RogueLikeGame.UI
             if (State.RelicPool == 0 && !more && receipt == "" && (trade || visit == Visit.Treasure))
             {
                 var item = _session.Run.Engine.RoomItem(State.Seed, State.Round, State.CurrentRoom);
-                VisitLine(list, "PlanTreasure", item.Name + (trade ? " · Achat décidé sur la carte" : " · Vérifiez votre malle"));
+                VisitLine(list, "PlanTreasure", item.Name + (trade ? " · Achat décidé sur la carte" : " · Vérifie ta malle"));
             }
             if (more)
             {
@@ -154,7 +154,7 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < count; i++) Offer(i);
                 if (visit == Visit.Treasure)
                 {
-                    confirm = Click(list, "Choisissez un trésor", () => take?.Invoke(), "primary eventChoice", quiet: true);
+                    confirm = Click(list, "Choisis un trésor", () => take?.Invoke(), "primary eventChoice", quiet: true);
                     confirm.SetEnabled(false);
                 }
             }

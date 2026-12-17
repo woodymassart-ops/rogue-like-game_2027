@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: majordome-ult
   m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.SkillData
   <Id>k__BackingField: majordome-ult
-  <DisplayName>k__BackingField: "\xC0 votre service"
+  <DisplayName>k__BackingField: "\xC0 ton service"
   <Trigger>k__BackingField: 1
   <Targeting>k__BackingField: 9
   <ManaCost>k__BackingField: 0

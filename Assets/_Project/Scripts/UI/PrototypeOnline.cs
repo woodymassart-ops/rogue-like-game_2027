@@ -39,10 +39,19 @@ namespace RogueLikeGame.UI
             _session.Page.AddToClassList("home");
             var panel = KitWindow(_session.Page, "menu onlineMenu");
             Text(panel, "Coop en ligne", "title");
-            Text(panel, "Créez une partie et donnez le code à votre allié, ou entrez le sien.", "copy");
+            Text(panel, "Crée une partie et donne le code à ton allié, ou entre le sien.", "copy");
             Click(panel, "Créer une partie", HostOnline, "primary");
-            var code = Add(panel, new TextField { maxLength = 6, value = "" }, "codeField");
+            var join = Box(panel, "row");
+            var code = Add(join, new TextField { maxLength = 6, value = "" }, "codeField");
             code.label = "Code";
+            code.AddToClassList("grow");
+            RelayFont(code);
+            Click(join, "Coller", () =>
+            {
+                string pasted = GUIUtility.systemCopyBuffer?.Trim().ToUpperInvariant();
+                if (pasted?.Length == 6) code.value = pasted;
+                else _netStatus.text = "Copie un code de 6 caractères.";
+            }, "choice");
             code.RegisterValueChangedCallback(e => code.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             var profile = ReadCamp();
             if (profile != null)
@@ -65,6 +74,35 @@ namespace RogueLikeGame.UI
             FocusFirst();
         }
 
+        private static void RelayFont(VisualElement field)
+        {
+            field.style.unityFontDefinition = FontDefinition.FromFont(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+            field.style.unityFontStyleAndWeight = FontStyle.Normal;
+            field.style.letterSpacing = 3;
+        }
+
+        private void ShowRelayCode(string value)
+        {
+            ClearPage();
+            var panel = KitWindow(_session.Page, "menu onlineMenu");
+            Text(panel, "Partie créée", "title");
+            Text(panel, "Code à donner à ton allié", "copy");
+            string code = value.ToUpperInvariant();
+            RelayFont(Text(panel, code, "title hostCode"));
+            // La lecture explicite reste disponible même avec une police de secours mobile.
+            string Read(char c) => c switch
+            {
+                '0' => "zéro", '1' => "un", '2' => "deux", '8' => "huit",
+                'O' or 'I' or 'B' or 'Z' => "lettre " + c,
+                _ => c.ToString()
+            };
+            Text(panel, string.Join(" · ", System.Array.ConvertAll(code.ToCharArray(), Read)), "copy center");
+            Click(panel, "Copier le code", () => GUIUtility.systemCopyBuffer = code, "choice");
+            _netStatus = Text(panel, "En attente de l’allié…", "copy");
+            Click(panel, "Annuler", () => { CloseOnline(); Title(); }, "choice");
+            FocusFirst();
+        }
+
         private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); });
 
         private async void HostOnline(string codeFile)
@@ -80,19 +118,13 @@ namespace RogueLikeGame.UI
                 if (codeFile != null) System.IO.File.WriteAllText(codeFile, link.JoinCode);
                 ulong seed = TitleSeed();
                 StartOnlineRun(seed, host: true);
-                ClearPage();
-                var panel = KitWindow(_session.Page, "menu onlineMenu");
-                Text(panel, "Partie créée", "title");
-                Text(panel, "Code à donner à votre allié :", "copy");
-                Text(panel, link.JoinCode.ToUpperInvariant(), "title hostCode");
-                _netStatus = Text(panel, "En attente de l’allié…", "copy");
-                Click(panel, "Annuler", () => { CloseOnline(); Title(); }, "choice");
+                ShowRelayCode(link.JoinCode);
             }
             catch (Exception e)
             {
                 if (attempt != _onlineAttempt) return;
                 Debug.LogWarning("Coop en ligne (hôte) : " + e);
-                if (_netStatus != null) _netStatus.text = "Impossible de créer la partie : vérifiez la connexion Internet.";
+                if (_netStatus != null) _netStatus.text = "Impossible de créer la partie : vérifie la connexion Internet.";
                 CloseOnline();
             }
         }
@@ -207,7 +239,7 @@ namespace RogueLikeGame.UI
                     _partnerGone = false;
                     _coverError = null;
                     if (_replay != null) { _speeds.Clear(); BuildPlaybackControls(); }
-                    Notice("Votre allié est de retour.");
+                    Notice("Ton allié est de retour.");
                     return;
                 }
                 Prepare();
@@ -235,7 +267,7 @@ namespace RogueLikeGame.UI
             {
                 if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 Debug.LogError("[Coop] Désynchronisation : " + reason);
-                Notice("Désynchronisation détectée : " + reason + " Revenez au menu et recréez la partie.");
+                Notice("Désynchronisation détectée : " + reason + " Reviens au menu et recrée la partie.");
             };
             peer.Disconnected += () =>
             {
@@ -251,8 +283,8 @@ namespace RogueLikeGame.UI
                 }
                 _coveredRound = -1;
                 Notice(peer.IsHost
-                    ? "Votre allié s’est déconnecté. Il peut revenir avec le même code ; vous pouvez continuer, ses choix seront automatiques."
-                    : peer.Refusal ?? "La connexion avec l’hôte est coupée. Revenez au menu.");
+                    ? "Ton allié s’est déconnecté. Il peut revenir avec le même code ; tu peux continuer, ses choix seront automatiques."
+                    : peer.Refusal ?? "La connexion avec l’hôte est coupée. Reviens au menu.");
                 CoverAbsentPartner();
                 if (State.Phase == RunPhase.Combat && _replay == null) BeginReplay();
             };
@@ -328,7 +360,7 @@ namespace RogueLikeGame.UI
             }
             _coveredLog = _peer.Log.Count;
             if (_coverError != null)
-                Notice("Votre allié absent ne peut pas se préparer. " + _coverError);
+                Notice("Ton allié absent ne peut pas se préparer. " + _coverError);
         }
 
         private void Notice(string text)

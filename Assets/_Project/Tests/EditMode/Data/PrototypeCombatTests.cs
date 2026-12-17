@@ -4,6 +4,8 @@ using NUnit.Framework;
 using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Combat;
 using UnityEditor;
+using RogueLikeGame.UI;
+using RogueLikeGame.Gameplay.Run;
 
 namespace RogueLikeGame.Tests.EditMode.Data
 {
@@ -17,6 +19,46 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/_Project/Data/Prototype/GameDatabase.asset");
             Assert.That(_database, Is.Not.Null);
             Assert.That(_database.Validate(), Is.Empty);
+        }
+
+        [Test]
+        public void HeroNameIsConsistentAcrossVisibleTexts()
+        {
+            Assert.That(Unit("auron").Name, Is.EqualTo("Aurun Steinhart"));
+            Assert.That(Heroes.Name(0), Is.EqualTo(Unit("auron").Name));
+            var texts = UiText.VisibleTexts
+                .Concat(_database.Entries.Select(e => e.DisplayName))
+                .Concat(_database.Entries.OfType<ItemData>().Select(i => i.ToDefinition().Description))
+                .Concat(_database.Entries.OfType<SynergyData>().SelectMany(s => s.Tiers.Select(t => t.Description)))
+                .Concat(ManorItems.All.Select(i => i.Description))
+                .Concat(Enumerable.Range(0, Heroes.Count).SelectMany(HeroTreeCatalog.For)
+                    .SelectMany(t => new[] { t.Title, t.BaseSummary, t.First.Name, t.First.Description,
+                        t.Second.Name, t.Second.Description }));
+            foreach (var text in texts)
+                Assert.That(text ?? "", Does.Not.Contain("Auron"));
+            foreach (var unit in _database.Entries.OfType<UnitData>())
+            {
+                var set = PrototypeAwakenings.For(unit.Id);
+                if (set == null) continue;
+                foreach (var a in set.Awakenings.Concat(new[] { set.Transcendence }))
+                    if (a != null) Assert.That($"{a.Name} {a.Description} {PrototypeAwakenings.Flavor(a.Id)}", Does.Not.Contain("Auron"));
+            }
+        }
+
+        [Test]
+        public void CombatReportUsesEffectiveHealthChangesByInstance()
+        {
+            var events = new[]
+            {
+                new CombatEvent(CombatEventType.Damage, 1, 0, 0, 1, 7, 3, 0, 0),
+                new CombatEvent(CombatEventType.Damage, 1, 0, -1, 0, 4, 0, 0, 0),
+                new CombatEvent(CombatEventType.Heal, 1, 0, 0, 0, 2, 0, 0, 0),
+                new CombatEvent(CombatEventType.Heal, 1, 0, 1, 1, 0, 0, 0, 0),
+                new CombatEvent(CombatEventType.EffectTick, 2, 1, 0, 1, (int)EffectKind.Poison, -3, 1, 0),
+                new CombatEvent(CombatEventType.EffectTick, 2, 1, 1, 1, (int)EffectKind.Regeneration, 1, 0, 0)
+            };
+            Assert.That(CombatReplay.Totals(events, 0), Is.EqualTo((10, 2, 4)));
+            Assert.That(CombatReplay.Totals(events, 1), Is.EqualTo((0, 1, 10)));
         }
 
         private UnitDefinition Unit(string id)

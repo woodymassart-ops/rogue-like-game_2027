@@ -268,7 +268,7 @@ namespace RogueLikeGame.EditorTools
                 Ult("miguel", "Appel des profondeurs", AllyAll, new Effect(EffectKind.Summon, summonUnit: spawn),
                     second: Heal(8)),
                 3, Race.Human, Element.Abyssal, start: 10);
-            Unit("auron", "Auron Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
+            Unit("auron", "Aurun Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
                 Defense("auron", "Garde du Faucon", 20, Shield(20)),
                 Ult("auron", "Essence partagée", EnemyMelee, Damage(14),
                     second: new Effect(EffectKind.Heal, 10, scope: EffectScope.Self)),
@@ -280,7 +280,7 @@ namespace RogueLikeGame.EditorTools
             Unit("chandelier", "Chandelier hanté", Back, 23, 4, 0, 5, 40,
                 ult: Ult("chandelier", "Cire brûlante", EnemyFrontRow, new Effect(EffectKind.Burn, 2, count: 2)));
             Unit("majordome", "Majordome spectral", Front, 36, 4, 1, 4, 40,
-                ult: Ult("majordome", "À votre service", AllyMostWounded, Shield(10),
+                ult: Ult("majordome", "À ton service", AllyMostWounded, Shield(10),
                     second: new Effect(EffectKind.Taunt, 18, scope: EffectScope.Self)));
             Unit("rats", "Nuée de rats", Front, 19, 3, 0, 7, basic: "Morsures");
 

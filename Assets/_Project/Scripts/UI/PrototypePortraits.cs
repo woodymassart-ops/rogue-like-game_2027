@@ -309,12 +309,13 @@ namespace RogueLikeGame.UI
                 if (closeUp && w > 0 && h > 0)
                 {
                     // Cadrage au sommet visible, même pour les PNG à marge transparente.
-                    int head = Head(texture);
-                    int zoom = Mathf.Max(1, Mathf.RoundToInt((_mobile ? 1 : 2) * _pixels));
+                    var bounds = Silhouette(texture);
+                    float zoom = h / Mathf.Max(1f, bounds.height * .52f);
+                    float center = facing < 0 ? texture.width - bounds.center.x : bounds.center.x;
                     image.scaleMode = ScaleMode.StretchToFill;
                     image.image = texture;
                     SetSize(image, texture.width * zoom / _pixels, texture.height * zoom / _pixels);
-                    SetBase(image, (w - texture.width * zoom) / 2 / _pixels, (h - head * zoom) / _pixels);
+                    SetBase(image, (w * .5f - center * zoom) / _pixels, (h - bounds.yMax * zoom) / _pixels);
                     return;
                 }
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));

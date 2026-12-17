@@ -82,6 +82,29 @@ namespace RogueLikeGame.UI
         public int Actor { get; private set; } = -1;
         public string Message { get; private set; }
         public EffectKind? StepEffect { get; private set; }
+        // Les événements portent les PV effectifs, hors absorption et soins excédentaires.
+        public static (int dealt, int healed, int taken) Totals(IEnumerable<CombatEvent> events, int id)
+        {
+            int dealt = 0, healed = 0, taken = 0;
+            foreach (var e in events)
+            {
+                int change = e.Type switch
+                {
+                    Damage => -e.Amount,
+                    Heal => e.Amount,
+                    EffectTick => e.Value2,
+                    _ => 0
+                };
+                if (change < 0)
+                {
+                    if (e.Actor == id && e.Target != id) dealt -= change;
+                    if (e.Target == id) taken -= change;
+                }
+                else if (e.Actor == id) healed += change;
+            }
+            return (dealt, healed, taken);
+        }
+
         public CombatReplay(CombatResult result) => _result = result;
 
         public static IEnumerable<(int actor, long time, SkillSlot? slot)> Upcoming(
@@ -236,6 +259,7 @@ namespace RogueLikeGame.UI
                     p.Shield -= e.Value3;
                     p.ShieldDelta -= e.Value3;
                     p.Hit = e.Effect != EffectKind.Regeneration;
+                    if (e.Value2 == 0) break;
                     p.Impact = (p.Hit ? "−" : "+") + System.Math.Abs(e.Value2);
                     messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)} {p.Impact}");
                     break;
@@ -253,6 +277,7 @@ namespace RogueLikeGame.UI
                 case Heal:
                     _struck.Add(e.Target);
                     p.Health = e.After;
+                    if (e.Amount == 0) break;
                     p.Impact = $"+{e.Amount}";
                     messages.Add(T("ui.combat.log.heal", p.Unit.Name, e.Amount));
                     break;

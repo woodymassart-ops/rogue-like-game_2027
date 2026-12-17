@@ -89,6 +89,21 @@ namespace RogueLikeGame.UI
                     var definition = selected.ToDefinition();
                     foreach (var family in Synergies.Where(s => SynergyView.Belongs(s, definition)))
                         FamilyChip(families, family);
+                    Text(drawer, $"PV {definition.MaxHealth} · Attaque {definition.Attack} · Armure {definition.Armor} · Vitesse {definition.Speed} · Mana {definition.MaxMana}", "wrap center");
+                    void Ability(string label, Gameplay.Combat.SkillDefinition skill)
+                    {
+                        if (skill == null) return;
+                        Text(drawer, $"{label} · {skill.Name}" +
+                            (skill.ManaCost > 0 ? $" · {skill.ManaCost} mana" : ""), "gold wrap");
+                        string effect = SkillText(definition, skill);
+                        if (!string.IsNullOrEmpty(effect)) Text(drawer, effect, "detail wrap");
+                    }
+                    Ability("Attaque", definition.Offensive);
+                    Ability("Spécial", definition.Defensive);
+                    Ability("Spécial", definition.Periodic);
+                    Ability("Ultime", definition.Ultimate);
+                    Ability("À la mort", definition.OnDeath);
+                    Ability("Phase 2", definition.PhaseTwo);
                     string story = UiText.Story(selected.Id, "bio");
                     Text(drawer, string.IsNullOrEmpty(story) ? "Aucune chronique disponible." : story, "wrap archiveStory");
                     exit.Focus();
@@ -202,7 +217,7 @@ namespace RogueLikeGame.UI
         {
             ("Portail du domaine", new Rect(663, 706, 238, 221), null),
             ("Chapelle", new Rect(181, 111, 212, 224), null),
-            ("Tente · Salle d’armes", new Rect(231, 359, 285, 186), null),
+            ("Salle d’armes", new Rect(231, 359, 285, 186), null),
             ("Bibliothèque", new Rect(1150, 98, 277, 335), null),
             ("Atelier de Gromvir", new Rect(112, 565, 383, 214), null),
             ("Bestiaire", new Rect(528, 74, 512, 281), null),
@@ -266,6 +281,13 @@ namespace RogueLikeGame.UI
                 world.pickingMode = PickingMode.Position;
                 world.focusable = true;
                 Picture(world, Resources.Load<Texture2D>("Domaine/domaine"), 0, 0);
+                foreach (var site in Sites)
+                {
+                    var sign = Text(world, site.title, "domainSign center");
+                    sign.pickingMode = PickingMode.Ignore;
+                    sign.style.left = site.bounds.center.x - 117;
+                    sign.style.top = Mathf.Max(116, site.bounds.yMin - 18);
+                }
                 void Fit(Vector2 size)
                 {
                     float scale = Mathf.Min(size.x / DomainPaths.Width, size.y / DomainPaths.Height);
@@ -315,6 +337,7 @@ namespace RogueLikeGame.UI
                 {
                     ui._audio.Play(Sound.MetaDoorClose);
                     open = null;
+                    exit.style.display = DisplayStyle.Flex;
                     drawer.style.display = DisplayStyle.None;
                     drawer.Clear();
                     world.SetEnabled(true);
@@ -351,6 +374,7 @@ namespace RogueLikeGame.UI
                     world.SetEnabled(false);
                     exit.SetEnabled(false);
                     hints.style.display = DisplayStyle.None;
+                    exit.style.display = DisplayStyle.None;
                     drawer.style.display = DisplayStyle.Flex;
                     drawer.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
                     drawer.Clear();
@@ -652,7 +676,7 @@ namespace RogueLikeGame.UI
             if (tab == CampPlace.Tent)
             {
                 Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
-                var hint = new Label("Débloquez les paliers dans l’ordre (4, 8, 12, 16 Archives), puis changez d’option gratuitement.");
+                var hint = new Label("Débloque les paliers dans l’ordre (4, 8, 12, 16 Archives), puis change d’option gratuitement.");
                 foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
                 {
                     int tierIndex = tier.Tier;
@@ -713,20 +737,22 @@ namespace RogueLikeGame.UI
                                     ? $"Débloquer le palier {tierIndex} pour {tier.Cost} Archives avec {option.Name}."
                                     : nextTier
                                         ? $"Archives insuffisantes ({tier.Cost} nécessaires) pour le palier {tierIndex}."
-                                        : $"Débloquez d’abord le palier {tierIndex - 1} ({tier.Cost} Archives).";
+                                        : $"Débloque d’abord le palier {tierIndex - 1} ({tier.Cost} Archives).";
                         button.RegisterCallback<PointerEnterEvent>(_ => Explain());
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
                 // #133 : la ligne du Domaine remplace l’aide (même hauteur, l’écran tient en 720p).
                 var upgrade = p.NextUpgrade;
-                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · Total groupe +{p.RunTree.HealthBonus} % PV";
-                if (upgrade == CampChoice.None) Text(panel, status, "gold center");
-                else Click(panel, $"{status} · +3 % pour {p.Price(upgrade)} Archives", () =>
+                // Domaine et réinitialisation sur une seule rangée : l’onglet tient sans défilement en 720p.
+                var foot = Box(panel, "row");
+                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · groupe +{p.RunTree.HealthBonus} % PV";
+                if (upgrade == CampChoice.None) Text(foot, status, "gold center grow");
+                else Click(foot, $"{status} · +3 % pour {p.Price(upgrade)}", () =>
                 {
                     if (p.Unlock(upgrade)) save(false);
-                }, "choice", quiet: true).SetEnabled(p.Archives >= p.Price(upgrade));
-                Click(panel, $"Réinitialiser gratuitement · +{p.Tree.Refund} Archives",
+                }, "choice grow", quiet: true).SetEnabled(p.Archives >= p.Price(upgrade));
+                Click(foot, $"Réinitialiser · +{p.Tree.Refund} Archives",
                     () =>
                     {
                         int tiers = p.Tree.Unlocked;
@@ -739,7 +765,7 @@ namespace RogueLikeGame.UI
                             _audio.Schedule(Sound.RunGlimmer, .07f * (k + 1), pitch);
                         }
                         save(false);
-                    }, "choice", quiet: true).SetEnabled(p.Tree.Refund > 0);
+                    }, "choice grow", quiet: true).SetEnabled(p.Tree.Refund > 0);
             }
             else if (tab == CampPlace.Fire)
             {

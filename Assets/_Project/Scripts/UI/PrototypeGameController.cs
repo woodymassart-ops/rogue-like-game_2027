@@ -643,7 +643,7 @@ namespace RogueLikeGame.UI
             PruneUnitBubbles();
             var columns = Box(_reserve, "row stockColumns");
             var units = Box(columns, "stockColumn");
-            StockHeading(units, "Sword", Bench, RunEngine.BenchSize, "Banc");
+            StockHeading(units, Bench, RunEngine.BenchSize, "Banc");
             var bench = Box(units, "bench");
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
             RefreshSynergies();
@@ -657,7 +657,7 @@ namespace RogueLikeGame.UI
             }
             Drop(_shop, Sell);
             bool awakening = RunEngine.PendingAwakenings(Player).Count > 0;
-            _notice = Text(side, _coverError != null ? "Votre allié absent ne peut pas se préparer. " + _coverError :
+            _notice = Text(side, _coverError != null ? "Ton allié absent ne peut pas se préparer. " + _coverError :
                 Player.RelicPending ? T("error.relic_pending") : awakening ? T("error.awakening_pending") : "", "error prepNotice");
             if (_session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed &&
                 State.Rival.DoorConfirmations == 3 && string.IsNullOrEmpty(_notice.text))
@@ -688,7 +688,7 @@ namespace RogueLikeGame.UI
             {
                 if (_held != null)
                 {
-                    if (unit == null) RejectItem("Choisissez une unité.");
+                    if (unit == null) RejectItem("Choisis une unité.");
                     else Equip(_held, unit);
                     return;
                 }

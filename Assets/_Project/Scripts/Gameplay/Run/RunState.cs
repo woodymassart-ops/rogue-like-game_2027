@@ -310,7 +310,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (options.Count != 0 && options.Count != 2)
                 throw new ArgumentException("Une unité propose deux Éveils ou aucun.", nameof(awakenings));
             if (options.Exists(x => x == null || x.Slot == SkillSlot.Ultimate))
-                throw new ArgumentException("Un Éveil modifie l'Offensif ou le Défensif.", nameof(awakenings));
+                throw new ArgumentException("Un Éveil modifie l'Attaque ou le Spécial.", nameof(awakenings));
             if (transcendence != null && transcendence.Slot != SkillSlot.Ultimate)
                 throw new ArgumentException("L'Ultime transcendée modifie l'Ultime.", nameof(transcendence));
             Cost = cost;

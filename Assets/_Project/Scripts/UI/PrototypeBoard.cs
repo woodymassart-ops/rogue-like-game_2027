@@ -1,3 +1,4 @@
+using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,7 +7,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _runeFloor, _highlights, _thread, _moon;
+        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _runeFloor, _highlights, _terrainIcons, _thread, _moon;
         private Image _wall, _far;
         private float _look, _angle, _stageStart;
         private int _zoom = 2;
@@ -275,6 +276,7 @@ namespace RogueLikeGame.UI
             _stageStart = Time.unscaledTime;
             _runeFloor = Camp(board, "marks");
             _highlights = Camp(board, "lights");
+            _terrainIcons = Camp(board, "terrainIcons");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
             foreach (var cell in _terrain) DrawTerrain(cell);
             if (_mobile) board.Add(_foreground);
@@ -297,7 +299,7 @@ namespace RogueLikeGame.UI
             camp.style.width = camp.style.height = Length.Percent(100);
             if (_highlights != null && _highlights.parent == plateau)
             {
-                _highlights.BringToFront();
+                if (_terrainIcons?.parent == plateau) _terrainIcons.BringToFront();
                 if (_foreground.parent == plateau) _foreground.BringToFront();
             }
             return camp;
@@ -316,7 +318,7 @@ namespace RogueLikeGame.UI
             _ => ("sceau", new Color32(220, 121, 255, 255), "Pierre runique · +1 membre dans chaque famille de l’occupant.")
         };
 
-        // La couche des runes de repos disparaît en combat. Le terrain reste au-dessus des sprites.
+        // La couche des runes de repos disparaît en combat. Seuls les pictogrammes de terrain passent devant les sprites.
         private void DrawTerrain(TerrainCell cell)
         {
             bool enemy = cell.Side == CombatSide.Enemy;
@@ -325,20 +327,24 @@ namespace RogueLikeGame.UI
             int half = _duo ? 42 : 60;
             var band = Box(_highlights, "terrainBand");
             band.pickingMode = PickingMode.Ignore;
-            band.userData = cell;
             SetBounds(band, feet.x * Logical - half, feet.y * Logical - 20, 2 * half, 40);
             band.style.position = Position.Absolute;
             band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
             band.style.borderTopColor = band.style.borderBottomColor =
                 band.style.borderLeftColor = band.style.borderRightColor = color;
+            var marker = Box(_terrainIcons, "terrainFoot");
+            marker.pickingMode = PickingMode.Ignore;
+            marker.style.position = Position.Absolute;
+            SetBounds(marker, feet.x * Logical + (enemy ? half - 22 : -half), feet.y * Logical, 22, 22);
+            band.userData = cell;
+            marker.userData = band;
             var art = PrototypeGlyphs.TerrainIcon(cell.Kind);
             if (art != null)
             {
-                var icon = Add(band, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "terrainIcon");
+                var icon = Add(marker, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "terrainIcon");
                 icon.style.position = Position.Absolute;
-                icon.style.left = enemy ? 2 * half - 38 : 2;
-                icon.style.top = 1;
-                icon.style.width = icon.style.height = 30;
+                icon.style.left = icon.style.top = 0;
+                icon.style.width = icon.style.height = 22;
                 icon.style.backgroundColor = new Color(.08f, .07f, .14f, .86f);
                 icon.style.borderTopColor = icon.style.borderBottomColor =
                     icon.style.borderLeftColor = icon.style.borderRightColor = color;
@@ -349,11 +355,10 @@ namespace RogueLikeGame.UI
             }
             else
             {
-                var icon = Glyph(band, glyph, 3);
+                var icon = Glyph(marker, glyph, 2);
                 icon.style.position = Position.Absolute;
-                icon.style.left = enemy ? 2 * half - 32 : 0;
-                icon.style.top = 9;
-                icon.style.width = icon.style.height = 28;
+                icon.style.left = icon.style.top = 0;
+                icon.style.width = icon.style.height = 22;
                 icon.style.backgroundColor = color;
             }
         }
@@ -473,7 +478,9 @@ namespace RogueLikeGame.UI
                         {
                             tile.TerrainBand = layer;
                             layer.style.opacity = 0;
-                            var icon = Add(icons, new Image { image = layer.Q<Image>().image,
+                            var marker = _terrainIcons.Children().First(m => m.userData == layer);
+                            marker.style.display = DisplayStyle.None;
+                            var icon = Add(icons, new Image { image = marker.Q<Image>()?.image,
                                 pickingMode = PickingMode.Ignore }, "enemyTerrainIcon");
                             icon.style.width = icon.style.height = size;
                             icon.style.borderTopColor = icon.style.borderBottomColor =

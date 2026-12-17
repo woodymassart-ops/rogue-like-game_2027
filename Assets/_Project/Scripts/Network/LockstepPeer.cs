@@ -264,7 +264,7 @@ namespace RogueLikeGame.Network
             {
                 case "HELLO" when IsHost:
                     if (part.Length < 5 || part[1] != Protocol.ToString(CultureInfo.InvariantCulture) || part[2] != Version)
-                        _link.Send(Join("REFUSE", "Version différente : mettez les deux jeux à jour."));
+                        _link.Send(Join("REFUSE", "Version différente : mets les deux jeux à jour."));
                     else if (part[3] != Catalog)
                         _link.Send(Join("REFUSE", "Catalogue de recrues différent."));
                     else
@@ -277,7 +277,7 @@ namespace RogueLikeGame.Network
                             if (!tree.Valid) { _link.Send(Join("REFUSE", "Arbre invalide.")); return; }
                             if (tree.Hero == HostTree.Hero)
                             {
-                                _link.Send(Join("REFUSE", Heroes.Name(tree.Hero) + " est déjà choisi. Sélectionnez un autre héros."));
+                                _link.Send(Join("REFUSE", Heroes.Name(tree.Hero) + " est déjà choisi. Sélectionne un autre héros."));
                                 return;
                             }
                             GuestTree = tree;

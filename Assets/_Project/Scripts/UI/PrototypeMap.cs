@@ -1270,10 +1270,11 @@ namespace RogueLikeGame.UI
                 Text(pressure, cause.Length > 0 ? "  " + cause : "  Aucune variation", "gold");
                 var floor = Box(panel, "planFloor grow");
                 var scroll = Add(floor, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
-                var preview = Box(floor, "planPreview");
+                var preview = Add(floor, new ScrollView(), "planPreview");
                 var caption = Text(preview, "", "center gold");
                 var scene = Box(preview, "roomScene");
-                Text(preview, "Choisis une porte éclairée.\nLe couloir doré indique ton trajet.", "center planSummary");
+                var summary = Text(preview, "", "center planSummary");
+                var terrain = Box(preview, "row planTerrain");
                 var controls = duo ? Box(panel, "row") : null;
                 var graph = Box(scroll, "mapGraph");
                 float minGraphHeight = ManorPlan.GraphHeight(columns.Length);
@@ -1307,7 +1308,6 @@ namespace RogueLikeGame.UI
                 VisualElement pawn = null;
                 var footer = Box(panel, "row");
                 ui.Click(footer, "Retour", ui.CloseMap, "grow");
-                ui.Click(footer, "Copier le billet", () => GUIUtility.systemCopyBuffer = ui.State.Ticket.ToString(), "grow");
                 merchant = ui.Click(footer, "", () => { buys[player] = !buys[player]; Refresh(); }, "grow");
                 confirm = ui.Click(footer, "Confirmer", () =>
                 {
@@ -1350,7 +1350,7 @@ namespace RogueLikeGame.UI
                     ui._positionMapPawn(1);
                     pawn.style.translate = new Translate(0, 0);
                     var room = nodes[step, choice];
-                    var arrival = Text(panel, "→ " + RoomName(target.Doors[choice]), "mapArrival center");
+                    var arrival = Text(panel, "→ " + TypeName(target, choice), "mapArrival center");
                     arrival.pickingMode = PickingMode.Ignore;
                     for (float t = 0; t < 0.7f; t += Time.unscaledDeltaTime)
                     {
@@ -1373,6 +1373,11 @@ namespace RogueLikeGame.UI
                     }
                 }
 
+                bool Tavern(MapColumn column, int index) => column.Doors[index] == RoomKind.Mystery &&
+                    ui._session.Run.Engine.PreviewTavern(ui.State, column);
+                string TypeName(MapColumn column, int index) =>
+                    Tavern(column, index) ? "Taverne" : RoomName(column.Doors[index]);
+
                 string Description(MapColumn column, int index)
                 {
                     var kind = column.Doors[index];
@@ -1386,6 +1391,7 @@ namespace RogueLikeGame.UI
                         RoomKind.Treasure when engineRooms => "Trésor · choix 1 parmi 3",
                         RoomKind.Merchant => item + " · 2 lueurs",
                         RoomKind.Treasure => item + " · offert",
+                        RoomKind.Mystery when Tavern(column, index) => "Recrue ou sceau d’ascension",
                         RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0
                             ? "Suite d’une rencontre" : "Rencontre au choix · départ possible",
                         RoomKind.Combat when column.IsFork => "Une relance gratuite",
@@ -1395,7 +1401,7 @@ namespace RogueLikeGame.UI
                         _ => "Butin du combat"
                     };
                     string risk = map.Audacious(column.Round, index, rival.Level) ? "\nRival +1 cran · +2 lueurs si gagné" : "";
-                    return $"R{column.Round} · {RoomName(kind)}\n{effect}{risk}";
+                    return $"R{column.Round} · {TypeName(column, index)}\n{effect}{risk}";
                 }
 
                 // Repères de rounds discrets sur le bord gauche, hors de l'enceinte du manoir.
@@ -1460,25 +1466,23 @@ namespace RogueLikeGame.UI
                             }
                         }
 
-                        if (!revealed)
-                        {
-                            node.AddToClassList("fog");
-                            Text(node, "?", "center planUnknown").pickingMode = PickingMode.Ignore;
-                            continue;
-                        }
-
+                        // Le brouillard masque uniquement les détails, jamais le type de salle.
+                        if (!revealed) node.AddToClassList("fog");
                         var threats = accessible ? RunEngine.PreviewCounters(ui.State, j) : Array.Empty<Counter>();
                         ui.Tooltip(node, false, false, () =>
                         {
-                            Text(ui._tip, Description(column, index), "detail");
+                            Text(ui._tip, revealed ? Description(column, index) : TypeName(column, index), "detail");
                             foreach (var counter in threats) Text(ui._tip, ManorRules.Describe(counter), "detail");
                         });
                         var art = Box(node, spec.Style is PlanRoomStyle.Vault or PlanRoomStyle.Corridor ? "mapArt compactArt" : "mapArt");
                         art.pickingMode = PickingMode.Ignore;
-                        art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + column.Doors[j]);
+                        bool tavern = Tavern(column, j);
+                        art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + (tavern ? RoomKind.Rest : column.Doors[j]));
+                        if (tavern) Text(node, "Taverne", "mapBadge center").pickingMode = PickingMode.Ignore;
+                        if (!revealed) continue;
                         bool suite = column.Doors[j] == RoomKind.Mystery && ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0;
                         string badge = map.Audacious(column.Round, j, rival.Level) ? "+1" : suite ? "?!" : threats.Length > 0 ? "!" : "";
-                        if (badge.Length > 0) Text(node, badge, "mapBadge center").pickingMode = PickingMode.Ignore;
+                        if (!tavern && badge.Length > 0) Text(node, badge, "mapBadge center").pickingMode = PickingMode.Ignore;
                         if (i < step && ui.State.Route[column.Round - 1] == '0' + j)
                             node.AddToClassList("visited");
                         if (duo && accessible)
@@ -1556,8 +1560,8 @@ namespace RogueLikeGame.UI
                     }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
-                    caption.text = RoomName(room);
-                    scene.style.backgroundImage = ManorPlan.Scene(room) ?? Resources.Load<Texture2D>("Manor/Plan" + room);
+                    caption.text = TypeName(target, choice);
+                    scene.style.backgroundImage = ManorPlan.Scene(Tavern(target, choice) ? RoomKind.Rest : room) ?? Resources.Load<Texture2D>("Manor/Plan" + room);
                     var team = rival.Preview(next, choice);
                     string plan = T(ui._session.Run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);
                     var owner = ui.State.Players[player];
@@ -1567,7 +1571,7 @@ namespace RogueLikeGame.UI
                     {
                         int other = 1 - player;
                         string ally = rival.DoorConfirmed(other) ? $"salle {votes[other] + 1}" : "en attente";
-                        string status = waiting ? "En attente de l'allié" : "Confirmez la même salle";
+                        string status = waiting ? "En attente de l'allié" : "Confirme la même salle";
                         switcher.text = $"Moi · salle {choice + 1}    Allié · {ally}\n{status}";
                         confirm.text = waiting ? "En attente…" : "Confirmer";
                         confirm.SetEnabled(!waiting && !owner.Ready);
@@ -1601,6 +1605,7 @@ namespace RogueLikeGame.UI
                         RoomKind.Merchant or RoomKind.Treasure when full => "Malle pleine",
                         RoomKind.Merchant or RoomKind.Treasure => ui._session.Run.Engine.RoomItem(ui.State.Seed, next, choice).Name +
                             (trade ? (buy ? " · achat prévu" : " · 2 lueurs") : " · offert"),
+                        RoomKind.Mystery when Tavern(target, choice) => "Recrue ou sceau d’ascension",
                         RoomKind.Mystery => ui._session.Run.Engine.FollowUp(ui.State, next) switch
                         {
                             9 => "?! Le duc attend ton coup",
@@ -1617,7 +1622,15 @@ namespace RogueLikeGame.UI
                     alert.style.display = counters.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     alert.text = counters.Length == 1 ? ManorRules.Describe(counters[0]).Split('·')[0] : $"{counters.Length} lots";
                     alert.tooltip = string.Join("\n", counters.Select(ManorRules.Describe));
-                    detail.text = $"R{next} · {RoomName(room)} · {plan}{gain}\n{effect}";
+                    summary.text = $"R{next} · {plan}\n{gain.TrimStart(' ', '·')}";
+                    detail.text = effect;
+                    terrain.Clear();
+                    foreach (var cell in ui._session.Run.Engine.PreviewTerrain(ui.State, choice))
+                    {
+                        var icon = Add(terrain, new Image { image = PrototypeGlyphs.TerrainIcon(cell.Kind),
+                            scaleMode = ScaleMode.ScaleToFit }, "planTerrainIcon");
+                        ui.Tooltip(icon, true, false, () => Text(ui._tip, TerrainStyle(cell.Kind).help, "detail wrap"));
+                    }
                 }
                 Refresh();
                 var selected = nodes[step, choice];

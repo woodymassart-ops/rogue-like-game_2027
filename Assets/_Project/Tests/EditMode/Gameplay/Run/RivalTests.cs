@@ -541,6 +541,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 foreach (var column in map.Act(map[System.Math.Min(22, state.Round + 1)].Act))
                 for (int i = 0; i < column.Doors.Count; i++)
                 {
+                    if (column.Doors[i] == RoomKind.Mystery) engine.PreviewTavern(state, column);
+                    if (column.Round == state.Round + 1 && exits.Contains(i))
+                        Assert.That(engine.PreviewTerrain(state, i), Is.Not.Empty);
                     UI.ManorPlan.CenterPercent(map.Seed, column, i);
                     UI.ManorPlan.Revealed(column, i, state.Round, state.Route, exits);
                 }

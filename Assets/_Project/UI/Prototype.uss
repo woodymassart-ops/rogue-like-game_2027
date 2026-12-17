@@ -350,12 +350,12 @@
 .ending .scoreLine { justify-content: space-between; min-height: 28px; border-bottom-width: 1px; border-bottom-color: #514266; }
 .ending .scoreTip { color: #87e8ef; margin: 2px 0; }
 .ending .endActions { justify-content: center; margin-top: 8px; }
-.ending .endActions .action { width: 46%; min-height: 48px; }
+.ending .endActions .action { width: 32%; white-space: normal; min-height: 48px; }
 .ending .endTitle { font-size: var(--title); -unity-text-align: middle-center; }
 
 /* Combat : couche d'effets et cut-in d'Ultime. */
 .ultimateNotice {
-    position: absolute; top: 0; left: 24%; right: 24%; align-items: center; padding: 5px 12px;
+    position: absolute; top: 102px; left: 24%; right: 24%; align-items: center; padding: 5px 12px;
     background-color: rgba(17,12,38,0.96); border-bottom-width: 3px; border-color: #ffda83;
 }
 .ultimateNotice .wrap { max-width: 100%; -unity-text-align: middle-center; margin: 0; }
@@ -1002,7 +1002,6 @@
 .manorMap.routePanel .mapGraph .mapRoom.visited { background-color: #995733; border-color: #ffba48; }
 .manorMap.routePanel .mapGraph .mapRoom.action { background-color: #ad7042; border-color: #ffe4ab; }
 .manorMap.routePanel .mapGraph .mapRoom.selectedRoom { border-color: #ffbb32; }
-.planUnknown { color: #cbc6cf; font-size: 22px; }
 .planDoor { position: absolute; background-color: #ad7952; border-width: 2px; border-color: #291a26; }
 .planDoorH { width: 16px; height: 8px; margin-left: -8px; }
 .planDoorV { width: 8px; height: 16px; margin-top: -8px; }
@@ -1370,3 +1369,35 @@
     background-color: rgba(24, 18, 40, 0.92); border-width: 2px; border-color: #d9a441; border-radius: 6px; }
 .archiveChip .archiveCount { font-size: 30px; -unity-font-style: bold; color: #ffd65c; margin: 0 6px; }
 .archiveChip .archiveLabel { font-size: 16px; color: #e8dcc4; margin: 0; }
+
+/* #156 */
+.compactHud .ultimateNotice { top: 76px; }
+.forecast .turn .portrait { overflow: hidden; width: 38px; height: 38px; left: 1px; top: 10px; }
+.forecast .turn .socket { left: auto; right: 0; bottom: 23px; }
+.forecast .turn .dotAdornment { bottom: 40px; }
+.compactHud .forecast .turn .portrait { width: 26px; height: 26px; top: 0; }
+.compactHud .forecast .turn .socket { display: none; }
+.domainSign { position: absolute; width: 234px; height: 32px; font-size: 20px; color: #ffda83; background-color: #241a2c; border-color: #ab8047; border-width: 2px; border-radius: 5px; }
+.stockColumn .stockHeading { flex-direction: column; height: 38px; }
+.stockColumn .stockTitle { font-size: 15px; }
+.compactHud .stockColumn .stockHeading { flex-direction: row; height: 22px; }
+.compactHud .stockHeading .stockTitle { margin-right: 6px; }
+.encounter .unitHeading .portrait { width: 56px; height: 56px; overflow: hidden; }
+.encounter .unitTags { flex-wrap: wrap; }
+.reportList, .reportRow { flex-shrink: 0; }
+.reportRow { height: 30px; }
+.reportName { width: 31%; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.reportStat { width: 22%; margin: 0; padding: 0; }
+.reportRow .reportStat { background-color: #271f38; margin-right: 2px; }
+.reportFill { position: absolute; top: 0; bottom: 0; left: 0; }
+.reportStat .unity-label { margin: 0; color: white; }
+.actorPlate .gaugeValue {
+    position: absolute; left: 0; right: 0; top: -1px; height: 17px;
+    color: #ffffff; font-size: 14px; margin: 0; padding: 0; text-shadow: 1px 1px 1px #150f22;
+}
+.summary.roundReport { width: 760px; max-width: 96%; padding: 14px 22px; }
+.compactHud .summary.roundReport { width: 96%; padding: 8px 12px; }
+.planPreview .unity-scroll-view__content-container { flex-grow: 1; justify-content: center; }
+.planTerrain { justify-content: center; flex-wrap: wrap; }
+.planTerrainIcon { width: 30px; height: 30px; margin: 3px; }
+.compactHud .planTerrainIcon { width: 36px; height: 36px; margin: 0; }

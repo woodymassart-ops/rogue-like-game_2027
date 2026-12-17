@@ -25,11 +25,11 @@ Chaque nom déployé compte une fois. Les pierres peuvent compléter un palier, 
 
 ## Salle d’armes
 
-Les quatre rangs et les options 1 et 2 conservent leurs identifiants. Les profils existants gardent leurs sélections. Auron conserve son arbre déjà orienté vers les mécaniques.
+Les quatre rangs et les options 1 et 2 conservent leurs identifiants. Les profils existants gardent leurs sélections. Aurun Steinhart conserve son arbre déjà orienté vers les mécaniques.
 
 | Héros | I | II | III | IV |
 |---|---|---|---|---|
-| Auron | Flamme ou Néant | Portée ou brûlure | Protection des voisins ou départ accéléré | Colonne marquée ou invocation |
+| Aurun Steinhart | Flamme ou Néant | Portée ou brûlure | Protection des voisins ou départ accéléré | Colonne marquée ou invocation |
 | Dagslys | Marque ou soin personnel | Drain ou chasse arrière | Soin voisin ou recharge | Soin collectif ou colonne offensive |
 | Peikko | Poison ou feu | Charge des voisins ou chasse arrière | Source ou braises | Nuage toxique ou déflagration |
 | Dorchadas | Marque ou garde des voisins | Vol ou chasse arrière | Protection personnelle ou drain | Exécution ou larcin |

@@ -157,6 +157,10 @@ namespace RogueLikeGame.Gameplay.Run
             return new CommandResult(CommandError.None,null);
         }
 
+        // Aperçu à état constant. Les rencontres précédentes peuvent changer le tirage.
+        public bool PreviewTavern(RunState state, MapColumn column) =>
+            column.Round >= state.Round && DrawEvent(state, column) == Tavern;
+
         private int DrawEvent(RunState s, MapColumn col)
         {
             var e = s.Events;

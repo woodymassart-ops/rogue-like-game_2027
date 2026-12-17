@@ -24,7 +24,7 @@ Le mana de départ et le don à tous à la mort passent respectivement de 5/6 à
 
 Le seuil 4 seul à 6/7 laisse +10,36 points. Même à 1/1 et 5/6 sans toucher aux recrues, il reste +6,87 points. Avec Brikk à 4 en vitesse et 40 PV, le profil intermédiaire descend à 227 victoires pour un minimum de 230. À 46 PV, conserver le départ à 15 au seuil 4 laisse +5,22 points et conserver le don à 20 laisse +5,12 points.
 
-Les 16 profils restent à cinq points ou moins de #148. Auron neuf et intermédiaire gagnent 62 et 231 fois. Dans l’ordre du tableau #151, les titulaires complets gagnent 430, 447, 445, 451, 401, 439 et 408 fois en témoin, puis 546, 508, 589, 532, 532, 498 et 521 fois en expédition. Catalogue réduit #137 sur les mêmes graines, 63 et 255 victoires, puis 445, 458, 453 et 477 en témoin et 535, 524, 621 et 538 en expédition.
+Les 16 profils restent à cinq points ou moins de #148. Aurun Steinhart neuf et intermédiaire gagnent 62 et 231 fois. Dans l’ordre du tableau #151, les titulaires complets gagnent 430, 447, 445, 451, 401, 439 et 408 fois en témoin, puis 546, 508, 589, 532, 532, 498 et 521 fois en expédition. Catalogue réduit #137 sur les mêmes graines, 63 et 255 victoires, puis 445, 458, 453 et 477 en témoin et 535, 524, 621 et 538 en expédition.
 
 **Limites.** La moyenne recule de 2,02 points. Terre (55,65 %) et Esprits (54,29 %) dépassent toujours la borne haute, comme en #151. Sur les graines 1 001 à 2 000, réservées à un contrôle après réglage, les Gobelins gagnent 695/1 315 parties (52,85 %) contre 6 512/14 000 (46,51 %) en moyenne. L’écart de +6,34 points dépasse la cible sur ce second échantillon. Le taux gobelin varie peu, mais la moyenne est plus basse.
 
@@ -34,7 +34,7 @@ Protocole #148, RunSimulation.PrincipalWinRates hors Unity. Bot raisonnable, sol
 
 | Titulaire complet | Témoin | Écart | Expédition | Écart |
 |---|---:|---:|---:|---:|
-| Auron | 45,3 % | −1,0 | 56,3 % | +0,5 |
+| Aurun Steinhart | 45,3 % | −1,0 | 56,3 % | +0,5 |
 | Dagslys | 45,7 % | +0,7 | 53,2 % | +2,7 |
 | Peikko | 47,1 % | +3,9 | 59,7 % | +2,1 |
 | Dorchadas | 47,4 % | +0,5 | 55,6 % | +1,8 |
@@ -42,7 +42,7 @@ Protocole #148, RunSimulation.PrincipalWinRates hors Unity. Bot raisonnable, sol
 | Sœur Lysanne | 45,9 % | −1,7 | 52,4 % | −0,1 |
 | Yunnah | 42,8 % | −1,1 | 54,3 % | −1,2 |
 
-Auron neuf 6,8 % (−1,8), intermédiaire 24,7 % (−3,3). Les 16 profils respectent la marge de 5 points. Catalogue réduit #137, mêmes graines, 10 000 parties supplémentaires. Neuf et intermédiaire 69 et 264 victoires. Auron, Dagslys, Peikko et Dorchadas complets 474, 486, 465 et 496 en témoin, puis 542, 546, 643 et 565 en expédition.
+Aurun Steinhart neuf 6,8 % (−1,8), intermédiaire 24,7 % (−3,3). Les 16 profils respectent la marge de 5 points. Catalogue réduit #137, mêmes graines, 10 000 parties supplémentaires. Neuf et intermédiaire 69 et 264 victoires. Aurun Steinhart, Dagslys, Peikko et Dorchadas complets 474, 486, 465 et 496 en témoin, puis 542, 546, 643 et 565 en expédition.
 
 ### Famille dominante au dernier combat
 
@@ -74,7 +74,7 @@ Même protocole que #138. Exécution .NET hors Unity de la boucle de RunSimulati
 
 | Titulaire | Témoin | Écart | Expédition | Écart |
 |---|---:|---:|---:|---:|
-| Auron | 46,3 % | +0,9 | 55,8 % | +1,5 |
+| Aurun Steinhart | 46,3 % | +0,9 | 55,8 % | +1,5 |
 | Dagslys | 45,0 % | −0,5 | 50,5 % | −0,2 |
 | Peikko | 43,2 % | −3,7 | 57,6 % | −0,6 |
 | Dorchadas | 46,9 % | +0,9 | 53,8 % | −1,9 |
@@ -82,19 +82,19 @@ Même protocole que #138. Exécution .NET hors Unity de la boucle de RunSimulati
 | Sœur Lysanne | 47,6 % | +1,1 | 52,5 % | +0,1 |
 | Yunnah | 43,9 % | −2,7 | 55,5 % | +0,3 |
 
-Auron neuf gagne 86 parties (−0,9 point), à mi-parcours 280 (+0,8). Les 16 configurations restent à moins de 5 points. Le bot quitte les mystères et prend la première récompense. Ces chiffres ne mesurent donc pas l’avantage des achats ciblés en Taverne ou des deux places supplémentaires.
+Aurun Steinhart neuf gagne 86 parties (−0,9 point), à mi-parcours 280 (+0,8). Les 16 configurations restent à moins de 5 points. Le bot quitte les mystères et prend la première récompense. Ces chiffres ne mesurent donc pas l’avantage des achats ciblés en Taverne ou des deux places supplémentaires.
 
-Contrôle complémentaire sur les 10 profils du catalogue réduit de #137, avec les règles de #148. Auron neuf puis intermédiaire donne 93 et 285 victoires. Dans l’ordre Auron, Dagslys, Peikko et Dorchadas, les profils complets donnent 457, 455, 459 et 484 en témoin, puis 541, 503, 601 et 560 en expédition. Ces 10 000 parties servent au contrôle de reproductibilité.
+Contrôle complémentaire sur les 10 profils du catalogue réduit de #137, avec les règles de #148. Aurun Steinhart neuf puis intermédiaire donne 93 et 285 victoires. Dans l’ordre Aurun Steinhart, Dagslys, Peikko et Dorchadas, les profils complets donnent 457, 455, 459 et 484 en témoin, puis 541, 503, 601 et 560 en expédition. Ces 10 000 parties servent au contrôle de reproductibilité.
 
 **Réglage.** Dès l’acte II, les communes perdent 14 points de tirage, avec un plancher à 5 %. Les rares récupèrent ces points pour compenser la fusion par deux. Les épiques prennent autant de points que le rang sur les peu communes en acte II, puis le rang + 2 en acte III. Les légendaires prennent également le rang en points en acte III. Voir le [barème des offres et des réserves](design/lot-a-economie.md).
 
 ## #138 · Sept héros · 15 décembre 2026 · Codex
 
-Même protocole que #137, graines 1 à 1 000, Rival 1, bot Raisonnable, solo M0 sur 22 rounds, 7 améliorations et choix 1/1/1/1. La colonne Expédition ouvre les 10 reliques et 10 moteurs. Les écarts sont en points par rapport à Auron dans la même colonne.
+Même protocole que #137, graines 1 à 1 000, Rival 1, bot Raisonnable, solo M0 sur 22 rounds, 7 améliorations et choix 1/1/1/1. La colonne Expédition ouvre les 10 reliques et 10 moteurs. Les écarts sont en points par rapport à Aurun Steinhart dans la même colonne.
 
 | Titulaire | Témoin | Écart | Expédition | Écart |
 |---|---:|---:|---:|---:|
-| Auron | 45,4 % | — | 54,3 % | — |
+| Aurun Steinhart | 45,4 % | — | 54,3 % | — |
 | Dagslys | 45,5 % | +0,1 | 50,7 % | −3,6 |
 | Peikko | 46,9 % | +1,5 | 58,2 % | +3,9 |
 | Dorchadas | 46,0 % | +0,6 | 55,7 % | +1,4 |
@@ -102,26 +102,26 @@ Même protocole que #137, graines 1 à 1 000, Rival 1, bot Raisonnable, solo M0 
 | Sœur Lysanne | 46,5 % | +1,1 | 52,4 % | −1,9 |
 | Yunnah | 46,6 % | +1,2 | 55,2 % | +0,9 |
 
-Le catalogue étendu modifie les rotations de boutique. Auron neuf gagne 95 fois et à mi-parcours 272 fois. En retirant les nouvelles entrées pour le contrôle hors Unity, les dix mesures #137 sont reproduites à l’identique, dont 86 et 274 pour ces deux profils.
+Le catalogue étendu modifie les rotations de boutique. Aurun Steinhart neuf gagne 95 fois et à mi-parcours 272 fois. En retirant les nouvelles entrées pour le contrôle hors Unity, les dix mesures #137 sont reproduites à l’identique, dont 86 et 274 pour ces deux profils.
 
 Fab coûte 3 comme Seredon et gagne 21 PV comme titulaire. Lysanne et Yunnah coûtent 2 et gagnent respectivement 36 et 30 PV comme titulaires. Yunnah titulaire gagne aussi 2 ATQ. Ces corrections précèdent les choix d’arbre. Les [paliers et affinités](design/heros-et-progression.md) précisent les effets.
 
 ## #137 · Choix du héros principal · 15 décembre 2026 · Codex
 
-Chaque ligne utilise les mêmes 1 000 graines (1 à 1 000) en solo, Menace 0, sur 22 rounds. Le bot Raisonnable affronte le Rival de référence de #133. Le profil complet a 7 améliorations du Domaine et les 4 premières options (1/1/1/1), soit +41 % de PV pour le groupe. La simulation utilise des entiers. Les écarts en points sont calculés par rapport à Auron dans la même colonne.
+Chaque ligne utilise les mêmes 1 000 graines (1 à 1 000) en solo, Menace 0, sur 22 rounds. Le bot Raisonnable affronte le Rival de référence de #133. Le profil complet a 7 améliorations du Domaine et les 4 premières options (1/1/1/1), soit +41 % de PV pour le groupe. La simulation utilise des entiers. Les écarts en points sont calculés par rapport à Aurun Steinhart dans la même colonne.
 
 | Héros complet | Témoin sans reliques ni moteurs | Écart | Expédition avec 10 reliques et 10 moteurs disponibles | Écart |
 |---|---:|---:|---:|---:|
-| Auron | 466/1 000 (46,6 %) | — | 536/1 000 (53,6 %) | — |
+| Aurun Steinhart | 466/1 000 (46,6 %) | — | 536/1 000 (53,6 %) | — |
 | Dagslys | 464/1 000 (46,4 %) | −0,2 | 507/1 000 (50,7 %) | −2,9 |
 | Peikko | 452/1 000 (45,2 %) | −1,4 | 571/1 000 (57,1 %) | +3,5 |
 | Dorchadas | 498/1 000 (49,8 %) | +3,2 | 549/1 000 (54,9 %) | +1,3 |
 
-**Témoins Auron inchangés.** Sans Découverte, reliques ni moteurs, le profil neuf gagne 86 parties (8,6 %) et le profil à mi-parcours 274 (27,4 %). Les six premiers achats de la séquence TDDTDDTDDTD donnent deux paliers et quatre améliorations.
+**Témoins Aurun Steinhart inchangés.** Sans Découverte, reliques ni moteurs, le profil neuf gagne 86 parties (8,6 %) et le profil à mi-parcours 274 (27,4 %). Les six premiers achats de la séquence TDDTDDTDDTD donnent deux paliers et quatre améliorations.
 
 **Méthode.** Le test explicite RunSimulation.PrincipalWinRates exécute 10 000 parties et affiche les dix résultats ensemble. En expédition, le bot prend la première offre. La première carte du Seuil favorise le Balancier pour Dagslys, le Compas pour Peikko et le Givre pour Dorchadas quand ils sont disponibles. La Fiole fêlée en première position pour Peikko donnait 594 victoires (+5,8 points). Le Compas respecte la marge de 4 points et profite à sa Source. Cette comparaison porte sur la configuration indiquée, pas sur les 16 combinaisons par héros.
 
-**Réglages de base.** Avant le bonus de groupe, Dagslys a 59 PV et 6 ATQ, Peikko 73 PV et 6 ATQ, Dorchadas 65 PV et 6 ATQ. Les trois commencent à l’arrière. Auron conserve 70 PV et 6 ATQ. En boutique, les quatre valent 2 Lueurs quand ils sont recrutables. Le [détail des arbres](design/heros-et-progression.md#3-les-héros) précise les options et les seuils de déblocage.
+**Réglages de base.** Avant le bonus de groupe, Dagslys a 59 PV et 6 ATQ, Peikko 73 PV et 6 ATQ, Dorchadas 65 PV et 6 ATQ. Les trois commencent à l’arrière. Aurun Steinhart conserve 70 PV et 6 ATQ. En boutique, les quatre valent 2 Lueurs quand ils sont recrutables. Le [détail des arbres](design/heros-et-progression.md#3-les-héros) précise les options et les seuils de déblocage.
 
 Voir les [réglages du Rival et les simulations solo et duo](design/rival.md#réglages-appliqués) pour la courbe de revenus et les résultats de #065.
 
@@ -191,7 +191,7 @@ Mesurés sur le même bot `Raisonnable` que le témoin (avec placement synergiqu
   - **Durée médiane R22 individuelle > 280 tics** : 5 reliques se situent entre **284 et 295 tics** (contre une médiane globale à **278 tics**, loin du seuil d’alerte Silence à 340).
   - **Objet moteur isolé au R1** : `Balance dorée` culmine à **64,7 %** (+18,1 pts) lorsqu’elle est donnée gratuitement dès le Round 1 (cumul sur 21 combats). En partie réelle, c’est un `Rare moteur` (obtenu en Acte 2–3 ou au Marchand à 7 lueurs), déjà calibré à **+1 ATQ / +3 PV par tranche de 6 lueurs (max +8/+24)** et **+1 lueur/achèvement (max +2)**. Les moteurs de niche (`Cendre vive` +0,5 pt, `Siphon d’encre` +1,3 pt, `Rouage` +1,3 pt, `Prisme d’écho` +1,4 pt) restent discrets sur un bot générique sans relique mais explosent dans leur archétype dédié.
 
-**Calibrations effectuées pendant #136.** `Balance dorée` ramenée de +1/+4 par 5 lueurs (cap +12/+48, max +3 lueurs/combat) à **+1/+3 par 6 lueurs (cap +8/+24, max +2 lueurs/combat)** ; `Clou de cercueil` ramené de 40 % (3..30, Auron +15) à **30 % (2..18, Auron +10)** ; `Cloche des revenants` limitée à **1 relance gratuite/round sur vente de coût ≥ 2 ou ★★+** et **3 ventes/préparation** (ferme l’exploit d’achat/vente gratuit à 1 lueur qui la montait à 72 % M0 / 36 % M4).
+**Calibrations effectuées pendant #136.** `Balance dorée` ramenée de +1/+4 par 5 lueurs (cap +12/+48, max +3 lueurs/combat) à **+1/+3 par 6 lueurs (cap +8/+24, max +2 lueurs/combat)** ; `Clou de cercueil` ramené de 40 % (3..30, Aurun Steinhart +15) à **30 % (2..18, Aurun Steinhart +10)** ; `Cloche des revenants` limitée à **1 relance gratuite/round sur vente de coût ≥ 2 ou ★★+** et **3 ventes/préparation** (ferme l’exploit d’achat/vente gratuit à 1 lueur qui la montait à 72 % M0 / 36 % M4).
 
 ## #135 · Reliques d’expédition, Offrande du Seuil et 6 moteurs · 15 décembre 2026 · Codex + Antigravity
 
@@ -199,15 +199,15 @@ Mesure hors Unity avec `RunSimulation.RelicWins` et `RunSimulation.RelicControls
 
 Avec reliques (`Bot.Archetype`, profil complet 4 paliers + 7 Domaine, Offrande au R1 + Grandes Haltes R8/R15, choix d’arbre alignés sur la relique), chaque relique de départ est mesurée sur les mêmes 1 000 graines :
 
-| Relique de départ | Solo M0 (cible 45–62 %) | Solo M4 (cible 18–30 %) | Solo M5 (cible 12–22 %) | Synergie Auron (#130/#131) |
+| Relique de départ | Solo M0 (cible 45–62 %) | Solo M4 (cible 18–30 %) | Solo M5 (cible 12–22 %) | Synergie Aurun Steinhart (#130/#131) |
 |---|---:|---:|---:|---|
 | *Témoin sans relique (#134)* | *466 (46,6 %)* | *90 (9,0 %)* | *75 (7,5 %)* | — |
-| **Mèche de suie** (`SootFuse`) | 485 (48,5 %) | 201 (20,1 %) | 152 (15,2 %) | Auron Flamme pose Brûlure 3 (2 actions) sur l’Offensif |
-| **Balancier fou** (`MadPendulum`) | 548 (54,8 %) | **178 (17,8 %)** *(−0,2 pt)* | 163 (16,3 %) | Auron gagne Hâte +30 % (2 actions) sur son Ultime |
+| **Mèche de suie** (`SootFuse`) | 485 (48,5 %) | 201 (20,1 %) | 152 (15,2 %) | Aurun Steinhart Flamme pose Brûlure 3 (2 actions) sur l’Offensif |
+| **Balancier fou** (`MadPendulum`) | 548 (54,8 %) | **178 (17,8 %)** *(−0,2 pt)* | 163 (16,3 %) | Aurun Steinhart gagne Hâte +30 % (2 actions) sur son Ultime |
 | **Bourse du percepteur** (`CollectorPurse`) | 531 (53,1 %) | 184 (18,4 %) | 190 (19,0 %) | Économie universelle (intérêts 1/8, cap 8 ; relance à 2 dès 20 lueurs) |
-| **Fiole fêlée** (`CrackedVial`) | 556 (55,6 %) | 190 (19,0 %) | 182 (18,2 %) | Les lances d’Auron posent 3 doses de Poison (3 actions) |
+| **Fiole fêlée** (`CrackedVial`) | 556 (55,6 %) | 190 (19,0 %) | 182 (18,2 %) | Les lances d’Aurun Steinhart posent 3 doses de Poison (3 actions) |
 | **Sifflet de Gromvir** (`GromvirWhistle`) | 611 (61,1 %) | 229 (22,9 %) | 214 (21,4 %) | Amplifie Lien d’essence (Objet animé) et le don Peuple gobelin |
-| **Miroir fendu** (`SplitMirror`) | 515 (51,5 %) | **161 (16,1 %)** *(−1,9 pt)* | 133 (13,3 %) | Double Assistance (+75 %) avec Auron Flamme/Néant et Reflets |
+| **Miroir fendu** (`SplitMirror`) | 515 (51,5 %) | **161 (16,1 %)** *(−1,9 pt)* | 133 (13,3 %) | Double Assistance (+75 %) avec Aurun Steinhart Flamme/Néant et Reflets |
 | **Moyenne des 6 reliques** | **541,0 (54,1 %)** | **190,5 (19,1 %)** | **172,3 (17,2 %)** | — |
 | **Écart max − min** | **126 (12,6 pts)** | **68 (6,8 pts)** | **81 (8,1 pts)** | Cible M0 : ≤ 15 pts (±12 pts autour de la moyenne) |
 
@@ -257,7 +257,7 @@ Mesure hors Unity avec `RunSimulation.RogueliteCurve`, bot raisonnable, Rival 1,
 
 **Options et Menaces.** Au maximum, les 16 combinaisons donnent 436 à 474 victoires. Les écarts isolés par palier sont de 2,5 / 0,6 / 0,5 / 0,3 points. En solo complet, les Menaces 1 à 5 donnent respectivement 450, 340, 228, 85 et 80 victoires sur 1 000. Les écarts M0–M1 et M4–M5 restent faibles sur cet échantillon.
 
-## Arbre d’Auron
+## Arbre d’Aurun Steinhart
 
 **#131 · 15 décembre 2026 · Codex**
 
@@ -338,7 +338,7 @@ dégâts subis = max(1, valeur de dégâts − armure de la cible)
 | Coup **esquivé ou annulé** | ne compte pas comme coup reçu (pas de mana) |
 | Mana au-delà du maximum | perdu |
 | **Vol de mana X** | la cible perd X (au plus ce qu'elle a), le voleur gagne autant |
-| Mana de départ | 0, sauf mention (synergie gobelin, Miguel, Sceau, passif d'Aurun) |
+| Mana de départ | 0, sauf mention (synergie gobelin, Miguel, Sceau, passif d'Aurun Steinhart) |
 
 **Défensif** [Règle ajoutée, la plus simple] : il se teste **au moment où sa condition se produit** ; s'il reste assez de mana, il se déclenche et coûte son prix ; sinon il est **raté**. Dans les deux cas, il ne se teste **qu'une fois par combat**.
 **Ultime** : dès que la jauge est pleine, elle part au **prochain tour** de l'unité, à la place de l'Offensif (GDD §4.4).
@@ -356,7 +356,7 @@ Une unité de corps à corps placée au rang arrière frappe quand même le rang
 | Bonus d'armure temporaire (Peau de roche) | +4 | +6 | +8 |
 | Armure, vitesse, mana max, coût du Défensif | inchangés | inchangés | inchangés |
 
-*Pourquoi ×2 (et non ×1,8 comme dans d'autres jeux)* : entier, calculable de tête, et une ★★ coûte 3 achats mais **une seule case** du plateau ; le ×2 récompense la fusion sans écraser le jeu. Depuis la 0.7 (#042), la ★★★ est atteignable à tous les coûts sur une run longue (réserve et simulation au §4.2).
+La fusion demande normalement trois exemplaires du même niveau. Voir l’exception des communes au §4.2 et les variantes de réglage #155.
 
 **Éveils (0.7, #042)** : à chaque palier (★★ puis ★★★), le joueur choisit 1 Éveil parmi 2 (commande `ChooseAwakening`, Prêt refusé tant que le choix attend). L'Éveil s'applique **après** les multiplicateurs ci-dessus : ses montants (bouclier ajouté, étourdissement, mana de départ, compétence posée) ne sont pas multipliés par les étoiles. À ★★★, l'Ultime transcendée s'ajoute. Valeurs provisoires dans `Scripts/Data/PrototypeAwakenings.cs`, à chiffrer par le balance-designer.
 
@@ -371,48 +371,9 @@ Un camp dont l'IF vaut le double de l'autre gagne en général nettement. L'IF i
 
 ## 2. Unités
 
-### 2.1 Catalogue à ★
+### 2.1 Catalogue
 
-Le générateur compte **34 recrues achetables** (les 33 du roster JDR et Seredon), dont 9 à 1 lueur, 12 à 2 et 13 à 3. Le rang est celui conseillé. La dernière colonne indique le coût en mana du Défensif. Miguel commence avec 10 mana, les autres avec 0 avant bonus.
-
-| Coût | Recrue | Race | Élément | Rang | PV | ATQ | Armure | Vitesse | Mana max | Déf. |
-|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | Thierry | Wombrat | Terre | Avant | 45 | 5 | 0 | 6 | 50 | 15 |
-| 1 | Haraald | Nain | Terre | Avant | 55 | 3 | 2 | 4 | 50 | 15 |
-| 1 | L’Invité | Esprit | Néant | Avant | 48 | 4 | 1 | 5 | 50 | 15 |
-| 1 | Rayât | Humain | Nature | Arrière | 30 | 5 | 0 | 6 | 50 | 10 |
-| 1 | Tronc vivant | — | Nature | Avant | 58 | 4 | 2 | 3 | 50 | 15 |
-| 1 | Harpie | — | Céleste | Arrière | 32 | 5 | 0 | 6 | 55 | 15 |
-| 1 | Tavernier | Humain | Flamme | Avant | 50 | 4 | 1 | 4 | 60 | 15 |
-| 1 | Kobold mineur | Gobelin | Terre | Avant | 36 | 3 | 1 | 4 | 50 | 15 |
-| 1 | Crocs-de-Suie | Gobelin | Néant | Arrière | 34 | 6 | 0 | 5 | 50 | 15 |
-| 2 | Raider Brok | Nain | Terre | Avant | 60 | 6 | 1 | 5 | 60 | 20 |
-| 2 | Fée | Esprit | Nature | Arrière | 36 | 5 | 0 | 6 | 60 | 15 |
-| 2 | Elena | Humain | Terre | Avant | 62 | 4 | 2 | 4 | 60 | 15 |
-| 2 | Porte parlante | — | Cristallisation | Avant | 78 | 3 | 3 | 3 | 60 | 15 |
-| 2 | Tavernière | Humain | Flamme | Arrière | 46 | 4 | 1 | 4 | 65 | 15 |
-| 2 | Herdoick | Nain | Terre | Arrière | 42 | 4 | 1 | 4 | 60 | 15 |
-| 2 | Peikko | Hobgobelin | Destruction | Arrière | 38 | 6 | 0 | 5 | 70 | 15 |
-| 2 | Ricksack | Humain | Céleste | Arrière | 40 | 4 | 0 | 5 | 60 | 15 |
-| 2 | Frère repenti | Gobelin | Abyssal | Arrière | 34 | 5 | 0 | 5 | 60 | 15 |
-| 2 | Dorchadas | Humain | Néant | Arrière | 35 | 6 | 0 | 5 | 60 | 20 |
-| 2 | Brikk la Clé | Hobgobelin | Terre | Arrière | 40 | 5 | 0 | 5 | 60 | 20 |
-| 2 | Dagslys | Humain | Céleste | Arrière | 35 | 4 | 0 | 5 | 60 | 20 |
-| 3 | Ignaf | Géant | Terre | Avant | 96 | 11 | 2 | 3 | 70 | 20 |
-| 3 | Elise | Gobelin esprit | Poison | Arrière | 48 | 7 | 0 | 6 | 60 | 15 |
-| 3 | L’Idole | — | Cristallisation | Arrière | 40 | 5 | 0 | 4 | 90 | 20 |
-| 3 | Simple Paul | Humain | Céleste | Arrière | 45 | 4 | 0 | 3 | 90 | 20 |
-| 3 | Toltaak | Dragon | Destruction | Avant | 85 | 9 | 1 | 4 | 80 | 20 |
-| 3 | Façonneur ailé | — | Céleste | Arrière | 44 | 5 | 0 | 4 | 85 | 15 |
-| 3 | Bibliothécaire | — | Néant | Arrière | 42 | 5 | 0 | 5 | 65 | 15 |
-| 3 | Canon à éther | — | Destruction | Arrière | 48 | 7 | 1 | 3 | 90 | 15 |
-| 3 | Seredon | Humain | Céleste | Avant | 80 | 6 | 2 | 4 | 80 | 20 |
-| 3 | Ipapip | Gnome | Cristallisation | Arrière | 36 | 6 | 0 | 5 | 80 | 20 |
-| 3 | Le Nalthevos | — | Gravité | Avant | 95 | 7 | 3 | 3 | 80 | 20 |
-| 3 | Nox | Gobelin | Néant | Avant | 50 | 8 | 0 | 6 | 50 | 20 |
-| 3 | Miguel Karolos | Humain | Abyssal | Arrière | 45 | 5 | 0 | 5 | 70 | 10 |
-
-Aurun Steinhart est le héros hors boutique (Humain, Céleste, avant, 70 PV, 6 ATQ, 1 armure, vitesse 5, mana 60, Défensif 20). Son passif donne 20 mana de départ aux porteurs d’objet.
+La boutique compte **36 recrues et cinq raretés**. Les coûts, les réserves et la fusion accélérée figurent au §4.2. Les statistiques de base sont celles des fiches de `Assets/_Project/Data/Prototype/`. Le Portail du Domaine permet de choisir parmi sept héros, dont Aurun Steinhart et Fab dès le départ.
 
 ### 2.2 Ajustements #111
 
@@ -421,7 +382,7 @@ Aurun Steinhart est le héros hors boutique (Humain, Céleste, avant, 70 PV, 6 A
 - Ignaf passe de 90 à 96 PV et de 10 à 11 ATQ. ATQ × vitesse passe de 30 à 33 contre 36 pour Toltaak. Son Ultime inflige 8 au lieu de 6 par ennemi à l’avant et garde 20 tics d’étourdissement. Toltaak frappe une colonne pour 20 par cible.
 - À mi-vie ou moins, Thierry annule le prochain coup, Ignaf gagne 4 armure pendant 40 tics et Crocs se cache 24 tics. Haraald provoque 40 tics quand un voisin tombe à mi-vie ou moins. Sous réserve du mana, Nox annule un coup mortel, Dorchadas bloque une Ultime qui le vise et Miguel esquive le premier coup.
 - Brikk frappe immédiatement au contact pour 8 dégâts et 30 tics d’étourdissement. Mors de fer à ★★★ inflige 36 dégâts et étourdit 50 tics, contre 32 et 50 avec la seule montée en étoiles. Les compétences complètes d’Éveil remplacent la compétence de base avant les bonus.
-- Voile noir cible le plus haut mana. Aube soigne tous les alliés de 12 sans condition de présence. Essence partagée inflige 14 au contact et rend 10 PV à Aurun. L’Alchimiste soigne son camp de 10 et lui donne +3 ATQ cumulable. Ysold charme la plus forte attaque pendant 40 tics.
+- Voile noir cible le plus haut mana. Aube soigne tous les alliés de 12 sans condition de présence. Essence partagée inflige 14 au contact et rend 10 PV à Aurun Steinhart. L’Alchimiste soigne son camp de 10 et lui donne +3 ATQ cumulable. Ysold charme la plus forte attaque pendant 40 tics.
 
 ### Mesure reproductible
 
@@ -429,49 +390,30 @@ Dans EditMode, lancer explicitement `RunSimulation.BalanceReport`. La constante 
 
 Les compteurs couvrent tous les combats joués, reprises comprises. Chaque événement Combo compte une fois. Détour, Bis et Relève comptent dès la consommation de la charge alliée, y compris sans case libre, sans mana manquant ou sans voisin.
 
-### 2.3 Reliques du prototype (butin de l'élite, choix de 1 parmi 3)
-| Relique | Effet |
-|---|---|
-| *Razolnilas* | +3 Atq (Thierry : +5, c'est sa lance) |
-| Sceau de contrôle | +20 mana au départ (cumulable avec le passif d'Aurun) |
-| Orbe abyssale | +20 PV |
-Une unité porte au plus 3 objets. Retirer ou déplacer un objet en préparation est gratuit au prototype.
+### 2.3 Reliques
 
----
+L’expédition propose dix reliques et dix objets moteurs. Voir les mesures #135 et #136 et les prix du Marchand dans `ExpeditionRelics.cs`.
 
 ## 3. Familles et combinaisons
 
-Une recrue déployée compte une seule fois par identifiant, sur les deux plateaux alliés réunis. Le palier supérieur remplace le précédent. Aurun reste compté pour le Halo et les combinaisons dans cette version, en attente de la décision de Woody.
+Chaque nom déployé compte une fois sur les plateaux alliés réunis. Une pierre runique peut compléter un palier. Les réactions se cumulent. Pour le mana initial et le vol, le palier supérieur remplace le précédent.
 
-| Famille | Membres | Effet |
-|---|---|---|
-| Terre | Élément Terre | À 2 / 4, les Terre à l’avant commencent avec 8 / 18 de bouclier. |
-| Néant | Élément Néant | À 2 / 3, les Offensifs Néant privilégient l’arrière et volent 3 / 6 mana en plus du vol de base. À 3, +2 ATQ. Le pacte Souffle supprime le vol additionnel. |
-| Peuple gobelin | Gobelins, Hobgobelins et Gobelins esprits | À 2 / 3, chaque membre gagne 10 / 20 mana initial et donne 15 / 30 mana aux alliés à sa mort. |
-| Esprits du manoir | Esprits et Gobelins esprits | À 2, Vexation ramène le premier Esprit tombé à 1 PV et demi-attaque. |
-| Céleste | Élément Céleste | À 2 / 3, Halo donne à chaque Céleste 10 / 20 de bouclier et autant de mana au départ. |
-| Atelier de Gromvir | Herdoick, Peikko, Ipapip, Le Nalthevos, Porte, Canon | À 2, Remontage donne 25 mana à l’allié devant chaque membre arrière au départ. |
-| La Chope salée | Brok, Miguel, Tavernier, Ricksack, Tavernière | À 2, Tournée soigne les voisins de 6 PV après le premier Offensif de chaque membre. |
-| Reflets | Dorchadas, Dagslys, Miguel, Idole, Simple Paul, Façonneur | À 2, Bis donne une demi-jauge à un Reflet autre que le lanceur après une Ultime alliée, une fois par combat. |
-| Ordre du Dernier Rempart | Haraald, Ricksack, Elena, Rayât, Toltaak, Simple Paul | À 2, Relève donne 10 de bouclier aux voisins du premier membre frappé. |
-| Gardiens du Labyrinthe | Porte, Tronc, Harpie, Façonneur, Tavernière, Bibliothécaire, Canon | À 2, Détour laisse le premier allié hors invocation frappé mortellement à 1 PV et le déplace vers la case libre la plus proche si possible. Le Silence est exclu. |
+Les dix familles ont des paliers à 2, 4, puis selon la famille 6 et 8. Le [tableau des familles](design/lot-b-profondeur.md) détaille les bonus, les Prismatiques et le Dormeur. Dans le catalogue actuel, le Peuple gobelin donne 1 mana au départ et 1 à la mort au seuil 2, puis 6 et 8 au seuil 4. Les valeurs 5/6 et 15/20 du relevé #154 sont historiques.
 
 ### Combinaisons d’Ultimes
 
-Une Ultime alliée hors invocation visant au moins un adversaire sans protection peut recevoir l’assistance d’un autre allié vivant compatible, hors invocation et charme. Priorité au partenaire de l’autre joueur. Les dégâts gagnent la moitié de leur valeur après armure, arrondie à l’entier inférieur. L’effet secondaire vise la première cible adverse non protégée, sauf indication contraire.
-
-| Paire | Combinaison | Effet supplémentaire |
+| Éléments | Combinaison | Effet ajouté (en plus du bonus de dégâts) |
 |---|---|---|
-| Nature + Flamme | Brasier | Coup de 6 |
-| Poison + Flamme | Vapeurs | Coup de 6 sur la cible et ses voisins |
-| Terre + Gravité | Éboulement | Étourdissement de 20 tics |
-| Néant + Céleste | Éclipse | Vol de 15 mana |
-| Néant + Abyssal | Gouffre | Retire le bouclier restant |
-| Cristallisation + Destruction | Éclats | 30 % des PV retirés sur le premier voisin admissible |
-| Cristallisation + Flamme | Fonte | −2 armure |
-| Terre + Nature | Racines | Étourdissement de 20 tics |
-| Céleste + Flamme | Aurore | Rend la moitié des PV retirés à l’allié non charmé ayant perdu le plus de PV |
-| Abyssal + Poison | Corruption | Divise les soins reçus par deux |
+| Flamme + Poison | **Brasier** | Brûlure de 2 et 1 dose de Poison pendant 3 actions |
+| Flamme + Abyssal | **Vapeurs** | Brûlure de 2 pendant 3 actions sur la cible et ses voisins orthogonaux |
+| Terre + Gravité | **Éboulement** | la cible est étourdie 20 instants (0.33.1) |
+| Néant + Céleste | **Éclipse** | vole 8 mana à la cible et les rend au lanceur (0.36.1, baissé par Woody après la simulation) |
+| Néant + Abyssal | **Gouffre** | la cible perd son bouclier |
+| Cristallisation + Destruction | **Éclats** | 30 % des dégâts rebondissent sur une cible voisine |
+| Cristallisation + Flamme | **Fonte** | −2 armure jusqu'à la fin du combat |
+| Nature + Terre | **Racines** | Ralentissement de 30 % pendant 2 actions sur la cible et ses voisins orthogonaux |
+| Céleste + Flamme | **Aurore** | soigne l'allié le plus blessé de la moitié des dégâts |
+| Néant + Poison | **Corruption** | 3 dégâts par action pendant 3 actions, puis le lanceur récupère en mana les PV perdus par cet effet |
 
 ## 4. Économie
 
@@ -497,45 +439,21 @@ Revenu typique d'un joueur qui gagne : 6, 6, 8, 9, 10, 11, 12 → **environ 62 l
 | Relance | **1** lueur |
 | Verrouillage | gratuit |
 | Banc | **6** places |
-| Achat | coût de l'unité (1, 2 ou 3) |
-| Vente ★ | **coût − 1**, minimum 1 (coût 1 → 1, coût 2 → 1, coût 3 → 2) |
-| Vente ★★ | **2 × coût** (coût 1 → 2, coût 2 → 4, coût 3 → 6) |
-| Vente ★★★ | **6 × coût** |
+| Malle | 6 places |
 
-**Rotation** — La graine sélectionne 6 recrues par coût au départ, soit 18 identifiants en réserve commune. Le flux dédié `rotation` met les stocks des autres recrues à zéro.
+| Coût | Rareté | Réserve par recrue | Changement |
+|---:|---|---:|---|
+| 1 | Commune | 14 | Fusion accélérée |
+| 2 | Peu commune | 12 | |
+| 3 | Rare | 11 | |
+| 4 | Épique | 10 | Seredon Steinhart protège le groupe. Toltaak et le Canon à éther frappent une colonne. |
+| 5 | Légendaire | 9 | Simple Paul inflige 52 dégâts de base à chaque ennemi au réveil, contre 22 auparavant. |
 
-**Réserve commune** (exemplaires de chaque unité) : coût 1 → **14**, coût 2 → **12**, coût 3 → **11** (0.7, #042 ; avant : 10 / 8 / 6, ce qui rendait la ★★★ impossible aux coûts 2 et 3, puisqu'elle demande 9 exemplaires). Marge au-delà des 9 exemplaires, pour les copies retenues par l'allié ou par son étal en duo : 5, 3 et 2. Une unité vendue retourne dans la réserve (une ★★ rend 3 exemplaires, une ★★★ 9).
+Au rang 1, l’acte I donne 75 % de communes. Au rang 6, les chances par coût passent de 15/40/45/0/0 % à 5/34/55/6/0 % en acte II, puis 5/26/55/8/6 % en acte III. La réserve épuisée entraîne un repli vers les coûts inférieurs.
 
-**Mesure historique de la ★★★ avant rotation** (#042, moteur réel, 200 graines, run longue de 22 rounds ; test EditMode `ThreeStarsAreReachableAtEveryCost`). Le bot vise une unité, monte l'avant-poste au rang 2, 3 ou 5 selon le coût visé, achète chaque copie vue et relance avec le reste. Chaque round, il consacre d'abord la moitié de ses lueurs au reste de l'équipe. En duo, l'allié chasse une autre unité du même coût. Résultats avec 14 / 12 / 11 :
+À partir du R8, deux communes identiques de même niveau suffisent à chaque fusion. Quatre achats peuvent donc donner une 3★. La règle intervient à la réception, y compris par relais. Le passage d’acte seul ne réorganise pas le plateau. La vente ne restitue que les exemplaires prélevés en réserve.
 
-| Unité visée | ★★★ avant le round 22 (solo / duo) | Round médian | ★★★ avant le round 7 |
-|---|---|---|---|
-| Coût 1 (Thierry) | 100 % / 100 % | 6 | 99 % |
-| Coût 2 (Brok) | 100 % / 100 % | 12 | 0 % |
-| Coût 3 (Ignaf) | 89 % / 99 % | 19 | 0 % |
-
-Avec 70 % des lueurs consacrées au reste de l'équipe, la ★★★ de coût 3 devient presque impossible (0 à 1 %), celle de coût 2 tombe à 85-96 % et celle de coût 1 à 52-66 % avant le round 7. Un chasseur qui dépense tout obtient une ★★★ de coût 1, 2 ou 3 vers les rounds 4, 7 et 10. **À trancher (balance-designer)** : au coût 1, la ★★★ reste trop facile même sur les 7 rounds du prototype. La taille de la réserve n'y change presque rien (avec 10 exemplaires : 90 % avant le round 7) ; les vrais leviers sont le prix ou la recette, par exemple une ★★★ réservée au rang 4 de l'avant-poste.
-
-**Tirage d'une case** [Règle ajoutée] : (1) on tire un nombre de 1 à 100 pour la rareté selon le tableau ci-dessous ; (2) on tire une unité de cette rareté, chaque exemplaire restant dans la réserve ayant le même poids. Si la rareté est épuisée, on prend la rareté inférieure.
-
-### 4.3 Rang de l'avant-poste
-| Rang | Unités sur le plateau (héros et invocations non compris) | Coût de montée vers ce rang | Coût 1 | Coût 2 | Coût 3 |
-|---|---|---|---|---|---|
-| 1 (départ) | **2** | — | 75 | 25 | 0 |
-| 2 | **3** | 5 | 60 | 35 | 5 |
-| 3 | **4** | 7 | 45 | 40 | 15 |
-| 4 | **5** | 8 | 30 | 45 | 25 |
-| 5 (maximum sur 7 rounds) | **6** | 10 | 20 | 45 | 35 |
-| 6 (campagne longue) | **7** | 12 | 15 | 40 | 45 |
-
-(Les trois dernières colonnes : chances sur 100 de chaque coût en boutique.)
-
-« Il monte aussi un peu tout seul » (GDD §6.3) : **le coût de la prochaine montée baisse de 1 à chaque préparation** où l'on ne monte pas (minimum 1, ou 6 pour accéder au rang 6). [Règle ajoutée : plus simple qu'une barre d'expérience, et calculable de tête.]
-Exemple : montée au rang 2 au round 2 = 5 − 1 = **4** ; au rang 3 au round 3 = 7 ; au rang 4 au round 5 = 8 − 1 = 7 ; au rang 5 au round 7 = 10 − 1 = 9. Total ≈ 27 lueurs, soit ~40 % du revenu de la run.
-
-Le plateau offre deux rangs de cinq cases par joueur. Au rang 6, sept recrues et Aurun occupent huit cases.
-
----
+Les deux joueurs partagent la réserve. La rotation retient au plus six recrues par coût. Voir [Économie et contenu](design/lot-a-economie.md) pour les rencontres et les bannières.
 
 ## 5. Le Voile (vie)
 
@@ -700,7 +618,7 @@ Positions : A1…A4 = rang avant, colonnes 1 à 4 ; R1…R4 = rang arrière.
 ## 8. Courbe de difficulté
 
 ### 8.1 Plateau attendu du joueur (achats raisonnables, pas optimaux)
-| Round | Rang | Plateau type (+ Aurun + Objet animé) | PV | DPT | IF joueur | IF ennemi | Rapport ennemi / joueur |
+| Round | Rang | Plateau type (+ Aurun Steinhart + Objet animé) | PV | DPT | IF joueur | IF ennemi | Rapport ennemi / joueur |
 |---|---|---|---|---|---|---|---|
 | 1 | 1 | Thierry, Haraald | 190 | 88 | **167** | 54 | **0,32** → facile (tutoriel) |
 | 2 | 2 | + Dorchadas | 225 | 118 | **265** | 151 | **0,57** |
@@ -721,26 +639,26 @@ Positions : A1…A4 = rang avant, colonnes 1 à 4 ; R1…R4 = rang arrière.
 
 ### 8.2 Simulations à la main
 
-**Simulation 1 — Round 1 : Aurun + Thierry ★ + Haraald ★ + Objet animé contre 3 squelettes guerriers** (calcul complet)
-Placement : joueur A1 Thierry, A2 Aurun, A3 Haraald, A4 Objet animé ; ennemis A1, A2, A3 (S1, S2, S3), chacun en face.
-Dégâts par coup : Thierry → S 4, Aurun → S 5, Haraald → S 2, Objet → S 3 ; S → Thierry 5, S → Aurun 4, S → Haraald 3.
+**Simulation 1 — Round 1 : Aurun Steinhart + Thierry ★ + Haraald ★ + Objet animé contre 3 squelettes guerriers** (calcul complet)
+Placement : joueur A1 Thierry, A2 Aurun Steinhart, A3 Haraald, A4 Objet animé ; ennemis A1, A2, A3 (S1, S2, S3), chacun en face.
+Dégâts par coup : Thierry → S 4, Aurun Steinhart → S 5, Haraald → S 2, Objet → S 3 ; S → Thierry 5, S → Aurun Steinhart 4, S → Haraald 3.
 | Tic | Événements (ordre : joueur d'abord en cas d'égalité) | Après |
 |---|---|---|
 | 20, 40 | Thierry frappe S1 | S1 22 |
-| 24, 48 | Aurun frappe S2 | S2 20 |
-| 30, 60, 90 | Haraald et Objet frappent S3 ; les squelettes frappent en face | S3 15 ; Thierry 30, Aurun 58, Haraald 46 au tic 90 |
+| 24, 48 | Aurun Steinhart frappe S2 | S2 20 |
+| 30, 60, 90 | Haraald et Objet frappent S3 ; les squelettes frappent en face | S3 15 ; Thierry 30, Aurun Steinhart 58, Haraald 46 au tic 90 |
 | 60, 80 | Thierry frappe S1 ; **sa jauge est pleine au tic 80** (10 × 4 actions + 5 × 2 coups) | S1 14 |
-| 72, 96 | Aurun frappe S2 | S2 10 |
+| 72, 96 | Aurun Steinhart frappe S2 | S2 10 |
 | 100 | **Ultime de Thierry** (12 − 1 = 11) | S1 3 |
-| 120 | Aurun frappe S2 (jauge pleine) ; Haraald et Objet frappent S3 (jauge de Haraald pleine) ; squelettes frappent | S2 5, S3 10 ; Thierry 25, Aurun 54, Haraald 43 |
+| 120 | Aurun Steinhart frappe S2 (jauge pleine) ; Haraald et Objet frappent S3 (jauge de Haraald pleine) ; squelettes frappent | S2 5, S3 10 ; Thierry 25, Aurun Steinhart 54, Haraald 43 |
 | 130 | Thierry frappe S1 | **S1 tombe** |
-| 144 | **Ultime d'Aurun** : 14 − 1 = 13 sur S2 ; soin 10 sur Thierry (20 PV perdus) | **S2 tombe** ; Thierry 35 |
+| 144 | **Ultime d'Aurun Steinhart** : 14 − 1 = 13 sur S2 ; soin 10 sur Thierry (20 PV perdus) | **S2 tombe** ; Thierry 35 |
 | 150 | Thierry frappe S3 (6) ; S3 frappe Haraald (40) ; **Ultime de Haraald** : bouclier 10 au rang avant ; Objet frappe S3 | S3 3 |
 | 170 | Thierry frappe S3 | **S3 tombe — victoire au tic 170** |
 Résultat : **victoire en 170 tics, aucune perte**, 3 Ultimes vues (le joueur découvre la jauge). Revenu au début du round 2 : 4 (base) + 1 (victoire) + 1 (3 tombés / 2) = **6 lueurs**.
 
-**Simulation 2 — Round 2 : Aurun + Thierry + Haraald + Dorchadas + Objet contre 3 guerriers + 2 archers** (estimation)
-- DPT du joueur contre armure 1 ≈ 4×6 + 5×5 + 2×4 + 5×5 + 3×4 = **94 par 120 tics** (~0,8 par tic), plus les Ultimes de Thierry (~tic 80), Aurun (~tic 120), Dorchadas (~tic 120).
+**Simulation 2 — Round 2 : Aurun Steinhart + Thierry + Haraald + Dorchadas + Objet contre 3 guerriers + 2 archers** (estimation)
+- DPT du joueur contre armure 1 ≈ 4×6 + 5×5 + 2×4 + 5×5 + 3×4 = **94 par 120 tics** (~0,8 par tic), plus les Ultimes de Thierry (~tic 80), Aurun Steinhart (~tic 120), Dorchadas (~tic 120).
 - Rang avant ennemi (90 PV) détruit vers le **tic 110** ; les archers (48 PV, arrière) ensuite, vers le **tic 170-180**.
 - Dégâts reçus : ~110 DPT au départ, ~50 après la chute des guerriers → environ **90 dégâts** au total, répartis sur le rang avant. L'Objet animé (20 PV) tombe probablement ; Thierry finit vers 15-20 PV.
 - **Victoire attendue vers le tic 175, 0 à 1 perte.** Sans la montée au rang 2 (pas de Dorchadas) : DPT ~69, combat vers le tic 230, Thierry tombe : victoire de justesse. → Le round 2 apprend que monter l'avant-poste paie.
@@ -758,7 +676,7 @@ Plateau : Dorchadas (R2) et Crocs-de-Suie (R1), Néant 2 actif : leurs Offensifs
 - → Une synergie bien choisie **annule** la menace annoncée. C'est la leçon du round 6 ; elle dépend de la règle d'égalité du §1.3 (à surveiller).
 
 **Simulation 5 — Round 7 : Varimas** (estimation)
-Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4 Aurun ; R1 Crocs-de-Suie, R2 Dorchadas, R3 Dagslys, R4 Objet animé. Terre 3 (palier 2 : boucliers 8), Néant 2, lien Dagslys-Dorchadas.
+Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4 Aurun Steinhart ; R1 Crocs-de-Suie, R2 Dorchadas, R3 Dagslys, R4 Objet animé. Terre 3 (palier 2 : boucliers 8), Néant 2, lien Dagslys-Dorchadas.
 - DPT du joueur ≈ 245 par 120 tics, ~210 après armure → **~1,75 par tic**, +30 % avec les Ultimes. Ennemis : 515 PV → fin attendue vers le **tic 230-250**, avant le Silence (300).
 - **Coup du roi** aux tics **72, 144, 216** : au tic 72, la colonne au plus faible arrière est R1 (Crocs, 30) → Crocs passe en A1 face à un Pion (et frappe à 3), Thierry ★★ passe derrière (frappe à 13 − 2 = 11). Le joueur qui a mis son unité la plus fragile derrière son meilleur tank en souffre ; celui qui a équilibré ses colonnes non.
 - **Échec et mat** : sans Néant, mana de Varimas +10 par action et +2 × ~2 coups = +14 → plein vers sa **6e action (tic 144)** — conflit avec le Coup du roi : l'Ultime passe d'abord (30 sur l'unité isolée ou la plus faible : souvent Crocs, qui tombe → Peuple gobelin non actif ici). Avec Néant (Dorchadas et Crocs sur lui, −6 par tranche) : +8 par action → plein au **tic 240**, soit **une Ultime de moins** dans le combat.
@@ -792,7 +710,7 @@ Plateau type : A1 Thierry ★★ (*Razolnilas*), A2 Ignaf, A3 Haraald ★★, A4
 - Défensif testé une fois par combat, raté si le mana manque.
 - Boucliers jusqu'à la fin du combat, cumulables ; armure avant bouclier.
 - Pénalité hors rang : −2 Atq sur l'Offensif.
-- Compétences de combat d'Aurun, Broche du Faucon doré de départ, Objet animé.
+- Compétences de combat d'Aurun Steinhart, Broche du Faucon doré de départ, Objet animé.
 - Paliers 2 / 3 pour Néant et Peuple gobelin au prototype.
 - Montée de l'avant-poste par coût dégressif (−1 par round) au lieu d'une expérience.
 - Piège de Brikk (#111) déclenché immédiatement au contact.
@@ -1029,7 +947,7 @@ Le rapport de 40 % repose sur ces parties de référence. La moyenne réelle res
 
 ### Boutique et présence élémentaire
 
-34 identifiants achetables (coût positif), sans ajout ni changement de prix. La dernière colonne compte les parties sur 1 000 où au moins un porteur est déployé au dernier combat. Aurun, hors boutique, explique les 1 000 présences Céleste.
+34 identifiants achetables (coût positif), sans ajout ni changement de prix. La dernière colonne compte les parties sur 1 000 où au moins un porteur est déployé au dernier combat. Aurun Steinhart, hors boutique, explique les 1 000 présences Céleste.
 
 | Élément | 0.42.0 → #119 | Rang 1 | Rang 2 | Rang 3 | Présence |
 |---|---:|---|---|---|---:|
@@ -1068,7 +986,7 @@ Les appartenances se recoupent. Une famille compte une fois si son premier palie
 
 ### Combinaisons et courbe
 
-Comparaison appariée avec 0.42.0, distincte du relevé 0.36. BalanceReport hors Unity, générateur en mémoire, bot raisonnable solo, Rival 1, graines 1 à 1 000. Deux sorties #119 identiques. Une possibilité signifie que les deux éléments ont été déployés ensemble au moins une fois, héros inclus, même si la mort, les protections ou le ciblage empêchent l’Ultime. Le numérateur compte les parties avec au moins une assistance annoncée, tous rounds confondus. Voir les [règles de priorité et la limite d’Aurun](design/combos-elementaires.md).
+Comparaison appariée avec 0.42.0, distincte du relevé 0.36. BalanceReport hors Unity, générateur en mémoire, bot raisonnable solo, Rival 1, graines 1 à 1 000. Deux sorties #119 identiques. Une possibilité signifie que les deux éléments ont été déployés ensemble au moins une fois, héros inclus, même si la mort, les protections ou le ciblage empêchent l’Ultime. Le numérateur compte les parties avec au moins une assistance annoncée, tous rounds confondus. Voir les [règles de priorité et la limite d’Aurun Steinhart](design/combos-elementaires.md).
 
 | Combinaison | Déclenchements avant → après | Parties avec assistance / possibles | Taux |
 |---|---:|---:|---:|

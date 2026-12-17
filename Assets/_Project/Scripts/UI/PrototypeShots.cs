@@ -291,11 +291,14 @@ namespace RogueLikeGame.UI
                         var help = _session.Page.Q<Label>(className: "domainHelp");
                         var exit = _session.Page.Q<Button>(className: "campExit");
                         CheckZones(bar, help, exit);
+                        var signs = _session.Page.Query<Label>(className: "domainSign").ToList();
+                        if (signs.Count != DomainPaths.DoorCount || signs.Any(s => s.isElided))
+                            throw new InvalidOperationException("Panonceaux absents ou tronqués");
                         if (bar.Query<Label>().ToList().Any(l => l.isElided) || help.isElided || exit.isElided)
                             throw new InvalidOperationException("Texte du domaine tronqué");
                         var hero = _session.Page.Q<Image>(className: "domainHero");
                         if (hero?.image == null)
-                            throw new InvalidOperationException("Sprite d’Auron absent dans le Domaine");
+                            throw new InvalidOperationException("Sprite d’Aurun Steinhart absent dans le Domaine");
                         if (name == "34e-domaine-marche")
                         {
                             var prompt = _session.Page.Q<Label>(className: "doorPrompt");
@@ -334,6 +337,20 @@ namespace RogueLikeGame.UI
                             _discoveryBanner.Q<Label>(className: "discoveryTag")?.text != DiscoveryBanners.TagLabel)
                             throw new InvalidOperationException("Bandeau « Nouveau » tronqué ou incomplet");
                     }
+                    if (name == "156-resultat-recap")
+                    {
+                        var rows = _session.Page.Query(className: "reportRow").ToList();
+                        if (rows.Count != _session.Run.Combat.Units.Count(u => u.Side == CombatSide.Player) ||
+                            rows.Any(r => r.Query(className: "reportFill").ToList().Count != 3) ||
+                            !_session.Page.Query<Button>().ToList().Any(b => b.text == "Journal du combat"))
+                            throw new InvalidOperationException("Récapitulatif incomplet");
+                    }
+                    if (name == "156-fin-domaine" && !_session.Page.Query<Button>().ToList()
+                        .Any(b => b.text == "Domaine" && b.ClassListContains("primary")))
+                        throw new InvalidOperationException("Accès au Domaine absent");
+                    if (name == "156-code-coop" && (_session.Page.Q<Label>(className: "hostCode")?.text != "B8Z2O0" ||
+                        !_session.Page.Query<Button>().ToList().Any(b => b.text == "Copier le code")))
+                        throw new InvalidOperationException("Code ou copie absents");
                     if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
                         var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
@@ -375,13 +392,19 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException("Aucune option active surlignée dans la Salle d’armes");
                         }
                     }
-                    if (name is "03-placement" or "04-combat" or "31a-frise-contres")
+                    if (name is "03-placement" or "04-combat" or "156-combat-terrain" or "31a-frise-contres")
                     {
                         var bands = _highlights.Query<VisualElement>(className: "terrainBand").ToList();
                         CheckZones(bands.ToArray());
                         if (bands.Count < 2 || bands.Count > 3 ||
                             bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
-                            bands.Any(b => b.worldBound.width <= 0 || b.Q<Image>()?.image == null))
+                            bands.Any(b => b.worldBound.width <= 0) || _terrainIcons.childCount != bands.Count ||
+                            _terrainIcons.Children().Any(m => m.Q<Image>()?.image == null) ||
+                            _stage.IndexOf(_runeFloor) >= _stage.IndexOf(_highlights) ||
+                            !_stage.Children().Any(c => c.ClassListContains("arena") || c.ClassListContains("allies")) ||
+                            _stage.Children().Where(c => c.ClassListContains("arena") || c.ClassListContains("allies") ||
+                                c.ClassListContains("preview")).Any(c => _stage.IndexOf(c) <= _stage.IndexOf(_highlights) ||
+                                    _stage.IndexOf(c) >= _stage.IndexOf(_terrainIcons)))
                             throw new InvalidOperationException("Marques de terrain absentes ou incomplètes");
                     }
                     if (name == "31b-terrain")
@@ -530,7 +553,7 @@ namespace RogueLikeGame.UI
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
                     }
-                    if (name.StartsWith("132-") || name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "22c-itineraire" || name == "23-veto" || name == "29-double-suite")
+                    if (name == "156-carte-types" || name.StartsWith("132-") || name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "22c-itineraire" || name == "23-veto" || name == "29-double-suite")
                     {
                         var graph = _mapOverlay.Q(className: "mapGraph");
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
@@ -545,9 +568,7 @@ namespace RogueLikeGame.UI
                         var pawn = _mapOverlay.Q(className: "mapPawn");
                         if (pawn.resolvedStyle.backgroundImage.texture == null ||
                             graph.resolvedStyle.backgroundImage.texture == null ||
-                            rooms.Any(r => r.ClassListContains("fog")
-                                ? r.Q(className: "mapArt") != null || r.Q<Label>(className: "planUnknown")?.text != "?"
-                                : r.Q(className: "mapArt")?.resolvedStyle.backgroundImage.texture == null))
+                            rooms.Any(r => r.Q(className: "mapArt")?.resolvedStyle.backgroundImage.texture == null))
                             throw new InvalidOperationException("Illustration de carte absente");
                         if (name.StartsWith("132-"))
                         {
@@ -609,6 +630,8 @@ namespace RogueLikeGame.UI
             OnlineMenu();
             _session.Page.Q<TextField>(className: "codeField").value = "ab3k9z";
             yield return Capture("01a-jonction");
+            ShowRelayCode("B8Z2O0");
+            yield return Capture("156-code-coop");
             CreateRun(ReferenceSeed, pactShot: true);
             Prepare();
             yield return Capture("30-pactes");
@@ -774,6 +797,7 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return Capture("04-combat");
+            yield return Capture("156-combat-terrain");
             PreparationMenu();
             yield return Capture("17-menu");
             CloseRelic();
@@ -782,6 +806,7 @@ namespace RogueLikeGame.UI
             CloseRelic();
             FinishReplay();
             yield return Capture("05-resultat");
+            yield return Capture("156-resultat-recap");
             bool reduced = _reduced;
             _reduced = false;
             try
@@ -878,6 +903,7 @@ namespace RogueLikeGame.UI
                 OpenMap();
                 yield return Capture("22c-itineraire");
                 yield return Capture("132-plan-acte1");
+                yield return Capture("156-carte-types");
                 CloseMap();
             }
             finally { _reduced = reduced; }
@@ -1255,6 +1281,7 @@ namespace RogueLikeGame.UI
             if (_replay != null) FinishReplay();
             if (State.Phase != RunPhase.Lost) { Fail("fin de partie absente"); yield break; }
             yield return capture("06-fin");
+            yield return capture("156-fin-domaine");
             var demo = CampProfile.New();
             Camp(demo);
             yield return capture("34a-campement-base");

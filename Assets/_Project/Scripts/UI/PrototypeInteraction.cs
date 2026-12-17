@@ -180,12 +180,12 @@ namespace RogueLikeGame.UI
                 Open(_session.Run.Remote ? Me : next, 0, result.Fusions.Count > 0 ? "Fusion réussie !" : feedback);
             }
 
-            Text(modal, owner == Me ? "Relais · votre banc" : "Relais · banc allié", "title");
+            Text(modal, owner == Me ? "Relais · ton banc" : "Relais · banc allié", "title");
             string Name(string id) => DataFor(id).DisplayName;
             var gift = ally.Units.Find(u => u.InstanceId == ally.OfferedUnitId);
             if (gift != null)
             {
-                Text(modal, "On vous propose " + Name(gift.Id) + Stars(gift.Stars), "gold center");
+                Text(modal, "On te propose " + Name(gift.Id) + Stars(gift.Stars), "gold center");
                 bool fusion = gift.Stars < 3 && player.Units.Count(u =>
                     !u.Hero && u.Id == gift.Id && u.Stars == gift.Stars) >= 2;
                 Text(modal, message ?? (fusion ? "Fusion à la réception" :
