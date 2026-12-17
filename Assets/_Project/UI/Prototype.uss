@@ -23,7 +23,7 @@
 .viewport.safeClip { overflow: hidden; }
 .canvas { flex-direction: column; align-items: center; justify-content: center; }
 .page { width: 1256px; height: 704px; flex-shrink: 0; overflow: hidden; }
-.page.home { width: 508px; height: 644px; }
+.page.home { width: 624px; height: 644px; }
 .row { flex-direction: row; align-items: center; }
 .grow, .cell, .fighter { flex-grow: 1; flex-basis: 0; min-width: 0; }
 
@@ -136,7 +136,16 @@
 }
 .onlineMenu .codeField .unity-text-field__input .unity-text-element { color: #fff3da; font-size: 26px; }
 .onlineMenu .codeField .unity-text-field__input:focus { border-color: #ffda83; }
-.menu { width: 508px; height: 620px; padding: 24px 42px; }
+.menu { width: 560px; max-width: 96%; height: auto; padding: 24px 36px; }
+.windowScroll { width: 100%; height: 100%; }
+.windowScroll .menu, .windowScroll .summary, .windowScroll .awakening { flex-shrink: 0; }
+.titleMenu { justify-content: flex-start; }
+.titleMenu .titleGroup { margin-top: 12px; padding-top: 10px; border-top-width: 1px; border-top-color: #675477; }
+.titleMenu .detail { color: var(--muted); margin: 4px 0; }
+.titleMenu .action, .onlineMenu .action { white-space: normal; height: auto; padding: 6px; flex-shrink: 0; }
+.titleMenu .row, .onlineMenu .row { flex-shrink: 0; align-items: stretch; }
+.titleGroup .discreet { min-width: 0; }
+.titleGroup .discreet.grow { flex-basis: auto; }
 .crest, .logo { -unity-text-align: middle-center; }
 .logo { font-size: var(--title); margin-bottom: 12px; }
 .tip { position: absolute; width: 380px; min-height: 260px; padding: 18px; justify-content: space-around; }
@@ -652,7 +661,7 @@
 
 /* Préparation. Origine de la page à (12, 8), plateau indépendant. */
 .roundPlate, .rivalBody, .equipBubble, .readyGroup .team, .stockColumns {
-    background-color: rgba(24,22,52,0.94);
+    background-color: rgba(24,22,52,0.98);
     border-width: 2px;
     border-color: #936544;
 }
@@ -670,7 +679,7 @@
 .resources .purse { border-color: var(--gold); }
 .resources .upkeep { min-width: 0; padding-left: 8px; padding-right: 8px; border-color: rgb(192, 80, 77); }
 .resources .expeditionChip { min-width: 0; width: 36px; padding: 0; margin-right: 2px; border-color: var(--gold); }
-.expeditionChip .expeditionCount { position: absolute; right: -2px; bottom: -4px; font-size: 13px; color: var(--gold); -unity-font-style: bold; margin: 0; }
+.expeditionChip .expeditionCount { position: absolute; right: -2px; bottom: -4px; font-size: 14px; color: var(--gold); -unity-font-style: bold; margin: 0; }
 .action.menuToggle { width: 48px; height: 48px; margin: 0; font-size: var(--title); }
 .action.mapToggle { height: 48px; margin: 0 8px 0 0; padding: 0 14px; border-color: var(--gold); }
 .awakening.prepMenu { width: 480px; max-width: 94%; align-items: stretch; }
@@ -744,9 +753,9 @@
 .rivalUnit.revenant { border-width: 2px; border-color: var(--ally); }
 .doorStars { position: absolute; top: 0; left: 0; }
 .rail { position: absolute; top: 72px; left: 4px; width: 64px; height: 504px; }
-.rail .railBadge { margin-bottom: 8px; padding: 0; flex-shrink: 0; }
-.railBadge.tier0 { opacity: 0.74; }
-.forecast, .rail, .action.rivalToggle { opacity: 0.78; }
+.rail .railBadge { margin-bottom: 8px; padding: 0; flex-shrink: 0; background-color: #211934; }
+.railBadge.tier0 { border-color: #665777; }
+.forecast, .action.rivalToggle { opacity: 0.9; }
 .forecast:hover, .rail:hover, .action.rivalToggle:hover, .action.rivalToggle:focus { opacity: 1; }
 .glossaryTip {
     position: absolute; background-color: #171328; color: #fff1ce;
@@ -783,13 +792,13 @@
 .readyGroup .team .teamDots { justify-content: flex-end; }
 .readyGroup .team .hudBody { margin-left: 4px; }
 .readyGroup .readyButton { margin: 0; height: 82px; flex-direction: column; }
-.routeLabel { font-size: 12px; color: var(--gold); margin: 0; padding: 0; }
-.compactHud .routeLabel { position: absolute; top: 40px; left: 0; font-size: 11px; background-color: #241a29; }
+.routeLabel { font-size: 16px; color: var(--gold); margin: 0; padding: 0; }
+.compactHud .routeLabel { position: absolute; top: 40px; left: 0; font-size: 14px; background-color: #241a29; }
 .readyCaption { font-size: 17px; white-space: normal; -unity-text-align: middle-center; width: 100%; }
 .compactHud .readyGroup .readyButton { padding: 0 2px; }
-.compactHud .readyCaption { font-size: 12px; }
-.readyGroup .fusionReminder { font-size: 13px; color: #fff3dc; }
-.compactHud .readyGroup .fusionReminder { font-size: 10px; }
+.compactHud .readyCaption { font-size: 14px; }
+.readyGroup .fusionReminder { font-size: 14px; color: #fff3dc; }
+.compactHud .readyGroup .fusionReminder { font-size: 14px; }
 .freePlaces { font-size: var(--body); }
 .readyGroup .prepNotice { position: absolute; bottom: 132px; left: 0; right: 0; }
 .readyGroup .steps { position: absolute; bottom: 228px; left: 0; right: 0; }
@@ -829,11 +838,11 @@
 .diamonds { position: absolute; right: 6px; top: 12px; }
 .diamond { width: 6px; height: 6px; margin-left: 4px; rotate: 45deg; background-color: #221733; }
 .market .offer .fusionCount {
-    position: absolute; bottom: 0; left: 0; right: 0; height: 17px;
-    font-size: 13px; background-color: #20192e; color: #fff3dc; padding: 0;
+    position: absolute; bottom: 0; left: 0; right: 0; height: 19px;
+    font-size: 16px; background-color: #20192e; color: #fff3dc; padding: 0;
 }
 .market .offer .fusionCount.assisted { color: #b6ffeb; }
-.compactHud .market .offer .fusionCount { font-size: 10px; height: 14px; }
+.compactHud .market .offer .fusionCount { font-size: 14px; height: 17px; }
 .offer .fusionLabel { top: 28px; padding: 0; }
 .saleOverlay { display: none; background-color: rgba(119,24,44,0.94); margin: 0; font-size: var(--value); -unity-text-align: middle-center; }
 .equipBubble { position: absolute; width: 280px; min-height: 160px; padding: 8px; }
@@ -939,7 +948,7 @@
 .compactHud .tip { min-height: 0; height: 212px; padding: 8px; }
 .compactHud .equipBubble { width: 244px; height: 176px; padding: 4px; }
 .compactHud .equipBubble .action { font-size: var(--body); }
-.compactHud .windowScroll { width: 100%; height: 100%; }
+.compactHud .titleMenu .titleGroup { margin-top: 4px; padding-top: 4px; }
 .compactHud .menu, .compactHud .summary, .compactHud .awakening {
     width: 94%; max-width: 580px; margin: 12px auto; height: auto; min-height: 0;
     padding: 20px; flex-shrink: 0;
@@ -1001,8 +1010,8 @@
 .mapGraph { flex-shrink: 0; align-items: stretch; }
 .mapRoundEdge {
     position: absolute; left: 2px; margin: -7px 0 0 0; padding: 0 2px;
-    background-color: transparent; color: rgba(218, 196, 166, 0.56);
-    font-size: 11px; white-space: nowrap; overflow: visible;
+    background-color: transparent; color: #dac4a6;
+    font-size: 14px; white-space: nowrap; overflow: visible;
 }
 .mapRoundEdge.current { color: #ffda83; -unity-font-style: bold; }
 .manorMap.routePanel .mapGraph .mapRoom {
@@ -1026,7 +1035,7 @@
 .action .planDoor, .visited .planDoor, .selectedRoom .planDoor { background-color: #ffe486; }
 .mapArt { width: 46px; height: 36px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
 .mapArt.compactArt { width: 38px; height: 30px; }
-.mapXp { position: absolute; top: -4px; left: -3px; font-size: 13px; padding: 0 3px; color: #b6ffeb; background-color: #132d35; border-radius: 3px; }
+.mapXp { position: absolute; top: -4px; left: -3px; font-size: 14px; padding: 0 3px; color: #b6ffeb; background-color: #132d35; border-radius: 3px; }
 .mapBadge { position: absolute; bottom: -3px; right: -9px; color: #ffda83; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapIndex { position: absolute; left: -18px; color: #fff3dc; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapRoom.visited .mapArt, .mapRoom.action .mapArt { background-color: #ce9051; }
@@ -1034,14 +1043,14 @@
     background-color: #ffe486; border-color: #ffe486; border-width: 2px;
 }
 .mapRoom.action:focus .mapArt { border-color: #99ffed; border-width: 2px; }
-.pawnLabel { position: absolute; top: 29px; left: 0; width: 32px; font-size: 12px; color: #99ffed; background-color: #241a29; margin: 0; padding: 0; }
+.pawnLabel { position: absolute; top: 29px; left: 0; width: 32px; font-size: 16px; color: #99ffed; background-color: #241a29; margin: 0; padding: 0; }
 .mapPawn { position: absolute; width: 32px; height: 32px; }
 .doorVote { position: absolute; top: -4px; width: 14px; height: 14px; border-width: 2px; border-color: #26172e; }
 .firstVote { left: -4px; background-color: #99ffed; border-radius: 10px; }
 .secondVote { right: -4px; background-color: #ff8296; }
 .mapDetail { height: 60px; white-space: normal; font-size: var(--body); color: #ffda83; }
 .compactHud .manorMap { padding: 8px; height: 94%; }
-.compactHud .mapRoundEdge { font-size: 10px; left: 1px; }
+.compactHud .mapRoundEdge { font-size: 14px; left: 1px; }
 .compactHud .planDoorH { width: 13px; height: 7px; margin-left: -6px; }
 .compactHud .planDoorV { width: 7px; height: 13px; margin-top: -6px; }
 .compactHud .mapArt { width: 38px; height: 30px; }
@@ -1090,7 +1099,7 @@
 }
 .campBar { top: 4px; left: 18%; right: 18%; padding: 4px; }
 .campBar Label { font-size: 18px; white-space: normal; }
-.campDrawer { top: 17%; bottom: 13%; left: 3%; width: 44%; padding: 16px; }
+.campDrawer { background-color: rgba(25,15,44,0.98); top: 17%; bottom: 13%; left: 3%; width: 44%; padding: 16px; }
 .campDrawer.east { left: 53%; }
 .campDrawer Label { margin: 4px 0; }
 .campDrawer .gold { font-size: 24px; }
@@ -1153,7 +1162,7 @@
     border-width: 1px; border-color: #776044; padding: 3px 0;
 }
 .campDrawer.progression .treeTierTitle { font-size: 16px; -unity-font-style: bold; color: #ffda83; margin: 0; }
-.campDrawer.progression .treeTierStatus { font-size: 14px; margin: 0; color: #e6ddfa; }
+.campDrawer.progression .treeTierStatus { font-size: var(--body); margin: 0; color: #e6ddfa; }
 .campDrawer.progression .action.treeOption {
     background-image: none; background-color: rgba(15,9,28,0);
     height: 66px; margin: 0; padding: 0; border-width: 2px; border-color: transparent;
@@ -1320,6 +1329,22 @@
 }
 .compactHud .action.unitBubbleDetails { min-height: 44px; height: 44px; }
 
+/* Les boutons illustrés gardent leur habillage. Une seule action principale par groupe. */
+.action.secondary, .action.discreet, .action.destructive {
+    background-image: none; background-color: #322943; border-width: 1px; border-color: #766687;
+    color: var(--cream);
+}
+.action.discreet { background-color: rgba(28,21,45,0.45); border-color: rgba(0,0,0,0); color: #ded5ee; }
+.action.destructive { background-color: #402535; border-color: #ae6674; color: #ffd1c9; }
+.action.secondary:hover, .action.discreet:hover { background-color: #48395c; }
+.action.destructive:hover { background-color: #603345; }
+.action.secondary:active, .action.discreet:active, .action.destructive:active { background-color: #21192e; }
+.action.secondary:disabled, .action.destructive:disabled { background-color: #251f32; color: #b6aabd; border-color: #50465b; }
+.action.secondary.selected, .action.secondary.expanded { background-color: #503951; color: var(--gold); border-color: var(--gold); }
+.action.selected:focus, .action.secondary:focus, .action.destructive:focus, .action.discreet:focus,
+.awakening .action.awakeningCard.selected:focus, .awakening .action.bearer.selected:focus,
+.optionsPanel .optionTabs .action.activeTab:focus { border-width: 2px; border-color: #99ffed; }
+
 /* Options · même fenêtre sculptée que le titre et le menu de pause. */
 .night.largeText { --body: 18px; --value: 26px; }
 .night.largestText { --body: 20px; --value: 30px; }
@@ -1328,32 +1353,47 @@
     padding: 24px 32px; align-items: stretch;
 }
 .optionsPanel.optionsFull { height: 632px; }
-.optionsPanel .optionQuestion { margin: 30px 12px; font-size: var(--value); }
-.optionsPanel .optionTabs { margin: 10px 0; }
+.optionsPanel .optionQuestion { margin: 16px 12px; font-size: var(--body); }
+.optionsPanel .optionTabs { margin: 10px 0; flex-shrink: 0; }
 .optionsPanel .action, .optionsPanel .optionSlider {
-    height: 50px; min-height: 50px; flex-shrink: 0;
+    height: auto; min-height: 50px; flex-shrink: 0;
     white-space: normal; font-size: var(--body); margin: 2px 3px;
 }
 .optionsPanel .optionTabs .action.activeTab {
-    color: var(--gold); border-bottom-width: 3px; border-bottom-color: var(--gold);
+    color: var(--gold); background-color: #503951; border-bottom-width: 4px; border-bottom-color: var(--gold);
 }
 .optionsPanel .action:focus, .optionsPanel .optionSlider:focus {
     border-width: 2px; border-color: var(--ally);
 }
 .optionsPanel .optionsBody { flex-grow: 1; min-height: 0; flex-basis: 0; }
-.optionsPanel .optionRow { min-height: 56px; padding: 0 10px; border-bottom-width: 1px; border-bottom-color: #504066; }
+.optionsPanel .optionRow { flex-shrink: 0; min-height: 56px; padding: 0 10px; border-bottom-width: 1px; border-bottom-color: #504066; }
 .optionsPanel .optionSlider { width: 44%; }
 .optionsPanel .percent { width: 84px; -unity-text-align: middle-right; }
 .optionsPanel .action.optionValue { width: 40%; }
-.optionsPanel .optionFooter { margin-top: 10px; }
+.optionsPanel .optionFooter { margin-top: 10px; flex-shrink: 0; }
 .optionsPanel .detail { color: var(--muted); font-size: var(--body); margin: 6px; }
-.compactHud .optionsPanel .optionTabs .action { font-size: 15px; }
+.optionsPanel .optionTabs .action, .optionsPanel .optionFooter .action { min-width: 0; }
+.optionsPanel .optionTabs .action { flex-basis: auto; flex-shrink: 1; }
+.optionsPanel .optionCheck {
+    position: absolute; left: 12px; width: 22px; height: 22px;
+    background-color: #18132a; border-width: 2px; border-color: #b7aaca;
+    align-items: center; justify-content: center;
+}
+.optionsPanel .checkedValue .optionCheck { border-color: var(--gold); }
+.optionsPanel .advancedOptions, .optionsPanel .fontSample { background-color: #211933; padding: 8px; }
+.optionsPanel .optionsBody .unity-scroller--vertical { width: 18px; }
+.optionsPanel .optionsBody .unity-scroller--vertical .unity-base-slider__dragger { background-color: #ebc587; }
+.optionsPanel .optionsBody .unity-scroller--vertical .unity-base-slider__tracker { background-color: #352c49; }
+.compactHud .optionsPanel .optionTabs, .compactHud .optionsPanel .optionFooter { margin: 3px 0; }
+.compactHud .optionsPanel .action, .compactHud .optionsPanel .optionSlider { min-height: 44px; margin: 1px 2px; }
+.compactHud .optionsPanel .optionRow { padding: 0 4px; }
+.compactHud .optionsPanel .optionQuestion { margin: 6px; }
 .compactHud .awakening.prepMenu.optionsPanel { padding: 10px 14px; }
 
 .awakening.prepMenu.optionsPanel.zoomOptions { padding: 16px 24px; }
 .zoomOptions .optionTabs, .zoomOptions .optionFooter { margin: 4px 0; }
 .zoomOptions .optionRow { min-height: 48px; }
-.optionsPanel.zoomOptions .action, .optionsPanel.zoomOptions .optionSlider { height: 44px; min-height: 44px; margin: 1px 3px; }
+.optionsPanel.zoomOptions .action, .optionsPanel.zoomOptions .optionSlider { height: auto; min-height: 44px; margin: 1px 3px; }
 .optionsPanel .optionSlider .unity-base-slider__tracker { height: 6px; background-color: #504066; }
 .optionsPanel .optionSlider .unity-base-slider__dragger { background-color: #ffda83; border-color: #1b1028; }
 .home .menu .action, .prepMenu .action { min-height: 50px; }
@@ -1469,7 +1509,7 @@
     background-color: rgba(255, 207, 77, 0.14);
 }
 .cardsVisit .visitCardDesc { font-size: 15px; margin: 2px 0; }
-.cardsVisit .visitCardHint { font-size: 13px; margin: 6px 0 0 0; }
+.cardsVisit .visitCardHint { font-size: 14px; margin: 6px 0 0 0; }
 .cardsVisit .visitCardReason { font-size: 14px; margin: 0 0 4px 0; }
 .cardsVisit .visitFooter {
     flex-direction: row; justify-content: center; align-items: center;
@@ -1480,7 +1520,7 @@
 }
 
 .heroProgress { margin-left: 14px; margin-right: 2px; justify-content: center; }
-.heroLevel { color: #ffda83; font-size: 15px; -unity-font-style: bold; }
+.heroLevel { color: #ffda83; font-size: 16px; -unity-font-style: bold; }
 .heroTrack { height: 6px; background-color: #292338; margin-top: 2px; }
 .heroFill { height: 100%; background-color: #efb956; }
-.mobile .heroLevel { font-size: 13px; }
+.mobile .heroLevel { font-size: 14px; }

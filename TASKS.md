@@ -1,3 +1,9 @@
+> #169.1 · Codex · relu par Claude · Fait (0.90.0)
+>
+> [Audit UI 0.88 · lot 1](docs/QA/audit-ui-0.88.md) · Hiérarchie des commandes, lisibilité, titre et options. Variantes repliables, aperçu du texte, défilement au focus et avertissement avant abandon des réglages. Le plafond de zoom du plateau est expliqué pour conserver le cadrage.
+>
+> 717 tests EditMode hors Unity réussis. Compilations avec assertions réussies en version complète et démo. Sept scénarios PrototypeShots `169-1-` ajoutés, répartis entre 1920 × 1080, 1280 × 720 et `-mobileHud`. Aucun PNG généré. Rendu, navigation clavier et tactile, confirmations de sauvegarde et retour vidéo à vérifier dans Unity.
+
 > #168 · Codex · relu par Claude · Fait (0.89.0)
 >
 > [Coop en ligne · protocole 13](docs/tech/coop-en-ligne.md) · Network, UI, Gameplay et tests EditMode. Déplacements ordonnés, refus des gestes périmés et expiration des offres de relais. Pause de 5 min configurable, reprise avec le même code tant que l’hôte reste connecté, sauvegarde coop séparée et nouveau code après relance de l’hôte.

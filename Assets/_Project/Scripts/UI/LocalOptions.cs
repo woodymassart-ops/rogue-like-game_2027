@@ -25,6 +25,17 @@ namespace RogueLikeGame.UI
             return copy;
         }
 
+        // Comparer le brouillon sans toucher aux préférences ni à la partie.
+        public bool SameSettings(LocalOptions other) =>
+            Volumes.AsSpan().SequenceEqual(other.Volumes) &&
+            Mute == other.Mute && VSync == other.VSync && Reduced == other.Reduced &&
+            Contrast == other.Contrast && ShowOrder == other.ShowOrder && Confirm == other.Confirm &&
+            Numbers == other.Numbers && Details == other.Details && Shake == other.Shake &&
+            StarsVariant == other.StarsVariant && RetryVariant == other.RetryVariant &&
+            Mode == other.Mode && Width == other.Width && Height == other.Height &&
+            Limit == other.Limit && Scale == other.Scale && Speed == other.Speed &&
+            Font == other.Font && Duration == other.Duration;
+
         public static LocalOptions Load(Func<string, int, int> read)
         {
             var options = new LocalOptions();

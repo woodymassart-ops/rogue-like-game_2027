@@ -256,12 +256,26 @@ namespace RogueLikeGame.UI
 
         private static VisualElement Box(VisualElement parent, string classes) =>
             Add(parent, new VisualElement(), classes);
+        private static void ScrollOnFocus(ScrollView scroll)
+        {
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            scroll.RegisterCallback<FocusInEvent>(e =>
+            {
+                if (e.target is VisualElement control && scroll.contentContainer.Contains(control) &&
+                    control != scroll.contentContainer)
+                    scroll.ScrollTo(control);
+            });
+        }
+
         private VisualElement KitWindow(VisualElement parent, string classes)
         {
-            if (_mobile && classes != "awakening prepMenu")
+            if (!classes.Contains("optionsPanel"))
             {
                 var scroll = Add(parent, new ScrollView(), "windowScroll");
                 scroll.contentContainer.style.alignItems = Align.Center;
+                scroll.contentContainer.style.flexGrow = 1;
+                ScrollOnFocus(scroll);
                 parent = scroll;
             }
             var window = Box(parent, classes);
@@ -275,6 +289,7 @@ namespace RogueLikeGame.UI
         {
             var button = Add(parent, new Button(() => { if (!quiet) _audio.Play(Sound.UiClick); action(); })
                 { text = text }, "action " + classes);
+            if (button.ClassListContains("choice")) button.AddToClassList("secondary");
             return button;
         }
 
@@ -423,10 +438,10 @@ namespace RogueLikeGame.UI
                 if (State.Phase == RunPhase.Preparation && State.Rival != null)
                 {
                     var engine = _session.Run.Engine;
-                    string here = VisitFlow.Location(VisitFlow.Current(engine, State));
+                    string here = VisitFlow.RoomName(VisitFlow.Current(engine, State));
                     string next = VisitFlow.Destination(engine, State);
-                    if (next != null && _session.Run.Remote && !State.Rival.DoorAgreed) next = "à confirmer";
-                    Text(_banner, here + (next == null ? "" : " · Ensuite : " + next), "routeLabel");
+                    if (next != null && _session.Run.Remote && !State.Rival.DoorAgreed) next = UiText.T("ui.route.pending");
+                    Text(_banner, next == null ? here : UiText.T("ui.route.next", here, next), "routeLabel");
                     return;
                 }
                 if (_mobile) return;

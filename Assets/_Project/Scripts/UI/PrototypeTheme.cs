@@ -372,7 +372,8 @@ namespace RogueLikeGame.UI
 
         // Premier bouton utile : jamais « Recommencer », qui efface la partie.
         private void FocusFirst() => _session.Page.schedule.Execute(() =>
-            _session.Page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy).First()?.Focus());
+            _session.Page.Query<Button>().Where(b => !b.ClassListContains("restart") && b.enabledInHierarchy &&
+                b.GetFirstAncestorOfType<Scroller>() == null).First()?.Focus());
 
         private void Title()
         {
@@ -383,25 +384,25 @@ namespace RogueLikeGame.UI
 
         private static class TitleScreen
         {
-            public static void Show(PrototypeGameController ui)
+            public static void Show(PrototypeGameController ui, bool? savedPreview = null, string focus = null)
             {
                 ui._audio.Theme(Sound.Titre);
                 Boot("Title / construction du menu");
                 ui.ClearPage();
                 ui.SelectDecor(ManorScene.Salon);
                 ui._session.Page.AddToClassList("home");
-                var menu = ui.KitWindow(ui._session.Page, "menu");
+                var menu = ui.KitWindow(ui._session.Page, "menu titleMenu");
                 if (!ui._mobile)
                 {
                     float zoom = Mathf.Clamp(ui._options.Scale / 100f * 704 / 720, 1, 1.09f);
                     ui._session.Page.style.scale = new Scale(new Vector3(zoom, zoom, 1));
                 }
-                Text(menu, ExpeditionRounds == 14 ? "Démo · deux actes · 14 rounds" : T("ui.title.tagline"), "crest");
+                Text(menu, ExpeditionRounds == 14 ? T("ui.title.demo") : T("ui.title.tagline"), "crest");
                 Text(menu, T("ui.title.game"), "logo");
-                bool saved = PlayerPrefs.HasKey(SaveKey);
+                bool saved = savedPreview ?? PlayerPrefs.HasKey(SaveKey);
                 if (saved)
                 {
-                    var resume = ui.Click(menu, "Continuer", ui.ContinueRun, "primary");
+                    var resume = ui.Click(menu, T("ui.title.resume"), ui.ContinueRun, "primary");
                     resume.name = "continueRun";
                 }
                 void StartGame(bool tutorial, bool daily = false, int players = 1)
@@ -424,27 +425,31 @@ namespace RogueLikeGame.UI
                     }
                     void Launch()
                     {
-                        if (saved) ui.ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, ui.TitleBack);
+                        if (saved) ui.ConfirmMenu(T("ui.title.replace"), T("ui.title.new"), Play, ui.TitleBack);
                         else Play();
                     }
                     if (tutorial) Launch();
                     else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch, duo: players == 2);
                 }
-                ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
-                ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
+                ui.Click(menu, T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary").name = "solo";
+                ui.Click(menu, T("ui.title.local"), () => StartGame(false, false, 2), "choice");
 #if !MANOR_DEMO
                 var online = Box(menu, "row");
-                ui.Click(online, "À deux · en ligne", ui.OnlineMenu, "choice grow");
-                var rejoin = ui.Click(online, "Rejoindre la partie en cours", () => ui.OnlineMenu(true), "choice grow");
-                rejoin.style.whiteSpace = WhiteSpace.Normal;
+                ui.Click(online, T("ui.title.online"), ui.OnlineMenu, "choice grow");
+                ui.Click(online, T("ui.title.rejoin"), () => ui.OnlineMenu(true), "choice grow");
 #endif
-                var departures = Box(menu, "row");
-                ui.Click(departures, "Domaine Steinhart", () => ui.Camp(), "choice grow");
-                ui.Click(departures, "Graine du jour · UTC", () => StartGame(false, true), "choice grow");
-                ui.Click(menu, T("ui.replay"), () => StartGame(true), "choice");
-                ui.Click(menu, "Options", () => ui.OpenOptions(true, tutorial: () => StartGame(true)), "choice");
-                if (!Application.isMobilePlatform) ui.Click(menu, T("ui.title.quit"), () => Application.Quit(), "choice");
-                ui.FocusFirst();
+                var departures = Box(menu, "row titleGroup");
+                ui.Click(departures, T("ui.title.domain"), () => ui.Camp(), "choice grow");
+                ui.Click(departures, T("ui.title.daily"), () => StartGame(false, true), "choice grow");
+                Text(menu, T("ui.title.dailyHint"), "detail center wrap");
+                var services = Box(menu, "row titleGroup");
+                bool done = PlayerPrefs.GetInt(TutorialKey) != 0;
+                ui.Click(services, T(done ? "ui.replay" : "ui.title.tutorial"), () => StartGame(true), "discreet grow").name = "tutorial";
+                ui.Click(services, T("ui.title.options"), () => ui.OpenOptions(true, tutorial: () => StartGame(true)), "discreet grow").name = "options";
+                if (!Application.isMobilePlatform)
+                    ui.Click(services, T("ui.title.quit"), () => Application.Quit(), "discreet grow");
+                var initial = focus == null ? null : menu.Q<Button>(focus);
+                menu.schedule.Execute((initial ?? menu.Q<Button>(className: "primary")).Focus);
             }
         }
 
@@ -501,9 +506,9 @@ namespace RogueLikeGame.UI
             else Prepare();
         }
 
-        private VisualElement MenuPanel(System.Action back)
+        private VisualElement MenuPanel(System.Action back, bool options = false)
         {
-            OpenModal("prepMenu");
+            OpenModal(options ? "prepMenu optionsPanel" : "prepMenu");
             _menuBack = back;
             return RelicModal;
         }
@@ -517,7 +522,7 @@ namespace RogueLikeGame.UI
         private void ConfirmMenu(string message, string label, System.Action accept, System.Action back = null)
         {
             var panel = MenuPanel(back ?? PreparationMenu);
-            Text(panel, message, "detail center");
+            Text(panel, message, "detail center wrap");
             MenuCancel(panel, back);
             Click(panel, label, () => { CloseRelic(); accept(); }, "choice");
         }
@@ -547,7 +552,7 @@ namespace RogueLikeGame.UI
             var menu = MenuPanel(Resume);
             var resume = Click(menu, "Reprendre la partie", Resume, "primary");
             menu.schedule.Execute(resume.Focus);
-            Click(menu, "Options", () => OpenOptions(false), "choice");
+            Click(menu, T("ui.title.options"), () => OpenOptions(false), "choice").name = "options";
             Click(menu, "État de la partie", () =>
             {
                 var options = MenuPanel(PreparationMenu);

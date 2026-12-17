@@ -29,6 +29,23 @@ namespace RogueLikeGame.Tests.EditMode
         }
 
         [Test]
+        public void PendingChangesCoverEverySavedSettingAndCanBeUndone()
+        {
+            var original = new LocalOptions();
+            var changed = Store(Custom());
+            foreach (var pair in Store(original))
+            {
+                var draft = original.Copy();
+                Assert.IsTrue(original.SameSettings(draft));
+                var values = Store(draft);
+                values[pair.Key] = changed[pair.Key];
+                Assert.IsFalse(original.SameSettings(Load(values)), pair.Key);
+                values[pair.Key] = pair.Value;
+                Assert.IsTrue(original.SameSettings(Load(values)), pair.Key);
+            }
+        }
+
+        [Test]
         public void Defaults()
         {
             var values = Store(Load(new Dictionary<string, int>()));

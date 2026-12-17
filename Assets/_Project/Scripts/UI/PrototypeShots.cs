@@ -52,6 +52,65 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private static void CheckWindowActions(VisualElement panel, ScrollView body)
+        {
+            foreach (var button in panel.Query<Button>(className: "action").ToList())
+            {
+                if (button.ClassListContains("optionValue") &&
+                    panel.Q(className: "advancedOptions") is VisualElement group && group.Contains(button) &&
+                    group.resolvedStyle.display == DisplayStyle.None) continue;
+                if (button.isElided || button.layout.width < 43.9f || button.layout.height < 43.9f)
+                    throw new InvalidOperationException($"Commande tronquée ou trop petite · {button.text} {button.worldBound}");
+                // Le contenu peut dépasser le masque vertical, jamais son propre conteneur.
+                var bounds = body != null && body.contentContainer.Contains(button) ? body.contentContainer : panel;
+                CheckZonesWithin(bounds.worldBound, new VisualElement[] { button });
+            }
+        }
+
+        private void CheckTitleLayout(string name)
+        {
+            var menu = _session.Page.Q(className: "titleMenu");
+            bool saved = menu.Q<Button>("continueRun") != null;
+            var primary = menu.Query<Button>(className: "primary").ToList();
+            if (primary.Count != 1 || primary[0].name != (saved ? "continueRun" : "solo") ||
+                menu.Q<Button>("solo")?.text != UiText.T("ui.title.play") || menu.Q<Button>("options") == null ||
+                menu.Q<Button>("tutorial") == null || name.Contains("sauvegarde") && !saved)
+                throw new InvalidOperationException("Titre incomplet ou action principale ambiguë");
+            CheckWindowActions(menu, null);
+            if (!_mobile) CheckZonesWithin(_session.Page.worldBound, menu.Query<Button>().ToList().ToArray());
+        }
+
+        private void CheckOptionsLayout(string name)
+        {
+            var panel = RelicModal;
+            CheckZones(panel);
+            var body = panel.Q<ScrollView>(className: "optionsBody");
+            CheckWindowActions(panel, body);
+            if (body == null)
+            {
+                if (name != "139-confirmation") throw new InvalidOperationException("Options sans contenu");
+                return;
+            }
+            var tabs = panel.Q(className: "optionTabs");
+            var footer = panel.Q(className: "optionFooter");
+            CheckZonesWithin(panel.worldBound, new VisualElement[] { tabs, body, footer });
+            if (tabs.Query<Button>(className: "activeTab").ToList().Count != 1 ||
+                footer.Query<Button>().ToList().Count != 3 || body.contentViewport.layout.height < 44 ||
+                body.verticalScrollerVisibility == ScrollerVisibility.Hidden)
+                throw new InvalidOperationException("Onglets, défilement ou pied des options inaccessible");
+            if (body.verticalScroller.highValue > 1 && body.verticalScroller.resolvedStyle.display == DisplayStyle.None)
+                throw new InvalidOperationException("Ascenseur des options masqué");
+            if (name.EndsWith("jeu-bas-720"))
+            {
+                var last = body.contentContainer.Children().Last();
+                if (body.verticalScroller.highValue <= 1 || body.Q<Button>(className: "expanded") == null)
+                    throw new InvalidOperationException("Variantes ou défilement absents");
+                CheckZonesWithin(body.contentViewport.worldBound, new[] { last });
+            }
+            if (name.EndsWith("accessibilite-125") && body.Q<Label>(className: "fontSample").resolvedStyle.fontSize < 20)
+                throw new InvalidOperationException("Aperçu de texte à 125 % absent");
+        }
+
         private void CheckMenuLayout()
         {
             var panel = RelicModal;
@@ -232,6 +291,51 @@ namespace RogueLikeGame.UI
             Fail($"Fin de trame absente après {TimeoutSeconds} s ({step})");
         }
 
+        // Les suffixes correspondent au rendu réel du lecteur lancé avec -autoshot.
+        private IEnumerator WindowShots(Func<string, IEnumerator> capture)
+        {
+            int font = _options.Font;
+            try
+            {
+                if (_mobile)
+                {
+                    OpenOptions(true, 2, expanded: true);
+                    yield return capture("169-1-ui-lot1-options-compact");
+                }
+                else if (Screen.width == 1920 && Screen.height == 1080)
+                {
+                    TitleScreen.Show(this, savedPreview: false);
+                    yield return capture("169-1-ui-lot1-titre-1080");
+                }
+                else if (Screen.width == 1280 && Screen.height == 720)
+                {
+                    TitleScreen.Show(this, savedPreview: true);
+                    yield return capture("169-1-ui-lot1-titre-sauvegarde-720");
+                    _options.Font = 125;
+                    ApplyLocal();
+                    TitleScreen.Show(this, savedPreview: true);
+                    yield return capture("169-1-ui-lot1-titre-texte125-720");
+                    OpenOptions(true, 2);
+                    yield return capture("169-1-ui-lot1-options-jeu-720");
+                    OpenOptions(true, 2, expanded: true);
+                    yield return null;
+                    yield return null;
+                    var body = RelicModal.Q<ScrollView>(className: "optionsBody");
+                    body.ScrollTo(body.contentContainer.Children().Last());
+                    yield return capture("169-1-ui-lot1-options-jeu-bas-720");
+                    OpenOptions(true, 3);
+                    yield return capture("169-1-ui-lot1-options-accessibilite-125");
+                }
+            }
+            finally
+            {
+                CloseRelic();
+                _options.Font = font;
+                ApplyLocal();
+                Title();
+            }
+        }
+
         private IEnumerator Shots(string folder)
         {
             Boot("Autoshot / dossier");
@@ -306,17 +410,8 @@ namespace RogueLikeGame.UI
                         foreach (var card in _shop.Query<Button>(className: "buySurface").ToList())
                             if (card.Q<Image>(className: "rangeGlyph")?.image == null)
                                 throw new InvalidOperationException("Portée absente sur une offre");
-                    if (!_mobile && name.StartsWith("139-"))
-                    {
-                        CheckZones(RelicModal);
-                        foreach (var control in RelicModal.Query<Button>().ToList().Where(b => b.ClassListContains("action")))
-                        {
-                            var rect = control.worldBound;
-                            if (control.isElided || rect.height * _pixels < 43.9f || rect.width * _pixels < 43.9f)
-                                throw new InvalidOperationException($"Options · cible trop petite ou tronquée {control.text} {rect}");
-                            CheckZonesWithin(RelicModal.worldBound, new VisualElement[] { control });
-                        }
-                    }
+                    if (name == "01-titre" || name.StartsWith("169-1-ui-lot1-titre")) CheckTitleLayout(name);
+                    if (name.StartsWith("139-") || name.StartsWith("169-1-ui-lot1-options")) CheckOptionsLayout(name);
                     if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
@@ -701,6 +796,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return WindowShots(Capture);
             yield return DemoEndShot(Capture);
             if (ExpeditionRounds == 14)
             {
