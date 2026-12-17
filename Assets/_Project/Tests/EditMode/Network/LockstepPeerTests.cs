@@ -420,7 +420,13 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [System.Serializable]
-        private sealed class Wrapper { public HeroTree GuestTree = new HeroTree { Hero = 1 }; public Command[] Commands = new Command[0]; }
+        private sealed class Wrapper
+        {
+            public int ProtocolVersion = LockstepPeer.Protocol;
+            public string Version = "v";
+            public HeroTree GuestTree = new HeroTree { Hero = 1 };
+            public Command[] Commands = new Command[0];
+        }
 
         [Test]
         public void ProvokedDesyncIsDetected()
@@ -573,6 +579,360 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.AreEqual(RunPhase.Combat, duo.Guest.Phase);
             Assert.AreEqual(0, duo.Host.Rival.DoorConfirmations);
             Assert.IsEmpty(duo.Desyncs);
+        }
+
+        // #168 · Le serveur en mémoire garde le même journal quand on remplace le client.
+        private sealed class Session
+        {
+            private readonly GameDatabase _db;
+            private readonly RunEngine _rules;
+            private readonly bool _copies;
+            private MemoryLink _server, _client;
+            public SoloRun Host, Guest;
+            public int Refused;
+
+            public Session(GameDatabase db, bool rival = false, bool copies = false)
+            {
+                _db = db;
+                _copies = copies;
+                _rules = PrototypeManor.CreateEngine(db, 22,
+                    rival ? new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1) : null, 0, 1);
+                OpenHost();
+                Join();
+            }
+
+            private SoloRun Create(int seat)
+            {
+                var run = new SoloRun(_rules, 1202, round => PrototypeManor.Enemies(_db, round, 2), 2) { Seat = seat };
+                if (_copies)
+                {
+                    var p = run.State.Players[1];
+                    p.Lueurs = 20;
+                    p.Offers[1] = p.Offers[2] = p.Offers[0];
+                }
+                return run;
+            }
+
+            private void OpenHost()
+            {
+                (_server, _client) = MemoryLink.Pair();
+                Host = Create(0);
+                Host.Link = new LockstepPeer(true, _server, "v", Host.State.CatalogFingerprint, 1202, Host.Apply,
+                    () => Host.State.Phase == RunPhase.Preparation, () => LockstepPeer.Checksum(Host.State),
+                    phase: () => Host.State.Phase);
+                Host.Link.Desynced += reason => Assert.Fail(reason);
+            }
+
+            private void Join()
+            {
+                Guest = Create(1);
+                var peer = Guest.Link = new LockstepPeer(false, _client, "v", Guest.State.CatalogFingerprint, 0,
+                    Guest.Apply, () => Guest.State.Phase == RunPhase.Preparation, () => LockstepPeer.Checksum(Guest.State));
+                peer.Applied += (command, _) => { if (command == null) Refused++; };
+                peer.Desynced += reason => Assert.Fail(reason);
+                peer.Welcomed += (seed, log) =>
+                {
+                    Assert.AreEqual(Host.State.Seed, seed);
+                    Assert.IsNull(Guest.CatchUp(log, peer.SnapshotPhase, peer.SnapshotSum));
+                    peer.Resume(log.Count);
+                };
+                bool reconnecting = Host.Link.Waiting;
+                Host.Link.Pump();
+                if (reconnecting) Assert.IsTrue(Host.Link.Waiting, "HELLO ne suffit pas pour sortir de pause.");
+                peer.Pump();
+                if (reconnecting) Assert.IsTrue(Host.Link.Waiting, "L’hôte doit encore recevoir RESUMED.");
+                Pump();
+                Assert.IsTrue(peer.Joined && Host.Link.Partner && !Host.Link.Waiting);
+            }
+
+            public void Pump()
+            {
+                for (int i = 0; i < 3; i++) { Host.Link.Pump(); Guest.Link.Pump(); }
+                Assert.AreEqual(Host.Link.Log.Count, Guest.Link.Log.Count);
+                Assert.AreEqual(LockstepPeer.Checksum(Host.State), LockstepPeer.Checksum(Guest.State));
+            }
+
+            public void Drop()
+            {
+                _client.Close();
+                Host.Link.Pump();
+                Assert.IsTrue(Host.Link.Waiting);
+                int count = Host.Link.Log.Count;
+                Assert.IsFalse(Host.Send(Command.Ready(0, Host.State.Round)).Success);
+                Assert.IsFalse(Host.Link.SubmitFor(1, Command.Ready(1, Host.State.Round)).Success);
+                Assert.AreEqual(count, Host.Link.Log.Count);
+            }
+
+            public void Rejoin()
+            {
+                Drop();
+                _client = _server.Reconnect();
+                Join();
+            }
+
+            public void Restart()
+            {
+                string saved = Host.Link.SaveHost();
+                string sum = LockstepPeer.Checksum(Host.State);
+                _server.Close();
+                Guest.Link.Pump();
+                Assert.IsFalse(Guest.Link.Joined);
+                OpenHost();
+                Assert.IsFalse(Host.Link.RestoreHost(saved.Replace("\"ProtocolVersion\":" + LockstepPeer.Protocol, "\"ProtocolVersion\":0")));
+                Assert.IsTrue(Host.Link.RestoreHost(saved));
+                Assert.IsTrue(Host.Link.Waiting);
+                Assert.IsNull(Host.CatchUp(Host.Link.Log, Host.Link.SnapshotPhase, Host.Link.SnapshotSum));
+                Assert.AreEqual(sum, LockstepPeer.Checksum(Host.State));
+                Join();
+            }
+
+            public void Buy()
+            {
+                int count = Host.Link.Log.Count;
+                Guest.Send(BuyFirst(Guest.State, 1));
+                Pump();
+                Assert.AreEqual(count + 1, Host.Link.Log.Count);
+            }
+        }
+
+        private Session Online(bool rival = false, bool copies = false) =>
+            new Session(PrototypeGenerator.GenerateInMemory(_assets), rival, copies);
+
+        [Test]
+        public void IndependentMovesCrossWithoutPredictionOrDoubleApplication()
+        {
+            var s = Online();
+            var hero = s.Guest.Player.Units.Single();
+            s.Guest.Send(Command.Move(1, 1, hero.InstanceId, 6));
+            Assert.AreEqual(5, hero.Column);
+            Assert.IsTrue(s.Host.Send(Command.Move(0, 1, s.Host.Player.Units.Single().InstanceId, 1)).Success);
+            s.Pump();
+            Assert.AreEqual(2, s.Host.Link.Log.Count);
+            Assert.AreEqual(6, hero.Column);
+            Assert.AreEqual(1, s.Host.Player.Units.Single().Column);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ConflictingDropCannotMoveAllyOrEnterReservedColumn(bool steal)
+        {
+            var s = Online();
+            int hostId = s.Host.Player.Units.Single().InstanceId;
+            int guestId = s.Guest.Player.Units.Single().InstanceId;
+            s.Guest.Send(Command.Move(0, 1, steal ? hostId : guestId, steal ? 6 : 1));
+            Assert.IsTrue(s.Host.Send(Command.Move(0, 1, hostId, 1)).Success);
+            s.Pump();
+            Assert.AreEqual(1, s.Refused);
+            Assert.AreEqual(1, s.Guest.Link.Log.Count);
+            Assert.AreEqual(5, s.Guest.Player.Units.Single().Column);
+            Assert.IsFalse(s.Host.Send(Command.Move(0, 1, guestId, 2)).Success);
+        }
+
+        [Test]
+        public void BenchSwapAndSecondDropBeforeEchoUseOnlyTheConfirmedBoard()
+        {
+            var s = Online(copies: true);
+            s.Buy();
+            s.Buy();
+            var a = s.Guest.Player.Units[1];
+            var b = s.Guest.Player.Units[2];
+            s.Guest.Send(Command.Move(1, 1, a.InstanceId, 6, BoardRow.Back));
+            s.Pump();
+            s.Guest.Send(Command.Move(1, 1, b.InstanceId, 6, BoardRow.Back));
+            s.Guest.Send(Command.Move(1, 1, a.InstanceId, 7));
+            s.Pump();
+            Assert.AreEqual(1, s.Refused);
+            Assert.IsTrue(a.OnBench && a.Column == 1);
+            Assert.IsTrue(!b.OnBench && b.Column == 6 && b.Row == BoardRow.Back);
+            s.Guest.Send(Command.Move(1, 1, b.InstanceId, 1, toBench: true));
+            s.Pump();
+            Assert.IsTrue(b.OnBench && !a.OnBench && a.Row == BoardRow.Back && a.Column == 6);
+            s.Rejoin();
+            Assert.AreEqual(5, s.Guest.Link.Log.Count);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RelayAcceptanceAndDropHaveASingleWinner(bool acceptFirst)
+        {
+            var s = Online();
+            s.Buy();
+            var gift = s.Guest.Player.Units.Single(u => !u.Hero);
+            s.Guest.Send(Command.GiveUnit(1, 1, gift.InstanceId));
+            s.Pump();
+            var move = Command.Move(1, 1, gift.InstanceId, 6);
+            s.Guest.Engine.PreviewTeam(s.Guest.State, move, out _, out _);
+            Assert.AreEqual(gift.InstanceId, s.Guest.Player.OfferedUnitId);
+            s.Guest.Send(move);
+            if (!acceptFirst) s.Pump();
+            Assert.AreEqual(acceptFirst, s.Host.Send(Command.ReplyRelay(0, 1, gift.InstanceId, true)).Success);
+            s.Pump();
+            Assert.AreEqual(0, s.Guest.Player.OfferedUnitId);
+            Assert.AreEqual(acceptFirst, s.Guest.CurrentSelection(gift) == null);
+            Assert.AreEqual(acceptFirst ? 1 : 0, s.Refused);
+            Assert.AreEqual(3, s.Host.Link.Log.Count);
+            s.Rejoin();
+        }
+
+        [Test]
+        public void SwappingAnOfferedRecruitOntoTheBoardCancelsTheOffer()
+        {
+            var s = Online(copies: true);
+            s.Buy();
+            s.Buy();
+            var a = s.Guest.Player.Units[1];
+            var b = s.Guest.Player.Units[2];
+            s.Guest.Send(Command.Move(1, 1, a.InstanceId, 6));
+            s.Pump();
+            s.Guest.Send(Command.GiveUnit(1, 1, b.InstanceId));
+            s.Pump();
+            Assert.AreEqual(b.InstanceId, s.Guest.Player.OfferedUnitId);
+            s.Guest.Send(Command.Move(1, 1, a.InstanceId, b.Column, toBench: true));
+            s.Pump();
+            Assert.IsFalse(b.OnBench);
+            Assert.AreEqual(0, s.Guest.Player.OfferedUnitId);
+        }
+
+        [Test]
+        public void AcceptedMoveWhoseEchoWasLostIsReplayedExactlyOnce()
+        {
+            var s = Online();
+            s.Guest.Send(Command.Move(1, 1, s.Guest.Player.Units.Single().InstanceId, 8));
+            s.Host.Link.Pump();
+            Assert.AreEqual(5, s.Guest.Player.Units.Single().Column);
+            s.Rejoin();
+            Assert.AreEqual(8, s.Guest.Player.Units.Single().Column);
+            Assert.AreEqual(1, s.Guest.Link.Log.Count);
+        }
+
+        [Test]
+        public void FusionClearsConsumedSelectionAndSurvivesReconnection()
+        {
+            var s = Online(copies: true);
+            s.Buy();
+            s.Buy();
+            var selected = s.Guest.Player.Units[2];
+            s.Guest.Send(BuyFirst(s.Guest.State, 1));
+            s.Guest.Send(Command.Move(1, 1, selected.InstanceId, 6));
+            s.Pump();
+            Assert.IsNull(s.Guest.CurrentSelection(selected));
+            Assert.AreEqual(1, s.Refused);
+            s.Rejoin();
+            Assert.AreEqual(2, s.Guest.Player.Units.Single(u => !u.Hero).Stars);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReconnectDuringCombatOrImmediatelyAfterResult(bool finished)
+        {
+            var s = Online();
+            Assert.IsTrue(s.Host.Send(Command.Ready(0, 1)).Success);
+            s.Guest.Send(Command.Ready(1, 1));
+            s.Pump();
+            Assert.AreEqual(RunPhase.Combat, s.Host.State.Phase);
+            string fingerprint = s.Host.Combat.Fingerprint.ToString();
+            if (finished) Assert.IsTrue(s.Host.Finish().Success);
+            s.Rejoin();
+            Assert.AreEqual(finished ? RunPhase.Preparation : RunPhase.Combat, s.Guest.State.Phase);
+            Assert.AreEqual(fingerprint, s.Guest.Combat.Fingerprint.ToString());
+            s.Restart();
+        }
+
+        [Test]
+        public void GuestReturnsToReadyPreparationAndHostCanStartCombat()
+        {
+            var s = Online();
+            s.Guest.Send(Command.Ready(1, 1));
+            s.Pump();
+            s.Rejoin();
+            Assert.IsTrue(s.Guest.Player.Ready);
+            Assert.IsFalse(s.Guest.CanDrop(s.Guest.Player.Units.Single(), s.Guest.BoardRevision));
+            Assert.IsTrue(s.Host.Send(Command.Ready(0, 1)).Success);
+            s.Pump();
+            Assert.AreEqual(RunPhase.Combat, s.Guest.State.Phase);
+        }
+
+        [Test]
+        public void CatchUpRejectsDivergentStateBeforeAcknowledging()
+        {
+            var s = Online();
+            s.Drop();
+            var copy = new SoloRun(s.Host.Engine, s.Host.State.Seed, null, 2);
+            copy.Player.Lueurs++;
+            Assert.IsNotNull(copy.CatchUp(s.Host.Link.Log, s.Host.State.Phase, LockstepPeer.Checksum(s.Host.State)));
+            Assert.IsTrue(s.Host.Link.Waiting);
+        }
+
+        [Test]
+        public void ReconnectPreservesSingleConfirmedDoorAndAllowsAgreement()
+        {
+            var s = Online(rival: true);
+            Assert.IsTrue(s.Host.Send(Command.ChooseDoor(0, 1, 2)).Success);
+            s.Pump();
+            s.Rejoin();
+            Assert.AreEqual(1, s.Guest.State.Rival.DoorConfirmations);
+            s.Guest.Send(Command.ChooseDoor(1, 1, 2));
+            s.Pump();
+            Assert.IsTrue(s.Host.State.Rival.DoorAgreed);
+        }
+
+        [Test]
+        public void DisconnectedGuestCannotPlayQueuedMoveAfterSoloTakeover()
+        {
+            var s = Online();
+            s.Guest.Send(Command.Move(1, 1, s.Guest.Player.Units.Single().InstanceId, 6));
+            s.Drop();
+            s.Host.Link.ContinueAlone();
+            Assert.IsTrue(s.Host.Link.SubmitFor(1, Command.Ready(1, 1)).Success);
+            s.Host.Link.Pump();
+            Assert.AreEqual(5, s.Host.State.Players[1].Units.Single().Column);
+            Assert.AreEqual(1, s.Host.Link.Log.Count);
+        }
+
+        [Test]
+        public void NetworkRefreshInvalidatesInFlightDragEvenIfSourceSurvives()
+        {
+            var s = Online();
+            var hero = s.Guest.Player.Units.Single();
+            int revision = s.Guest.BoardRevision;
+            Assert.IsTrue(s.Guest.CanDrop(hero, revision));
+            Assert.IsFalse(s.Guest.CanDrop(s.Guest.State.Players[0].Units.Single(), revision));
+            Assert.IsTrue(s.Host.Send(Command.Move(0, 1, s.Host.Player.Units.Single().InstanceId, 2)).Success);
+            s.Pump();
+            Assert.IsFalse(s.Guest.CanDrop(hero, revision));
+            Assert.IsTrue(s.Guest.CanDrop(hero, s.Guest.BoardRevision));
+            s.Rejoin();
+            Assert.IsFalse(s.Guest.CanDrop(hero, s.Guest.BoardRevision));
+        }
+
+        [Test]
+        public void WaitExpiresWithoutAutomaticallyPlayingAnAbsentSeat()
+        {
+            var s = Online();
+            s.Drop();
+            Assert.AreEqual(300, s.Host.Link.RemainingWait(0));
+            Assert.AreEqual(1, s.Host.Link.RemainingWait(299.8));
+            Assert.AreEqual(0, s.Host.Link.RemainingWait(300));
+            Assert.AreEqual(3, s.Host.Link.RemainingWait(7, 10));
+            Assert.IsTrue(s.Host.Link.Waiting);
+            Assert.IsEmpty(s.Host.Link.Log);
+        }
+
+        [Test]
+        public void WrongProtocolIsRefusedBeforePlayingTheJournal()
+        {
+            var (host, guest) = MemoryLink.Pair();
+            var server = new LockstepPeer(true, host, "v", "db", 1, _ => default);
+            host.Inject("HELLO|12|v|db|{}");
+            server.Pump();
+            Assert.IsTrue(guest.TryReceive(out string refusal));
+            StringAssert.StartsWith("REFUSE|Version", refusal);
+            Assert.IsFalse(server.Partner);
+            var peer = new LockstepPeer(false, guest, "v", "db", 0, _ => default);
+            guest.Inject("WELCOME|1|" + JsonUtility.ToJson(new Wrapper { ProtocolVersion = 12 }));
+            peer.Pump();
+            Assert.IsFalse(peer.Joined);
+            StringAssert.Contains("Version", peer.Refusal);
         }
 
         [Test]

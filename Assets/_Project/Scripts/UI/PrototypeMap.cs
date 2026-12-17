@@ -1329,6 +1329,7 @@ namespace RogueLikeGame.UI
                             yield return null;
                         }
                     }
+                    if (panel.panel == null) yield break;
                     ui._mapMoving = false;
                     ui.CloseMap();
                     for (int i = 0; i < votes.Length; i++)

@@ -24,7 +24,6 @@ namespace RogueLikeGame.UI
             public SoloRun Run;
             public VisualElement Page;
             public RunUnit Selected;
-            public bool JustBought;
         }
 
         private readonly ScreenState _session = new ScreenState();
@@ -205,7 +204,6 @@ namespace RogueLikeGame.UI
         private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false, bool demoShot = false)
         {
             _speed = players == 1 ? _options.Speed : 1;
-            _announcedAct = 0;
             _lesson = players == 1 && PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
             ResetDiscoveryQueue();
@@ -224,7 +222,7 @@ namespace RogueLikeGame.UI
             var rival = new RivalSettings(id => DataFor(id).ToDefinition());
             var profile = _shooting ? null : ReadCamp();
             bool guest = onlineSeat == 1;
-            int threat = guest ? _peer?.Threat ?? 0 : profile?.Threat ?? 0;
+            int threat = onlineSeat >= 0 && !handshake ? _peer.Threat : guest ? 0 : profile?.Threat ?? 0;
             bool discovery = forceDiscovery ?? (players == 1 && !pactShot && !guest && profile != null && profile.UseDiscovery(players, threat));
             int relicPool = _shooting ? shotRelicPool : players == 2 ? RunEngine.TotalRelics : profile?.RelicPool ?? 3;
             int enginePool = _shooting ? RunEngine.DefaultEnginePool(shotRelicPool) : players == 2 ? RunEngine.TotalEngineItems : profile?.EngineItemPool ?? 2;
@@ -331,7 +329,7 @@ namespace RogueLikeGame.UI
             ClearPage();
             _upkeep = null;
             _banner = Box(_session.Page, "roundPlate");
-            _forecast = Box(_session.Page, "forecast");
+            SetupOrder(preparing);
             var hud = Box(_session.Page, "row resources");
             if (preparing)
             {
@@ -347,9 +345,7 @@ namespace RogueLikeGame.UI
                     RunEngine.UpkeepUnits(State, Player), RivalTables.DuoUpkeep, RivalTables.ProtectedIncome), "detail"));
                 Tooltip(veil, false, false, () => Text(_tip, T("ui.hud.veil", State.Veil) + " · " +
                     T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail"));
-                const string key = "Manor.Forecast.Seen";
-                _forecastHelp = !_shooting && PlayerPrefs.GetInt(key) == 0;
-                if (_forecastHelp) PlayerPrefs.SetInt(key, 1);
+                _forecastHelp = !_shooting && PlayerPrefs.GetInt(ForecastSeenKey) == 0;
             }
             if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
             {
@@ -475,6 +471,11 @@ namespace RogueLikeGame.UI
             }
             if (!result.Success)
             {
+                if (command.Kind is CommandKind.MoveUnit or CommandKind.PlaceUnit)
+                {
+                    _session.Selected = null;
+                    RefreshPreparation(false);
+                }
                 _audio.Play(Sound.ShopDenied);
                 _notice.text = result.Code is CommandError.ChestFull or CommandError.Item or CommandError.ItemSlot
                     or CommandError.Ally or CommandError.Relic ? result.Error : Preparation.Error(result.Code);
@@ -493,7 +494,6 @@ namespace RogueLikeGame.UI
             if (command.Kind == CommandKind.ToggleLock)
                 _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
             _session.Selected = null;
-            _session.JustBought = command.Kind == CommandKind.BuyUnit;
             if (command.Kind == CommandKind.BuyUnit)
             {
                 int id = result.Fusions.Count > 0 ? result.Fusions.Last().InstanceId : result.CreatedInstanceIds.First();
@@ -512,7 +512,11 @@ namespace RogueLikeGame.UI
                     handover = true;
                 }
             }
-            if (_partnerGone) CoverAbsentPartner();
+            if (_partnerGone)
+            {
+                CoverAbsentPartner();
+                if (command.Round != State.Round) { EnterPreparation(); return; }
+            }
             if (State.Phase == RunPhase.Combat) BeginReplay();
             else
             {
@@ -554,6 +558,7 @@ namespace RogueLikeGame.UI
 
         private System.Collections.IEnumerator ChangeRoom(ManorScene next)
         {
+            int generation = _onlineScreenGeneration;
             var veil = Box(_decor.parent, "roomFade");
             _session.Page.SetEnabled(false);
             HideTip();
@@ -565,6 +570,7 @@ namespace RogueLikeGame.UI
                     veil.style.opacity = (Time.unscaledTime - start) / .6f;
                     yield return null;
                 }
+                if (generation != _onlineScreenGeneration) yield break;
                 veil.style.opacity = 1;
                 Text(veil, next == ManorScene.Bibliotheque ? "La Bibliothèque" : "La Crypte", "roomTitle");
                 PrepareAt(next, deferPrompt: true);
@@ -579,9 +585,9 @@ namespace RogueLikeGame.UI
             finally
             {
                 veil.RemoveFromHierarchy();
-                _session.Page.SetEnabled(true);
+                if (generation == _onlineScreenGeneration) _session.Page.SetEnabled(true);
             }
-            FocusPreparation();
+            if (generation == _onlineScreenGeneration && _guide?.panel != null) FocusPreparation();
         }
 
         private void Prepare()
@@ -631,8 +637,6 @@ namespace RogueLikeGame.UI
                         ui.RivalDots(cell, enemy);
                         ui.Inspect(cell, unit, enemy: enemy, unitBubble: true,
                             onBubbleInspect: () => { if (ui._lesson == Lesson.Preview) ui.Observe(false); });
-                        cell.RegisterCallback<ClickEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
-                        cell.RegisterCallback<NavigationSubmitEvent>(_ => { if (ui._lesson == Lesson.Preview) ui.Observe(false); }, TrickleDown.TrickleDown);
                     }
                 }
                 ui._allies = ui.Camp(board, "allies");
@@ -645,6 +649,11 @@ namespace RogueLikeGame.UI
                 ui._drawerOpen = false;
                 ui._rival.RegisterCallback<NavigationCancelEvent>(_ => ui.ShowRival(false));
                 ui.RefreshPreparation(true);
+                if (ui._session.Run.Remote && ui.Player.Ready)
+                {
+                    ui._session.Page.SetEnabled(false);
+                    return;
+                }
                 if (!deferPrompt) ui.FocusPreparation();
             }
         }
@@ -686,6 +695,8 @@ namespace RogueLikeGame.UI
 
         private void RefreshPreparation(bool economy)
         {
+            _cancelPlacement?.Invoke();
+            _session.Selected = _session.Run.CurrentSelection(_session.Selected);
             ClearItem(false);
             HideTip();
             UpdateHud();
@@ -724,14 +735,16 @@ namespace RogueLikeGame.UI
             _reserve.Clear();
             PruneUnitBubbles();
             var columns = Box(_reserve, "row stockColumns");
+            var headings = _mobile ? Box(columns, "row stockTabs") : null;
             var units = Box(columns, "stockColumn");
-            StockHeading(units, Bench, RunEngine.BenchSize, "Banc");
-            var bench = Box(units, "bench");
+            if (_session.Selected?.OnBench == true || placing) _benchFolded = false;
+            var bench = StockPanel(units, headings, Bench, RunEngine.BenchSize, true);
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
+            ShowDestinations(_session.Selected);
             RefreshSynergies();
             Forecast();
             Banner();
-            Chest(Box(columns, "stockColumn"));
+            Chest(Box(columns, "stockColumn"), headings);
             if (!Player.RelicPending && RunEngine.PendingAwakenings(Player).Count > 0)
             {
                 var unit = RunEngine.PendingAwakenings(Player)[0];
@@ -771,7 +784,8 @@ namespace RogueLikeGame.UI
             var unit = State.Players[owner].Units.Find(u => u.OnBench == bench && u.Column == column && (bench || u.Row == rank));
             Command Placement(RunUnit source) => Command.Move(Me, State.Round, source.InstanceId, column, rank, bench);
             void Move(RunUnit source) => PreviewMove(Placement(source));
-            void Select()
+            var cell = bench ? Box(row, "cell action row") : Tile(row, false, rank, column, "spot");
+            void Select(bool keyboard)
             {
                 if (_held != null)
                 {
@@ -779,21 +793,19 @@ namespace RogueLikeGame.UI
                     else Equip(_held, unit);
                     return;
                 }
-                if (_session.Selected != null && unit != _session.Selected && (_mobile || _selectedByKeyboard || unit == null)) { Move(_session.Selected); return; }
-                _session.JustBought = false;
+                if (_session.Selected != null && unit != _session.Selected && (_mobile || keyboard || unit == null)) { Move(_session.Selected); return; }
+
                 _session.Selected = unit == _session.Selected ? null : unit;
                 if (_session.Selected != null) _audio.Play(Sound.BoardPickup);
                 if (!bench && unit != null) Observe(true);
                 RefreshPreparation(false);
-                if (!_mobile && !_selectedByKeyboard && unit != null)
+                if (keyboard)
                 {
-                    // La sélection reconstruit les cases. Ancrer la fiche sur la nouvelle case.
-                    var anchor = _unitCells.Find(x => x.unit == unit).cell;
-                    var entry = _unitBubbles.Find(x => x.Source == anchor);
-                    if (entry != null) PinDetails(entry.OpenFullDetails);
+                    var next = bench ? _reserve.Q(className: "bench")[column] :
+                        _allyTiles.First(t => t.Row == rank && t.Column == column).Cell;
+                    next.Focus();
                 }
             }
-            var cell = bench ? Box(row, "cell action row") : Tile(row, false, rank, column, "spot");
             cell.focusable = true;
             if (!bench)
             {
@@ -813,8 +825,8 @@ namespace RogueLikeGame.UI
                 }
                 return;
             }
-            cell.RegisterCallback<NavigationSubmitEvent>(_ => { _selectedByKeyboard = true; Select(); });
-            Drag(cell, unit, () => { _selectedByKeyboard = false; Select(); });
+            cell.RegisterCallback<NavigationSubmitEvent>(_ => Select(true));
+            Drag(cell, unit, () => Select(false));
             Drop(cell, Move);
             _moveTargets[cell] = Placement;
             if (unit == null)
@@ -832,7 +844,7 @@ namespace RogueLikeGame.UI
             if (unit == _session.Selected) cell.AddToClassList("selected");
             var def = _session.Run.Engine.PreparedDefinition(State, unit, owner);
             bool misplaced = !bench && unit.Row != Preferred(unit);
-            Inspect(cell, def, false, unit == _session.Selected && !_session.JustBought && !_shooting,
+            Inspect(cell, def,
                 bearer: unit, note: misplaced ? T("ui.role.penalty", RowName(unit.Row), Penalty) : null, unitBubble: true);
             Badge(cell, def, instanceId: unit.InstanceId);
             Rank(cell, unit);
@@ -908,7 +920,6 @@ namespace RogueLikeGame.UI
                     if (error == CommandError.None) Send(Command.Buy(Me, State.Round, slot, id));
                     else { _notice.text = Preparation.Error(error); _audio.Play(Sound.ShopDenied); }
                 }
-                Action inspect = null;
                 void Preview()
                 {
                     HideTip();
@@ -924,7 +935,7 @@ namespace RogueLikeGame.UI
                     Click(actions, cost == 0 ? "Offert" : $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
                         () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
-                    Click(actions, "Fiche", () => PinDetails(inspect), "grow", quiet: true);
+                    actions.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf)?.Focus();
                     OnSizeChanged(_purchase, size =>
                     {
                         if (_raisedOffer != card) return;
@@ -933,21 +944,14 @@ namespace RogueLikeGame.UI
                             Mathf.Max(0, _shop.layout.y - size.y - 10));
                     });
                 }
-                Action show = null;
-                var buy = Click(card, "", () => show(), "buySurface", quiet: !_mobile);
-                inspect = Inspect(buy, def, false, preview: id,
+                var buy = Click(card, "", Preview, "buySurface", quiet: !_mobile);
+                var inspect = Inspect(buy, def, preview: id,
                     note: error == CommandError.None ? null : Preparation.Error(error),
                     purchase: Purchase, canBuy: error == CommandError.None);
-                show = _mobile ? (Action)Preview : () => PinDetails(inspect);
-                // Woody (16/12) : sur PC, clic = fiche épinglée, double-clic = achat, clic droit = fiche aussi.
-                if (!_mobile)
+                buy.RegisterCallback<PointerDownEvent>(e =>
                 {
-                    buy.RegisterCallback<PointerDownEvent>(e =>
-                    {
-                        if (e.button == 1) { show(); e.StopPropagation(); }
-                        else if (e.button == 0 && e.clickCount == 2) { HideTip(); Purchase(); e.StopPropagation(); }
-                    }, TrickleDown.TrickleDown);
-                }
+                    if (!_mobile && e.button == 0 && e.clickCount == 2) { HideTip(); Purchase(); e.StopPropagation(); }
+                }, TrickleDown.TrickleDown);
                 if (_shooting && _showOffer == null) _showOffer = () => PinDetails(inspect);
                 if (!_mobile) Text(buy, data.DisplayName, "ribbon");
                 var body = Box(buy, "row offerBody");

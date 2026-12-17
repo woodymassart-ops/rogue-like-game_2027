@@ -106,12 +106,11 @@ namespace RogueLikeGame.UI
                 _saleTarget.text = $"Vendre +{_session.Run.Sale(unit)}";
                 _saleTarget.style.display = DisplayStyle.Flex;
             }
+            ShowDestinations(unit);
             var preferred = Preferred(unit);
             foreach (var tile in _allyTiles)
             {
-                if (_session.Run.OwnsSlot(tile.Column) && (!unit.OnBench || (tile.Unit != null ? !tile.Unit.Hero : Deployed < Capacity)))
-                    tile.Cell.AddToClassList("dropValid");
-                if (tile.Unit != null || !_session.Run.OwnsSlot(tile.Column)) continue;
+                if (tile.Unit != null || !tile.Cell.ClassListContains("dropValid")) continue;
                 bool good = tile.Row == preferred;
                 tile.Cell.AddToClassList(good ? "good" : "bad");
                 var mark = Box(tile.Cell, "roleMark");
@@ -121,12 +120,24 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private void ShowDestinations(RunUnit unit)
+        {
+            foreach (var tile in _allyTiles)
+            {
+                bool moving = unit != null && _session.Run.OwnsSlot(tile.Column);
+                tile.Cell.EnableInClassList("moving", moving);
+                tile.Cell.EnableInClassList("dropValid", moving && tile.Unit != unit &&
+                    (!unit.OnBench || (tile.Unit != null ? !tile.Unit.Hero : Deployed < Capacity)));
+            }
+        }
+
         private void EndRoleHints()
         {
             _saleTarget.style.display = DisplayStyle.None;
             foreach (var mark in _roleMarks) mark.RemoveFromHierarchy();
             _roleMarks.Clear();
-            foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("dropValid"); tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
+            ShowDestinations(_session.Selected);
+            foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
             StopAim();
         }
 

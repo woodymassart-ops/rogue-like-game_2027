@@ -112,6 +112,11 @@ namespace RogueLikeGame.Gameplay.Run
             unit.OnBench = c.ToBench;
             unit.Row = c.ToBench ? BoardRow.Front : c.Row;
             unit.Column = c.Column;
+            // Une offre exige le banc, y compris si la recrue sort par échange.
+            if (player.OfferedUnitId != 0 &&
+                (!unit.OnBench && player.OfferedUnitId == unit.InstanceId ||
+                 other != null && !other.OnBench && player.OfferedUnitId == other.InstanceId))
+                player.OfferedUnitId = 0;
             return Success();
         }
 

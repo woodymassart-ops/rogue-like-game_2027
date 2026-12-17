@@ -68,7 +68,7 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | `ui.shop.reroll` | Relancer (1) | Bouton ; le coût est un paramètre : `Relancer ({0})` |
 | `ui.shop.upgrade` | Agrandir l’avant-poste ({0}) | Bouton (actuel : « Monter de rang ({0}) ») |
 | `ui.shop.upgrade_max` | Avant-poste au maximum | Bouton grisé au rang 5 |
-| `ui.shop.buy` | Acheter ({0}) | Bouton de la fiche après sélection de la carte |
+| `ui.shop.buy` | Acheter ({0}) | Action après sélection de la carte ou dans la fiche ouverte sur demande |
 | `ui.shop.lock` | Verrouiller | Garde l’offre au prochain tirage |
 | `ui.shop.unlock` | Déverrouiller | Libère l’offre |
 | `ui.shop.soldout` | Épuisé | Carte vide |
@@ -89,7 +89,7 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | `ui.board.empty_cell` | + | Case libre (actuel) |
 | `ui.board.hint` | Touchez une unité, puis sa destination pour la déplacer ou l’échanger. | Aide sous le plateau (actuel : « Cliquez sur une unité puis sur sa destination… ») |
 | `ui.board.stats` | {0} PV · {1} ATQ | Carte ennemie (actuel) |
-| `ui.board.stats_full` | {0} PV   {1} ATQ   {2} ARM   {3} VIT | Fiche de l’unité sélectionnée (actuel) |
+| `ui.board.stats_full` | {0} PV   {1} ATQ   {2} ARM   {3} VIT | Fiche sur clic droit, appui long ou I au clavier |
 | `ui.sell.button` | Vendre (+{0}) | Bouton de vente avec le gain (actuel) |
 | `ui.sell.cancel` | Annuler | Désélectionner (actuel) |
 | `ui.fusion.stars` | ★ | Marque d’une unité fusionnée (×2 = ★★) |
@@ -327,10 +327,10 @@ Règle : une bulle à la fois, elle disparaît quand le joueur fait l’action d
 |---|---|---|---|
 | 1 | `tuto.01.buy` | Début du round 1, l’étal est surligné | Salut, chef ! Choisis une carte de l’étal, puis appuie sur Acheter. |
 | 2 | `tuto.02.place` | Une unité est sur le banc, la case avant est surlignée | Elle dort sur le banc. Touche-la, puis touche une case du rang avant. |
-| 3 | `tuto.03.ranks` | L’unité est placée sur le plateau | L’avant encaisse les coups, l’arrière frappe à l’abri. Les tireurs et les soigneurs, derrière ! |
-| 4 | `tuto.04.preview` | L’unité est placée (suite), le camp ennemi est surligné | En haut, ce sont les squelettes qui t’attendent : trois guerriers, au front. Rien d’affolant. |
+| 3 | `tuto.03.ranks` | Après le placement | Sélectionne un allié. Pour sa fiche, utilise le clic droit, un appui long ou I. |
+| 4 | `tuto.04.preview` | Camp ennemi surligné | Ouvre la fiche d’un ennemi à droite par clic droit, appui long ou I. |
 | 5 | `tuto.05.ready` | Au moins une unité achetée et placée, le bouton Prêt clignote | Quand tu es prêt, appuie sur « Prêt ». Les lueurs non dépensées, garde-les pour la suite. |
-| 6 | `tuto.06.timeline` | Début du combat, la frise est surlignée | Voilà la frise : elle dit qui agit ensuite. Quand une unité brille, son Ultime arrive. |
+| 6 | `tuto.06.timeline` | Début du combat, onglet Ordre surligné | Ouvre Ordre pour voir qui agit ensuite. Une unité brillante prépare son Ultime. |
 | 7 | `tuto.07.result` | Écran de résultat du round 1 | Bien joué ! Les lueurs des vaincus sont à toi. Et le Voile, c’est notre vie à tous : on le garde entier. |
 
 Si le joueur n’a plus de lueurs ou vend son achat, la bulle 1 ou 2 revient avec `tuto.retry` : « Pas grave, on reprend. Achète une unité et pose-la devant. »

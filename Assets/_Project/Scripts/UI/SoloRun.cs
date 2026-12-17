@@ -63,7 +63,17 @@ namespace RogueLikeGame.UI
             return (ended && !online, ended && online, ended && !online && hasSave);
         }
 
-        public string CatchUp(IReadOnlyList<Command> log)
+        public int BoardRevision => Link?.Log.Count ?? 0;
+
+        public bool CanDrop(RunUnit source, int revision) =>
+            source != null && State.Phase == RunPhase.Preparation && !Player.Ready &&
+            (Link == null || Link.Joined && !Link.Waiting) &&
+            revision == BoardRevision && CurrentSelection(source) == source;
+
+        public RunUnit CurrentSelection(RunUnit selected) =>
+            selected == null ? null : Player.Units.Find(u => u.InstanceId == selected.InstanceId);
+
+        public string CatchUp(IReadOnlyList<Command> log, RunPhase? phase = null, string checksum = null)
         {
             for (int i = 0; i < log.Count; i++)
             {
@@ -75,6 +85,15 @@ namespace RogueLikeGame.UI
                 var applied = Apply(log[i]);
                 if (!applied.Success) return $"Rattrapage interrompu à la commande {i + 1} · {applied.Error}";
             }
+            // Le résultat du dernier combat n'est pas lui-même une commande.
+            if (phase == RunPhase.Preparation && State.Phase == RunPhase.Combat)
+            {
+                var finish = Finish();
+                if (!finish.Success) return "Bilan impossible · " + finish.Error;
+            }
+            if (phase.HasValue && State.Phase != phase ||
+                !string.IsNullOrEmpty(checksum) && RogueLikeGame.Network.LockstepPeer.Checksum(State) != checksum)
+                return "Rattrapage interrompu · état différent de celui de l’hôte.";
             return null;
         }
 

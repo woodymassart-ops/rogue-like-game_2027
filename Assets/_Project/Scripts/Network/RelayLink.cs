@@ -25,6 +25,8 @@ namespace RogueLikeGame.Network
         private bool _closed;
 
         public string JoinCode { get; private set; }
+        public bool Failed => _closed || _driver.IsCreated &&
+            _driver.GetRelayConnectionStatus() == RelayConnectionStatus.AllocationInvalid;
         public bool IsOpen => !_closed && _driver.IsCreated && _connection.IsCreated &&
             _driver.GetConnectionState(_connection) == NetworkConnection.State.Connected;
 

@@ -32,13 +32,15 @@ namespace RogueLikeGame.Tests.EditMode
         }
 
         [Test]
-        public void PortraitQueueCountsTurnsAndKeepsRepeatedActors()
+        public void CombatOrderOnlyShowsNextActor()
         {
             CombatEvent Turn(int actor) => new CombatEvent(CombatEventType.TurnStarted, 1, 30, actor, -1, 0, 0, 0, 0);
             var events = new[] { Turn(0), Turn(2), Turn(2), Turn(1) };
             var queue = Preparation.Queue(events, 1).ToArray();
-            Assert.AreEqual(new[] { 2, 2, 1 }, queue.Select(x => x.actor));
-            Assert.AreEqual(new[] { 1, 2, 3 }, queue.Select(x => x.distance));
+            Assert.AreEqual(new[] { 2 }, queue.Select(x => x.actor));
+            Assert.AreEqual(new[] { 1 }, queue.Select(x => x.distance));
+            Assert.AreEqual(2, Preparation.Queue(events, 2).Single().actor);
+            Assert.AreEqual(1, Preparation.Queue(events, 3).Single().actor);
             Assert.IsEmpty(Preparation.Queue(events, 4));
         }
 

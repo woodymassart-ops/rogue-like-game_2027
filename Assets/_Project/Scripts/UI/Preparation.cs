@@ -39,7 +39,7 @@ namespace RogueLikeGame.UI
 
         public static IEnumerable<(int actor, int distance, SkillSlot? slot)> Queue(
             IReadOnlyList<CombatEvent> events, int cursor) =>
-            CombatReplay.Upcoming(events, cursor, 6).Select((turn, i) => (turn.actor, i + 1, turn.slot));
+            CombatReplay.Upcoming(events, cursor, 1).Select((turn, i) => (turn.actor, i + 1, turn.slot));
 
         public static string Error(CommandError code) => UiText.T(code switch
         {

@@ -28,7 +28,6 @@ namespace RogueLikeGame.UI
         private VisualElement _unitBubble;
         private UnitBubbleEntry _activeBubble;
         private bool _tipPinned;
-        private bool _selectedByKeyboard;
         private (int hp, int max, int shield, int rev, string status) _bubbleSnapshot;
 
         private bool UnitBubbleOpen => _activeBubble != null && _unitBubble != null &&
@@ -77,8 +76,47 @@ namespace RogueLikeGame.UI
             if (_unitBubble != null) _unitBubble.style.display = DisplayStyle.None;
         }
 
+        // Le contenu animé est renouvelé à chaque impact. Écouter la case stable.
+        private void BindInspection(VisualElement source, Action inspect)
+        {
+            source.focusable = true;
+            IVisualElementScheduledItem hold = null;
+            Vector2 start = default;
+            void Cancel() { hold?.Pause(); hold = null; }
+            source.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode != KeyCode.I || _held != null) return;
+                inspect();
+                if (UnitBubbleOpen) _unitBubble.Q<Button>(className: "unitBubbleDetails")?.Focus();
+                else if (_tipPinned) _tip.Q<Button>(className: "unitClose")?.Focus();
+                e.StopPropagation();
+            });
+            source.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (!e.isPrimary || _held != null) return;
+                Cancel();
+                if (e.button == 1) { inspect(); e.StopPropagation(); return; }
+                if (e.button != 0 || e.pointerType != UnityEngine.UIElements.PointerType.touch) return;
+                start = e.position;
+                hold = source.schedule.Execute(() =>
+                {
+                    if (_held != null || source.panel == null) return;
+                    inspect();
+                    if (UnitBubbleOpen || _tipPinned) _longPress = source;
+                }).StartingIn(450);
+            }, TrickleDown.TrickleDown);
+            source.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (((Vector2)e.position - start).sqrMagnitude >= 64) Cancel();
+            }, TrickleDown.TrickleDown);
+            source.RegisterCallback<PointerUpEvent>(_ => Cancel(), TrickleDown.TrickleDown);
+            source.RegisterCallback<PointerCancelEvent>(_ => Cancel());
+            source.RegisterCallback<PointerLeaveEvent>(_ => Cancel());
+            source.RegisterCallback<DetachFromPanelEvent>(_ => Cancel());
+        }
+
         private bool CanOpenUnitBubble() =>
-            !_mobile && _held == null && _session.Page != null && _session.Page.enabledInHierarchy &&
+            _held == null && _session.Page != null && _session.Page.enabledInHierarchy &&
             _relicOverlay == null && _mapOverlay == null && _fusionOverlay == null && _awakeningOverlay == null;
 
         private bool HandleUnitRightClick(Vector2 position)
@@ -96,7 +134,6 @@ namespace RogueLikeGame.UI
                 if (anchor == null || anchor.panel == null) continue;
                 if (!HitUnitBubbleEntry(entry, anchor, position)) continue;
                 OpenUnitBubble(entry);
-                entry.OnInspect?.Invoke();
                 return true;
             }
             HideUnitBubble();
@@ -156,6 +193,7 @@ namespace RogueLikeGame.UI
         private void OpenUnitBubble(UnitBubbleEntry entry)
         {
             if (entry == null || _unitBubble == null) return;
+            entry.OnInspect?.Invoke();
             HideTip(keepBubble: true);
             _activeBubble = entry;
             RebuildUnitBubbleContent();
@@ -263,6 +301,7 @@ namespace RogueLikeGame.UI
             HideUnitBubble();
             if (entry?.OpenFullDetails == null) return;
             PinDetails(entry.OpenFullDetails);
+            _tip.Q<Button>(className: "unitClose")?.Focus();
         }
 
         private void PinDetails(Action open)
@@ -271,7 +310,7 @@ namespace RogueLikeGame.UI
             _tipPinned = true;
             _tip = _pinnedPanel;
             open();
-            // Après une sélection, les nouvelles cases reçoivent leur position en fin de trame.
+            // Le panneau prend sa taille définitive en fin de trame.
             var anchor = _owner;
             anchor.schedule.Execute(() =>
             {

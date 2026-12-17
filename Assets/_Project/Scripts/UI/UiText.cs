@@ -458,7 +458,7 @@ namespace RogueLikeGame.UI
             { "rival.next.title", "Rival au round {0}" },
             { "rival.item", "{0} · {1}" },
             { "tuto.05.ready", "Quand tu es prêt, appuie sur « Combattre ». Les lueurs non dépensées, garde-les pour la suite." },
-            { "tuto.06.timeline", "Voilà la frise : elle dit qui agit ensuite. Quand une unité brille, son Ultime arrive." },
+            { "tuto.06.timeline", "Ouvre Ordre pour voir qui agit ensuite. Une unité brillante prépare son Ultime." },
             { "tuto.07.result", "Bien joué ! Les lueurs des vaincus sont à toi. Et le Voile, c’est notre vie à tous : on le garde entier." },
             { "tuto.retry", "Pas grave, on reprend. Achète une unité et pose-la devant." },
             { "ui.replay", "Revoir le tutoriel" },
@@ -474,8 +474,8 @@ namespace RogueLikeGame.UI
             { "ui.turn_distance", "dans {0}" },
             { "ui.forecast.help", "Voici l'ordre d'action prévu" },
             { "ui.forecast.ghost", "Aperçu du déplacement" },
-            { "ui.inspect", "Touche une unité alliée." },
-            { "ui.preview", "Touche un ennemi." },
+            { "ui.inspect", "Sélectionne un allié. Fiche · clic droit, appui long ou I." },
+            { "ui.preview", "Fiche ennemie · clic droit, appui long ou touche I." },
         };
 
         public static IEnumerable<string> RivalLines(RivalTeam team)

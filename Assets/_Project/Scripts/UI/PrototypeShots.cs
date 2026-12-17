@@ -28,6 +28,7 @@ namespace RogueLikeGame.UI
             if (_shotFolder == null) return;
             _traceBoot = true;
             _shooting = true;
+            _options.ShowOrder = false;
             AudioListener.volume = 0f; // captures automatiques : aucun son, Woody joue sur ce PC
             StartCoroutine(Shots(_shotFolder));
         }
@@ -84,6 +85,8 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException("Case de combat masquée par le HUD.");
                 }
             }
+            if (_timeline.childCount > (_options.ShowOrder ? 1 : 0))
+                throw new InvalidOperationException("Ordre de combat trop long");
             foreach (var tile in _timeline.Children())
             {
                 var tag = tile.Q<Label>(className: "turnMark");
@@ -136,6 +139,27 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException($"Pastille masquée ou sur un sprite en {entry.Key} : {rect} (sprite {hit})");
                 }
             }
+        }
+
+        private void CheckQuietBoard(string name)
+        {
+            bool drag = name == "167-glisser-cases";
+            if (_orderToggle.isElided || _forecast.Q(className: "turn") != null)
+                throw new InvalidOperationException("Onglet Ordre tronqué ou ouvert au repos");
+            if (_tipPinned || UnitBubbleOpen != (name == "167-fiche-clic-droit"))
+                throw new InvalidOperationException("Inspection inattendue ou manquante");
+            int valid = 0;
+            foreach (var mark in _runeFloor.Children())
+            {
+                var cell = (RuneSlot)mark.userData;
+                if (cell.PortraitBox?.panel != null) continue;
+                bool expected = drag && cell.ClassListContains("spot");
+                if (expected != (mark.style.visibility.value == Visibility.Visible) ||
+                    (!expected && cell.Light.image != null))
+                    throw new InvalidOperationException("Anneau de destination incohérent");
+                if (expected && cell.ClassListContains("dropValid") && cell.Light.image != null) valid++;
+            }
+            if (drag && valid == 0) throw new InvalidOperationException("Aucune destination éclairée");
         }
 
         private void CheckPreparationLayout()
@@ -237,6 +261,12 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
+                    if (name.StartsWith("167-") || name == "04-combat") CheckQuietBoard(name);
+                    if (name == "156-combat-terrain" && _timeline.childCount !=
+                        CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 1).Count())
+                        throw new InvalidOperationException("Prochaine action manquante");
+                    if (name == "02h-frise-prevue" && _forecast.Q(className: "turn") == null)
+                        throw new InvalidOperationException("Ordre déplié sans portrait");
                     if (name == "146-plateau") CheckRestingUnits();
                     if (name == "160-fusion-compteur" && !_shop.Query<Label>(className: "fusionCount")
                         .ToList().Any(l => l.text.StartsWith("2/3")))
@@ -326,7 +356,7 @@ namespace RogueLikeGame.UI
                         if (effectIcons.Count == 0 || effectIcons.Any(i => i.image == null))
                             throw new InvalidOperationException("Icônes d’effets sur la durée absentes sur les unités");
                     }
-                    if (!_mobile && name is "03b-bulle-allie" or "03c-bulle-ennemi" or "04g-bulle-combat")
+                    if (name == "167-fiche-clic-droit" || !_mobile && name is "03b-bulle-allie" or "03c-bulle-ennemi" or "04g-bulle-combat")
                     {
                         if (!UnitBubbleOpen)
                             throw new InvalidOperationException("Bulle de clic droit absente");
@@ -834,6 +864,21 @@ namespace RogueLikeGame.UI
             Send(Command.Move(0, State.Round, _session.Selected.InstanceId, 1, BoardRow.Front, false));
             if (Deployed == 0) { Application.Quit(1); yield break; }
             yield return Capture("03-placement");
+            yield return Capture("167-preparation-allegee");
+            var dragged = _allyTiles.First(t => t.Unit != null && !t.Unit.Hero);
+            var landing = _allyTiles.First(t => t.Unit == null && t.Row == Preferred(dragged.Unit)).Cell;
+            var ghost = DragGhost(dragged.Unit, out var role);
+            var local = _session.Page.WorldToLocal(landing.worldBound.center);
+            SetPosition(ghost, local.x, local.y);
+            landing.AddToClassList("hoverDrop");
+            UpdateRoleHints(dragged.Unit, landing, role);
+            yield return Capture("167-glisser-cases");
+            landing.RemoveFromClassList("hoverDrop");
+            ghost.RemoveFromHierarchy();
+            EndRoleHints();
+            if (!HandleUnitRightClick(dragged.Cell.worldBound.center)) { Fail("Clic droit sans unité"); yield break; }
+            yield return Capture("167-fiche-clic-droit");
+            HideUnitBubble();
             if (!_mobile)
             {
                 var allyCell = _allyTiles.FirstOrDefault(t => t.Unit != null && !t.Unit.Hero)?.Cell
@@ -859,7 +904,9 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return Capture("04-combat");
+            ToggleOrder();
             yield return Capture("156-combat-terrain");
+            ToggleOrder();
             PreparationMenu();
             yield return Capture("17-menu");
             CloseRelic();
@@ -1162,7 +1209,9 @@ namespace RogueLikeGame.UI
             var goblin = GiveUnit("crocs", true, BoardRow.Front, 0);
             Prepare();
             yield return null;
+            if (!_options.ShowOrder) ToggleOrder();
             yield return capture("02h-frise-prevue");
+            ToggleOrder();
             yield return new WaitForSecondsRealtime(.55f);
             yield return capture("02l-idle");
             var lines = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers());
@@ -1184,7 +1233,7 @@ namespace RogueLikeGame.UI
             DropItem(target.cell.worldBound.center);
             if (!target.unit.Items.Contains(hourglass)) { Fail("équipement absent"); yield break; }
             var equipped = _unitCells.First(x => x.unit == target.unit);
-            Inspect(equipped.cell, _session.Run.Engine.DefinitionOf(target.unit, 0), false, bearer: target.unit)();
+            Inspect(equipped.cell, _session.Run.Engine.DefinitionOf(target.unit, 0), bearer: target.unit)();
             yield return capture("02k-fiche-equipement");
             HideTip();
             // Le gobelin du banc rejoint le plateau : le palier « Peuple gobelin » s'allume (animation et son).
@@ -1483,7 +1532,7 @@ namespace RogueLikeGame.UI
             yield return null;
             var principal = _unitCells.First(x => x.unit.Hero);
             var definition = _session.Run.Engine.PreparedDefinition(State, principal.unit, 0);
-            Inspect(principal.cell, definition, false, bearer: principal.unit)();
+            Inspect(principal.cell, definition, bearer: principal.unit)();
             yield return capture("165-familles-heros");
             HideTip();
 
@@ -1556,10 +1605,7 @@ namespace RogueLikeGame.UI
                 // Glissement simulé : teinte des cases, ligne de pénalité et flèche vers la première cible.
                 var tile = _allyTiles.FirstOrDefault(x => x.Unit == null && x.Row != DataFor(otherId).RecommendedRow) ??
                     _allyTiles.FirstOrDefault(x => x.Unit == null);
-                BeginRoleHints(misplaced);
-                var ghost = Box(_session.Page, "ghost onboard");
-                Portrait(ghost, misplaced.Id);
-                var line = Text(ghost, "", "roleLine");
+                var ghost = DragGhost(misplaced, out var line);
                 // Laisser passer deux mises en page : les cases viennent d’être recréées par ChooseAwakening.
                 var timeout = StartCoroutine(FrameTimeout("glissement"));
                 yield return null;

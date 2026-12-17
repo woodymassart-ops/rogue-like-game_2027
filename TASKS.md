@@ -1,3 +1,15 @@
+> #168 · Codex · relu par Claude · Fait (0.89.0)
+>
+> [Coop en ligne · protocole 13](docs/tech/coop-en-ligne.md) · Network, UI, Gameplay et tests EditMode. Déplacements ordonnés, refus des gestes périmés et expiration des offres de relais. Pause de 5 min configurable, reprise avec le même code tant que l’hôte reste connecté, sauvegarde coop séparée et nouveau code après relance de l’hôte.
+>
+> 716 tests EditMode hors Unity réussis, dont 18 nouveaux cas. Compilation C# avec assertions réussie en version complète et démo. À contrôler par Claude Code dans Unity sur deux postes suivant le protocole du document réseau, en particulier le pointeur, les écrans de reprise et les coupures Relay réelles. Aucun PNG généré.
+
+> #167 · Codex · relu par Claude · Fait (0.89.0)
+>
+> [Inventaire et avant/après](docs/design/interface-allegee.md) · Inspection au clic droit, appui long ou I. Anneaux vides uniquement pendant le placement. Ordre replié et mémorisé, une seule prochaine action en combat. Banc et Malle repliables, Rival fermé par défaut.
+>
+> 698 tests EditMode hors Unity réussis. Compilation C# avec assertions réussie. Scénarios PrototypeShots 167-preparation-allegee, 167-glisser-cases et 167-fiche-clic-droit ajoutés. Rendu et gestes à contrôler dans Unity par Claude Code. Aucun PNG généré.
+
 > #166 · Codex · relu par Claude · Fait (0.88.0)
 >
 > Peikko héros déploie une tourelle de poison ou de feu. Chope de base, Atelier ou Prismatiques au palier 3. Ultimes Poste double et Obus explosif. [Règles et compatibilité](docs/DECISIONS.md) · [Brief des huit icônes](docs/design/icones-talents.md). Choix conservés, journal 5 et protocole coop 12. Repli visuel sur canon et objet animé.

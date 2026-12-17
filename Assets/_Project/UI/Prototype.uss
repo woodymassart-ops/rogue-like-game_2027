@@ -762,7 +762,7 @@
 .railBadge.tier1 { border-color: #dc9759; }
 .railBadge.pulse { border-color: #fff1a8; }
 .stockPanel { position: absolute; top: 68px; left: 80px; width: 140px; }
-.stockColumns { height: 420px; justify-content: space-around; align-items: flex-start; }
+.stockColumns { justify-content: space-around; align-items: flex-start; }
 .stockColumn { width: 56px; }
 .stockHeading { height: 34px; justify-content: center; }
 .stockColumn .bench, .stockColumn .chest { height: 380px; flex-wrap: nowrap; }
@@ -774,7 +774,6 @@
 .stockColumn .bench .portrait { width: 52px; height: 52px; }
 .stockPanel.duoStock { width: 104px; }
 .duoStock .stockColumn, .duoStock .bench .cell, .duoStock .chest .socket { width: 46px; }
-.duoStock .stockHeading .icon { width: 14px; height: 14px; }
 .duoStock .bench .cell .portrait { width: 42px; }
 .stockPanel .action { margin: 2px 0; }
 .stockPanel .pendingAwakening { min-height: 52px; height: auto; }
@@ -902,9 +901,8 @@
 .compactHud .rail { top: 46px; left: 0; width: 48px; height: 204px; }
 .compactHud .rail .railBadge { width: 48px; height: 62px; margin-bottom: 4px; }
 .compactHud .stockPanel { top: 46px; left: 52px; width: 128px; }
-.compactHud .stockColumns { flex-direction: column; height: 208px; align-items: center; }
-.compactHud .stockColumn { width: 120px; height: 102px; }
-.compactHud .stockHeading { height: 22px; }
+.compactHud .stockColumns { flex-direction: column; align-items: center; }
+.compactHud .stockColumn { width: 120px; }
 .compactHud .stockColumn .bench, .compactHud .stockColumn .chest {
     height: 80px; flex-direction: row; flex-wrap: wrap; align-content: flex-start;
 }
@@ -934,8 +932,8 @@
 .compactHud .price { justify-content: center; padding: 0; }
 .compactHud .diamonds { left: 0; right: auto; top: 3px; }
 .compactHud .diamond { background-color: var(--gold); }
-.compactHud .purchase { position: absolute; width: 288px; padding: 6px; }
-.compactHud .purchase .action { font-size: var(--body); }
+.purchase { position: absolute; width: 288px; padding: 6px; }
+.purchase .action { font-size: var(--body); }
 .tip.cellTip { min-height: 0; justify-content: flex-start; }
 .compactHud .tip.cellTip { height: auto; max-height: 212px; }
 .compactHud .tip { min-height: 0; height: 212px; padding: 8px; }
@@ -1385,10 +1383,25 @@
 .compactHud .forecast .turn .portrait { width: 26px; height: 26px; top: 0; }
 .compactHud .forecast .turn .socket { display: none; }
 .domainSign { position: absolute; width: 234px; height: 32px; font-size: 20px; color: #ffda83; background-color: #241a2c; border-color: #ab8047; border-width: 2px; border-radius: 5px; }
-.stockColumn .stockHeading { flex-direction: column; height: 38px; }
-.stockColumn .stockTitle { font-size: 15px; }
-.compactHud .stockColumn .stockHeading { flex-direction: row; height: 22px; }
-.compactHud .stockHeading .stockTitle { margin-right: 6px; }
+.stockPanel .stockColumn .stockHeading {
+    width: 100%; height: 40px; min-height: 40px; min-width: 0;
+    margin: 0; padding: 0; font-size: 15px; white-space: normal;
+}
+.compactHud .stockTabs .stockHeading {
+    width: 60px; min-width: 0; height: 44px; min-height: 44px; margin: 0;
+    padding: 0; font-size: 15px; white-space: normal;
+}
+.forecast { justify-content: center; }
+.forecast .action.orderToggle {
+    width: 88px; min-width: 0; height: 44px; margin: 0; padding: 0;
+    font-size: 17px; flex-shrink: 0;
+}
+.forecast.planning .turn { width: 53px; }
+.forecast .counterAlert { margin: 0; padding: 0; min-width: 0; }
+.compactHud .forecast .action.orderToggle { width: 72px; font-size: 15px; }
+.compactHud .forecast.planning .turn { width: 31px; }
+.compactHud .forecast.planning .turn .portrait { left: 0; }
+.salon .camp .tile.moving:focus { border-width: 2px; border-color: var(--gold); }
 .encounter .unitHeading .portrait { width: 56px; height: 56px; overflow: hidden; }
 .encounter .unitTags { flex-wrap: wrap; }
 .reportList, .reportRow { flex-shrink: 0; }

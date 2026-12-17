@@ -151,7 +151,7 @@ namespace RogueLikeGame.UI
             root.RegisterCallback<PointerDownEvent>(e =>
             {
                 _longPress = null;
-                if (e.button == 1 && !_mobile)
+                if (e.button == 1)
                 {
                     HideTip(keepBubble: true);
                     if (HandleUnitRightClick(e.position)) e.StopPropagation();
@@ -160,7 +160,7 @@ namespace RogueLikeGame.UI
                 if (UnitBubbleOpen && _unitBubble.worldBound.Contains(e.position)) return;
                 if ((_mobile || _tipPinned) && _owner != null && _tip.worldBound.Contains(e.position)) return;
                 if (_purchase != null && _purchase.worldBound.Contains(e.position)) return;
-                HideTip(keepBubble: UnitBubbleOpen);
+                HideTip();
                 if (_drawerOpen && _rival?.panel != null && !_rival.worldBound.Contains(e.position) &&
                     _rivalBody?.worldBound.Contains(e.position) != true)
                     ShowRival(false);
@@ -181,10 +181,12 @@ namespace RogueLikeGame.UI
             var panelRoot = root.panel.visualTree;
             void Cancel(NavigationCancelEvent e)
             {
-                if (UnitBubbleOpen || _tipPinned)
+                if (UnitBubbleOpen || _tipPinned || _purchase != null)
                 {
-                    HideUnitBubble();
+                    var focus = _activeBubble?.Source ?? _owner ?? _raisedOffer?.Q<Button>(className: "buySurface");
+                    if (focus?.parent is RuneSlot slot) focus = slot;
                     HideTip();
+                    focus?.Focus();
                     _longPress = null;
                     e.StopPropagation();
                     return;
@@ -349,6 +351,7 @@ namespace RogueLikeGame.UI
 
         private void ClearPage()
         {
+            _cancelPlacement?.Invoke();
             _decor.style.display = StyleKeyword.Null;
             _guestResult = null;
             _visitReply = null;
@@ -430,7 +433,10 @@ namespace RogueLikeGame.UI
                 ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
                 ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
 #if !MANOR_DEMO
-                ui.Click(menu, "À deux · en ligne", ui.OnlineMenu, "choice");
+                var online = Box(menu, "row");
+                ui.Click(online, "À deux · en ligne", ui.OnlineMenu, "choice grow");
+                var rejoin = ui.Click(online, "Rejoindre la partie en cours", () => ui.OnlineMenu(true), "choice grow");
+                rejoin.style.whiteSpace = WhiteSpace.Normal;
 #endif
                 var departures = Box(menu, "row");
                 ui.Click(departures, "Domaine Steinhart", () => ui.Camp(), "choice grow");
@@ -518,7 +524,7 @@ namespace RogueLikeGame.UI
 
         private void SaveAndLeave(bool quit)
         {
-            if (_session.Run.Remote) { CloseOnline(); if (quit) Application.Quit(); else Title(); return; } // pas de sauvegarde locale en ligne
+            if (_session.Run.Remote) { CloseOnline(); if (quit) Application.Quit(); else Title(); return; }
             try
             {
                 PlayerPrefs.SetString(SaveKey, _session.Run.Save(_replay?.Cursor ?? 0, _lesson));
@@ -545,6 +551,7 @@ namespace RogueLikeGame.UI
             Click(menu, "État de la partie", () =>
             {
                 var options = MenuPanel(PreparationMenu);
+                Text(options, "Fiche · clic droit, appui long ou I sur une unité. Fermer avec Échap ou en touchant ailleurs.", "detail center wrap");
                 Text(options, $"Manche {State.Round} · {Player.Lueurs} lueurs", "gold center");
                 if (_replay == null && _session.Run.Engine.PreviewLoot(State, Me)?.Count > 0)
                     Text(options, _session.Run.Engine.Plan[State.Round].Loot == RogueLikeGame.Gameplay.Run.LootKind.Relic
@@ -822,12 +829,12 @@ namespace RogueLikeGame.UI
             _ => ""
         };
 
-        private System.Action Inspect(VisualElement source, UnitDefinition unit, bool tap = true, bool selected = false,
+        private System.Action Inspect(VisualElement source, UnitDefinition unit,
             CombatReplay.Piece piece = null, string note = null, string preview = null, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
             RogueLikeGame.Gameplay.Run.RunEnemy enemy = default, bool unitBubble = false, System.Action onBubbleInspect = null,
             System.Action purchase = null, bool canBuy = false)
         {
-            var openDetails = Tooltip(source, tap, selected, () =>
+            var openDetails = Tooltip(source, false, false, () =>
             {
                 if (!_mobile) _tip.AddToClassList("recruitTip");
                 if (_tipPinned)
@@ -962,7 +969,7 @@ namespace RogueLikeGame.UI
                 }
                 if (bearer != null)
                 {
-                    if (_mobile && _replay == null && Player.Units.Contains(bearer))
+                    if (_replay == null && Player.Units.Contains(bearer))
                     {
                         var actions = Box(_tip, "row");
                         foreach (var item in bearer.Items)
@@ -979,14 +986,15 @@ namespace RogueLikeGame.UI
                         ItemArt(line, item, 18);
                         Text(line, T("rival.item", item.Name, item.Description), "detail grow");
                     }
-            }, suppressMouseOverlay: unitBubble || purchase != null);
+            }, manual: true);
             if (unitBubble)
-            {
                 RegisterUnitBubble(source, unit, piece, enemy, openDetails, onBubbleInspect, bearer);
-                // Les cases manipulables passent par Drag, qui distingue clic et déplacement.
-                if (tap && !_mobile)
-                    source.RegisterCallback<ClickEvent>(e => { if (e.button == 0) PinDetails(openDetails); });
-            }
+            if (piece == null)
+                BindInspection(source, () =>
+                {
+                    if (unitBubble) OpenUnitBubbleFor(source);
+                    else PinDetails(openDetails);
+                });
             return openDetails;
         }
 
@@ -1011,11 +1019,11 @@ namespace RogueLikeGame.UI
             Text(row, help, "gold wrap detail grow");
         }
 
-        private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill, bool suppressMouseOverlay = false)
+        private System.Action Tooltip(VisualElement source, bool tap, bool selected, System.Action fill, bool manual = false)
         {
             void Show()
             {
-                if (!_tipPinned && !_shooting && _held == null && source.panel != null) Open();
+                if (!UnitBubbleOpen && !_tipPinned && !_shooting && _held == null && source.panel != null) Open();
             }
             void Open()
             {
@@ -1052,6 +1060,7 @@ namespace RogueLikeGame.UI
                 PositionTip(_tip.layout.size);
             }
             void Leave() { if (_owner == source && !_tipPinned) HideTip(keepBubble: UnitBubbleOpen); }
+            if (manual) return Open;
             if (_mobile)
             {
                 IVisualElementScheduledItem hold = null;
@@ -1078,32 +1087,13 @@ namespace RogueLikeGame.UI
                 source.RegisterCallback<PointerLeaveEvent>(_ => Cancel());
                 source.RegisterCallback<DetachFromPanelEvent>(_ => Cancel());
             }
-            if (!suppressMouseOverlay)
-            {
-                source.RegisterCallback<PointerEnterEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Show(); });
-                source.RegisterCallback<PointerLeaveEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Leave(); });
-            }
-            else if (!_mobile && _replay == null)
-            {
-                IVisualElementScheduledItem hover = null;
-                source.RegisterCallback<PointerEnterEvent>(e =>
-                {
-                    if (e.pointerType != PointerType.mouse) return;
-                    hover?.Pause();
-                    hover = source.schedule.Execute(() => { if (!UnitBubbleOpen) Show(); }).StartingIn(350);
-                });
-                source.RegisterCallback<PointerLeaveEvent>(e =>
-                {
-                    hover?.Pause();
-                    if (!_tipPinned && _owner == source && !_previewPanel.worldBound.Contains(e.position))
-                        Leave();
-                });
-            }
+            source.RegisterCallback<PointerEnterEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Show(); });
+            source.RegisterCallback<PointerLeaveEvent>(e => { if (!_mobile && e.pointerType == PointerType.mouse) Leave(); });
             source.RegisterCallback<DetachFromPanelEvent>(_ => Leave());
             if (tap)
             {
                 source.focusable = true;
-                if (!suppressMouseOverlay) source.RegisterCallback<ClickEvent>(_ => Show());
+                source.RegisterCallback<ClickEvent>(_ => Show());
                 source.RegisterCallback<NavigationSubmitEvent>(_ =>
                 {
                     HideUnitBubble();
@@ -1111,7 +1101,7 @@ namespace RogueLikeGame.UI
                     Show();
                 });
             }
-            if (selected && !_mobile && (!suppressMouseOverlay || _selectedByKeyboard))
+            if (selected && !_mobile)
                 source.schedule.Execute(Show);
             if (!_mobile) source.RegisterCallback<BlurEvent>(_ => Leave());
             return Open;

@@ -9,7 +9,7 @@ namespace RogueLikeGame.UI
     {
         private VisualElement _stage, _foregroundLayer, _decor, _foreground, _runeFloor, _highlights, _terrainIcons, _thread, _moon;
         private Image _wall, _far;
-        private float _look, _angle, _stageStart;
+        private float _look, _angle;
         private int _zoom = 2;
         private int BoardScale => _mobile ? _zoom * 2 : _zoom;
         public Rect BoardSafeRect { get; private set; }
@@ -227,7 +227,6 @@ namespace RogueLikeGame.UI
                 grain.style.opacity = (.3f + i % 4 * .1f) * Mathf.Clamp01(Mathf.Min(age, period - age));
             }
             if (!playing) return;
-            _runeFloor.style.opacity = combat ? (_reduced ? 0 : Mathf.Clamp01(1 - (t - _stageStart) * 5)) : 1;
             bool overlap = false;
             for (int i = 0; i < _runeFloor.childCount; i++)
             {
@@ -239,7 +238,7 @@ namespace RogueLikeGame.UI
                     _runeFloor.RemoveAt(i--);
                     continue;
                 }
-                slot.Refresh(_preparingBoard);
+                slot.Refresh(_preparingBoard, mark);
                 if (slot.Edge && slot.PortraitBox?.panel != null) overlap = true;
             }
             _foreground.style.opacity = overlap ? .65f : 1;
@@ -273,7 +272,6 @@ namespace RogueLikeGame.UI
             FrameBoard();
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
-            _stageStart = Time.unscaledTime;
             _runeFloor = Camp(board, "marks");
             _highlights = Camp(board, "lights");
             _terrainIcons = Camp(board, "terrainIcons");
@@ -415,7 +413,7 @@ namespace RogueLikeGame.UI
                 return r.width > 0 && r.height > 0 && ((localPoint - r.center) / r.size).sqrMagnitude <= .25f;
             }
 
-            public void Refresh(bool preparation)
+            public void Refresh(bool preparation, VisualElement mark)
             {
                 if (TerrainBand != null)
                 {
@@ -431,6 +429,12 @@ namespace RogueLikeGame.UI
                     panel.focusController.focusedElement == this) art = Target;
                 if (preparation && (ClassListContains("dropValid") || ClassListContains("itemValid"))) art = Valid;
                 if (preparation && (_hover || ClassListContains("hoverDrop") || ClassListContains("itemOver"))) art = Hover;
+                bool occupied = PortraitBox?.panel != null;
+                bool moving = preparation && ClassListContains("moving");
+                if (!occupied && !moving) art = null;
+                // Conserver la géométrie des repères pour les contrôles d’ancrage.
+                var visibility = preparation && (occupied || moving) ? Visibility.Visible : Visibility.Hidden;
+                if (mark.style.visibility.value != visibility) mark.style.visibility = visibility;
                 if (Light.image != art)
                 {
                     Light.image = art;
@@ -510,6 +514,7 @@ namespace RogueLikeGame.UI
             int width = _duo ? 42 : 60;
             var mark = Layer(_runeFloor, prefix + "repos", x - width / 2, y - 10, width, 20);
             mark.userData = tile;
+            mark.style.visibility = Visibility.Hidden;
 #if UNITY_ASSERTIONS
             var expected = new Vector2(x, y) * Logical;
             ScheduleGuarded(tile, () =>

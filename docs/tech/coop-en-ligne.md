@@ -1,4 +1,35 @@
-# Coop en ligne — plan technique (#025)
+# Coop en ligne — Dernier Rempart
+
+## Déplacements et reprise (#168)
+
+Codex · 17 décembre 2026 · protocole 13
+
+### Reprendre une partie
+
+- Si l’invité perd la connexion, l’hôte affiche « En attente de <héros>… ». Le nom du héros identifie l’allié dans cette session anonyme. L’hôte garde la fenêtre ouverte et peut recopier le code. Le transport continue de fonctionner pendant la pause. Aucun choix automatique ne remplace encore l’invité.
+- L’invité choisit **Rejoindre la partie en cours** au menu principal ou après la coupure. Il utilise le même code à six caractères. Le champ garde le dernier code en mémoire pendant la vie du processus. Après un redémarrage, il faut le ressaisir. L’hôte conserve le héros, les talents et le siège de l’invité. Toute personne disposant du code peut reprendre ce siège.
+- Le délai vaut **300 secondes** par défaut. Le champ sérialisé `_reconnectSeconds` du contrôleur permet de le modifier dans l’inspecteur. À expiration, l’hôte peut attendre davantage, choisir **Continuer seul** pour fermer Relay et déléguer le deuxième siège, ou **Abandonner** pour supprimer la sauvegarde coop et revenir au menu.
+- Si l’hôte s’arrête ou perd son allocation Relay, l’invité reçoit un message. L’hôte choisit **À deux · en ligne** puis **Relancer ma partie en cours**. Il partage le **nouveau code**. Le précédent était lié à l’allocation perdue. Il n’y a pas de migration de l’hôte.
+
+### Autorité et affichage
+
+Le glissement affiche un fantôme et une prévision sur une copie. Les cases du banc sont locales au siège, les colonnes du plateau sont globales (0 à 4 et 5 à 9). Le moteur vérifie l’unité, le siège, la destination, le héros et la capacité. Si une recrue proposée en relais quitte le banc, même par échange, son offre expire.
+
+L’invité envoie `REQ|longueur du journal|commande` et attend l’écho. L’hôte impose le siège 1. Il refuse un placement périmé si les commandes intervenues ont pu changer ce plateau. Les déplacements indépendants des deux joueurs peuvent aboutir ensemble. Seules les commandes acceptées entrent dans le journal. L’invité applique chaque numéro de `CMD` une fois. Avant de traiter un `NACK`, il applique les commandes antérieures disponibles. Le rafraîchissement annule le geste ou la confirmation, retire le fantôme et vérifie que l’unité sélectionnée existe encore chez ce joueur.
+
+### Sauvegarde et rattrapage
+
+L’hôte écrit `coop-host.json` sous `Application.persistentDataPath` via un fichier temporaire puis un remplacement. Cet emplacement est distinct de la sauvegarde solo. Il est mis à jour à l’accueil, après chaque commande validée et à la résolution du combat. La victoire, la défaite finale et l’abandon le suppriment. Il ne contient ni code Relay ni jeton de connexion.
+
+`HELLO` vérifie le protocole, la version du jeu et l’empreinte du catalogue. `WELCOME` transmet la graine, les deux arbres, les variantes, la menace, le journal, la phase et la somme de contrôle. La relance locale vérifie aussi la compatibilité de la sauvegarde. Dans les deux cas, `SoloRun.CatchUp` rejoue les commandes avec les règles en ligne. Si le combat est terminé sans commande ultérieure, la phase enregistrée déclenche le dernier bilan une seule fois. Si le combat est en cours, les deux joueurs revoient son animation depuis le début. Les votes de porte déjà validés sont conservés.
+
+L’invité vérifie la phase et la somme avant d’envoyer `RESUMED`. L’hôte attend ce message avant de reprendre. Les requêtes sans validation sont oubliées à la coupure. Un déplacement validé dont l’écho a été perdu revient avec le journal.
+
+### Vérification
+
+Les tests à deux pairs se trouvent dans `Tests/EditMode/Network/LockstepPeerTests.cs`. Pour la validation Unity sur deux postes, interrompre un glissement par un achat distant, essayer un échange banc–plateau et fermer l’invité pendant une préparation, un combat, un vote puis après une fusion. Vérifier le code, la disparition du fantôme et les deux plateaux après reprise. Répéter en fermant l’hôte, puis tester séparément chaque choix après expiration avec un délai court.
+
+## Plan initial (#025)
 
 Claude · 14 décembre 2026 · à décider par Woody. Ce document sert le jalon « Alpha coop » de [PLANNING §3](../PLANNING.md).
 

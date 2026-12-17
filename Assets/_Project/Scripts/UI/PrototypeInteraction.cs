@@ -67,14 +67,33 @@ namespace RogueLikeGame.UI
             _destinations.Add(target);
         }
 
+        private VisualElement DragGhost(RunUnit unit, out Label line)
+        {
+            var ghost = Box(_session.Page, "ghost onboard");
+            Portrait(ghost, unit.Id);
+            line = Text(ghost, "", "roleLine");
+            if (!_mobile)
+            {
+                float s = PresentationMath.DesktopBoardScale;
+                ghost.style.scale = new Scale(new Vector3(s, s, 1));
+                line.style.scale = new Scale(new Vector3(1f / s, 1f / s, 1));
+                line.style.transformOrigin = new TransformOrigin(0, 0);
+            }
+            BeginRoleHints(unit);
+            return ghost;
+        }
+
+        private Action _cancelPlacement;
+
         private void Drag(VisualElement cell, RunUnit unit, Action select)
         {
-            int pointer = -1;
+            int pointer = -1, revision = -1;
             Vector2 start = default;
             VisualElement target = null, ghost = null;
             Label line = null;
             void Reset()
             {
+                if (_cancelPlacement == Cancel) _cancelPlacement = null;
                 target?.RemoveFromClassList("hoverDrop");
                 ghost?.RemoveFromHierarchy();
                 if (ghost != null)
@@ -86,9 +105,18 @@ namespace RogueLikeGame.UI
                 line = null;
                 pointer = -1;
             }
+            void Cancel()
+            {
+                int captured = pointer;
+                Reset();
+                if (captured >= 0 && cell.HasPointerCapture(captured)) cell.ReleasePointer(captured);
+            }
             cell.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button != 0 || !e.isPrimary || pointer != -1) return;
+                _cancelPlacement?.Invoke();
+                _cancelPlacement = Cancel;
+                revision = _session.Run.BoardRevision;
                 pointer = e.pointerId;
                 start = e.position;
                 cell.CapturePointer(pointer);
@@ -96,24 +124,14 @@ namespace RogueLikeGame.UI
             });
             cell.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (_held != null || pointer != e.pointerId || unit == null) return;
+                if (_longPress != null || _held != null || pointer != e.pointerId || unit == null) return;
                 Vector2 pos = e.position;
                 if (ghost == null)
                 {
                     if ((pos - start).sqrMagnitude < 64) return;
                     HideTip();
                     _audio.Play(Sound.BoardPickup);
-                    ghost = Box(_session.Page, "ghost onboard");
-                    Portrait(ghost, unit.Id);
-                    line = Text(ghost, "", "roleLine");
-                    if (!_mobile)
-                    {
-                        float s = PresentationMath.DesktopBoardScale;
-                        ghost.style.scale = new Scale(new Vector3(s, s, 1));
-                        line.style.scale = new Scale(new Vector3(1f / s, 1f / s, 1));
-                        line.style.transformOrigin = new TransformOrigin(0, 0);
-                    }
-                    BeginRoleHints(unit);
+                    ghost = DragGhost(unit, out line);
                 }
                 var hovered = _destinations.FindLast(x => HitSlot(x, pos));
                 var local = _session.Page.WorldToLocal(hovered != null && hovered.ClassListContains("tile")
@@ -139,7 +157,7 @@ namespace RogueLikeGame.UI
                 Reset();
                 e.StopPropagation();
                 if (!dragging && _longPress == null && cell.worldBound.Contains(e.position)) select();
-                else if (dragging && destination != null && destination != cell)
+                else if (dragging && destination != null && destination != cell && _session.Run.CanDrop(unit, revision))
                     ((Action<RunUnit>)destination.userData)(unit);
             });
             cell.RegisterCallback<PointerCancelEvent>(_ => Reset());
@@ -157,8 +175,11 @@ namespace RogueLikeGame.UI
             var player = State.Players[owner];
             var ally = State.Players[1 - owner];
             int round = State.Round;
+            _cancelPlacement = Close;
             void Close()
             {
+                if (_cancelPlacement != Close) return;
+                _cancelPlacement = null;
                 overlay.RemoveFromHierarchy();
                 _session.Page.SetEnabled(true);
                 FocusFirst();
@@ -207,7 +228,7 @@ namespace RogueLikeGame.UI
                 .ThenBy(u => u.Column).ThenBy(u => u.InstanceId).ToArray();
             if (units.Length > 0)
             {
-                var unit = units[index];
+                var unit = units[Math.Min(index, units.Length - 1)];
                 var pick = Box(modal, "row");
                 Click(pick, "‹", () => Open(owner, (index + units.Length - 1) % units.Length), "relayArrow");
                 string place = unit.OnBench ? "Banc " + (unit.Column + 1) : "Plateau";
@@ -235,17 +256,19 @@ namespace RogueLikeGame.UI
             var overlay = Box(_session.Page.parent, "veil");
             _session.Page.SetEnabled(false);
             var modal = Box(overlay, "summary compact teamPreview");
+            _cancelPlacement = Close;
             Text(modal, "Déplacement · équipe", "title");
             ShowChanges(modal, changes);
             void Close()
             {
+                _cancelPlacement = null;
                 overlay.RemoveFromHierarchy();
                 _session.Page.SetEnabled(true);
                 FocusFirst();
             }
             var buttons = Box(modal, "row sellButtons");
             Click(buttons, T("ui.sell.cancel"), Close, "grow choice").Focus();
-            Click(buttons, "Déplacer", () => { Close(); Send(command); }, "grow primary", quiet: true);
+            Click(buttons, "Déplacer", () => { if (_cancelPlacement != Close) return; Close(); Send(command); }, "grow primary", quiet: true);
         }
 
         // La commande part seulement à l'expiration. Aucun état du moteur à restaurer.
@@ -279,8 +302,10 @@ namespace RogueLikeGame.UI
                 ShowChanges(modal, changes);
             }
             var prompt = Text(modal, T("ui.confirm", name), "detail center");
+            _cancelPlacement = Close;
             void Close()
             {
+                _cancelPlacement = null;
                 overlay.RemoveFromHierarchy();
                 _session.Page.SetEnabled(true);
                 FocusFirst();
@@ -292,6 +317,7 @@ namespace RogueLikeGame.UI
             // Woody (16/12) : une fois la vente validée, elle est immédiate (plus de compte à rebours de 3 s).
             confirm = Click(buttons, T("ui.sell.button", _session.Run.Sale(unit)), () =>
             {
+                if (_cancelPlacement != Close) return;
                 Close();
                 Send(Command.Sell(Me, State.Round, unit.InstanceId));
             }, "grow primary");

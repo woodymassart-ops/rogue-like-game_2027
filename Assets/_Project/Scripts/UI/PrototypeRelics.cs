@@ -307,22 +307,41 @@ namespace RogueLikeGame.UI
         private Label _saleTarget;
         private Button _equipButton;
 
-        private static void StockHeading(VisualElement parent, int count, int max, string hint)
+        private bool _benchFolded;
+        private bool? _chestFolded;
+
+        private VisualElement StockPanel(VisualElement parent, VisualElement headings, int count, int max, bool bench)
         {
-            var heading = Box(parent, "row stockHeading");
-            heading.tooltip = hint;
-            Text(heading, hint, "gold center stockTitle");
-            heading.Add(HudControls.Number($"{count}/{max}", "hudBody"));
+            string title = bench ? "Banc" : "Malle";
+            bool folded = bench ? _benchFolded : _chestFolded ?? count == 0;
+            var heading = Add(headings ?? parent, new Button(), "action stockHeading");
+            var body = Box(parent, bench ? "bench" : "chest");
+            heading.clicked += () =>
+            {
+                _audio.Play(Sound.UiClick);
+                folded = !folded;
+                if (bench) _benchFolded = folded;
+                else _chestFolded = folded;
+                Render();
+            };
+            void Render()
+            {
+                heading.text = title + "\n" + (folded ? "+" : "−") + $"{count}/{max}";
+                heading.tooltip = (folded ? "Déplier " : "Replier ") + title;
+                body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            Render();
+            return body;
         }
+
         private ItemInstance _held;
         private RunUnit _hoverUnit;
 
-        private void Chest(VisualElement side)
+        private void Chest(VisualElement side, VisualElement headings)
         {
-            StockHeading(side, Player.Chest.Count, RunEngine.ChestSize, "Malle");
             if (Player.Loot.Count > 0) Click(_mobile ? _guide : _reserve, "Butin", ShowRelicChoice, "stockLoot");
             if (HasMerchantOffers) Click(_mobile ? _guide : _reserve, "Marchand", ShowMerchant, "stockLoot");
-            _chest = Box(side, "chest");
+            _chest = StockPanel(side, headings, Player.Chest.Count, RunEngine.ChestSize, false);
             for (int i = 0; i < RunEngine.ChestSize; i++)
             {
                 var item = Player.Chest.ElementAtOrDefault(i);
@@ -459,6 +478,7 @@ namespace RogueLikeGame.UI
             HideTip();
             StopAim();
             _held = item;
+            ShowDestinations(null);
             if (_mobile) _rival.style.display = DisplayStyle.None;
             _shop.SetEnabled(false);
             _notice.text = "";
@@ -518,6 +538,7 @@ namespace RogueLikeGame.UI
             _dragIcon = null;
             _detail.RemoveFromHierarchy();
             _chest.RemoveFromClassList("itemValid");
+            ShowDestinations(_session.Selected);
             foreach (var (_, cell) in _unitCells)
             {
                 cell.RemoveFromClassList("itemValid");
