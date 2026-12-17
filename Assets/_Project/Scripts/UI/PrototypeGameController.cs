@@ -171,7 +171,9 @@ namespace RogueLikeGame.UI
             CreateRun(ReferenceSeed);
             Boot("Title / musique");
             Title();
+#if !MANOR_DEMO
             AutoOnline(Environment.GetCommandLineArgs());
+#endif
             Boot("Fin de Start");
         }
 
@@ -184,7 +186,7 @@ namespace RogueLikeGame.UI
         // La scène peut encore référencer la base à sept rounds avant régénération dans l’éditeur.
         private readonly System.Collections.Generic.List<ScriptableObject> _temporaryData = new();
 
-        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false)
+        private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false, bool demoShot = false)
         {
             _speed = players == 1 ? _options.Speed : 1;
             _announcedAct = 0;
@@ -220,7 +222,7 @@ namespace RogueLikeGame.UI
                 second = handshake ? new HeroTree { Hero = 1 } : onlineSeat >= 0 ? _peer.GuestTree :
                     profile?.ForHero(partner) ?? new HeroTree { Hero = partner };
             }
-            _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, RunPlan.Long22.Rounds.Count, rival,
+            _session.Run = new SoloRun(PrototypeManor.CreateEngine(_database, _shooting && demoShot ? 14 : ExpeditionRounds, rival,
                 first.Hero, second?.Hero), seed,
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
                 relicPool, enginePool,
@@ -350,7 +352,9 @@ namespace RogueLikeGame.UI
             if (State.HeroXp == RunState.MaxHeroXp) return $"{name} · niveau maximum";
             int missing = RunState.LevelCost - State.HeroXp % RunState.LevelCost;
             string ult = tree.Hero == 0 && tree.Choice4 == 0 ? ", Ultime +2" : "";
-            return $"{name} · niveau {State.HeroLevel + 1} dans {missing} XP · +35 % PV/ATQ{ult}";
+            int gain = RunEngine.HeroGrowth(Heroes.Id(tree.Hero), State.HeroLevel + 1)
+                - RunEngine.HeroGrowth(Heroes.Id(tree.Hero), State.HeroLevel);
+            return $"{name} · niveau {State.HeroLevel + 1} dans {missing} XP · +{gain} % PV/ATQ{ult}";
         }
 
         private string HeroLevelText()

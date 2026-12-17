@@ -29,10 +29,11 @@ namespace RogueLikeGame.Gameplay.Run
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
         private int BasePercent => Round switch
         {
-            6 => 78,
-            7 => 147,
-            14 => 101,
-            >= 15 and <= 21 => 158 + (Round - 15) * 4,
+            6 => 79,
+            7 => 145,
+            14 => 106,
+            15 => 152,
+            >= 16 and <= 21 => 158 + (Round - 15) * 4,
             22 => 127,
             <= 5 => 116,
             _ => 125

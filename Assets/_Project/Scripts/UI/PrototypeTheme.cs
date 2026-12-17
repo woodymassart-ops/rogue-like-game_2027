@@ -393,7 +393,7 @@ namespace RogueLikeGame.UI
                     float zoom = Mathf.Clamp(ui._options.Scale / 100f * 704 / 720, 1, 1.09f);
                     ui._session.Page.style.scale = new Scale(new Vector3(zoom, zoom, 1));
                 }
-                Text(menu, T("ui.title.tagline"), "crest");
+                Text(menu, ExpeditionRounds == 14 ? "Démo · deux actes · 14 rounds" : T("ui.title.tagline"), "crest");
                 Text(menu, T("ui.title.game"), "logo");
                 bool saved = PlayerPrefs.HasKey(SaveKey);
                 if (saved)
@@ -429,7 +429,9 @@ namespace RogueLikeGame.UI
                 }
                 ui.Click(menu, saved ? "Nouvelle partie" : T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary");
                 ui.Click(menu, "À deux · même écran", () => StartGame(false, false, 2), "choice");
+#if !MANOR_DEMO
                 ui.Click(menu, "À deux · en ligne", ui.OnlineMenu, "choice");
+#endif
                 var departures = Box(menu, "row");
                 ui.Click(departures, "Domaine Steinhart", () => ui.Camp(), "choice grow");
                 ui.Click(departures, "Graine du jour · UTC", () => StartGame(false, true), "choice grow");
@@ -449,7 +451,14 @@ namespace RogueLikeGame.UI
             return seed == 0 ? 1UL : seed;
         }
 
-        private const string SaveKey = "Manor.SoloRun";
+#if MANOR_DEMO
+        private const string ProfilePrefix = "Manor.Demo.";
+        private static readonly int ExpeditionRounds = 14;
+#else
+        private const string ProfilePrefix = "Manor.";
+        private static readonly int ExpeditionRounds = 22;
+#endif
+        private const string SaveKey = ProfilePrefix + "SoloRun";
         private System.Action _menuBack;
 
         private static void ForgetSave()
@@ -467,7 +476,7 @@ namespace RogueLikeGame.UI
         private void ContinueRun()
         {
             if (!_session.Run.TryLoad(PlayerPrefs.GetString(SaveKey), out int cursor,
-                (hero, partner) => Data.PrototypeManor.CreateEngine(_database, Gameplay.Run.RunPlan.Long22.Rounds.Count,
+                (hero, partner) => Data.PrototypeManor.CreateEngine(_database, ExpeditionRounds,
                     new Gameplay.Run.RivalSettings(id => DataFor(id).ToDefinition()), hero, partner)))
             {
                 var panel = MenuPanel(TitleBack);

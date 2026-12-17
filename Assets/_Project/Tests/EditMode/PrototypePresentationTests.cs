@@ -19,7 +19,7 @@ namespace RogueLikeGame.Tests.EditMode
                 var database = PrototypeGenerator.GenerateInMemory(assets);
                 // #157 · vagues recalibrées contre l'équipe fixe de l'outil d'équilibrage.
                 var fingerprints = new[] { "EC3BA66FB624E6CB", "E7AA72CCC4155617", "55EDAF40547E23A5",
-                    "F94539CCF8B9AB5A", "34C180606F206AF8", "C4E2DE48534C8DDB", "B760F778FE35B6A8" };
+                    "F94539CCF8B9AB5A", "34C180606F206AF8", "C4E2DE48534C8DDB", "3ABA073DB7DA4F93" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

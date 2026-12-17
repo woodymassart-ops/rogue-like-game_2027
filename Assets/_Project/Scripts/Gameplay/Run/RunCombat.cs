@@ -283,11 +283,14 @@ namespace RogueLikeGame.Gameplay.Run
         public UnitDefinition PreviousHeroDefinition(RunState state, int owner) =>
             PreparedDefinition(state, state.Players[owner].Units.First(u => u.Hero), owner, Math.Max(1, state.HeroLevel - 1));
 
+        public static int HeroGrowth(string id, int level) =>
+            35 * (level - 1) + (id == "auron" && level == 5 ? 18 : 0);
+
         private UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner, int level)
         {
             var definition = DefinitionOf(unit, owner);
             int bonus = state.Players[owner].Tree.HealthBonus;
-            int growth = unit.Hero ? 35 * (level - 1) : 0;
+            int growth = unit.Hero ? HeroGrowth(definition.Id, level) : 0;
             bonus += growth;
             if (bonus > 0)
             {

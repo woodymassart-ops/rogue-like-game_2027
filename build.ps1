@@ -5,6 +5,7 @@ param(
     [string]$UnityPath,
     [ValidatePattern('\A[0-9]+\.[0-9]+\.[0-9]+\z')]
     [string]$Version,
+    [switch]$Demo,
     [switch]$SkipTests
 )
 
@@ -91,6 +92,7 @@ try {
     if ($Version) {
         $buildArguments += @('-buildVersion', $Version)
     }
+    if ($Demo) { $buildArguments += '-manorDemo' }
     Invoke-Unity 'Windows' $buildArguments
 
     $settings = Join-Path $PSScriptRoot 'ProjectSettings\ProjectSettings.asset'
@@ -104,7 +106,8 @@ try {
     } elseif ($productName -match "^'(.*)'$") {
         $productName = $Matches[1].Replace("''", "'")
     }
-    $outputDirectory = Join-Path $PSScriptRoot 'Builds\Windows'
+    $folder = if ($Demo) { 'Builds\WindowsDemo' } else { 'Builds\Windows' }
+    $outputDirectory = Join-Path $PSScriptRoot $folder
     $executablePath = Join-Path $outputDirectory "$productName.exe"
     if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
         throw "Exécutable Windows introuvable : $executablePath. Voir $(Join-Path $runDirectory 'Windows.log')"

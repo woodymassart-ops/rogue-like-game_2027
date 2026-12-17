@@ -218,8 +218,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         public sealed class Progress
         {
-            public bool Targeted, Deployed, Triggered;
+            public bool Targeted, Deployed, Triggered, TradeCommons;
+            public int Sales, Margin;
+            public readonly Dictionary<(int seat, string id), int> Purchases = new();
             public int Remaining;
+            public readonly int[] VeilLost = new int[3];
             public readonly int[] CombatLosses = new int[3];
 
             public void Observe(CombatResult combat, int act)
@@ -274,6 +277,30 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     report.Record(run, p);
                 }
                 Console.WriteLine($"J{seats} · {report}");
+            }
+        }
+
+        [TestCase(22, false, false), TestCase(14, false, false), TestCase(14, false, true), TestCase(22, true, false)]
+        [Explicit("Contrôle #163 · M0, puis arbitrage des communes")]
+        public void Control163(int last, bool trade, bool fresh)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (int seats in new[] { 1, 2 })
+            {
+                var report = new ProgressReport();
+                var samples = new List<Progress>();
+                for (ulong seed = 2001; seed <= 4000; seed++)
+                {
+                    var p = new Progress { TradeCommons = trade };
+                    var run = new RunSimulation().Play(db, seed, Bot.Raisonnable, rival: rival,
+                        players: seats, retryVariant: 3, relicPool: seats == 1 ? 3 : 10, progress: p, finalRound: last, freshDemo: fresh);
+                    report.Record(run, p);
+                    samples.Add(p);
+                }
+                var veil = Enumerable.Range(0, 3).Select(i => samples.Sum(p => p.VeilLost[i]));
+                Console.WriteLine($"J{seats} · {report} · Voile {string.Join("/", veil)} · " +
+                    $"vendeurs {samples.Count(p => p.Sales > 0)} · ventes {samples.Sum(p => p.Sales)} · marge {samples.Sum(p => p.Margin)}");
             }
         }
 

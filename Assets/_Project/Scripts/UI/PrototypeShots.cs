@@ -364,10 +364,11 @@ namespace RogueLikeGame.UI
                     if (name == "156-code-coop" && (_session.Page.Q<Label>(className: "hostCode")?.text != "B8Z2O0" ||
                         !_session.Page.Query<Button>().ToList().Any(b => b.text == "Copier le code")))
                         throw new InvalidOperationException("Code ou copie absents");
-                    if (name is "06-fin" or "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
+                    bool ending = name is "06-fin" or "163-fin-demo";
+                    if (ending || name is "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
-                        var panel = _session.Page.Q(className: name == "06-fin" ? "ending" : "campDrawer");
-                        if (panel == null || name == "06-fin" &&
+                        var panel = _session.Page.Q(className: ending ? "ending" : "campDrawer");
+                        if (panel == null || ending &&
                             (panel.Q<Label>("campReceipt")?.text.Contains($"+{new RunScore(State).Archives} Archives") != true ||
                              panel.Query<VisualElement>(className: "scoreLine").ToList().Count != 7 ||
                              panel.Q<Label>("scoreTotal") == null || panel.Q<Label>(className: "scoreTip") == null))
@@ -663,6 +664,14 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return DemoEndShot(Capture);
+            if (ExpeditionRounds == 14)
+            {
+                Application.Quit();
+                yield break;
+            }
+            CreateRun(ReferenceSeed);
+            Title();
             string[] tabs = { "son", "video", "jeu", "accessibilite", "donnees" };
             for (int i = 0; i < tabs.Length; i++)
             {
@@ -1327,6 +1336,36 @@ namespace RogueLikeGame.UI
             CloseRelic();
             Equip(Player.Chest.Single(x => x.Id == "razolnilas"), thierry);
             yield return capture("05d-relique-portee");
+        }
+
+        private IEnumerator DemoEndShot(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed, demoShot: true);
+            _lesson = Lesson.Off;
+            _session.Run.Engine.AdvanceRival(State, 14);
+            State.Round = 14;
+            State.HeroXp = RunState.MaxHeroXp;
+            State.MiniBossWins = 1;
+            State.EliteWins = 2;
+            State.Veil = 17;
+            Player.Rank = _session.Run.Engine.MaxRank;
+            GiveUnit("thierry", false, BoardRow.Front, 1).Stars = 3;
+            GiveUnit("brok", false, BoardRow.Front, 2).Stars = 3;
+            GiveUnit("dagslys", false, BoardRow.Back, 1).Stars = 3;
+            GiveUnit("elise", false, BoardRow.Back, 2).Stars = 3;
+            GiveUnit("peikko", false, BoardRow.Back, 3).Stars = 3;
+            SelectDecor(CurrentScene);
+            Send(Command.Ready(0, State.Round));
+            if (_replay != null) FinishReplay();
+            if (State.Phase != RunPhase.Won || State.Round != 14 ||
+                _session.Page.Q<Label>("campReceipt") == null ||
+                !_session.Page.Query<Label>().ToList().Any(l => l.text == "Victoire de démo") ||
+                !_session.Page.Query<Button>().ToList().Any(b => b.text == "Copier version + graine"))
+            {
+                Fail("Fin de démo incomplète");
+                yield break;
+            }
+            yield return capture("163-fin-demo");
         }
 
         /// <summary>Fin de partie (06-fin) : Aurun seul au dernier round avec un point de Voile.</summary>

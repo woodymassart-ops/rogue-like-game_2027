@@ -80,7 +80,11 @@ Chaque combat terminé rapporte **1 XP**, même en cas de défaite. Une élite r
 | 2 | 4 | +35 % | 94 PV · 8 ATQ |
 | 3 | 8 | +70 % | 119 PV · 10 ATQ |
 | 4 | 12 | +105 % | 143 PV · 12 ATQ |
-| 5 | 16 | +140 % | 168 PV · 14 ATQ |
+| 5 | 16 | +158 % pour Aurun, +140 % pour les autres | 180 PV · 15 ATQ |
+
+**#163 · 17 décembre 2026 · Codex.** Au niveau 5, Aurun gagne 18 points supplémentaires de croissance sur ses PV et son ATQ de base. Le dernier palier ajoute donc 53 points. Avec arrondi inférieur, il passe de 168 à 180 PV et de 14 à 15 ATQ. Il rejoint la médiane des recrues 3★ en endurance et garde une attaque inférieure à leur médiane de 20. Son ultime, les niveaux 1 à 4 et les autres héros restent inchangés.
+
+Sur les graines 2 001 à 4 000, le renfort isolé fait passer les victoires M0 de 632 à 646 en solo (+0,70 point) et de 578 à 589 en duo (+0,55 point). Le [contrôle complet](../BALANCE.md) sépare cet effet du réglage des gardiens.
 
 Le premier palier arrive après quatre combats ordinaires ou plus tôt sur la route des élites. Les deux gardiens apportent ensemble six des seize points. Le nombre de combats varie selon les portes. Le niveau maximal est accessible en acte III sans être garanti. Au niveau 5, Aurun dépasse les 120 PV de Rayât 3★ et reste sous ses 20 ATQ. Les talents du Domaine et les objets complètent son rôle.
 

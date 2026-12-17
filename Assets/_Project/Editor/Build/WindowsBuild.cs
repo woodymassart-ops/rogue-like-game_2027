@@ -28,12 +28,15 @@ namespace RogueLikeGame.EditorTools.Build
                     Debug.Log($"Windows build: no enabled scenes. Using {scenes[0]}.");
                 }
 
-                string outputDirectory = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "../Builds/Windows"));
+                bool demo = Environment.GetCommandLineArgs().Contains("-manorDemo");
+                string outputDirectory = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath,
+                    demo ? "../Builds/WindowsDemo" : "../Builds/Windows"));
                 Directory.CreateDirectory(outputDirectory);
                 string executablePath = Path.Combine(outputDirectory, PlayerSettings.productName + ".exe");
                 var options = new BuildPlayerOptions
                 {
                     scenes = scenes,
+                    extraScriptingDefines = demo ? new[] { "MANOR_DEMO" } : Array.Empty<string>(),
                     locationPathName = executablePath,
                     target = BuildTarget.StandaloneWindows64
                 };

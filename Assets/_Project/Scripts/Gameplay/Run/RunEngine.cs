@@ -68,7 +68,7 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             _rival = rival;
-            if (rival != null && finalRound == 22) _rivalFingerprint = Fingerprint(true, rival: true);
+            if (rival != null && (finalRound == 22 || finalRound == 14)) _rivalFingerprint = Fingerprint(true, rival: true);
             _legacyFingerprint = Fingerprint(false);
             _fingerprint = Fingerprint(true);
             // Une somme de poids doit tenir dans NextInt.
@@ -741,6 +741,8 @@ namespace RogueLikeGame.Gameplay.Run
         public int SellValue(RunUnit unit)
         {
             if (unit == null || unit.Hero || unit.Id == null || !_catalog.TryGetValue(unit.Id, out var entry)) return 0;
+            // Deux paires de communes dès R8 : quatre copies réelles sur les neuf de la 3★.
+            if (entry.Cost == 1 && unit.Stars == 3 && unit.GrantedCopies == 5) return 4;
             return SalePrice(unit.Stars, entry.Cost);
         }
 

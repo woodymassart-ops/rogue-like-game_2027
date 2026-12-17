@@ -12,7 +12,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        internal const string CampKey = "Manor.Camp";
+        internal const string CampKey = ProfilePrefix + "Camp";
 
         private static CampProfile ReadCamp()
         {
@@ -164,7 +164,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             if (!_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
-            string receipt = paid ? $"+{profile.LastGain} Archives" : $"+{score.Archives} Archives déjà versées";
+            string receipt = paid ? $"+{profile.LastGain} Archives versées" : $"+{score.Archives} Archives déjà versées";
             Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
 
             if (_shooting) return;

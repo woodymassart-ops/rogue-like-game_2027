@@ -800,16 +800,29 @@ namespace RogueLikeGame.UI
                 {
                     bool won = ui.State.Phase == RunPhase.Won;
                     panel.AddToClassList("ending");
-                    Text(panel, T(won ? "ui.victory.title" : "ui.defeat.title"), "title endTitle");
+                    bool demo = ui._session.Run.Engine.FinalRound == 14;
+                    Text(panel, won && demo ? "Victoire de démo" :
+                        T(won ? "ui.victory.title" : "ui.defeat.title"), "title endTitle");
                     int survivors = ui._session.Run.Combat.Units.Count(u =>
                         u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive);
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
                         $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
                     Text(panel, $"Round {round}   ·   {fact}   ·   {ui.State.Variant}", "muted center");
                     ShowLevel();
-                    if (!won)
-                        ui.Click(panel, "Journal du combat", ui.LastCombat, "choice reportJournal");
                     ui.CampReward(panel);
+                    if (demo && won)
+                        Text(panel, "Ajoute Dernier Rempart à ta liste de souhaits sur Steam pour la suite !", "gold center wrap");
+                    var tools = Box(panel, "row");
+                    if (!won)
+                        ui.Click(tools, "Journal du combat", ui.LastCombat, "choice grow reportJournal");
+                    Button copy = null;
+                    copy = ui.Click(tools, "Copier version + graine", () =>
+                    {
+                        GUIUtility.systemCopyBuffer = $"Dernier Rempart {Application.version} · " +
+                            $"{(demo ? "démo" : "complet")} · {ui.State.Players.Length}J · " +
+                            $"graine {ui.State.Seed} · {ui.State.Variant}";
+                        copy.text = "Version et graine copiées";
+                    }, "choice grow");
                     var options = SoloRun.EndActions(ui.State.Phase, ui._session.Run.Remote, PlayerPrefs.HasKey(SaveKey));
                     if (options.lobby && ui._peer?.Partner != true) ui.CloseOnline();
                     var actions = Box(panel, "row endActions");

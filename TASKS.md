@@ -1,3 +1,9 @@
+> #163 · Codex · relu par Claude · Fait (0.85.0)
+>
+> Démo Windows via `./build.ps1 -Demo`, solo et duo local jusqu’au gardien R14. Profil et reprise séparés du jeu complet, bilan, Archives, invitation Steam et copie version + graine. Sur 2 000 graines par mode, Éveil déclenché dans 81,15 % des parties solo et 96,90 % des duos de contrôle. [Aurun](docs/design/heros-et-progression.md) atteint 180 PV / 15 ATQ au niveau 5. [Mesures par acte et reventes](docs/BALANCE.md) · victoire M0 complète +1,50 point solo et +0,80 duo. Revente des quatre communes plafonnée à 4. Protocole 10, lecture des journaux v3, deux empreintes R7 ajustées pour la courbe.
+>
+> 680 tests EditMode hors Unity réussis. Compilation C# des deux configurations réussie. Scénario PrototypeShots `163-fin-demo` ajouté, victoire vérifiée hors Unity. [Recette à faire](docs/QA/checklist-demo-steam.md) dans Unity et sur deux PC, dont rendu 720p/1080p, presse-papiers et reprise. Aucun PNG généré ou modifié. Identité, sprites, animations et terrain inchangés.
+
 > #160 · Codex · relu par Claude · Fait (0.82.0) — sauf l’échelle entière des sprites, retirée (chevauchements, plus d’écrasement/étirement)
 >
 > XP des portes, paliers et gains d’Aurun, compteurs de fusion et réserve, rappel R8 et copies alliées. Éveil reporté après charme, purification unique, protocole 9 et reprise des anciens journaux concernés au début du combat. [Contrôle sur 4 000 parties](docs/BALANCE.md) avec alternance A/B. 673 tests hors Unity réussis, empreintes conservées. Compilation UI et réseau hors Unity réussie. Dans Unity, vérifier en 720p, 1080p et duo les scénarios PrototypeShots `160-carte-xp`, `160-fusion-compteur`, `160-echelle-entiere` et `03d-camera-duo`. Aucun PNG généré ou modifié, DrawTerrain intact.

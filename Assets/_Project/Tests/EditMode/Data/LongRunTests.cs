@@ -84,6 +84,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 var max = _engine.PreparedDefinition(loaded, hero, seat);
                 state.HeroXp = 0;
                 var start = _engine.PreparedDefinition(state, hero, seat);
+                if (seat == 0)
+                {
+                    Assert.AreEqual("auron", hero.Id);
+                    Assert.AreEqual(180, max.MaxHealth);
+                    Assert.AreEqual(15, max.Attack);
+                }
+                else Assert.AreEqual(start.MaxHealth * 240 / 100, max.MaxHealth);
                 Assert.Greater(max.MaxHealth, start.MaxHealth);
                 Assert.Greater(max.Attack, start.Attack);
             }
@@ -288,7 +295,16 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.IsTrue(_engine.Apply(s, Command.Buy(0, round, 0, stock.Id)).Success);
             }
             var last = p.Units.Single(x => x.Id == stock.Id && x.Stars == expected);
-            if (expected == 3) Assert.AreEqual(5, last.GrantedCopies);
+            if (expected == 3)
+            {
+                Assert.AreEqual(5, last.GrantedCopies);
+                Assert.AreEqual(4, _engine.SellValue(last));
+                if (last.PendingAwakening)
+                    Assert.IsTrue(_engine.Apply(s, Command.ChooseAwakening(0, round, last.InstanceId, 0)).Success);
+                Assert.IsTrue(_engine.Apply(s, Command.Sell(0, round, last.InstanceId)).Success);
+                Assert.AreEqual(30, p.Lueurs);
+                Assert.AreEqual(6, _engine.SellValue(new RunUnit { Id = stock.Id, Stars = 3 }));
+            }
         }
 
         [Test]
@@ -464,11 +480,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
-        [TestCase(6, 47)] // #157
-        [TestCase(7, 89)]
+        [TestCase(6, 48)] // #163
+        [TestCase(7, 88)]
         [TestCase(8, 41)]
-        [TestCase(14, 45)]
-        [TestCase(15, 52)]
+        [TestCase(14, 48)]
+        [TestCase(15, 50)]
         [TestCase(22, 65)]
         public void DuoHealthAndAttackByRound(int round, int expectedHealth)
         {
@@ -620,6 +636,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var loaded = new UI.SoloRun(_engine, 1, _ => throw new System.Exception("Simulation prématurée"));
             Assert.IsFalse(loaded.TryLoad(run.Save(), out _));
             Assert.AreEqual(1UL, loaded.State.Seed);
+        }
+
+        [TestCase(5, 3)]
+        [TestCase(6, 0)]
+        [TestCase(7, 0)]
+        [TestCase(14, 0)]
+        [TestCase(15, 0)]
+        public void PreviousJournalOnlyRestartsOnChangedWaves(int round, int expectedCursor)
+        {
+            UI.SoloRun NewRun() => new UI.SoloRun(_engine, 163, r => PrototypeManor.Enemies(_db, r));
+            var original = NewRun();
+            original.State.Round = round;
+            Assert.IsTrue(original.Apply(Command.Ready(0, round)).Success);
+            string json = original.Save(3).Replace("\"ReplayVersion\":3", "\"ReplayVersion\":2");
+            var restored = NewRun();
+            Assert.IsTrue(restored.TryLoad(json, out int cursor));
+            Assert.AreEqual(expectedCursor, cursor);
+            Assert.AreEqual(original.RunId, restored.RunId);
         }
 
         [Test]

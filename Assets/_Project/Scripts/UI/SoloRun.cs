@@ -44,7 +44,7 @@ namespace RogueLikeGame.UI
         public Lesson SavedLesson { get; private set; }
 
         public string Save(int cursor = 0, Lesson tutorial = Lesson.Off) =>
-            UnityEngine.JsonUtility.ToJson(new Checkpoint { ReplayVersion = 2, Run = State, Id = RunId, Seat = Seat, Cursor = cursor, Tutorial = tutorial });
+            UnityEngine.JsonUtility.ToJson(new Checkpoint { ReplayVersion = 3, Run = State, Id = RunId, Seat = Seat, Cursor = cursor, Tutorial = tutorial });
 
         public static bool MatchesSave(string json, string runId)
         {
@@ -114,7 +114,11 @@ namespace RogueLikeGame.UI
             // Un journal antérieur utilisait une autre courbe de dégâts et des Éveils dès deux étoiles.
             // La v14 initiale ne faisait pas progresser Essence partagée. Ses impacts ont pu changer.
             // Avant #160, le charme pouvait consommer une impulsion et décaler les événements.
-            if (oldJournal || (combat != null && saved.ReplayVersion < 2 &&
+            // #163 modifie quatre vagues et Aurun au niveau 5.
+            if (oldJournal || (combat != null && saved.ReplayVersion < 3 &&
+                (state.Round is 6 or 7 or 14 or 15 || state.HeroLevel == 5 &&
+                    Array.Exists(state.Players, p => p.Tree.Hero == 0))) ||
+                (combat != null && saved.ReplayVersion < 2 &&
                 Array.Exists(state.Players, p => p.Units.Exists(u => !u.OnBench && u.Awakening > 0))) ||
                 (combat != null && saved.ReplayVersion == 0 && state.HeroLevel > 1 &&
                 Array.Exists(state.Players, p => p.Tree.Hero == 0 && p.Tree.Choice4 == 0)))

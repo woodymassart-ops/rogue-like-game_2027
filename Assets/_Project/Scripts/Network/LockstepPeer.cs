@@ -54,7 +54,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 9; // Éveil reporté après charme, purification unique.
+        public const int Protocol = 10; // Courbe, Aurun niveau 5 et revente des communes (#163).
 
         // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
         // distingue aussi deux essais du même round. Seul l'hôte valide les clics.

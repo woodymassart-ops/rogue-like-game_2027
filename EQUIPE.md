@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.84.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.85.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17/12 | Codex + Claude | **0.85.0 livrée** (lot 3 de l’audit) : mode démo (fin après R14, `build.ps1 -Demo`), Aurun 180 PV / 15 ATQ au niveau 5, revente de la fusion assistée plafonnée, courbe R6–R7 et R14–R15 lissée, copie version + graine, checklist démo Steam |
 | 17/12 | Codex + Antigravity (images) + Claude | **0.84.0 livrée** : Sorcière de sang, Ombre d’Orsolf et Prêtre corrompu animés |
 | 17/12 | Codex (images) + Claude | **0.83.0 livrée** : vrais sols de terrain en pixel art (Autel, Ronces, Brume, Source, Givre, Braises, Pierre runique) à la place des ovales colorés, visibles aussi sous les ennemis |
 | 17/12 | Codex + Claude | **0.82.0 livrée** (lot 2 de l’audit) : XP sur les portes de la carte et prochain palier d’Aurun, compteur de fusion « 2/3 » et réserve sur les cartes d’achat, Éveil reporté sous charme, bot de simulation plus réaliste (contrôle 2001–4000 : 31,6 % solo, 28,9 % duo). Échelle entière des sprites retirée par Claude |

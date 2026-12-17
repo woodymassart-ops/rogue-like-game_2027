@@ -1,5 +1,68 @@
 # BALANCE — Chiffrage du prototype
 
+## #163 · Démo et courbe M0 · 17 décembre 2026 · Codex
+
+Chaque ligne couvre 2 000 parties, graines 2 001 à 4 000 incluses. Même protocole que #160, bot raisonnable, Rival 1, E0R3, alternance A/B, Aurun seul ou avec Dagslys, 3 ou 10 reliques. Contrôle hors Découverte sauf mention contraire. Catalogue en mémoire. Reproduction par les cas explicites de `RunSimulation.Control163`. Le témoin utilise la courbe et Aurun de 0.84.0.
+
+### Démo R14
+
+Toutes les parties commencées comptent, même les défaites précoces. Un seul déclenchement allié suffit, identifié par `AwakeningAction >= 0` sur une recrue 3★ hors invocation. Les deux sièges comptent ensemble. Le dernier combat est inclus.
+
+| Profil | Victoires à R14 | Au moins un Éveil |
+|---|---:|---:|
+| Solo de contrôle | 1 577 | 1 623 (81,15 %) |
+| Duo de contrôle | 1 929 | 1 938 (96,90 %) |
+| Solo neuf en Découverte | 1 920 | 1 821 (91,05 %) |
+| Duo neuf Aurun et Fab | 1 919 | 1 939 (96,95 %) |
+
+La cible de 60 % est dépassée sans modifier les portes ni garantir une Taverne. Ces chiffres mesurent le déclenchement dans le moteur. Il reste à observer si les novices le remarquent.
+
+### Victoires à R22 et coût par acte
+
+| Mode | Témoin | Aurun seul modifié | Aurun, courbe et plafond | Écart total |
+|---|---:|---:|---:|---:|
+| Solo | 632 (31,60 %) | 646 (32,30 %) | 662 (33,10 %) | +1,50 pt |
+| Duo | 578 (28,90 %) | 589 (29,45 %) | 594 (29,70 %) | +0,80 pt |
+
+Après le renfort, le réglage de la courbe ajoute 0,80 point en solo et 0,25 en duo. Le bot de contrôle ne revend pas les fusions. Les écarts restent sous les seuils sur cet échantillon.
+
+Les cellules donnent les **éliminations / points de Voile perdus**. Mesure juste avant et après application de chaque résultat, revanches comprises. On compte uniquement les baisses, limitées au solde disponible, avant la résolution des mystères. Les soins ne compensent pas les pertes antérieures.
+
+| Mode | I · R1–7 | II · R8–14 | III · R15–22 |
+|---|---:|---:|---:|
+| Solo témoin | 1 / 3 303 | 335 / 20 689 | 1 032 / 31 000 |
+| Solo #163 | 1 / 3 322 | 422 / 23 653 | 915 / 26 656 |
+| Duo témoin | 0 / 2 286 | 49 / 6 346 | 1 373 / 42 023 |
+| Duo #163 | 0 / 2 416 | 71 / 7 320 | 1 335 / 40 831 |
+
+Coefficients de base R6/R7 de 78/147 à 79/145, R14/R15 de 101/158 à 106/152. En solo neuf hors Découverte, les multiplicateurs entiers passent de 53/101 à 54/100 et de 69/109 à 73/104. Les autres salles gardent leur réglage. Un essai à 87/141 faisait perdre ou annuler 91 combats solo sur 974 à R6 contre 64 sur 2 064 à R7. La correction plus légère conserve la hiérarchie solo.
+
+| Combats perdus ou nuls / combats joués | R6 élite | R7 | R14 | R15 |
+|---|---:|---:|---:|---:|
+| Solo témoin | 47/989 | 116/2 115 | 615/2 279 | 885/1 664 |
+| Solo #163 | 51/998 | 114/2 113 | 922/2 499 | 604/1 577 |
+| Duo témoin | 94/1 046 | 10/2 010 | 105/2 056 | 968/1 951 |
+| Duo #163 | 107/1 063 | 10/2 010 | 204/2 133 | 877/1 929 |
+
+En solo, le taux de perte passe de 36,89 % à 38,30 % entre R14 et R15, contre 26,99 % à 53,19 % auparavant. Le prix du lissage est visible en acte II, avec 87 éliminations solo supplémentaires. En duo, le gardien R7 reste beaucoup plus facile que l’élite. Le saut R14–15 diminue mais reste marqué (9,56 % à 45,46 %). Les visites ne figurent pas dans les dénominateurs.
+
+### Revente assistée
+
+Dès R8, deux communes à 1 lueur forment une 2★ qui se revend 2. Sa marge est nulle. Quatre communes forment en réalité une **3★** par fusion de deux paires. Cinq copies sur les neuf sont offertes. La revente à 6 dégageait donc 2 lueurs.
+
+Le bot dédié dépense son épargne dès R8, privilégie les communes à plein tarif déjà présentes puis les nouvelles, et revend dès la quatrième acquisition suivie. Chaque série démarre sans exemplaire détenu. Il joue les offres, limites de banc, relances et revenants du moteur. La marge directe des ventes conclues soustrait les quatre achats, sans attribuer les relances partagées ni les invendus à une vente. Elle mesure le gain de la combine, pas le solde de toute la partie. Les deux sièges sont cumulés par partie.
+
+| Mode | Parties avec vente | Ventes avant | Marge cumulée | Moyenne par départ | Ventes après | Marge après |
+|---|---:|---:|---:|---:|---:|---:|
+| Solo | 1 250 (62,50 %) | 6 035 | +12 070 | +6,035 | 5 466 | 0 |
+| Duo | 1 093 (54,65 %) | 3 012 | +6 024 | +3,012 | 2 810 | 0 |
+
+Le seuil de +5 est dépassé en solo. Les deux modes plafonnent cette revente à 4. La 3★ ordinaire reste à 6. Le contrôle avant plafond se reproduit sur les mêmes paramètres en retirant uniquement le cas spécial de `SellValue`.
+
+### Compatibilité
+
+Le protocole passe à 10. Les anciens journaux concernés redémarrent au début du combat (lecture v3, sauvegarde v14). Les deux empreintes modifiées correspondent à R7 dans les tests de présentation et de combat, après le passage de 147 à 145. Même issue et même durée pour la formation de référence. Les empreintes R1–6, historiques et de catalogue sont conservées.
+
 ## #160 · Progression et défaites par acte · 17 décembre 2026 · Codex
 
 Contrôle indépendant `RunSimulation.Control160`, graines 2 001 à 4 000 incluses dans chaque mode. Base générée en mémoire, bot raisonnable, Rival 1, M0, E0R3, profil neuf hors Découverte. Aurun seul avec 3 reliques dans la réserve, ou avec Dagslys et 10 reliques. Les deux modes utilisent les mêmes graines. Le bot alterne A et B séparément pour les Éveils et les mystères, en commençant par A sur graine paire et B sur graine impaire. En rencontre, les deux sièges proposent le même choix. Si le moteur le refuse, le bot essaie l’autre, puis passe. Les graines et la stratégie ont changé depuis #159, ce qui empêche d’isoler l’effet du charme par comparaison directe.

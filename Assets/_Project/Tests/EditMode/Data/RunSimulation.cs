@@ -16,6 +16,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         [TestCase(1)]
         [TestCase(2)]
+        public void DemoStopsAfterSecondGuardianAndPaysOnce(int players)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var run = Play(db, 2001, Bot.Raisonnable, reload: true, rival: rival, players: players,
+                retryVariant: 3, relicPool: players == 1 ? 3 : 10, finalRound: 14);
+            Assert.NotNull(run.Rival);
+            Assert.AreEqual(14, run.Round);
+            Assert.AreEqual(2, run.MiniBossWins);
+            Assert.AreEqual(RunPhase.Won, run.Phase);
+            var profile = CampProfile.New();
+            Assert.IsTrue(profile.Settle("demo", run));
+            Assert.IsFalse(profile.Settle("demo", run));
+            Assert.AreEqual(6, profile.Archives);
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
         public void BranchingCampaignReachesDuke(int players)
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
@@ -890,11 +908,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
             HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
             int relicPool = -1, int engineItemPool = -1, string starterItem = null, int starsVariant = 0, int retryVariant = 0,
-            Action<RunState, CombatResult, bool> track = null, Progress progress = null)
+            Action<RunState, CombatResult, bool> track = null, Progress progress = null, int finalRound = 22, bool freshDemo = false)
         {
             _nextAwakening = _nextMystery = (int)(seed & 1);
-            int? partner = players == 2 ? (tree.Hero == 0 ? 1 : 0) : (int?)null;
-            RunEngine Engine() => PrototypeManor.CreateEngine(db, 22, rival, tree.Hero, partner);
+            int? partner = players == 2 ? (freshDemo ? 4 : tree.Hero == 0 ? 1 : 0) : (int?)null;
+            if (freshDemo) discovery = CampProfile.New().UseDiscovery(players);
+            RunEngine Engine() => PrototypeManor.CreateEngine(db, finalRound, rival, tree.Hero, partner);
             var engine = Engine();
             int pool = relicPool >= 0 ? relicPool : (starter.HasValue || bot == Bot.Archetype ? RunEngine.TotalRelics : 0);
             var state = engine.Create(seed, players, challengeMode, threat, discovery, pool, engineItemPool, starsVariant, retryVariant);
@@ -929,7 +948,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                                 Slot = r > 1 && threat >= 4 ? Math.Max(0, Array.IndexOf(state.Players[i].RelicChoices,
                                     ExpeditionRelic.GromvirWhistle)) : 0
                             }).Success);
-                if (reload && r == 15)
+                if (reload && r == Math.Min(finalRound, 15))
                 {
                     state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
                     engine = Engine();
@@ -966,7 +985,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 track?.Invoke(state, result, engine.Plan[r].Retry);
                 hashes?.Add(result.Fingerprint);
                 before = Gold();
+                int beforeCombat = state.Veil;
                 var applied = engine.ApplyCombatResult(state, result);
+                if (progress != null) progress.VeilLost[sample.Act - 1] += Math.Max(0, beforeCombat - state.Veil);
                 if (!applied.Success) throw new InvalidOperationException(applied.Error);
                 ResolveEncounter(engine, state);
                 if (_audit != null && state.Rival.Interest == 5) _audit.Peak++;
@@ -1233,11 +1254,44 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (fodder != null && p.Chest.Count + fodder.Items.Count <= RunEngine.ChestSize)
                     Send(Command.Sell(player, r, fodder.InstanceId));
             }
+            if (progress?.TradeCommons == true && r >= 8) savings = 0;
             while (bot != Bot.Idiot && p.Lueurs > 0)
             {
                 bool fill = p.Units.Count(u => !u.Hero) < RunEngine.RecruitCapacity(state.Players.Length, p.Rank);
                 int budget = fill || !smart ? p.Lueurs : p.Lueurs - savings;
                 if (budget <= 0) break;
+                // #163 : priorité aux communes à plein tarif, sans relance supplémentaire.
+                if (progress?.TradeCommons == true && r >= 8)
+                {
+                    bool bought = false;
+                    foreach (int slot in Enumerable.Range(0, p.Offers.Length)
+                        .Where(i => engine.PairFusion(state, p.Offers[i]))
+                        .OrderByDescending(i => p.Units.Count(u => u.Id == p.Offers[i])))
+                    {
+                        string id = p.Offers[slot];
+                        if (engine.UnitPrice(state, p, id) != 1) continue;
+                        var key = (player, id);
+                        if (!p.Units.Any(u => u.Id == id)) progress.Purchases[key] = 0;
+                        if (!progress.Purchases.TryGetValue(key, out int paid)) continue;
+                        if (!engine.Apply(state, Command.Buy(player, r, slot, id)).Success) continue;
+                        bought = true;
+                        progress.Purchases[key] = paid + 1;
+                        var unit = p.Units.FirstOrDefault(u => u.Id == id && u.Stars == 3 && u.GrantedCopies == 5);
+                        foreach (var pending in RunEngine.PendingAwakenings(p))
+                            Send(Command.ChooseAwakening(player, r, pending.InstanceId, NextAwakening()));
+                        if (unit != null && paid == 3)
+                        {
+                            int before = p.Lueurs;
+                            if (engine.Apply(state, Command.Sell(player, r, unit.InstanceId)).Success)
+                            {
+                                progress.Sales++;
+                                progress.Margin += p.Lueurs - before - 4;
+                            }
+                        }
+                        break;
+                    }
+                    if (bought) continue;
+                }
                 var slots = Enumerable.Range(0, p.Offers.Length)
                     .Where(i => !string.IsNullOrEmpty(p.Offers[i]) && engine.UnitPrice(state, p, p.Offers[i]) <= budget)
                     .Where(i => !coordinate || player == 0 || !state.Players[0].Units.Any(u => u.Id == p.Offers[i]))
