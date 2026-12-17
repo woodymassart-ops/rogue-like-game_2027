@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 using Unity.Collections;
 using Unity.Networking.Transport;
@@ -19,14 +17,11 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class RelayLink : IMessageLink
     {
-        private const int Chunk = 1000;
+        private readonly RelayBuffers _buffers = new RelayBuffers();
         private NetworkDriver _driver;
         private NetworkPipeline _pipe;
         private NetworkConnection _connection;
         private readonly bool _host;
-        private readonly Queue<byte[]> _outbox = new Queue<byte[]>();
-        private readonly Queue<string> _inbox = new Queue<string>();
-        private readonly List<byte> _partial = new List<byte>();
         private bool _closed;
 
         public string JoinCode { get; private set; }
@@ -84,25 +79,10 @@ namespace RogueLikeGame.Network
 
         public void Send(string message)
         {
-            if (_closed) return;
-            byte[] bytes = Encoding.UTF8.GetBytes(message);
-            for (int at = 0; at < bytes.Length || at == 0; at += Chunk)
-            {
-                int size = Math.Min(Chunk, bytes.Length - at);
-                var packet = new byte[size + 1];
-                packet[0] = (byte)(at + size >= bytes.Length ? 1 : 0); // 1 : dernier morceau du message
-                Array.Copy(bytes, at, packet, 1, size);
-                _outbox.Enqueue(packet);
-                if (bytes.Length == 0) break;
-            }
+            if (!_closed && _connection.IsCreated) _buffers.Send(message);
         }
 
-        public bool TryReceive(out string message)
-        {
-            if (_inbox.Count > 0) { message = _inbox.Dequeue(); return true; }
-            message = null;
-            return false;
-        }
+        public bool TryReceive(out string message) => _buffers.TryReceive(out message);
 
         public void Tick()
         {
@@ -120,29 +100,26 @@ namespace RogueLikeGame.Network
             {
                 if (type == NetworkEvent.Type.Data)
                 {
-                    bool last = reader.ReadByte() == 1;
-                    while (reader.GetBytesRead() < reader.Length) _partial.Add(reader.ReadByte());
-                    if (last)
-                    {
-                        _inbox.Enqueue(Encoding.UTF8.GetString(_partial.ToArray()));
-                        _partial.Clear();
-                    }
+                    var packet = new byte[reader.Length];
+                    for (int i = 0; i < packet.Length; i++) packet[i] = reader.ReadByte();
+                    _buffers.Receive(packet);
                 }
                 else if (type == NetworkEvent.Type.Disconnect)
                 {
+                    _buffers.Clear();
                     _connection = default;
-                    if (!_host) _closed = true; // l'hôte garde sa place ouverte pour une reconnexion
+                    if (!_host) Close(); // l'hôte garde sa place ouverte pour une reconnexion
                     return;
                 }
             }
 
-            while (_outbox.Count > 0 && IsOpen)
+            while (_buffers.Next != null && IsOpen)
             {
                 if (_driver.BeginSend(_pipe, _connection, out DataStreamWriter writer) != 0) break; // file pleine : on réessaiera
-                byte[] packet = _outbox.Peek();
+                byte[] packet = _buffers.Next;
                 foreach (byte b in packet) writer.WriteByte(b);
                 if (_driver.EndSend(writer) < 0) break;
-                _outbox.Dequeue();
+                _buffers.Sent();
             }
         }
 
@@ -150,6 +127,7 @@ namespace RogueLikeGame.Network
         {
             if (_closed) return;
             _closed = true;
+            _buffers.Clear();
             if (_driver.IsCreated)
             {
                 if (_connection.IsCreated) _driver.Disconnect(_connection);

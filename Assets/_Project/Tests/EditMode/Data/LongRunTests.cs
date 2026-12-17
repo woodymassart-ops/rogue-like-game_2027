@@ -570,6 +570,120 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return result;
         }
 
+        [TestCase(RunPhase.Won)]
+        [TestCase(RunPhase.Lost)]
+        public void OnlineSettlementPreservesAnotherCheckpointEvenIfAlreadyPaid(RunPhase phase)
+        {
+            var local = new UI.SoloRun(_engine, 42, null);
+            local.State.Round = 8;
+            var saved = local.Save();
+            var remote = new UI.SoloRun(_engine, 42, null, 2);
+            remote.State.Phase = phase;
+            var profile = CampProfile.New();
+            foreach (bool paid in new[] { true, false })
+            {
+                Assert.AreEqual(paid, profile.Settle(remote.RunId, remote.State));
+                Assert.IsFalse(UI.SoloRun.MatchesSave(saved, remote.RunId));
+            }
+            Assert.IsTrue(UI.SoloRun.MatchesSave(saved, local.RunId));
+            Assert.IsTrue(UI.SoloRun.MatchesSave(saved.Replace(local.RunId, ""), remote.RunId));
+            var loaded = new UI.SoloRun(_engine, 1, null);
+            Assert.IsTrue(loaded.TryLoad(saved, out _));
+            Assert.AreEqual(8, loaded.State.Round);
+        }
+
+        [TestCase(RunPhase.Preparation, false, false, false, false, false)]
+        [TestCase(RunPhase.Combat, true, true, false, false, false)]
+        [TestCase(RunPhase.Lost, true, true, false, true, false)]
+        [TestCase(RunPhase.Won, true, false, false, true, false)]
+        [TestCase(RunPhase.Won, false, true, true, false, true)]
+        [TestCase(RunPhase.Lost, false, false, true, false, false)]
+        public void EndActionsRespectModeAndSave(RunPhase phase, bool online, bool saved, bool retry, bool lobby, bool confirm)
+        {
+            Assert.AreEqual((retry, lobby, confirm), UI.SoloRun.EndActions(phase, online, saved));
+        }
+
+        [TestCase("absent")]
+        [TestCase("double")]
+        [TestCase("collision")]
+        public void InvalidDeploymentIsRejectedBeforeSimulation(string problem)
+        {
+            var run = new UI.SoloRun(_engine, 159, null);
+            var p = run.Player;
+            var hero = p.Units.Single();
+            if (problem == "absent") p.Units.Clear();
+            else p.Units.Add(new RunUnit { Hero = problem == "double", Id = problem == "double" ? hero.Id : "brok",
+                Row = hero.Row, Column = problem == "double" ? (hero.Column + 1) % RunEngine.ColumnsPerPlayer : hero.Column,
+                InstanceId = run.State.NextUnitId++ });
+            p.Ready = true;
+            run.State.Phase = RunPhase.Combat;
+            var loaded = new UI.SoloRun(_engine, 1, _ => throw new System.Exception("Simulation prématurée"));
+            Assert.IsFalse(loaded.TryLoad(run.Save(), out _));
+            Assert.AreEqual(1UL, loaded.State.Seed);
+        }
+
+        [Test]
+        public void LegacyAurunCombatRestartsPlaybackWithoutLosingTheRun()
+        {
+            UI.SoloRun NewRun() => new UI.SoloRun(_engine, 159, round => PrototypeManor.Enemies(_db, round));
+            var original = NewRun();
+            original.State.HeroXp = RunState.LevelCost;
+            Assert.IsTrue(original.Apply(Command.Ready(0, 1)).Success);
+            string json = original.Save(3);
+            var restored = NewRun();
+            Assert.IsTrue(restored.TryLoad(json, out int current));
+            Assert.AreEqual(3, current);
+            Assert.IsTrue(restored.TryLoad(json.Replace("ReplayVersion", "ignored"), out int previous));
+            Assert.AreEqual(0, previous);
+            Assert.AreEqual(original.RunId, restored.RunId);
+            Assert.AreEqual(original.Combat.Fingerprint, restored.Combat.Fingerprint);
+        }
+
+        [Test]
+        public void AurunScalesOnlySharedEssence()
+        {
+            var state = _engine.Create(159);
+            var player = state.Players[0];
+            UnitDefinition Hero() => _engine.PreparedDefinition(state, player.Units.Single(), 0);
+            for (int level = 1; level <= 5; level++)
+            {
+                state.HeroXp = (level - 1) * RunState.LevelCost;
+                CollectionAssert.AreEqual(new[] { 14 + 2 * (level - 1), 10 + 2 * (level - 1) },
+                    Hero().Ultimate.Effects.Select(e => e.Flat));
+            }
+            player.Tree = HeroTree.WithChoices(4, 1, 1, 1, 1);
+            Assert.AreEqual(14, Hero().Ultimate.Effects[0].Flat);
+            player.Tree = HeroTree.WithChoices(4, 1, 1, 1, 2);
+            Assert.AreEqual(6, Hero().Ultimate.Effects[0].Flat);
+        }
+
+        [TestCase(1, 1)]
+        [TestCase(1, 30)]
+        [TestCase(7, 30)]
+        public void DefeatKeepsTheCauseAndExplainsTheActualReward(int round, int veil)
+        {
+            var run = new UI.SoloRun(_engine, 159, _ => PrototypeManor.Enemies(_db, 7), retryVariant: 3);
+            run.State.Round = round;
+            run.State.Veil = veil;
+            Assert.IsTrue(run.Apply(Command.Ready(0, round)).Success);
+            Assert.IsTrue(run.Finish().Success);
+            Assert.IsNotEmpty(run.State.DefeatCause);
+            if (veil == 1)
+            {
+                Assert.AreEqual(RunPhase.Lost, run.State.Phase);
+                CollectionAssert.Contains(new RunScore(run.State).Tips, run.State.DefeatCause);
+                Assert.IsNotEmpty(run.Combat.Events);
+            }
+            else if (round == 1) Assert.AreEqual("Tu avances en salle 2", run.DefeatNextStep());
+            else
+            {
+                StringAssert.Contains("Même gardien, tentative 2", run.DefeatNextStep());
+                StringAssert.Contains("+4 lueurs", run.DefeatNextStep());
+                StringAssert.Contains("1 relance", run.DefeatNextStep());
+                StringAssert.Contains("+8 %", run.DefeatNextStep());
+            }
+        }
+
         [Test]
         public void BossDefeat_DoesNotAdvanceRound()
         {

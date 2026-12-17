@@ -163,7 +163,7 @@ namespace RogueLikeGame.UI
                 Text(panel, "Archives non versées · profil indisponible", "error");
                 return;
             }
-            if (!_shooting) ForgetSave();
+            if (!_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
             string receipt = paid ? $"+{profile.LastGain} Archives" : $"+{score.Archives} Archives déjà versées";
             Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
 

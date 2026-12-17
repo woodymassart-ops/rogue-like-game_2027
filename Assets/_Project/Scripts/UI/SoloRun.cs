@@ -37,14 +37,46 @@ namespace RogueLikeGame.UI
         {
             public RunState Run;
             public string Id;
-            public int Cursor, Seat;
+            public int Cursor, Seat, ReplayVersion;
             public Lesson Tutorial;
         }
 
         public Lesson SavedLesson { get; private set; }
 
         public string Save(int cursor = 0, Lesson tutorial = Lesson.Off) =>
-            UnityEngine.JsonUtility.ToJson(new Checkpoint { Run = State, Id = RunId, Seat = Seat, Cursor = cursor, Tutorial = tutorial });
+            UnityEngine.JsonUtility.ToJson(new Checkpoint { ReplayVersion = 1, Run = State, Id = RunId, Seat = Seat, Cursor = cursor, Tutorial = tutorial });
+
+        public static bool MatchesSave(string json, string runId)
+        {
+            if (string.IsNullOrEmpty(json)) return false;
+            try
+            {
+                var saved = UnityEngine.JsonUtility.FromJson<Checkpoint>(json);
+                return saved?.Run != null && (string.IsNullOrEmpty(saved.Id) || saved.Id == runId);
+            }
+            catch (ArgumentException) { return false; }
+        }
+
+        public static (bool retry, bool lobby, bool confirmRetry) EndActions(RunPhase phase, bool online, bool hasSave)
+        {
+            bool ended = phase is RunPhase.Won or RunPhase.Lost;
+            return (ended && !online, ended && online, ended && !online && hasSave);
+        }
+
+        public string CatchUp(IReadOnlyList<Command> log)
+        {
+            for (int i = 0; i < log.Count; i++)
+            {
+                if (State.Phase == RunPhase.Combat)
+                {
+                    var finish = Finish();
+                    if (!finish.Success) return $"Rattrapage interrompu avant la commande {i + 1} · {finish.Error}";
+                }
+                var applied = Apply(log[i]);
+                if (!applied.Success) return $"Rattrapage interrompu à la commande {i + 1} · {applied.Error}";
+            }
+            return null;
+        }
 
         public bool TryLoad(string json, out int cursor, Func<int, int?, RunEngine> engineForHeroes = null)
         {
@@ -80,7 +112,10 @@ namespace RogueLikeGame.UI
                 combat = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
             }
             // Un journal antérieur utilisait une autre courbe de dégâts et des Éveils dès deux étoiles.
-            if (oldJournal) saved.Cursor = 0;
+            // La v14 initiale ne faisait pas progresser Essence partagée. Ses impacts ont pu changer.
+            if (oldJournal || (combat != null && saved.ReplayVersion == 0 && state.HeroLevel > 1 &&
+                Array.Exists(state.Players, p => p.Tree.Hero == 0 && p.Tree.Choice4 == 0)))
+                saved.Cursor = 0;
             if (saved.Cursor > (combat?.Events.Count ?? 0)) return false;
             _engine = engine;
             Seat = saved.Seat;
@@ -114,6 +149,19 @@ namespace RogueLikeGame.UI
             if (result.Success && State.Phase == RunPhase.Combat)
                 Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Wave));
             return result;
+        }
+
+        public string DefeatNextStep()
+        {
+            if (State.Attempt == 0) return $"Tu avances en salle {State.Round}";
+            string text = $"Même gardien, tentative {State.Attempt + 1}";
+            if (State.Compensation)
+            {
+                text += $" · +{State.CompensationLights} lueurs incluses";
+                if (Player.BonusFreeRolls > 0) text += " · 1 relance offerte";
+            }
+            if (State.Determination > 0) text += $" · Détermination +{State.Determination} % PV et ATQ";
+            return text;
         }
 
         public CommandResult Finish()

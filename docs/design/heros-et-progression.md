@@ -66,7 +66,7 @@ Aurun (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, 
 | **1** | 4 Archives | **Élément** | **Flamme** — Aurun devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana. | **Néant** — Aurun devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
 | **2** | 8 Archives | **Lances** | **Lances de portée** — Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant). | **Lances de braise** — Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ). | Avant · mêlée (6 ATQ) |
 | **3** | 12 Archives | **Garde** | **Rempart du Domaine** — Son Défensif protège ses voisins (14 bouclier) et provoque 20 tics. | **Élan tactique** — Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier. | Garde du Faucon (20 bouclier sur soi, 0 mana) |
-| **4** | 16 Archives | **Ultime** | **Jugement en ligne** — Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin. | **Lien d’essence** — Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ). | Essence partagée (14 dégâts + 10 soin sur soi) |
+| **4** | 16 Archives | **Ultime** | **Jugement en ligne** — Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin. | **Lien d’essence** — Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ). | Essence partagée inflige 14 dégâts et rend 10 PV à Aurun au niveau 1. Chaque niveau ajoute 2 dégâts et 2 PV de soin, soit 22 dégâts et 18 PV au niveau 5. |
 
 La partie conserve les choix actifs au départ. L’arbre ne donne ni Lueurs ni relance gratuite. Flamme et Élan tactique réunis donnent 40 mana initial. La race du héros reste dans les textes et le catalogue ; le moteur l’ignore pour les familles raciales.
 
@@ -90,7 +90,7 @@ La sauvegarde de partie v14 enregistre `HeroXp`. Pour une v13 du catalogue préc
 
 ### #157 · Plafond méta PV (+15 %) et déblocages de variété · 17 décembre 2026 · Codex
 
-Pour respecter le principe du GDD (« variété, pas puissance brute ») et éviter de bloquer les nouveaux joueurs (auparavant 6,8–8,6 % de victoires sur profil vierge), le bonus PV méta (`HeroTree.HealthBonus`) est **plafonné à +15 %** au lieu de +41 % :
+Pour respecter le principe du GDD (« variété, pas puissance brute ») et éviter de bloquer les nouveaux joueurs (auparavant 6,8–8,6 % de victoires sur profil vierge), le bonus PV méta (`HeroTree.HealthBonus`) est **plafonné à +15 %** :
 
 - **Salle d’armes (4 paliers d’arbre)** : **+2 % PV** par palier acquis (+8 % max), en plus des options exclusives modifiables gratuitement.
 - **Domaine (7 améliorations réparties sur 3 bâtiments)** : **+1 % PV** par amélioration (+7 % max, total plafonné à **+15 %**), et chaque amélioration débloque désormais une **option de variété** réutilisant les systèmes existants :
@@ -111,7 +111,7 @@ Pour respecter le principe du GDD (« variété, pas puissance brute ») et évi
 
 ### #133 · Progression du Domaine (historique, remplacé par #157) · 15 décembre 2026 · Codex
 
-Dans la Salle d’armes, chaque palier acquis ajoute 5 % de PV au héros et à ses recrues, même si son option est désactivée. Les sept améliorations du Domaine coûtent successivement 4, 4, 8, 6, 8, 6 et 6 Archives et ajoutent chacune 3 % de PV. Les bonus s’additionnent avant arrondi inférieur sur les PV après étoiles. Le maximum est de +41 %. Réinitialiser l’arbre retire ses bonus et rend les Archives correspondantes. Le Domaine reste acquis. En duo, chaque joueur apporte ses propres bonus à ses unités.
+Dans la Salle d’armes, chaque palier acquis ajoute 2 % de PV au héros et à ses recrues, même si son option est désactivée. Les sept améliorations du Domaine coûtent successivement 4, 4, 8, 6, 8, 6 et 6 Archives et ajoutent chacune 1 % de PV. Les bonus s’additionnent avant arrondi inférieur sur les PV après étoiles. Le maximum est de +15 %. Réinitialiser l’arbre retire ses bonus et rend les Archives correspondantes. Le Domaine reste acquis. En duo, chaque joueur apporte ses propres bonus à ses unités.
 
 Une défaite rapporte 1 Archive dès R1, 2 à R3, 4 à R10 et 8 à R22. Une victoire en rapporte 9. Le score et son multiplicateur de Menace restent affichés séparément. Les deux premières parties solo en Menace 0 conservent Découverte par défaut.
 

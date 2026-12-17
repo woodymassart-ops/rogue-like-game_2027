@@ -348,6 +348,21 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < state.Players.Length; i++)
             {
                 var p = state.Players[i];
+                if (p.Units == null || p.Units.Count(u => u?.Hero == true) != (_heroes[i] == null ? 0 : 1))
+                    return invalid;
+                var occupied = new HashSet<(BoardRow, int)>();
+                var bench = new HashSet<int>();
+                foreach (var unit in p.Units)
+                {
+                    if (unit == null) return invalid;
+                    if (unit.OnBench)
+                    {
+                        if (unit.Hero || (uint)unit.Column >= BenchSize || !bench.Add(unit.Column)) return invalid;
+                        continue;
+                    }
+                    if ((uint)(unit.Column - i * ColumnsPerPlayer) >= ColumnsPerPlayer ||
+                        (uint)unit.Row > 1 || !occupied.Add((unit.Row, unit.Column))) return invalid;
+                }
                 if (state.ChallengeMode != 2 && p.Pacts.Count != 0 ||
                     p.Pacts.Count > 3 || p.Pacts.Distinct().Count() != p.Pacts.Count ||
                     p.Pacts.Any(x => !Enum.IsDefined(typeof(Pact), x)) || (uint)p.Debt > 3 ||
@@ -358,7 +373,7 @@ namespace RogueLikeGame.Gameplay.Run
                         state.Round is not (1 or 8 or 15) || p.Ready || !p.Choices.SequenceEqual(PactOffers(state, i)))) return invalid;
                 if (state.ChallengeMode == 2 && state.Events?.Pending == 0 &&
                     p.Pacts.Count + (p.Choices.Length > 0 ? 1 : 0) != Plan[state.Round].Act) return invalid;
-                if (p?.Units == null || p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != PlayerState.ShopSlots || p.Locked?.Length != PlayerState.ShopSlots ||
+                if (p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != PlayerState.ShopSlots || p.Locked?.Length != PlayerState.ShopSlots ||
                     (!string.IsNullOrEmpty(p.RequestedCopy) && !_catalog.ContainsKey(p.RequestedCopy)) ||
                     (state.Players.Length == 1 && (p.RelayUsed || !string.IsNullOrEmpty(p.RequestedCopy))) ||
                     (p.OfferedUnitId != 0 && (!p.RelayUsed || !p.Units.Any(u => u != null &&

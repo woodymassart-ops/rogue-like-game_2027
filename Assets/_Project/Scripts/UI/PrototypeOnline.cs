@@ -153,15 +153,19 @@ namespace RogueLikeGame.UI
                 {
                     StartOnlineRun(seed, host: false);
                     // Rattrapage : rejouer tout le journal reçu, combats compris (déterministe).
-                    foreach (var command in log)
+                    string error = _session.Run.CatchUp(log);
+                    if (error != null)
                     {
-                        if (State.Phase == RunPhase.Combat) _session.Run.Finish();
-                        _session.Run.Apply(command);
+                        CloseOnline();
+                        OnlineMenu();
+                        Notice(error);
+                        return;
                     }
                     // Resume peut vider les commandes en attente et déclencher le combat.
                     if (State.Phase == RunPhase.Combat) BeginReplay();
                     else Prepare();
                     _peer.Resume(log.Count);
+                    if (_autoPlay) _session.Page.schedule.Execute(AutoBuy).ExecuteLater(500);
                 };
             }
             catch (Exception e)
@@ -212,7 +216,7 @@ namespace RogueLikeGame.UI
 
         // L’invité peut encore lire le bilan du combat quand l’hôte tranche le mystère.
         // Laisser la commande en file jusqu’à l’ouverture de sa scène et de son bilan.
-        private bool CanApplyOnline() => _session.Run != null && State.Phase != RunPhase.Combat && _replay == null &&
+        private bool CanApplyOnline() => _session.Run != null && State.Phase == RunPhase.Preparation && _replay == null &&
             (Me == 0 || State.Events.Pending == 0 || _guestResult != null);
 
         private void StartOnlineRun(ulong seed, bool host)
@@ -261,7 +265,6 @@ namespace RogueLikeGame.UI
                 Debug.Log("[Coop] allié connecté");
                 AutoBuy();
             };
-            peer.Welcomed += (s, l) => _session.Page.schedule.Execute(AutoBuy).ExecuteLater(500);
             peer.Welcomed += (s, l) => Debug.Log($"[Coop] bienvenue graine {s} · {l.Count} commandes");
             peer.Desynced += reason =>
             {
@@ -271,12 +274,19 @@ namespace RogueLikeGame.UI
             };
             peer.Disconnected += () =>
             {
+                if (_peer != peer) return; // Rattrapage déjà interrompu, conserver son diagnostic.
+                // Le bilan reste consultable indépendamment de la présence du partenaire.
+                if (State.Phase is RunPhase.Won or RunPhase.Lost)
+                {
+                    CloseOnline();
+                    return;
+                }
                 // Une candidature refusée ne doit pas déclencher le remplacement de l’allié.
                 if (peer.IsHost && !started) return;
                 if (!_netAlertPlayed) { _netAlertPlayed = true; _audio.Play(Sound.RunVeilLoss, pitch: 1.26f, gainDb: -6f); }
                 _session.Page.SetEnabled(true);
                 _partnerGone = peer.IsHost;
-                if (_partnerGone && _replay != null)
+                if (_replay != null)
                 {
                     _speeds.Clear();
                     BuildPlaybackControls();

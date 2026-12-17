@@ -266,6 +266,133 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [Test]
+        public void InvalidFramesLeaveTheNextSequenceAvailable()
+        {
+            var duo = Start(159);
+            duo.Pump();
+            foreach (string frame in new[] { "CMD|0", "CMD|-1|{}", "CMD|0|{", "CMD|0|null",
+                "CMD|0|{}", "CMD|2147483648|{}", "SUM|x|abc", "SUM|0", "PLAYBACK|0|x|1|0" })
+                duo.GuestLink.Inject(frame);
+            duo.HostLink.Inject("REQ|{");
+            duo.Pump();
+            Assert.IsEmpty(duo.GuestPeer.Log);
+            Assert.IsTrue(duo.HostPeer.Submit(BuyFirst(duo.Host, 0)).Success);
+            duo.Pump();
+            Assert.AreEqual(1, duo.GuestPeer.Log.Count);
+            Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest));
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [TestCase("WELCOME|159")]
+        [TestCase("WELCOME|159|{")]
+        [TestCase("WELCOME|-1|{}")]
+        public void IncompleteWelcomeNeverStartsTheRun(string frame)
+        {
+            var (_, guest) = MemoryLink.Pair();
+            var peer = new LockstepPeer(false, guest, "v", "", 0, _ => default);
+            peer.Welcomed += (_, __) => Assert.Fail("Accueil incomplet accepté.");
+            guest.Inject(frame);
+            peer.Pump();
+            Assert.IsNotEmpty(peer.Refusal);
+            Assert.IsFalse(peer.Joined);
+            Assert.AreEqual(0UL, peer.Seed);
+        }
+
+        [Test]
+        public void HostDepartureLeavesTheGuestsFinalJournalReadable()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var run = new SoloRun(_engine, 159, _ => PrototypeManor.Enemies(db, 7, 2), 2) { Seat = 1 };
+            var (host, guest) = MemoryLink.Pair();
+            var peer = new LockstepPeer(false, guest, "v", "", 0, run.Apply);
+            run.Link = peer;
+            run.State.Veil = 1;
+            guest.Inject("WELCOME|159|" + JsonUtility.ToJson(new Wrapper
+            {
+                Commands = new[] { Command.Ready(0, 1), Command.Ready(1, 1) }
+            }));
+            peer.Welcomed += (_, log) =>
+            {
+                Assert.IsNull(run.CatchUp(log));
+                peer.Resume(log.Count);
+            };
+            peer.Pump();
+            Assert.IsTrue(run.Finish().Success);
+            Assert.AreEqual(RunPhase.Lost, run.State.Phase);
+            var actions = SoloRun.EndActions(run.State.Phase, run.Remote, true);
+            host.Close();
+            peer.Pump();
+            Assert.IsFalse(peer.Partner);
+            Assert.IsTrue(actions.lobby);
+            Assert.IsFalse(actions.retry);
+            var replay = new CombatReplay(run.Combat);
+            while (replay.Step()) { }
+            Assert.AreEqual(run.Combat.Events.Count, replay.Cursor);
+        }
+
+        [Test]
+        public void InterruptedWelcomeCannotPrefixTheNextConnection()
+        {
+            var buffers = new RelayBuffers();
+            buffers.Send("ancien");
+            buffers.Receive(buffers.Next);
+            buffers.Sent();
+            buffers.Send("WELCOME|1|" + new string('é', 1500));
+            buffers.Receive(buffers.Next);
+            buffers.Sent();
+            Assert.NotNull(buffers.Next);
+            buffers.Clear();
+            Assert.IsNull(buffers.Next);
+            Assert.IsFalse(buffers.TryReceive(out _));
+
+            var command = Command.Ready(0, 1);
+            command.ExpectedUnitId = new string('é', 1500);
+            string welcome = "WELCOME|159|" + JsonUtility.ToJson(new Wrapper { Commands = new[] { command } });
+            buffers.Send(welcome);
+            while (buffers.Next != null)
+            {
+                buffers.Receive(buffers.Next);
+                buffers.Sent();
+            }
+            Assert.IsTrue(buffers.TryReceive(out var message));
+            Assert.AreEqual(welcome, message);
+            Assert.IsFalse(buffers.TryReceive(out _));
+            var host = _engine.Create(159, 2);
+            Assert.IsTrue(_engine.Apply(host, command, online: true).Success);
+            var guest = new SoloRun(_engine, 159, null, 2);
+            var (_, client) = MemoryLink.Pair();
+            var peer = new LockstepPeer(false, client, "v", host.CatalogFingerprint, 0, guest.Apply);
+            guest.Link = peer;
+            peer.Welcomed += (_, log) =>
+            {
+                Assert.IsNull(guest.CatchUp(log));
+                peer.Resume(log.Count);
+            };
+            client.Inject(message);
+            peer.Pump();
+            Assert.IsTrue(peer.Joined);
+            Assert.AreEqual(LockstepPeer.Checksum(host), LockstepPeer.Checksum(guest.State));
+        }
+
+        [Test]
+        public void CatchUpStopsBeforeTheCommandAfterAStaleRound()
+        {
+            var run = new SoloRun(_engine, 159, null, 2);
+            string error = run.CatchUp(new[] { Command.Ready(0, 1), Command.Ready(1, 2), Command.Ready(1, 1) });
+            StringAssert.Contains("commande 2", error);
+            Assert.IsTrue(run.Player.Ready);
+            Assert.IsFalse(run.State.Players[1].Ready);
+        }
+
+        [Test]
+        public void CatchUpStopsOnRefusedCombat()
+        {
+            var run = new SoloRun(_engine, 159, null);
+            run.State.Phase = RunPhase.Combat;
+            StringAssert.Contains("avant la commande 1", run.CatchUp(new[] { Command.Ready(0, 1) }));
+        }
+
+        [Test]
         public void DuplicateAndOutOfOrderCommandsAreHandled()
         {
             var (host, guest) = MemoryLink.Pair();

@@ -256,7 +256,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         // Les données et les textes conservent la race. Seule la copie de combat est neutre.
         // Un choix par palier. Les apports de mana de Flamme et d’Élan se cumulent.
-        private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree)
+        private static UnitDefinition HeroDefinition(UnitDefinition u, HeroTree tree, int level = 1)
         {
             if (u == null) return null;
             if (u.Id is "fab" or "lysanne" or "yunnah") return Guardian(u, tree);
@@ -305,6 +305,15 @@ namespace RogueLikeGame.Gameplay.Run
             }
 
             var ultimate = u.Ultimate;
+            if (level > 1 && u.Id == "auron" && tree.Choice4 == 0 && ultimate?.Effects.Count == 2 &&
+                ultimate.Effects[0].Kind == EffectKind.Damage && ultimate.Effects[1].Kind == EffectKind.Heal)
+            {
+                int bonus = 2 * (level - 1);
+                var hit = ultimate.Effects[0];
+                var heal = ultimate.Effects[1];
+                ultimate = ultimate.With(effects: new[] { SkillEffect.Damage(hit.Percent, hit.Flat + bonus, hit.Scope),
+                    SkillEffect.Heal(heal.Percent, heal.Flat + bonus, heal.Scope) });
+            }
             if (tree.Choice4 == 1)
             {
                 ultimate = new SkillDefinition("Jugement en ligne", SkillTrigger.ManaFull,

@@ -294,7 +294,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (!unit.Hero) return definition;
             var player = state.Players[owner];
-            return HeroDefinition(player.Camp.Customize(definition), player.Tree);
+            return HeroDefinition(player.Camp.Customize(definition), player.Tree, state.HeroLevel);
         }
 
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
@@ -608,21 +608,17 @@ namespace RogueLikeGame.Gameplay.Run
         {
             if (result.EndReason == CombatEndReason.TimeLimit)
                 return "Le temps a expiré avant la chute de l’ennemi.";
+            int silence = result.SilencePercent();
+            if (silence >= 25) return $"Le Silence a infligé {silence} % des dégâts subis.";
             var front = new HashSet<int>(result.Units.Where(u => u.Side == CombatSide.Player &&
                 !u.IsSummon && u.StartRow == BoardRow.Front).Select(u => u.Id));
             int turns = 0, collapse = -1;
-            long silence = 0, damage = 0;
             foreach (var e in result.Events)
             {
                 if (e.Type == CombatEventType.TurnStarted) turns++;
                 if (e.Type == CombatEventType.UnitDied && front.Remove(e.Target) && front.Count == 0)
                     collapse = turns;
-                if (e.Type != CombatEventType.Damage || result.Units[e.Target].Side != CombatSide.Player) continue;
-                damage += e.Amount;
-                if ((e.Flags & CombatEventFlags.Silence) != 0) silence += e.Amount;
             }
-            if (silence > 0 && silence * 4 >= damage)
-                return $"Le Silence a infligé {100 * silence / damage} % des dégâts subis.";
             if (collapse >= 0 && collapse * 2 <= turns)
                 return $"Ton premier rang est tombé après {collapse} tours sur {turns}.";
             int left = result.CountSurvivors(CombatSide.Enemy);
@@ -700,7 +696,7 @@ namespace RogueLikeGame.Gameplay.Run
                         kills++;
                 scaleRewards[seat] = Math.Min(2, kills);
             }
-            state.DefeatCause = !won && line.Retry ? ExplainDefeat(result) : "";
+            state.DefeatCause = won ? "" : ExplainDefeat(result);
             if (state.Veil == 0 || (won && state.Round >= FinalRound))
             {
                 state.Phase = won ? RunPhase.Won : RunPhase.Lost;

@@ -191,14 +191,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 w.Ultimate, w.ManaPerAttack, w.ManaPerHitTaken);
         }
 
-        // #157 · Aurun aux niveaux 1 puis 2, adversaires à la puissance du round.
+        // #159 · Dès R5, Aurun niveau 2 lance Essence partagée à 16 dégâts et 12 soins.
         [TestCase(1, CombatOutcome.Victory, 90, "0397E2492AD0FD6C")]
         [TestCase(2, CombatOutcome.Victory, 120, "A93405F014423351")]
         [TestCase(3, CombatOutcome.Victory, 100, "70E9EA06AA01DB23")]
         [TestCase(4, CombatOutcome.Victory, 144, "1AD1A722044B29DC")]
-        [TestCase(5, CombatOutcome.Victory, 225, "BFB64DCFB369E36C")]
-        [TestCase(6, CombatOutcome.Victory, 180, "513A24DE6B339A48")]
-        [TestCase(7, CombatOutcome.Defeat, 380, "8CBC1BDABE0CD998")]
+        [TestCase(5, CombatOutcome.Victory, 225, "6693A648E860CED8")]
+        [TestCase(6, CombatOutcome.Victory, 168, "EB760F4E3F8E81A0")]
+        [TestCase(7, CombatOutcome.Defeat, 380, "359BFD3E8CD1B0EA")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

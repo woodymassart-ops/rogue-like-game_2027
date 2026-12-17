@@ -106,7 +106,7 @@ Les 22 rounds se répartissent en trois actes fixes. La graine détermine les it
 
 ### 3.3 Méta-progression
 
-Au Domaine Steinhart, les Archives permettent de développer les bâtiments et l’arbre des héros. La progression débloque des choix et augmente les PV du groupe, jusqu’à +41 % au total. Les deux premiers héros disponibles sont Aurun Steinhart et Fab.
+Au Domaine Steinhart, les Archives permettent de développer les bâtiments et l’arbre des héros. La progression débloque des choix et augmente les PV du groupe, jusqu’à +15 % au total. Les deux premiers héros disponibles sont Aurun Steinhart et Fab.
 
 ### 3.4 Dévoilement progressif (mode Découverte)
 

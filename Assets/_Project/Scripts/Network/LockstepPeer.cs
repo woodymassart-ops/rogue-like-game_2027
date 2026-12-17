@@ -54,7 +54,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 7;
+        public const int Protocol = 8; // Essence partagée évolue avec le niveau.
 
         // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
         // distingue aussi deux essais du même round. Seul l'hôte valide les clics.
@@ -179,10 +179,14 @@ namespace RogueLikeGame.Network
         {
             _link.Tick();
             if (_link.IsOpen) _wasOpen = true;
-            while (_link.TryReceive(out string message)) Handle(message);
-            Flush();
+            while (_link.IsOpen && Refusal == null && _link.TryReceive(out string message)) Handle(message);
+            if (_link.IsOpen) Flush();
             if (_wasOpen && !_link.IsOpen)
             {
+                _requests.Clear();
+                _ahead.Clear();
+                _mine.Clear();
+                _theirs.Clear();
                 _wasOpen = false;
                 Partner = false;
                 _skipMask = 0;
@@ -230,12 +234,13 @@ namespace RogueLikeGame.Network
                 if (!_ahead.TryGetValue(next, out var command)) break;
                 _ahead.Remove(next);
                 var result = _apply(command);
-                _log.Add(command);
                 if (!result.Success)
                 {
+                    Joined = false;
                     Desynced?.Invoke($"Commande {next} refusée chez l'invité : {result.Error}");
                     return;
                 }
+                _log.Add(command);
                 AfterApply(next, command);
                 Applied?.Invoke(command, result);
             }
@@ -259,6 +264,7 @@ namespace RogueLikeGame.Network
 
         private void Handle(string message)
         {
+            if (string.IsNullOrEmpty(message)) return;
             string[] part = message.Split('|');
             switch (part[0])
             {
@@ -272,6 +278,7 @@ namespace RogueLikeGame.Network
                         if (!_initialized)
                         {
                             HeroTree tree;
+                            if (!ObjectJson(part[4])) { _link.Send(Join("REFUSE", "Arbre illisible.")); return; }
                             try { tree = JsonUtility.FromJson<HeroTree>(part[4]); }
                             catch (ArgumentException) { _link.Send(Join("REFUSE", "Arbre illisible.")); return; }
                             if (!tree.Valid) { _link.Send(Join("REFUSE", "Arbre invalide.")); return; }
@@ -292,24 +299,27 @@ namespace RogueLikeGame.Network
                         PartnerJoined?.Invoke();
                     }
                     break;
-                case "WELCOME" when !IsHost && part.Length >= 3:
+                case "WELCOME" when !IsHost && !Partner:
+                    if (part.Length < 3) { Refusal = "Accueil incomplet."; return; }
                     if (!ulong.TryParse(part[1], NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed))
                     { Refusal = "Graine invalide."; return; }
-                    Seed = seed;
+                    string json = Rest(part, 2);
+                    if (!ObjectJson(json)) { Refusal = "Préparation illisible."; return; }
                     CommandLog snapshot;
-                    try { snapshot = JsonUtility.FromJson<CommandLog>(Rest(part, 2)); }
+                    try { snapshot = JsonUtility.FromJson<CommandLog>(json); }
                     catch (ArgumentException) { Refusal = "Préparation illisible."; return; }
-                    if (snapshot == null || (uint)snapshot.StarsVariant > 3 || (uint)snapshot.RetryVariant > 3 || !snapshot.HostTree.Valid || !snapshot.GuestTree.Valid ||
+                    if (snapshot?.Commands == null || Array.Exists(snapshot.Commands, c => !ValidCommand(c)) ||
+                        (uint)snapshot.StarsVariant > 3 || (uint)snapshot.RetryVariant > 3 || !snapshot.HostTree.Valid || !snapshot.GuestTree.Valid ||
                         snapshot.HostTree.Hero == snapshot.GuestTree.Hero ||
                         (uint)snapshot.Threat > 5) { Refusal = "Préparation invalide."; return; }
+                    Seed = seed;
                     StarsVariant = snapshot.StarsVariant;
                     RetryVariant = snapshot.RetryVariant;
                     Threat = snapshot.Threat;
                     HostTree = snapshot.HostTree;
                     GuestTree = snapshot.GuestTree;
-                    var received = snapshot.Commands ?? Array.Empty<Command>();
                     _log.Clear();
-                    _log.AddRange(received);
+                    _log.AddRange(snapshot.Commands);
                     Partner = true;
                     Welcomed?.Invoke(Seed, _log);
                     break;
@@ -326,26 +336,27 @@ namespace RogueLikeGame.Network
                     // Le CMD du second Prêt peut précéder ce message dans le même lot.
                     Flush();
                     if (part[1] != _log.Count.ToString(CultureInfo.InvariantCulture) ||
-                        !int.TryParse(part[2], out int hostSpeed) || !ValidSpeed(hostSpeed) ||
-                        !int.TryParse(part[3], out int guestSpeed) || !ValidSpeed(guestSpeed) ||
-                        !int.TryParse(part[4], out int mask) || (uint)mask > 3) break;
+                        !Number(part[2], out int hostSpeed) || !ValidSpeed(hostSpeed) ||
+                        !Number(part[3], out int guestSpeed) || !ValidSpeed(guestSpeed) ||
+                        !Number(part[4], out int mask) || (uint)mask > 3) break;
                     _speeds[0] = hostSpeed;
                     _speeds[1] = guestSpeed;
                     _skipMask = mask;
                     PlaybackChanged?.Invoke();
                     break;
-                case "REQ" when IsHost && part.Length >= 2:
+                case "REQ" when IsHost && Partner && part.Length >= 2:
                     var request = FromJson(Rest(part, 1));
                     if (request == null) break;
                     request.PlayerId = 1; // l'invité ne joue que pour son siège
                     _requests.Enqueue(request);
                     break;
                 case "CMD" when !IsHost && part.Length >= 3:
-                    int seq = int.Parse(part[1], CultureInfo.InvariantCulture);
-                    if (seq >= _log.Count && !_ahead.ContainsKey(seq)) _ahead[seq] = FromJson(Rest(part, 2));
-                    break; // doublon ou déjà joué : ignoré
+                    if (!Partner || !Number(part[1], out int seq) || seq < _log.Count || _ahead.ContainsKey(seq)) break;
+                    var command = FromJson(Rest(part, 2));
+                    if (command != null) _ahead[seq] = command;
+                    break;
                 case "SUM" when part.Length >= 3:
-                    int at = int.Parse(part[1], CultureInfo.InvariantCulture);
+                    if (!Partner || !Number(part[1], out int at) || part.Length != 3 || part[2].Length == 0) break;
                     _theirs[at] = part[2];
                     Compare(at);
                     break;
@@ -363,10 +374,23 @@ namespace RogueLikeGame.Network
             public Command[] Commands;
         }
 
+        private static bool Number(string value, out int number) =>
+            int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out number);
+
+        private static bool ObjectJson(string value) => value.Length >= 2 && value[0] == '{' && value[value.Length - 1] == '}';
+
+        private static bool ValidCommand(Command command) => command != null && command.Round > 0 &&
+            (uint)command.PlayerId < 2 && command.Kind != CommandKind.None && Enum.IsDefined(typeof(CommandKind), command.Kind);
+
         private static string ToJson(Command command) => JsonUtility.ToJson(command);
         private static Command FromJson(string json)
         {
-            try { return JsonUtility.FromJson<Command>(json); }
+            if (!ObjectJson(json)) return null;
+            try
+            {
+                var command = JsonUtility.FromJson<Command>(json);
+                return ValidCommand(command) ? command : null;
+            }
             catch (ArgumentException) { return null; }
         }
 

@@ -573,11 +573,16 @@ namespace RogueLikeGame.UI
                 var speaker = group.OrderByDescending(x => x.Definition.MaxHealth).First().Definition;
                 Text(history, speaker.Name + " " + Story(speaker.Id, "line"), "historyLine");
             }
+            if (_replay == null)
+            {
+                int silence = _session.Run.Combat.SilencePercent();
+                if (silence > 0) Text(history, $"Silence · {silence} % des dégâts subis", "historyLine");
+            }
             var replay = new CombatReplay(_session.Run.Combat);
             while ((_replay == null || replay.Cursor < _replay.Cursor) && replay.Step())
                 if (!string.IsNullOrEmpty(replay.Message))
                 {
-                    string entry = T("ui.combat.tick", replay.Time) + " · " + replay.Message;
+                    string entry = T("ui.combat.tick", replay.Time) + " · " + replay.JournalMessage;
                     if (replay.StepEffect is EffectKind effectKind)
                     {
                         var line = Box(history, "row historyLine");

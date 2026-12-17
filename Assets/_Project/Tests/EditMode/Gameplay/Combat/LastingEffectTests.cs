@@ -22,6 +22,17 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Unit("cible", hp, attack, speed: 4, armor: armor);
 
         [Test]
+        public void SilenceShareIncludesPoisonButNotEnemyLosses()
+        {
+            var ult = Skill(SkillTrigger.ManaFull, TargetRule.EnemyMelee, Lasting(Poison, 8, 1));
+            var enemy = Unit("source", 100, 0, speed: 6, maxMana: 500, startingMana: 500, ultimate: ult);
+            var result = Run(new CombatSettings(silenceStartTime: 40, timeLimit: 45),
+                Place(Target(attack: 0), CombatSide.Player, BoardRow.Front, 0),
+                Place(enemy, CombatSide.Enemy, BoardRow.Front, 0));
+            Assert.AreEqual(20, result.SilencePercent(), "2 PV perdus par Silence et 8 par poison.");
+        }
+
+        [Test]
         public void WeakerMarkReplacesPowerAndDurationIncludingPoison()
         {
             var result = Cast(Target(), Lasting(Mark, 100, 4), Lasting(Mark, 25, 1),

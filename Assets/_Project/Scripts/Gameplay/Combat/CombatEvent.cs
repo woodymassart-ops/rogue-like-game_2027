@@ -141,6 +141,15 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Damage, Heal, ShieldGained, ManaChanged, Stunned, SilenceTick, DefensiveFailed, CombatStarted, StatChanged.</summary>
         public EffectKind Effect => (EffectKind)Value;
 
+        // Variation effective, hors bouclier et soins excédentaires.
+        public int HealthChange => Type switch
+        {
+            CombatEventType.Damage => -Amount,
+            CombatEventType.Heal => Amount,
+            CombatEventType.EffectTick => Value2,
+            _ => 0
+        };
+
         public int Amount { get { return Value; } }
 
         /// <summary>Damage : part absorbée par le bouclier.</summary>

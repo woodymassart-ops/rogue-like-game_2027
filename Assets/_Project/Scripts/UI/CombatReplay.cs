@@ -80,7 +80,10 @@ namespace RogueLikeGame.UI
         public int Cursor { get; private set; }
         public long Time { get; private set; }
         public int Actor { get; private set; } = -1;
+        private readonly HashSet<int> _announced = new HashSet<int>();
+        public string AwakeningName { get; private set; }
         public string Message { get; private set; }
+        public string JournalMessage { get; private set; }
         public EffectKind? StepEffect { get; private set; }
         // Les événements portent les PV effectifs, hors absorption et soins excédentaires.
         public static (int dealt, int healed, int taken) Totals(IEnumerable<CombatEvent> events, int id)
@@ -88,13 +91,7 @@ namespace RogueLikeGame.UI
             int dealt = 0, healed = 0, taken = 0;
             foreach (var e in events)
             {
-                int change = e.Type switch
-                {
-                    Damage => -e.Amount,
-                    Heal => e.Amount,
-                    EffectTick => e.Value2,
-                    _ => 0
-                };
+                int change = e.HealthChange;
                 if (change < 0)
                 {
                     if (e.Actor == id && e.Target != id) dealt -= change;
@@ -134,6 +131,7 @@ namespace RogueLikeGame.UI
             StepEffect = null;
             Assistant = null;
             ComboName = null;
+            AwakeningName = null;
             _struck.Clear();
             foreach (var piece in Pieces)
             {
@@ -162,6 +160,7 @@ namespace RogueLikeGame.UI
                     (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == EffectTick || next.Type == Damage || next.Type == Heal))) break;
             } while (Cursor < _result.Events.Count);
             Message = string.Join("   /   ", messages);
+            JournalMessage = AwakeningName == null ? Message : string.Join("\n", messages);
             return true;
         }
 
@@ -221,6 +220,11 @@ namespace RogueLikeGame.UI
                     BeginAction(e);
                     _pieces[e.Actor].Acting = true;
                     var unit = _pieces[e.Actor].Unit;
+                    if (unit.Awakening?.Slot == e.Slot && _announced.Add(e.Actor))
+                    {
+                        AwakeningName = unit.Awakening.Name;
+                        messages.Add($"{unit.Name} · Éveil · {AwakeningName}");
+                    }
                     string skill = e.Slot switch
                     {
                         SkillSlot.Ultimate => _pieces[e.Actor].CurrentUltimate?.Name,

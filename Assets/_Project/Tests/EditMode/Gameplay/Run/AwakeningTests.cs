@@ -311,6 +311,16 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 var result = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
                 Assert.Greater(result.Events.Count(e => e.Type == CombatEventType.SkillUsed && e.TargetCount == 2), 0,
                     "Le rebond touche deux cibles.");
+                var replay = new RogueLikeGame.UI.CombatReplay(result);
+                int announcements = 0;
+                while (replay.Step())
+                {
+                    if (replay.AwakeningName == null) continue;
+                    Assert.AreEqual(Bounce.Name, replay.AwakeningName);
+                    StringAssert.Contains("Éveil · Rebond\n", replay.JournalMessage);
+                    announcements++;
+                }
+                Assert.AreEqual(1, announcements);
                 return result.Fingerprint;
             }
 

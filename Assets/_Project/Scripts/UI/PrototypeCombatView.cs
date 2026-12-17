@@ -29,7 +29,7 @@ namespace RogueLikeGame.UI
 
         private void BuildPlaybackControls()
         {
-            if (_peer != null && !_partnerGone)
+            if (_peer?.Partner == true)
             {
                 _onlineSpeed = Click(_speeds, "", () =>
                     _peer.ChooseSpeed(_peer.MySpeed == 4 ? 1 : _peer.MySpeed * 2), "battleSkip");
@@ -677,9 +677,14 @@ namespace RogueLikeGame.UI
         {
             var idle = Frames(p.Unit.Id)[0];
             int height = idle == null ? 64 : Head(idle.texture) - Feet(idle.texture);
-            void Pop(string value, string kind, int offset)
+            void Pop(string value, string kind, int offset, bool awakening = false)
             {
                 var number = Text(cell, value, "impact " + kind);
+                if (awakening)
+                {
+                    number.style.fontSize = 17;
+                    number.style.left = number.style.right = -80;
+                }
                 if (offset == 0 && p.Tick.HasValue) number.style.color = EffectColor(p.Tick.Value);
                 number.pickingMode = PickingMode.Ignore;
                 _animate += () =>
@@ -696,6 +701,8 @@ namespace RogueLikeGame.UI
                 ShowAssistant(cell, anchor, _replay.Assistant.Unit.Id);
                 Pop(_replay.ComboName, "ward", -12);
             }
+            if (_replay.AwakeningName != null && p.Id == _replay.Caster)
+                Pop(_replay.AwakeningName, "ward", _replay.Assistant == null ? -12 : -40, awakening: true);
             if (p.Impact != null && (!p.Hit || _options.Numbers))
                 Pop(p.Impact + (p.Critical ? " !" : ""), p.Hit ? "damage" : "heal", 0);
             if (p.ShieldDelta != 0) Pop($"{p.ShieldDelta:+0;-0}", "ward", 28);
@@ -799,7 +806,11 @@ namespace RogueLikeGame.UI
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
                         $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
                     Text(panel, $"Round {round}   ·   {fact}   ·   {ui.State.Variant}", "muted center");
+                    if (!won)
+                        ui.Click(panel, "Journal du combat", ui.LastCombat, "choice reportJournal");
                     ui.CampReward(panel);
+                    var options = SoloRun.EndActions(ui.State.Phase, ui._session.Run.Remote, PlayerPrefs.HasKey(SaveKey));
+                    if (options.lobby && ui._peer?.Partner != true) ui.CloseOnline();
                     var actions = Box(panel, "row endActions");
                     ui.Click(actions, "Domaine", () =>
                     {
@@ -807,7 +818,20 @@ namespace RogueLikeGame.UI
                         ui.CreateRun(ReferenceSeed);
                         ui.Camp();
                     }, "primary");
-                    ui.Click(actions, T("ui.end.retry"), () => ui.Restart(ui.State.Seed), "choice");
+                    if (options.lobby)
+                        ui.Click(actions, "Retour au salon", () =>
+                        {
+                            ui.CloseOnline();
+                            ui.CreateRun(ReferenceSeed);
+                            ui.OnlineMenu();
+                        }, "choice");
+                    if (options.retry)
+                        ui.Click(actions, T("ui.end.retry"), () =>
+                        {
+                            void Retry() => ui.Restart(ui.State.Seed);
+                            if (options.confirmRetry) ui.ConfirmMenu("Remplacer la partie sauvegardée ?", "Réessayer", Retry, ui.Title);
+                            else Retry();
+                        }, "choice");
                     ui.Click(actions, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
                     return;
                 }
@@ -829,8 +853,8 @@ namespace RogueLikeGame.UI
                 {
                     Text(panel, string.IsNullOrEmpty(ui.State.DefeatCause)
                         ? T("ui.result.flavor." + outcome) : ui.State.DefeatCause, "detail");
-                    if (ui.State.Compensation)
-                        Text(panel, $"Compensation incluse · +{ui.State.CompensationLights} lueurs et une relance offerte", "gold");
+                    if (result != CombatOutcome.Victory)
+                        Text(panel, ui._session.Run.DefeatNextStep(), "gold center wrap");
                     var line = ui._session.Run.Engine.Plan[round];
                     if (line.Halt && result == CombatOutcome.Victory)
                         Text(panel, $"Grande halte · Prime de {line.Bonus} lueurs incluse · Relique au choix", "hint");

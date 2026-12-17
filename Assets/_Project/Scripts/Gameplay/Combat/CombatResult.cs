@@ -98,6 +98,19 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Empreinte FNV-1a 64 du journal (voir CombatFingerprint).</summary>
         public ulong Fingerprint { get; }
 
+        /// <summary>Part des PV perdus par les joueurs imputable au Silence, invocations comprises.</summary>
+        public int SilencePercent()
+        {
+            long silence = 0, damage = 0;
+            foreach (var e in Events)
+            {
+                if (e.HealthChange >= 0 || Units[e.Target].Side != CombatSide.Player) continue;
+                damage -= e.HealthChange;
+                if ((e.Flags & CombatEventFlags.Silence) != 0) silence -= e.HealthChange;
+            }
+            return damage == 0 ? 0 : (int)(100 * silence / damage);
+        }
+
         /// <summary>Unités non invoquées encore debout dans un camp (pour la perte de Voile, GDD §4.7).</summary>
         public int CountSurvivors(CombatSide side)
         {

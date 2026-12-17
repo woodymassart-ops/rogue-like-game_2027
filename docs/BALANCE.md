@@ -1,5 +1,18 @@
 # BALANCE — Chiffrage du prototype
 
+## #159 · Essence partagée · 17 décembre 2026 · Codex
+
+Aurun gagne 2 dégâts et 2 PV de soin par niveau après le premier, de 14/10 à 22/18. Les deux ultimes de remplacement gardent leurs valeurs.
+
+Mesure hors Unity avec `RunSimulation.Play`, base générée en mémoire, bot raisonnable, Rival 1, M0, E0R3, profil sans achat et hors Découverte. Même panel de graines 10 001 à 12 000 par mode et par version. La réserve compte 3 reliques en solo et 10 en duo avec Dagslys.
+
+| Mode | Témoin | Avec progression | Écart |
+|---|---:|---:|---:|
+| Solo | 574/2 000 (28,70 %) | 599/2 000 (29,95 %) | +1,25 pt |
+| Duo | 501/2 000 (25,05 %) | 517/2 000 (25,85 %) | +0,80 pt |
+
+Les deux écarts respectent la marge de 3 points. Sur la base sérialisée du dépôt, seuls les journaux de référence des salles 5 à 7 changent, au niveau 2. La salle 6 dure 168 tics au lieu de 180. Les vainqueurs restent identiques. Les annotations d’Éveil sont ajoutées à la lecture, après calcul de l’empreinte.
+
 ## #157 · Visites, héros et Éveils · 17 décembre 2026 · Codex
 
 ### Parties complètes
