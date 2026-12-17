@@ -6,6 +6,7 @@ Rangées : idle 4, attack 5, hit 2, death 4, ultimate 4 ; personnage tourné ver
 """
 import json, sys, uuid, shutil
 from pathlib import Path
+import os
 from PIL import Image
 
 CLIPS = [("idle", 4), ("attack", 5), ("hit", 2), ("death", 4), ("ultimate", 4)]
@@ -66,7 +67,7 @@ OUTLINE = (17, 12, 38, 255)  # contour sombre des sprites du jeu (PrototypeGlyph
 COLORS = 40  # les sprites nets du jeu ont ~48 couleurs, contour compris
 
 
-def pixel_finish(frames):
+def pixel_finish(frames, reference=None):
     """Finition pixel art, en place : alpha binaire, palette commune limitée, contour sombre d'1 px.
     Sans elle, la réduction d'une grande image donne ~1 800 couleurs fondues : le sprite paraît flou."""
     for f in frames:
@@ -80,7 +81,10 @@ def pixel_finish(frames):
     for f in frames:
         strip.paste(f.convert("RGB"), (x, 0), f)
         x += f.width
-    palette = strip.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    # Palette du sprite fixe d'origine quand il existe (Woody, 17/12 : « flou, pas cartoon ») : mêmes couleurs franches.
+    palette = (reference.convert("RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+               if reference is not None else
+               strip.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
     for f in frames:
         q = f.convert("RGB").quantize(palette=palette, dither=Image.Dither.NONE).convert("RGBA")
         src, dst = f.load(), q.load()
@@ -114,7 +118,11 @@ def main(sheet, uid, out_dir):
         frames[clip] = [band.crop((a, 0, b, band.height)) for a, b in segments(band, count)]
     # échelle : hauteur du corps au repos -> TARGET_H
     idle_bbox = frames["idle"][0].getbbox()
-    scale = TARGET_H / (idle_bbox[3] - idle_bbox[1])
+    # Hauteur du sprite fixe d'origine (plus de détail pour les grands boss) ; 64 px à défaut.
+    ref_path = os.path.join(os.path.dirname(os.path.normpath(out_dir)), f"{uid}_0.png")
+    reference = Image.open(ref_path).convert("RGBA") if os.path.exists(ref_path) else None
+    target = TARGET_H if reference is None else max(TARGET_H, reference.getbbox()[3] - reference.getbbox()[1])
+    scale = target / (idle_bbox[3] - idle_bbox[1])
     ground = max(f.getbbox()[3] for f in frames["idle"])  # ligne des pieds dans la rangée
     scaled = {}
     for clip, fs in frames.items():
@@ -123,7 +131,7 @@ def main(sheet, uid, out_dir):
             w, h = round(f.width * scale), round(f.height * scale)
             out.append(f.resize((w, h), Image.BOX))
         scaled[clip] = out
-    pixel_finish([f for fs in scaled.values() for f in fs])
+    pixel_finish([f for fs in scaled.values() for f in fs], reference)
     # centre horizontal de référence : milieu du corps au repos
     ref = scaled["idle"][0].getbbox()
     cx_ref = (ref[0] + ref[2]) // 2
