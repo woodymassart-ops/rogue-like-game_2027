@@ -82,6 +82,8 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < frames.Length; i++)
                     frames[i] = Resources.Load<Sprite>($"PrototypeUnits/{id}_{i}");
                 var first = System.Array.Find(frames, sprite => sprite != null) ?? Resources.Load<Sprite>($"PrototypeUnits/{id}");
+                if (first == null && id is "tourelle-feu" or "tourelle-poison")
+                    first = Frames(id == "tourelle-feu" ? "canon" : "objet-anime")[0];
                 for (int i = 0; i < frames.Length; i++)
                     if (frames[i] == null) frames[i] = first;
                 _portraits.Add(id, frames);

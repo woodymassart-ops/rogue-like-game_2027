@@ -1,3 +1,11 @@
+> #166 · Codex · relu par Claude · Fait (0.88.0)
+>
+> Peikko héros déploie une tourelle de poison ou de feu. Chope de base, Atelier ou Prismatiques au palier 3. Ultimes Poste double et Obus explosif. [Règles et compatibilité](docs/DECISIONS.md) · [Brief des huit icônes](docs/design/icones-talents.md). Choix conservés, journal 5 et protocole coop 12. Repli visuel sur canon et objet animé.
+>
+> M0 R22, graines 2001–4000, bot raisonnable, Rival 1, E0R3, 3/10 reliques, hors Découverte. Référence inchangée en solo 709/2 000 (35,45 %) et duo 591/2 000 (29,55 %). Avec Peikko titulaire sans talent, solo 678 → 673 (−0,25 pt), duo avec Aurun 602 → 602. Aucune empreinte modifiée.
+>
+> 698 tests EditMode hors Unity réussis. Compilation C# de l’interface réussie. Duel feu contre poison testé dans le moteur. Scénario PrototypeShots 166-peikko-tourelles à rendre et contrôler dans Unity par Claude. Aucun PNG écrit par Codex.
+
 > #165 · Codex · relu par Claude · Fait (0.87.0)
 >
 > Sept héros avec une ou deux familles de base et une famille au choix au palier 3. Fiche, rail des synergies et arbre vertical du Domaine avec aperçu au survol, au focus et avant confirmation tactile. [Brief des 56 icônes](docs/design/icones-talents.md) et [règles](docs/DECISIONS.md). Pas de modification des recrues, de l’échelle des sprites ni de DrawTerrain.

@@ -201,10 +201,10 @@ namespace RogueLikeGame.Gameplay.Run
             },
             new[]
             {
-                Tier(1, "Réactif", "Poison 1", "Venin", "Poison 2 pendant 2 actions.", "Feu liquide", "Devient Flamme et brûle pour 2 pendant 2 actions."),
-                Tier(2, "Automate", "À distance", "Surpression", "Chaque fiole charge les voisins de 1 mana.", "Tir courbe", "Vise le plus fragile à l’arrière."),
-                Tier(3, "Terrain", "Inchangé", "Distillation", "Sa case devient une source.", "Fourneau", "Braises sur la case avant adverse de sa colonne."),
-                Tier(4, "Fioles", "Tourelle", "Nuage toxique", "16 dégâts de zone et Poison 3 sur 2 actions.", "Déflagration", "16 dégâts de zone et Brûlure 3 sur 2 actions.")
+                Tier(1, "Munitions", "Poison 1", "Venin", "La tourelle inflige Poison 2 pendant 2 actions.", "Feu liquide", "Peikko passe à Flamme. La tourelle inflige Brûlure 2 pendant 2 actions."),
+                Tier(2, "Canon", "Tir à distance", "Longue portée", "La tourelle vise l’ennemi le plus fragile à l’arrière.", "Tir rapide", "La vitesse de la tourelle passe de 4 à 6."),
+                Tier(3, "Châssis", "12 PV", "Blindage", "Chaque tourelle gagne 10 PV et 1 armure.", "Surcharge", "Chaque tourelle gagne 2 d’attaque."),
+                Tier(4, "Ultime", "Tir de soutien", "Poste double", "Inflige 16 dégâts et déploie jusqu’à 2 tourelles au total.", "Obus explosif", "Inflige 16 dégâts à la cible et ses voisins et applique la munition de la tourelle.")
             },
             new[]
             {
@@ -242,7 +242,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             1 => id switch
             {
-                "peikko" => "chope",
+                "peikko" => "atelier",
                 "auron" or "lysanne" or "dorchadas" => "labyrinthe",
                 _ => "ordre"
             },
@@ -278,7 +278,8 @@ namespace RogueLikeGame.Gameplay.Run
         {
             if (u == null) return null;
             if (u.Id is "fab" or "lysanne" or "yunnah") return Guardian(u, tree);
-            if (u.Id is "dagslys" or "peikko" or "dorchadas") return Companion(u, tree);
+            if (u.Id == "peikko") return Engineer(u, tree);
+            if (u.Id is "dagslys" or "dorchadas") return Companion(u, tree);
             if (u.Id != "auron" && u.Race == Race.None && tree.ActiveCount == 0) return u;
 
             var element = tree.Choice1 switch
@@ -427,15 +428,44 @@ namespace RogueLikeGame.Gameplay.Run
                 talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));
         }
 
+        private static UnitDefinition Engineer(UnitDefinition u, HeroTree tree)
+        {
+            bool fire = tree.Choice1 == 2;
+            bool armored = tree.Choice3 == 1;
+            var ammo = SkillEffect.Lasting(fire ? EffectKind.Burn : EffectKind.Poison, tree.Choice1 == 0 ? 1 : 2, 2);
+            var shot = new SkillDefinition(fire ? "Jet de flammes" : "Dard toxique", SkillTrigger.EveryTurn,
+                tree.Choice2 == 1 ? TargetRule.EnemyBackRowLowestHealth : TargetRule.EnemyRanged,
+                new[] { SkillEffect.Damage(100), ammo });
+            var turret = new UnitDefinition(fire ? "tourelle-feu" : "tourelle-poison",
+                fire ? "Tourelle de feu" : "Tourelle à venin", Race.None, fire ? Element.Flame : Element.Poison,
+                armored ? 22 : 12, tree.Choice3 == 2 ? 4 : 2, tree.Choice2 == 2 ? 6 : 4, armored ? 1 : 0,
+                offensive: shot, preferredRow: BoardRow.Back);
+            var deploy = new SkillDefinition("Boulon et déploiement", SkillTrigger.EveryTurn, TargetRule.EnemyRanged,
+                new[] { SkillEffect.Damage(100), SkillEffect.Summon(turret) });
+            var ultimate = tree.Choice4 switch
+            {
+                1 => new SkillDefinition("Poste double", SkillTrigger.ManaFull, TargetRule.EnemyRanged,
+                    new[] { SkillEffect.Damage(0, 16), SkillEffect.Summon(turret, 2) }),
+                2 => new SkillDefinition("Obus explosif", SkillTrigger.ManaFull, TargetRule.EnemySplash,
+                    new[] { SkillEffect.Damage(0, 16), ammo }),
+                _ => new SkillDefinition("Tir de soutien", SkillTrigger.ManaFull, TargetRule.EnemyRanged,
+                    new[] { SkillEffect.Damage(0, 16), ammo })
+            };
+            return new UnitDefinition(u.Id, u.Name, u.Race, fire ? Element.Flame : Element.Poison,
+                u.MaxHealth + (u.Principal ? 0 : 35), u.Attack, u.Speed, u.Armor, u.MaxMana, u.StartingMana,
+                u.CritChancePercent, deploy, u.Defensive, ultimate, u.ManaPerAttack, u.ManaPerHitTaken,
+                BoardRow.Back, principal: true, talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));
+        }
+
         private static UnitDefinition Companion(UnitDefinition u, HeroTree tree)
         {
-            bool hunter = u.Id == "dagslys", brewer = u.Id == "peikko";
+            bool hunter = u.Id == "dagslys";
             int attack = u.Attack;
             int health = u.MaxHealth;
             if (!u.Principal)
             {
                 if (hunter) attack += 2;
-                health += hunter ? 24 : brewer ? 35 : 30;
+                health += hunter ? 24 : 30;
             }
             int mana = u.StartingMana;
             var element = u.Element;
@@ -453,15 +483,6 @@ namespace RogueLikeGame.Gameplay.Run
                 if (tree.Choice4 == 2) ultimate = new SkillDefinition("Chasse solaire", SkillTrigger.ManaFull,
                     TargetRule.EnemyColumn, new[] { SkillEffect.Damage(0, 16), SkillEffect.Heal(0, 12, EffectScope.Self) });
             }
-            else if (brewer)
-            {
-                if (tree.Choice1 == 2) element = Element.Flame;
-                effects.Add(SkillEffect.Lasting(tree.Choice1 == 2 ? EffectKind.Burn : EffectKind.Poison,
-                    tree.Choice1 == 0 ? 1 : 2, 2));
-                if (tree.Choice4 != 0) ultimate = new SkillDefinition(tree.Choice4 == 1 ? "Nuage toxique" : "Déflagration", SkillTrigger.ManaFull,
-                    TargetRule.EnemySplash, new[] { SkillEffect.Damage(0, 16),
-                        SkillEffect.Lasting(tree.Choice4 == 1 ? EffectKind.Poison : EffectKind.Burn, 3, 2) });
-            }
             else
             {
                 target = TargetRule.EnemyLowestHealth;
@@ -477,13 +498,12 @@ namespace RogueLikeGame.Gameplay.Run
             if (tree.Choice2 == 1)
             {
                 if (hunter) attack++;
-                effects.Add(hunter ? SkillEffect.ManaDrain(3) : brewer
-                    ? SkillEffect.ManaGain(1, EffectScope.AdjacentAllies) : SkillEffect.ManaSteal(2));
+                effects.Add(hunter ? SkillEffect.ManaDrain(3) : SkillEffect.ManaSteal(2));
             }
             if (tree.Choice2 == 2) target = TargetRule.EnemyBackRowLowestHealth;
-            var offensive = new SkillDefinition(hunter ? "Trait solaire" : brewer ? "Fiole" : "Embuscade",
+            var offensive = new SkillDefinition(hunter ? "Trait solaire" : "Embuscade",
                 SkillTrigger.EveryTurn, target, effects.ToArray());
-            return new UnitDefinition(u.Id, u.Name, u.Id == "peikko" ? u.Race : Race.None, element, health, attack, u.Speed, u.Armor,
+            return new UnitDefinition(u.Id, u.Name, Race.None, element, health, attack, u.Speed, u.Armor,
                 u.MaxMana, Math.Min(mana, u.MaxMana), u.CritChancePercent, offensive, u.Defensive, ultimate,
                 u.ManaPerAttack, u.ManaPerHitTaken, BoardRow.Back, principal: true,
                 talentFamily: HeroTreeCatalog.TalentFamily(u.Id, tree.Choice3));

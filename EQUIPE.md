@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.87.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.88.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17/12 | Codex + Claude | **0.88.0 livrée** : Peikko ingénieur (design choisi par Woody), tourelles feu / poison sur le plateau, arbre et icônes remaniés (#166) |
 | 17/12 | Codex + Claude | **0.87.0 livrée** : familles de base des héros + famille au palier 3 (#165), arbre de talents illustré « à la WoW » avec 56 icônes, Invité et Fab redessinés, 9 recrues animées (toutes les recrues sont désormais animées) |
 | 17/12 | Codex + Claude | **0.86.0 livrée** : ressenti (secousses, arrêts sur impact, flash, chiffres hiérarchisés, sons distincts, ducking, achat qui vole, fusion célébrée, fins mises en scène, #164) ; bouton explicite Combattre / Continuer vers et carte « Ici » (#164b) ; Yunnah (design de Woody) et Lysanne redessinées et animées ; gargouille, golem d’os, araignée animés |
 | 17/12 | Codex + Claude | **0.85.0 livrée** (lot 3 de l’audit) : mode démo (fin après R14, `build.ps1 -Demo`), Aurun 180 PV / 15 ATQ au niveau 5, revente de la fusion assistée plafonnée, courbe R6–R7 et R14–R15 lissée, copie version + graine, checklist démo Steam |

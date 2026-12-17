@@ -128,3 +128,11 @@ Le charme reporte l’Éveil jusqu’à la première impulsion effective sur une
 Chaque héros compte une fois par famille sur le plateau. Aurun apporte Céleste et Ordre, Dagslys Céleste et Reflets, Peikko Gobelins et Atelier, Dorchadas Néant et Reflets, Fab Céleste, Sœur Lysanne Céleste et Ordre, Yunnah Chope. La spécialisation élémentaire d’Aurun remplace Céleste et conserve Ordre. Dagslys peut retrouver Prismatiques au palier 3. Les recrues gardent les familles de leur fiche d’origine.
 
 Au palier 3, chaque choix ajoute une famille liée à la technique. Revenir au trait de base la retire. Le jeu déduit cette famille des choix déjà sauvegardés. Le protocole coop 11 sépare les simulations incompatibles. Le journal 4 reprend au premier événement les anciens combats susceptibles d’avoir changé, sans perdre la progression.
+
+## 2026-12-17 — #166 · Peikko ingénieur — Woody, mise en œuvre Codex
+
+Peikko héros conserve Gobelins et reçoit Chope de base à la demande de Woody. En 0.87, Atelier était de base et Chope venait du premier choix du palier 3. Ce choix donne désormais Blindage et Atelier. Surcharge conserve Prismatiques. La recrue reste inchangée.
+
+Chaque attaque ordinaire déploie une tourelle si Peikko n’en a plus et qu’une case est libre. Sans choix, elle inflige Poison 1. Venin et Feu liquide portent la puissance à 2 pendant deux actions. Poste double complète le parc jusqu’à deux tourelles. Obus explosif applique la munition en zone. Chaque tourelle est ciblable et ne compte pas pour la victoire.
+
+Les quatre indices de choix sont conservés. Le journal 5 relit depuis le début les anciens combats avec Peikko héros déployé. Le protocole coop 12 évite que deux versions simulent des invocations différentes.

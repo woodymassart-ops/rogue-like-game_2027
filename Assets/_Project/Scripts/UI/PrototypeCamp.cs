@@ -695,7 +695,7 @@ namespace RogueLikeGame.UI
         private static string Specialty(int hero) => hero switch
         {
             1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
-            2 => "Alchimiste · fioles de poison ou de feu et transformation du terrain",
+            2 => "Ingénieur de l’Atelier · tourelles de feu ou de poison",
             3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
             4 => "Lion de lumière · rugit pour protéger le premier rang",
             5 => "Dernier Rempart · boucliers et une résurrection par combat",

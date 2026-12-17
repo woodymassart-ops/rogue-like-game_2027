@@ -1486,6 +1486,28 @@ namespace RogueLikeGame.UI
             Inspect(principal.cell, definition, false, bearer: principal.unit)();
             yield return capture("165-familles-heros");
             HideTip();
+
+            // Duel d’exposition : les deux sièges coop ne peuvent pas choisir le même héros.
+            CreateRun(ReferenceSeed);
+            var engine = Data.PrototypeManor.CreateEngine(_database, 22, hero: 2);
+            var poison = new HeroTree { Hero = 2, Unlocked = 1, Choice1 = 1 };
+            var rival = RunEngine.HeroDefinition(DataFor("peikko").ToDefinition(), poison);
+            _session.Run = new SoloRun(engine, ReferenceSeed, _ => new[]
+            {
+                new RunEnemy(new UnitPlacement(rival, CombatSide.Enemy, BoardRow.Back, 2), 1)
+            });
+            RunEngine.ApplyTree(State, 0, new HeroTree { Hero = 2, Unlocked = 1, Choice1 = 2 });
+            _lesson = Lesson.Off;
+            Prepare();
+            Send(Command.Ready(0, State.Round));
+            bool Visible(string id) => _replay.Pieces.Any(p => !p.Dead && p.Unit.Id == id);
+            if (_replay == null) { Fail("duel de Peikko absent"); yield break; }
+            while (!Visible("tourelle-feu") || !Visible("tourelle-poison"))
+                if (!_replay.Step()) { Fail("tourelles de Peikko absentes"); yield break; }
+            _age = _elapsed = .15f;
+            DrawFrame();
+            _animate?.Invoke();
+            yield return capture("166-peikko-tourelles");
         }
 
         /// <summary>

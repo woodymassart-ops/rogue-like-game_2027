@@ -667,18 +667,24 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     var load = engine.ValidateLoad(state);
                     results.Add($"Offrande {player.RelicChoices[0]} · reprise {load.Code} · titulaire {def.Principal} · {tree.ActiveCount} choix");
                     ok &= index == 0 || player.RelicChoices[0] == affinity[index];
-                    var tiles = engine.TerrainFor(state);
-                    bool terrain = index != 2 || tiles.Any(t => t.Column == hero.Column &&
-                        (option == 1 ? t.Kind == TerrainKind.Spring && t.Side == CombatSide.Player :
-                            t.Kind == TerrainKind.Embers && t.Side == CombatSide.Enemy));
-                    results.Add($"{id} · {option} · {hero.Id}/{hero.Row} · {def.Ultimate.Name} · terrain {terrain} · {HeroTreeCatalog.Summary(tree)}");
-                    ok &= hero.Id == id && !hero.OnBench && def.Principal && terrain &&
+                    results.Add($"{id} · {option} · {hero.Id}/{hero.Row} · {def.Ultimate.Name} · {HeroTreeCatalog.Summary(tree)}");
+                    ok &= hero.Id == id && !hero.OnBench && def.Principal &&
                         HeroTreeCatalog.For(index).Length == 4 && tree.ActiveCount == 4 && load.Success;
                     bool Has(EffectKind kind, EffectScope scope = EffectScope.Targets) =>
                         def.Offensive.Effects.Any(e => e.Kind == kind && e.Scope == scope);
                     if (index == 1) ok &= option == 1 ? Has(EffectKind.ManaDrain) && Has(EffectKind.Heal, EffectScope.AdjacentAllies)
                         : Has(EffectKind.ManaGain, EffectScope.Self);
-                    if (index == 2 && option == 1) ok &= Has(EffectKind.ManaGain, EffectScope.AdjacentAllies);
+                    if (index == 2)
+                    {
+                        var turret = def.Offensive.Effects.Single(e => e.Kind == EffectKind.Summon).SummonUnit;
+                        ok &= CombatFamilies.Has(CombatFamilies.Chope, def) &&
+                            turret.Offensive.Effects.Any(e => e.Kind == (option == 1 ? EffectKind.Poison : EffectKind.Burn));
+                        ok &= option == 1
+                            ? turret.Armor == 1 && turret.Offensive.Targeting == TargetRule.EnemyBackRowLowestHealth &&
+                              def.TalentFamily == "atelier" && def.Ultimate.Effects.Any(e => e.SummonUnit == turret && e.Count == 2)
+                            : turret.Attack == 4 && turret.Speed == 6 && def.TalentFamily == "prismatiques" &&
+                              def.Ultimate.Targeting == TargetRule.EnemySplash && def.Ultimate.Effects.Any(e => e.Kind == EffectKind.Burn);
+                    }
                     if (index == 3) ok &= option == 1 ? Has(EffectKind.Mark) && Has(EffectKind.ManaSteal) &&
                         Has(EffectKind.Shield, EffectScope.Self) : Has(EffectKind.Shield, EffectScope.AdjacentAllies) && Has(EffectKind.ManaDrain);
                     if (index == 4) ok &= option == 1 ? Has(EffectKind.Heal, EffectScope.Self) &&
@@ -688,7 +694,6 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (index == 6) ok &= option == 1 ? Has(EffectKind.ManaSteal) &&
                         def.Defensive.Effects.Any(e => e.Kind == EffectKind.Heal) : Has(EffectKind.Shield, EffectScope.AdjacentAllies);
                     if (index == 1) ok &= def.Offensive.Effects.Any(e => e.Kind == EffectKind.Mark);
-                    if (index == 2) ok &= def.Offensive.Effects.Any(e => e.Kind == (option == 1 ? EffectKind.Poison : EffectKind.Burn));
                     if (index == 3) ok &= def.Defensive.Effects.Any(e => e.Kind == EffectKind.NegateNextUltimate);
                     if (index >= 4) ok &= hero.Row == (index == 4 ? BoardRow.Front : BoardRow.Back);
                     if (index == 6) ok &= def.Ultimate.Effects.Any(e => e.Kind == EffectKind.SwapRows) &&

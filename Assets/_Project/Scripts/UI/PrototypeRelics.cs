@@ -74,7 +74,7 @@ namespace RogueLikeGame.UI
             return relic switch
             {
                 ExpeditionRelic.SootFuse when tree.Hero != 0 && tree.Hero != 2 => "Recrute des alliés qui infligent Brûlure.",
-                ExpeditionRelic.SootFuse when tree.Hero == 2 => "Peikko · Feu liquide ajoute Brûlure 3 sur 2 actions.",
+                ExpeditionRelic.SootFuse when tree.Hero == 2 => "Peikko · Feu liquide équipe la tourelle de munitions incendiaires.",
                 ExpeditionRelic.CoffinNail when tree.Hero == 4 => "Fab · +10 bouclier au départ, renvoi sur le rang protégé.",
                 ExpeditionRelic.RevenantBell when tree.Hero == 5 => "Lysanne · place l’allié à renforcer à gauche avant de vendre.",
                 ExpeditionRelic.GromvirWhistle when tree.Hero == 6 => "Yunnah · les esprits des marées explosent à leur mort.",
@@ -82,7 +82,7 @@ namespace RogueLikeGame.UI
                 ExpeditionRelic.SplitMirror when tree.Hero != 0 => name + " · Combinaisons et Reflets",
                 ExpeditionRelic.CrackedVial => name + " applique 3 doses de poison par attaque.",
                 ExpeditionRelic.ClockworkFrost => name + " ralentit les ennemis touchés par son Ultime.",
-                ExpeditionRelic.SurveyorCompass when tree.Hero == 2 => "Peikko · double l’effet de sa source.",
+                ExpeditionRelic.GromvirWhistle when tree.Hero == 2 => "Peikko · les trois premières tourelles détruites explosent.",
                 _ => ExpeditionCard(relic).hint.Replace("Aurun", name)
             };
         }

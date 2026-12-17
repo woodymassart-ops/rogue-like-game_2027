@@ -34,14 +34,14 @@ Découper chaque planche en quatre colonnes (paliers 1 à 4 de gauche à droite)
 
 | Rangée | Palier | Talent | Fichier | Icon brief |
 |---|---|---|---|---|
-| 1 | 1 | Venin | `peikko/1-1.png` | Fanged poison vial, acid green. |
-| 1 | 2 | Surpression | `peikko/2-1.png` | Pressure gauge venting sparks, acid green. |
-| 1 | 3 | Distillation | `peikko/3-1.png` | Distilling coil dripping into a tankard, acid green. |
-| 1 | 4 | Nuage toxique | `peikko/4-1.png` | Burst flask trailing skull-shaped fumes, acid green. |
-| 2 | 1 | Feu liquide | `peikko/1-2.png` | Flaming flask of orange oil, acid green. |
-| 2 | 2 | Tir courbe | `peikko/2-2.png` | Bolt on a high curved trajectory, acid green. |
-| 2 | 3 | Fourneau | `peikko/3-2.png` | Prismatic furnace with glowing coals, acid green. |
-| 2 | 4 | Déflagration | `peikko/4-2.png` | Exploding bottle with a fiery shockwave, acid green. |
+| 1 | 1 | Venin | `peikko/1-1.png` | Turret barrel fed by a green venom cartridge, dominant copper. |
+| 1 | 2 | Longue portée | `peikko/2-1.png` | Long turret barrel with a green scope lens, dominant copper. |
+| 1 | 3 | Blindage | `peikko/3-1.png` | Riveted turret shield with a green status lamp, dominant copper. |
+| 1 | 4 | Poste double | `peikko/4-1.png` | Twin turrets linked by a green cable, dominant copper. |
+| 2 | 1 | Feu liquide | `peikko/1-2.png` | Turret fuel tank with an orange pilot flame, dominant copper. |
+| 2 | 2 | Tir rapide | `peikko/2-2.png` | Rotary turret with orange muzzle flashes, dominant copper. |
+| 2 | 3 | Surcharge | `peikko/3-2.png` | Overheated turret coil with orange sparks, dominant copper. |
+| 2 | 4 | Obus explosif | `peikko/4-2.png` | Turret shell bursting in an orange ring, dominant copper. |
 
 ## Dorchadas
 

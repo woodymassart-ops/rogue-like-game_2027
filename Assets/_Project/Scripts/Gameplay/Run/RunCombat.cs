@@ -229,16 +229,6 @@ namespace RogueLikeGame.Gameplay.Run
             var baseCells = TerrainCell.Draw(state.Seed, round, door, room,
                 ColumnsPerPlayer * state.Players.Length, counters, state.Discovery && Plan[round].Act == 1);
             var cells = new List<TerrainCell>(baseCells);
-            foreach (var player in state.Players)
-            {
-                var alchemist = player.Units.Find(u => u.Hero && !u.OnBench && u.Id == "peikko");
-                if (alchemist == null || player.Tree.Choice3 == 0) continue;
-                bool spring = player.Tree.Choice3 == 1;
-                var side = spring ? CombatSide.Player : CombatSide.Enemy;
-                var row = spring ? alchemist.Row : BoardRow.Front;
-                cells.RemoveAll(t => t.Side == side && t.Row == row && t.Column == alchemist.Column);
-                cells.Add(new TerrainCell(side, row, alchemist.Column, spring ? TerrainKind.Spring : TerrainKind.Embers));
-            }
             for (int seat = 0; seat < state.Players.Length; seat++)
             {
                 if (!state.Players[seat].ExpeditionRelics.Contains(ExpeditionRelic.SurveyorCompass)) continue;

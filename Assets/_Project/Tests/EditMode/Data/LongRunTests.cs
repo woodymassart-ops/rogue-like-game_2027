@@ -649,11 +649,32 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var original = NewRun();
             original.State.Round = round;
             Assert.IsTrue(original.Apply(Command.Ready(0, round)).Success);
-            string json = original.Save(3).Replace("\"ReplayVersion\":4", "\"ReplayVersion\":2");
+            string json = original.Save(3).Replace("\"ReplayVersion\":5", "\"ReplayVersion\":2");
             var restored = NewRun();
             Assert.IsTrue(restored.TryLoad(json, out int cursor));
             Assert.AreEqual(expectedCursor, cursor);
             Assert.AreEqual(original.RunId, restored.RunId);
+        }
+
+        [Test]
+        public void PeikkoKeepsLegacyChoicesAndReplaysFromDeployment()
+        {
+            var engine = PrototypeManor.CreateEngine(_db, 22, hero: 2);
+            UI.SoloRun NewRun() => new UI.SoloRun(engine, 166, r => PrototypeManor.Enemies(_db, r));
+            var original = NewRun();
+            var tree = HeroTree.WithChoices(4, 2, 1, 2, 1);
+            tree.Hero = 2;
+            RunEngine.ApplyTree(original.State, 0, tree);
+            Assert.IsTrue(original.Apply(Command.Ready(0, 1)).Success);
+            string json = original.Save(3);
+            var loaded = NewRun();
+            Assert.IsTrue(loaded.TryLoad(json.Replace("\"ReplayVersion\":5", "\"ReplayVersion\":4"), out int cursor));
+            Assert.AreEqual(0, cursor);
+            Assert.AreEqual(tree, loaded.Player.Tree);
+            Assert.IsTrue(loaded.Combat.Units.Any(u => u.IsSummon && u.Definition.Id == "tourelle-feu"));
+            Assert.AreEqual(original.Combat.Fingerprint, loaded.Combat.Fingerprint);
+            Assert.IsTrue(NewRun().TryLoad(json, out int current));
+            Assert.AreEqual(3, current);
         }
 
         [Test]
@@ -666,7 +687,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             original.Player.Units.Add(new RunUnit { Id = "haraald", InstanceId = state.NextUnitId++,
                 Stars = 1, Column = (hero.Column + 1) % RunEngine.ColumnsPerPlayer, Row = BoardRow.Front });
             Assert.IsTrue(original.Apply(Command.Ready(0, 1)).Success);
-            string json = original.Save(3).Replace("\"ReplayVersion\":4", "\"ReplayVersion\":3");
+            string json = original.Save(3).Replace("\"ReplayVersion\":5", "\"ReplayVersion\":3");
             var loaded = NewRun();
             Assert.IsTrue(loaded.TryLoad(json, out int cursor));
             Assert.AreEqual(0, cursor);

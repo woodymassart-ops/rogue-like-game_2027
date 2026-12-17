@@ -66,7 +66,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             "auron" or "lysanne" => "ordre",
             "dagslys" or "dorchadas" => "reflets",
-            "peikko" => "atelier",
+            "peikko" => "chope",
             "yunnah" => "chope",
             _ => null
         };

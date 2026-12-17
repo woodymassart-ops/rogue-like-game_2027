@@ -23,7 +23,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         [TestCase(0, "celeste,ordre")]
         [TestCase(1, "celeste,reflets")]
-        [TestCase(2, "atelier,gobelins")]
+        [TestCase(2, "chope,gobelins")]
         [TestCase(3, "neant,reflets")]
         [TestCase(4, "celeste")]
         [TestCase(5, "celeste,ordre")]
@@ -55,6 +55,56 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     Assert.AreEqual(ids.Contains(data.Id), CombatFamilies.Has(group, def));
                 }
             }
+        }
+
+        [TestCase(1, 2)]
+        [TestCase(2, 1)]
+        public void PeikkoOnlyFillsMissingTurretSlots(int ultimate, int limit)
+        {
+            var tree = HeroTree.WithChoices(4, 1, 2, 1, ultimate);
+            tree.Hero = 2;
+            var hero = RunEngine.HeroDefinition(Unit("peikko"), tree);
+            var dummy = new UnitDefinition("cible", "Cible", Race.None, Element.None, 500, 1, 3);
+            var result = Run(new[]
+            {
+                new UnitPlacement(hero, CombatSide.Player, BoardRow.Back, 0),
+                new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Front, 0)
+            });
+            int alive = 0, peak = 0;
+            foreach (var e in result.Events)
+            {
+                if (e.Type == CombatEventType.Summoned) alive++;
+                if (e.Type == CombatEventType.UnitDied && result.Units[e.Target].IsSummon) alive--;
+                peak = System.Math.Max(peak, alive);
+            }
+            Assert.AreEqual(limit, peak);
+        }
+
+        [Test]
+        public void PeikkoDuelDeploysBothAmmunitionsAndHitsWithEach()
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22, hero: 2);
+            var poison = new HeroTree { Hero = 2, Unlocked = 1, Choice1 = 1 };
+            var rival = RunEngine.HeroDefinition(Unit("peikko"), poison);
+            var run = new SoloRun(engine, 17, _ => new[]
+            {
+                new RunEnemy(new UnitPlacement(rival, CombatSide.Enemy, BoardRow.Back, 2), 1)
+            });
+            RunEngine.ApplyTree(run.State, 0, new HeroTree { Hero = 2, Unlocked = 1, Choice1 = 2 });
+            Assert.IsTrue(run.Apply(Command.Ready(0, 1)).Success);
+            var result = run.Combat;
+            foreach (var e in result.Events.Where(e => e.Type == CombatEventType.Summoned))
+            {
+                var turret = result.Units[e.Target];
+                Assert.IsTrue(turret.IsSummon);
+                Assert.AreEqual(e.Actor, turret.SummonerId);
+                Assert.IsFalse(turret.CountsForVictory);
+            }
+            bool Fires(string id, EffectKind kind) => result.Events.Any(e =>
+                e.Type == CombatEventType.EffectApplied && e.Effect == kind && e.Actor >= 0 &&
+                result.Units[e.Actor].Definition.Id == id);
+            Assert.IsTrue(Fires("tourelle-feu", EffectKind.Burn));
+            Assert.IsTrue(Fires("tourelle-poison", EffectKind.Poison));
         }
 
         [Test]

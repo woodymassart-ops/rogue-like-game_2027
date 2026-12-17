@@ -1029,10 +1029,17 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Count invocations, une par case libre ; les suivantes échouent sans événement si le camp est plein.</summary>
         private void Summon(CombatUnit caster, SkillEffect effect)
         {
+            int missing = effect.Count;
             if (caster.Definition.Principal)
                 foreach (var unit in _units)
-                    if (unit.IsAlive && unit.IsSummon && unit.SummonerId == caster.Id) return;
-            for (int i = 0; i < effect.Count; i++)
+                    if (unit.IsAlive && unit.IsSummon && unit.SummonerId == caster.Id)
+                    {
+                        // Seul Peikko complète un poste double sans remplacer la tourelle survivante.
+                        if (caster.Definition.Id != "peikko") return;
+                        missing--;
+                        if (missing == 0) return;
+                    }
+            for (int i = 0; i < missing; i++)
             {
                 BoardRow row;
                 int column;
