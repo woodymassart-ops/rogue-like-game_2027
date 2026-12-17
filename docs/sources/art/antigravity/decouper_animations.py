@@ -22,7 +22,8 @@ TARGET_H = 64  # hauteur du corps au repos, comme les recrues
 def is_key(p):
     r, g, b, a = p
     # proche du magenta pur seulement : les violets vifs (Dorchadas) restent opaques
-    return a < 10 or (r > 200 and b > 200 and g < 90 and abs(r - b) < 50)
+    # ou vert pur, pour les personnages roses (Ysold) générés sur fond vert
+    return a < 10 or (r > 200 and b > 200 and g < 90 and abs(r - b) < 50) or (g > 200 and r < 90 and b < 90)
 
 
 def keyed(im):
@@ -52,6 +53,10 @@ def segments(band, count):
         gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
         i = gaps.index(min(gaps))
         runs[i:i + 2] = [[runs[i][0], runs[i + 1][1]]]
+    if 0 < len(runs) < count:  # un effet (rayon, flamme) relie deux images : découpe régulière sur l'étendue
+        left, right = runs[0][0], runs[-1][1]
+        step = (right - left) / count
+        runs = [[round(left + i * step), round(left + (i + 1) * step)] for i in range(count)]
     if len(runs) != count:
         raise SystemExit(f"{len(runs)} images trouvées au lieu de {count}")
     return runs
