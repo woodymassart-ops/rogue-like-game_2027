@@ -1272,6 +1272,7 @@ namespace RogueLikeGame.UI
                 var scroll = Add(floor, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
                 var preview = Add(floor, new ScrollView(), "planPreview");
                 var caption = Text(preview, "", "center gold");
+                var milestone = Text(preview, "", "center planSummary gold");
                 var scene = Box(preview, "roomScene");
                 var summary = Text(preview, "", "center planSummary");
                 var terrain = Box(preview, "row planTerrain");
@@ -1470,15 +1471,18 @@ namespace RogueLikeGame.UI
                         // Le brouillard masque uniquement les détails, jamais le type de salle.
                         if (!revealed) node.AddToClassList("fog");
                         var threats = accessible ? RunEngine.PreviewCounters(ui.State, j) : Array.Empty<Counter>();
-                        ui.Tooltip(node, false, false, () =>
+                        ui.Tooltip(node, true, false, () =>
                         {
                             Text(ui._tip, revealed ? Description(column, index) : TypeName(column, index), "detail");
+                            Text(ui._tip, ui.NextLevel(player), "gold wrap");
                             foreach (var counter in threats) Text(ui._tip, ManorRules.Describe(counter), "detail");
                         });
                         var art = Box(node, spec.Style is PlanRoomStyle.Vault or PlanRoomStyle.Corridor ? "mapArt compactArt" : "mapArt");
                         art.pickingMode = PickingMode.Ignore;
                         bool tavern = Tavern(column, j);
                         art.style.backgroundImage = Resources.Load<Texture2D>("Manor/Plan" + (tavern ? RoomKind.Rest : column.Doors[j]));
+                        int xp = RunEngine.Experience(column.Doors[j]);
+                        if (xp > 0) Text(node, $"+{xp} XP", "mapXp center").pickingMode = PickingMode.Ignore;
                         if (tavern) Text(node, "Taverne", "mapBadge center").pickingMode = PickingMode.Ignore;
                         if (!revealed) continue;
                         bool suite = column.Doors[j] == RoomKind.Mystery && ui._session.Run.Engine.FollowUp(ui.State, column.Round) != 0;
@@ -1562,6 +1566,7 @@ namespace RogueLikeGame.UI
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
                     caption.text = TypeName(target, choice);
+                    milestone.text = ui.NextLevel(player);
                     scene.style.backgroundImage = ManorPlan.Scene(Tavern(target, choice) ? RoomKind.Rest : room) ?? Resources.Load<Texture2D>("Manor/Plan" + room);
                     var team = rival.Preview(next, choice);
                     string plan = T(ui._session.Run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);

@@ -50,22 +50,38 @@ namespace RogueLikeGame.UI
 
         private static string SocleClass(int stars) => "socle s" + Mathf.Clamp(stars, 1, 3);
 
-        // Pastilles ●●○ et cadre doré « ★★ ! » d'une carte de l'étal.
+        // La réserve exclut déjà toutes les offres, y compris les cartes verrouillées.
         private bool Assisted(string id) => _session.Run.Engine.PairFusion(State, id);
+
+        private int AllyCopies(string id) => State.Players.Length == 2
+            ? State.Players[1 - Me].Units.Count(x => !x.Hero && x.Id == id && x.Stars < 3) : 0;
+
+        private int Remaining(string id) => State.Reserve.FirstOrDefault(x => x.Id == id)?.Remaining ?? 0;
+
+        private string FusionDetail(string id)
+        {
+            int need = Assisted(id) ? 2 : 3;
+            string pair = Assisted(id) ? " · Fusion assistée par deux" : "";
+            string ally = AllyCopies(id) > 0 ? $" · Allié {AllyCopies(id)} (relais)" : "";
+            return $"1★ {RunEngine.OwnedCopies(Player, id)}/{need} · 2★ {RunEngine.OwnedCopies(Player, id, 2)}/{(State.PairStars ? 2 : need)}" +
+                $" · Réserve {Remaining(id)}{pair}{ally}";
+        }
 
         private void OfferFusion(VisualElement card, string id)
         {
-            int copies = RunEngine.OwnedCopies(Player, id);
-            int stars = RunEngine.FusionStarsOnBuy(Player, id, Assisted(id), State.PairStars);
+            bool assisted = Assisted(id);
+            int stars = RunEngine.FusionStarsOnBuy(Player, id, assisted, State.PairStars);
+            int ally = AllyCopies(id);
+            string count = $"{RunEngine.OwnedCopies(Player, id)}/{(assisted ? 2 : 3)}";
             int doubles = RunEngine.OwnedCopies(Player, id, 2);
-            if (copies > 0 || doubles > 0)
-            {
-                var pips = Box(card, "row dots");
-                pips.pickingMode = PickingMode.Position;
-                for (int i = 0; i < (Assisted(id) ? 2 : 3); i++) Box(pips, i < copies ? "dot on" : "dot");
-                pips.tooltip = T("ui.fusion.copies", copies, Assisted(id) ? 2 : 3, doubles,
-                    Assisted(id) || State.PairStars ? 2 : 3);
-            }
+            if (doubles > 0 && !_mobile)
+                count += $"  2★{doubles}/{(assisted || State.PairStars ? 2 : 3)}";
+            bool compact = _mobile || doubles > 0 && ally > 0;
+            string stock = compact ? "R" : "Rés. ";
+            string partner = ally == 0 ? "" : compact ? $" A{ally}" : $" · Allié {ally}";
+            var counter = Text(card, $"{count} · {stock}{Remaining(id)}{partner}", "fusionCount center");
+            counter.pickingMode = PickingMode.Ignore;
+            counter.EnableInClassList("assisted", assisted);
             if (stars > 0)
             {
                 card.AddToClassList("fusion");

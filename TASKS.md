@@ -1,3 +1,7 @@
+> #160 · Codex · relu par Claude · Fait (0.82.0) — sauf l’échelle entière des sprites, retirée (chevauchements, plus d’écrasement/étirement)
+>
+> XP des portes, paliers et gains d’Aurun, compteurs de fusion et réserve, rappel R8 et copies alliées. Éveil reporté après charme, purification unique, protocole 9 et reprise des anciens journaux concernés au début du combat. [Contrôle sur 4 000 parties](docs/BALANCE.md) avec alternance A/B. 673 tests hors Unity réussis, empreintes conservées. Compilation UI et réseau hors Unity réussie. Dans Unity, vérifier en 720p, 1080p et duo les scénarios PrototypeShots `160-carte-xp`, `160-fusion-compteur`, `160-echelle-entiere` et `03d-camera-duo`. Aucun PNG généré ou modifié, DrawTerrain intact.
+
 > #159 · Codex · relu par Claude · Fait (0.81.0)
 >
 > Sauvegarde indépendante préservée, retour au salon, reconnexion, validation du plateau, bilan à 0 Voile, Éveils et progression d’Aurun. [Mesures M0](docs/BALANCE.md) sur 2 000 graines par mode, +1,25 point en solo et +0,80 en duo. Protocole 8 pour éviter de mélanger les deux règles de combat. Les anciens journaux concernés reprennent au début du combat. Trois empreintes de référence ajustées en R5–R7. Compilation UI et réseau hors Unity réussie, 669 tests réussis. À vérifier dans Unity à deux postes, départ pendant le bilan, reconnexion Relay après coupure et lisibilité des annotations. Aucun PNG ni rendu de terrain modifié.

@@ -220,7 +220,8 @@ namespace RogueLikeGame.UI
                     BeginAction(e);
                     _pieces[e.Actor].Acting = true;
                     var unit = _pieces[e.Actor].Unit;
-                    if (unit.Awakening?.Slot == e.Slot && _announced.Add(e.Actor))
+                    if (unit.Awakening?.Slot == e.Slot && _result.Units[e.Actor].AwakeningAction == e.ActionIndex &&
+                        _announced.Add(e.Actor))
                     {
                         AwakeningName = unit.Awakening.Name;
                         messages.Add($"{unit.Name} · Éveil · {AwakeningName}");

@@ -99,7 +99,7 @@ namespace RogueLikeGame.Gameplay.Run
             _ => RoomKind.Combat
         };
 
-        private static int Experience(RoomKind room) => room switch
+        public static int Experience(RoomKind room) => room switch
         {
             RoomKind.Elite => 2,
             RoomKind.MiniBoss or RoomKind.FinalBoss => 3,
@@ -277,11 +277,17 @@ namespace RogueLikeGame.Gameplay.Run
             new UnitDefinition(u.Id + "#cam-" + (int)element, u.Name, Race.None, element, u.MaxHealth, u.Attack,
                 u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive, u.Defensive, u.Ultimate);
 
-        public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner)
+        public UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner) =>
+            PreparedDefinition(state, unit, owner, state.HeroLevel);
+
+        public UnitDefinition PreviousHeroDefinition(RunState state, int owner) =>
+            PreparedDefinition(state, state.Players[owner].Units.First(u => u.Hero), owner, Math.Max(1, state.HeroLevel - 1));
+
+        private UnitDefinition PreparedDefinition(RunState state, RunUnit unit, int owner, int level)
         {
             var definition = DefinitionOf(unit, owner);
             int bonus = state.Players[owner].Tree.HealthBonus;
-            int growth = unit.Hero ? 35 * (state.HeroLevel - 1) : 0;
+            int growth = unit.Hero ? 35 * (level - 1) : 0;
             bonus += growth;
             if (bonus > 0)
             {
@@ -294,7 +300,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (!unit.Hero) return definition;
             var player = state.Players[owner];
-            return HeroDefinition(player.Camp.Customize(definition), player.Tree, state.HeroLevel);
+            return HeroDefinition(player.Camp.Customize(definition), player.Tree, level);
         }
 
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)

@@ -118,3 +118,7 @@ Il demande aussi un **Campement-hub où l'on se déplace**, dans lequel chaque �
 Woody accepte l'orientation du [roster JDR](design/roster-jdr.md) : 8 familles, dont Esprits du manoir, Atelier de Gromvir, La Chope salée, Reflets et Ordre du Dernier Rempart, et 26 recrues. Les lots A à D sont lancés après le nettoyage de la dette (#099).
 
 **Règle assouplie** : les éléments de ses JDR inspirés de Final Fantasy ou de World of Warcraft peuvent être repris **à condition d'en ajuster les noms**, pour qu'aucun nom ni lieu d'une autre œuvre n'apparaisse tel quel. Les noms de Tolkien restent exclus.
+
+## 2026-12-17 — #160 · Charme et Éveil — Woody, mise en œuvre Codex
+
+Le charme reporte l’Éveil jusqu’à la première impulsion effective sur une cible valide. Cette impulsion purifie la Corruption une seule fois par porteur et par combat. Le journal et la simulation utilisent la même action de déclenchement. Protocole coop 9 pour séparer les versions du moteur. À la reprise, un journal antérieur à la version 2 avec Éveil déployé repart au début du combat pour éviter un curseur décalé.

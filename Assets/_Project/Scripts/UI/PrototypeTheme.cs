@@ -866,6 +866,7 @@ namespace RogueLikeGame.UI
                     bool front = row == BoardRow.Front;
                     Tag(T(front ? "ui.board.front" : "ui.board.back"), icon: front ? "Shield" : "Night");
                 }
+                if (preview != null) Text(_tip, FusionDetail(preview), "detail wrap");
                 if (note != null) Text(_tip, note, "red detail wrap");
                 var stats = Box(_tip, "row unitSection unitStats");
                 void Stat(string icon, string label, int value)

@@ -133,6 +133,55 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             Assert.That(OfType(result, CombatEventType.EffectEnded).Count, Is.EqualTo(1));
         }
 
+        [TestCase(55, -1)]
+        [TestCase(110, 72)]
+        public void CharmDefersPulseAndPurification(int limit, int activation)
+        {
+            var pulse = Damage(0, 17, EffectScope.OpeningEnemies);
+            var awakening = new AwakeningDefinition("test", "Éveil", "", SkillSlot.Offensive, extraEffects: new[] { pulse });
+            var hero = new UnitDefinition("test", "Test", Race.Human, Element.Earth, 200, 7, 5,
+                offensive: Skill(SkillTrigger.EveryTurn, TargetRule.EnemyMelee, Damage(100), pulse),
+                stars: 3, awakening: awakening);
+            var charm = Skill(SkillTrigger.ManaFull, TargetRule.EnemyHighestAttack,
+                Lasting(Corruption, 2, 6), SkillEffect.Charm(40));
+            var result = Run(Rules(limit), Place(hero, CombatSide.Player, BoardRow.Front, 0),
+                Place(Unit("ally", 200, 1), CombatSide.Player, BoardRow.Front, 1),
+                Place(Unit("mage", 500, 0, speed: 6, maxMana: 500, startingMana: 500, ultimate: charm),
+                    CombatSide.Enemy, BoardRow.Front, 0));
+            int id = IdOf(result, "test");
+            var hits = HitsBy(result, id).Where(e => e.Amount == 17).ToArray();
+            Assert.AreEqual(activation < 0 ? 0 : 1, hits.Length);
+            Assert.AreEqual(activation, hits.Length == 0 ? -1 : hits[0].Time);
+            Assert.AreEqual(hits.Length == 0 ? -1 : hits[0].ActionIndex, result.Units[id].AwakeningAction);
+            var progress = new RogueLikeGame.Tests.EditMode.Data.RunSimulation.Progress();
+            progress.Observe(result, 1);
+            Assert.IsTrue(progress.Deployed);
+            Assert.AreEqual(activation >= 0, progress.Triggered);
+            Assert.AreEqual(0, progress.Remaining);
+            progress.Observe(result, 2);
+            Assert.AreEqual(hits.Length, progress.Remaining);
+            var replay = new RogueLikeGame.UI.CombatReplay(result);
+            int announced = 0;
+            while (replay.Step())
+                if (replay.AwakeningName != null)
+                {
+                    Assert.AreEqual(activation, replay.Time);
+                    announced++;
+                }
+            Assert.AreEqual(hits.Length, announced);
+            Assert.AreEqual(activation, OfType(result, CombatEventType.EffectEnded)
+                .Select(e => (int)e.Time).DefaultIfEmpty(-1).Single());
+        }
+
+        [Test]
+        public void LaterCorruptionSurvivesSubsequentAttacks()
+        {
+            var awakening = new AwakeningDefinition("test", "Éveil", "", SkillSlot.Offensive);
+            var target = new UnitDefinition("test", "Test", Race.Human, Element.Earth, 100, 1, 8,
+                offensive: Skill(SkillTrigger.EveryTurn, TargetRule.Self, Shield(0, 1)), awakening: awakening);
+            Assert.AreEqual(3, Ticks(Cast(target, Lasting(Corruption, 5, 3)), Corruption).Count());
+        }
+
         [Test]
         public void AwakeningPurifiesAndSettlesCorruption()
         {

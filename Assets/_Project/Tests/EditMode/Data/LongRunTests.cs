@@ -640,6 +640,33 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void HeroPreviewMatchesPreviousLevelAndVisitsGiveNoExperience()
+        {
+            foreach (RoomKind room in System.Enum.GetValues(typeof(RoomKind)))
+            {
+                int xp = room switch
+                {
+                    RoomKind.Combat => 1,
+                    RoomKind.Elite => 2,
+                    RoomKind.MiniBoss or RoomKind.FinalBoss => 3,
+                    _ => 0
+                };
+                Assert.AreEqual(xp, RunEngine.Experience(room));
+            }
+            var state = _engine.Create(160);
+            var p = state.Players[0];
+            p.Tree = HeroTree.WithChoices(4, 1, 2, 1, 1);
+            while (state.HeroXp < RunState.MaxHeroXp)
+            {
+                var before = _engine.PreparedDefinition(state, p.Units.Single(), 0);
+                state.HeroXp += RunState.LevelCost;
+                var previous = _engine.PreviousHeroDefinition(state, 0);
+                Assert.AreEqual(before.MaxHealth, previous.MaxHealth);
+                Assert.AreEqual(before.Attack, previous.Attack);
+            }
+        }
+
+        [Test]
         public void AurunScalesOnlySharedEssence()
         {
             var state = _engine.Create(159);

@@ -424,7 +424,6 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (actor.Recovery > 0)
                     actor.NextActionTime = Math.Max(_time + Floor(actor), actor.NextActionTime - actor.Recovery);
                 CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
-                actor.OpeningUsed = true;
                 if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
                     CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
                 {
@@ -477,8 +476,6 @@ namespace RogueLikeGame.Gameplay.Combat
             Emit(CombatEventType.SkillUsed, caster.Id, allTargets.Count > 0 ? allTargets[0].Id : -1, (int)slot, allTargets.Count, 0);
 
             int announcement = _events.Count;
-            if (caster.Definition.Awakening?.Slot == slot)
-                Purify(caster);
             if (caster.Effects.Count > 0 && slot != SkillSlot.OnDeath && allTargets.Count > 0)
                 foreach (var hit in skill.Effects)
                     if (hit.Kind == EffectKind.Damage && (hit.Flat > 0 || hit.Percent > 0))
@@ -487,6 +484,22 @@ namespace RogueLikeGame.Gameplay.Combat
                         if (!caster.IsAlive) return;
                         break;
                     }
+
+            // Les anciens Éveils sans impulsion s'activent avec la compétence elle-même.
+            void Activate()
+            {
+                caster.AwakeningAction = _actionIndex;
+                Purify(caster);
+            }
+            bool pending = caster.AwakeningAction < 0 && caster.Definition.Awakening?.Slot == slot &&
+                !caster.IsCharmed(_time);
+            if (pending)
+            {
+                bool pulse = false;
+                foreach (var effect in skill.Effects)
+                    if (effect.Scope is EffectScope.OpeningAllies or EffectScope.OpeningEnemies) pulse = true;
+                if (!pulse) Activate();
+            }
 
             long damage = 0;
             List<CombatUnit> warded = slot == SkillSlot.Ultimate ? ResolveUltimateWards(caster, allTargets) : null;
@@ -537,11 +550,14 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 if (effect.Scope is EffectScope.OpeningAllies or EffectScope.OpeningEnemies)
                 {
-                    if (caster.OpeningUsed || caster.IsCharmed(_time)) continue;
+                    if (!pending) continue;
                     bool friendly = effect.Scope == EffectScope.OpeningAllies;
                     foreach (var target in new List<CombatUnit>(_units))
                         if (target.IsAlive && !target.IsCharmed(_time) && (target.Side == caster.Side) == friendly)
+                        {
+                            if (caster.AwakeningAction < 0) Activate();
                             damage += ApplyEffect(caster, target, effect, slot);
+                        }
                     continue;
                 }
 
@@ -1259,7 +1275,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit unit in _units)
             {
                 infos.Add(new CombatUnitInfo(unit.Id, unit.Definition, unit.Side, unit.StartRow, unit.StartColumn,
-                    unit.IsSummon, unit.SummonerId, unit.Health, unit.CountsForVictory));
+                    unit.IsSummon, unit.SummonerId, unit.Health, unit.CountsForVictory, unit.AwakeningAction));
             }
 
             return new CombatResult(_outcome, _endReason, _actionIndex, _time,

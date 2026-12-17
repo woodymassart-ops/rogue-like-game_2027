@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.81.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.82.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 17/12 | Codex + Claude | **0.82.0 livrée** (lot 2 de l’audit) : XP sur les portes de la carte et prochain palier d’Aurun, compteur de fusion « 2/3 » et réserve sur les cartes d’achat, Éveil reporté sous charme, bot de simulation plus réaliste (contrôle 2001–4000 : 31,6 % solo, 28,9 % duo). Échelle entière des sprites retirée par Claude |
 | 17/12 | Codex + Claude | **0.81.0 livrée** (lot 1 de l’audit Codex) : sauvegarde solo protégée en fin de partie en ligne, « Retour au salon », réseau plus robuste, sauvegardes incohérentes refusées, bilan de défaite clair, Ultime d’Aurun qui progresse, nom de l’Éveil affiché |
 | 17/12 | Codex (Pro) + Claude | **0.80.0 livrée** : salles sans combat corrigées, Éveils uniquement à 3★ (76 effets forts), XP et niveaux d’Aurun, Domaine « variété » (+15 % PV max), badges, offres en cartes ; animations retraitées plus nettes (palette et taille d’origine) |
 | 17/12 | Antigravity + Claude | **0.79.0 livrée** : boss animés (Mère-Chandelier, Dame Orélie, Nalthevos). Lot #157 d’Antigravity mis en attente (Éveils déséquilibrés), patch conservé |

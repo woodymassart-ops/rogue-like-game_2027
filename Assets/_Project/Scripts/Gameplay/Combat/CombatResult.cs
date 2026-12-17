@@ -30,8 +30,9 @@ namespace RogueLikeGame.Gameplay.Combat
     public sealed class CombatUnitInfo
     {
         internal CombatUnitInfo(int id, UnitDefinition definition, CombatSide side, BoardRow startRow, int startColumn,
-            bool isSummon, int summonerId, int finalHealth, bool countsForVictory = false)
+            bool isSummon, int summonerId, int finalHealth, bool countsForVictory = false, int awakeningAction = -1)
         {
+            AwakeningAction = awakeningAction;
             CountsForVictory = countsForVictory;
             Id = id;
             Definition = definition;
@@ -49,6 +50,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public CombatSide Side { get; }
         public BoardRow StartRow { get; }
         public int StartColumn { get; }
+        public int AwakeningAction { get; }
         public bool IsSummon { get; }
 
         /// <summary>Identifiant de l'invocateur, ou -1.</summary>

@@ -92,7 +92,7 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void CheckRestingUnits()
+        private void CheckRestingUnits(bool duo = false)
         {
             var bounds = new System.Collections.Generic.List<Rect>();
             foreach (var tile in _allyTiles.Select(t => (VisualElement)t.Cell).Concat(_enemyTiles.Values).OfType<RuneSlot>())
@@ -107,7 +107,7 @@ namespace RogueLikeGame.UI
                 var b = Map(r.xMax, r.yMax);
                 var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
                 if (rect.width <= 0 || rect.height <= 0) throw new InvalidOperationException("Silhouette vide");
-                // Unités à 90 % minimum (Woody) : rangs voisins qui se touchent (~25 % du cadre, pieds sur tête) tolérés, pas une unité cachée.
+                // Les silhouettes peuvent se toucher sans masquer le rang voisin.
                 foreach (var prior in bounds)
                 {
                     float w = Mathf.Min(rect.xMax, prior.xMax) - Mathf.Max(rect.xMin, prior.xMin);
@@ -118,7 +118,8 @@ namespace RogueLikeGame.UI
                 }
                 bounds.Add(rect);
             }
-            if (bounds.Count < 10) throw new InvalidOperationException("Plateau de contrôle incomplet");
+            if (bounds.Count < (duo ? 6 : 10)) throw new InvalidOperationException("Plateau de contrôle incomplet");
+            if (duo) return;
             foreach (var entry in _enemyTiles)
             {
                 var tile = (RuneSlot)entry.Value;
@@ -237,6 +238,11 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name == "146-plateau") CheckRestingUnits();
+                    if (name == "160-fusion-compteur" && !_shop.Query<Label>(className: "fusionCount")
+                        .ToList().Any(l => l.text.StartsWith("2/3")))
+                        throw new InvalidOperationException("Compteur de fusion absent");
+                    if (name == "160-carte-xp" && _mapOverlay.Q(className: "mapXp") == null)
+                        throw new InvalidOperationException("Gain d’XP absent");
                     if (name == "147-focus")
                     {
                         var focused = _enemyTiles.Values.OfType<RuneSlot>()
@@ -592,7 +598,7 @@ namespace RogueLikeGame.UI
                             encounter.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Rencontre tronquée");
                     }
-                    if (name == "156-carte-types" || name.StartsWith("132-") || name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "22c-itineraire" || name == "23-veto" || name == "29-double-suite")
+                    if (name == "160-carte-xp" || name == "156-carte-types" || name.StartsWith("132-") || name.StartsWith("128-") || name == "22-carte" || name == "22b-deplacement" || name == "22c-itineraire" || name == "23-veto" || name == "29-double-suite")
                     {
                         var graph = _mapOverlay.Q(className: "mapGraph");
                         var rooms = _mapOverlay.Query(className: "mapRoom").ToList();
@@ -960,6 +966,7 @@ namespace RogueLikeGame.UI
                 yield return Capture("22c-itineraire");
                 yield return Capture("132-plan-acte1");
                 yield return Capture("156-carte-types");
+                yield return Capture("160-carte-xp");
                 CloseMap();
             }
             finally { _reduced = reduced; }
@@ -1417,6 +1424,7 @@ namespace RogueLikeGame.UI
             foreach (var (unit, cell) in _unitCells)
                 if (unit.Id == unitId) cell.AddToClassList("kin");
             yield return capture("02b2-fusion-boutique");
+            yield return capture("160-fusion-compteur");
             Send(Command.Buy(0, State.Round, slot, unitId));
             if (_fusionOverlay == null) { Application.Quit(1); yield break; }
             yield return new WaitForSecondsRealtime(.5f);

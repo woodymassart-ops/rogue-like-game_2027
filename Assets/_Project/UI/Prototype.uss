@@ -778,6 +778,8 @@
 .readyGroup .team .hudBody { margin-left: 4px; }
 .readyGroup .readyButton { margin: 0; height: 82px; flex-direction: column; }
 .readyCaption { font-size: var(--title); }
+.readyGroup .fusionReminder { font-size: 13px; color: #fff3dc; }
+.compactHud .readyGroup .fusionReminder { font-size: 10px; }
 .freePlaces { font-size: var(--body); }
 .readyGroup .prepNotice { position: absolute; bottom: 132px; left: 0; right: 0; }
 .readyGroup .steps { position: absolute; bottom: 228px; left: 0; right: 0; }
@@ -790,7 +792,7 @@
 .market .offer { width: 143px; height: 96px; flex-shrink: 0; margin: 0; padding: 0; justify-content: center; }
 .offer .action.buySurface {
     position: absolute; left: 0; right: 0; top: 0; bottom: 0; height: auto;
-    margin: 0; padding: 0; background-image: none; flex-direction: column; align-items: stretch;
+    margin: 0; padding: 0 0 16px; background-image: none; flex-direction: column; align-items: stretch;
 }
 .offer:hover, .offer.pinned, .market.target .offer { border-width: 2px; border-color: var(--gold); }
 .offer.pinned { border-color: var(--ally); }
@@ -801,22 +803,27 @@
     -unity-text-align: middle-left; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; -unity-text-overflow-position: end;
 }
-.offerBody { height: 64px; padding: 0 4px; justify-content: space-between; }
+.offerBody { height: 52px; padding: 0 4px; justify-content: space-between; }
 .offerBody .portrait { width: 52px; height: 52px; }
 .offerInfo { width: 76px; }
-.traits, .price { justify-content: flex-end; height: 30px; }
+.traits, .price { justify-content: flex-end; height: 26px; }
 .traits .familyBadge { padding: 0; margin: 0; }
 .traits .boostText { margin: 0; padding: 0; }
 .price { padding-right: 4px; }
 .offer .action.padlock {
-    position: absolute; left: 58px; bottom: 6px; margin: 0; padding: 0;
+    position: absolute; left: 55px; bottom: 18px; margin: 0; padding: 0;
     width: 30px; height: 28px; min-width: 28px; min-height: 28px;
 }
 .offer .padlock .glyph { opacity: 0.55; }
 .offer.pinned .padlock .glyph { opacity: 1; }
 .diamonds { position: absolute; right: 6px; top: 12px; }
 .diamond { width: 6px; height: 6px; margin-left: 4px; rotate: 45deg; background-color: #221733; }
-.offer .dots { top: auto; bottom: 4px; left: 8px; right: auto; }
+.market .offer .fusionCount {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 17px;
+    font-size: 13px; background-color: #20192e; color: #fff3dc; padding: 0;
+}
+.market .offer .fusionCount.assisted { color: #b6ffeb; }
+.compactHud .market .offer .fusionCount { font-size: 10px; height: 14px; }
 .offer .fusionLabel { top: 28px; padding: 0; }
 .saleOverlay { display: none; background-color: rgba(119,24,44,0.94); margin: 0; font-size: var(--value); -unity-text-align: middle-center; }
 .equipBubble { position: absolute; width: 280px; min-height: 160px; padding: 8px; }
@@ -908,7 +915,7 @@
 .compactHud .marketCards { width: auto; flex-grow: 1; flex-basis: 0; min-width: 0; }
 .compactHud .market .offer { width: 16%; height: 80px; }
 .compactHud .market .offer.raisedOffer { translate: 0 -8px; border-width: 2px; border-color: var(--gold); }
-.compactHud .offerBody { padding: 0; height: 72px; justify-content: center; }
+.compactHud .offerBody { padding: 0; height: 58px; justify-content: center; }
 .compactHud .offerBody .portrait { width: 52%; height: 54px; }
 .compactHud .offerInfo { width: 44%; }
 .compactHud .traits { justify-content: center; }
@@ -1010,6 +1017,7 @@
 .action .planDoor, .visited .planDoor, .selectedRoom .planDoor { background-color: #ffe486; }
 .mapArt { width: 46px; height: 36px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
 .mapArt.compactArt { width: 38px; height: 30px; }
+.mapXp { position: absolute; top: -4px; left: -3px; font-size: 13px; padding: 0 3px; color: #b6ffeb; background-color: #132d35; border-radius: 3px; }
 .mapBadge { position: absolute; bottom: -3px; right: -9px; color: #ffda83; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapIndex { position: absolute; left: -18px; color: #fff3dc; background-color: #321f37; padding: 0 3px; border-radius: 4px; }
 .mapRoom.visited .mapArt, .mapRoom.action .mapArt { background-color: #ce9051; }

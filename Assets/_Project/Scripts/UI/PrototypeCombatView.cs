@@ -806,6 +806,7 @@ namespace RogueLikeGame.UI
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
                         $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
                     Text(panel, $"Round {round}   ·   {fact}   ·   {ui.State.Variant}", "muted center");
+                    ShowLevel();
                     if (!won)
                         ui.Click(panel, "Journal du combat", ui.LastCombat, "choice reportJournal");
                     ui.CampReward(panel);
@@ -835,6 +836,20 @@ namespace RogueLikeGame.UI
                     ui.Click(actions, T("ui.end.title_screen"), () => { ui.CreateRun(ReferenceSeed); ui.Title(); }, "choice");
                     return;
                 }
+                void ShowLevel()
+                {
+                    if (!ui._session.Run.LevelUp) return;
+                    string Delta(int seat)
+                    {
+                        var engine = ui._session.Run.Engine;
+                        var p = ui.State.Players[seat];
+                        var old = engine.PreviousHeroDefinition(ui.State, seat);
+                        var current = engine.PreparedDefinition(ui.State, p.Units.First(u => u.Hero), seat);
+                        return $"{Heroes.Name(p.Tree.Hero)} +{current.MaxHealth - old.MaxHealth} PV +{current.Attack - old.Attack} ATQ";
+                    }
+                    var gainsByHero = Enumerable.Range(0, ui.State.Players.Length).Select(Delta);
+                    Text(panel, $"Niv. {ui.State.HeroLevel} · {string.Join(" · ", gainsByHero)}", "gold center wrap");
+                }
                 Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
                 if (!string.IsNullOrEmpty(ui.State.Rival?.ReturnId))
                     Text(panel, T(ui.State.Rival.BenchFull ? "revenant.full" : "revenant.back",
@@ -844,8 +859,7 @@ namespace RogueLikeGame.UI
                 Text(gains, ui._session.Run.VeilLost < 0 ? $"Voile restauré  +{-ui._session.Run.VeilLost}" : T("ui.result.veil_lost", ui._session.Run.VeilLost), ui._session.Run.VeilLost > 0 ? "red gainText" : "gold gainText");
                 Icon(gains, "Light");
                 Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", ui._session.Run.Income), "gold gainText");
-                if (ui._session.Run.LevelUp)
-                    Text(panel, $"{(ui.State.Players.Length == 2 ? "Vos héros passent" : Heroes.Name(ui.Player.Tree.Hero) + " passe")} au niveau {ui.State.HeroLevel} !", "gold center");
+                ShowLevel();
                 ui.CombatReport(panel);
                 ui._lesson = Preparation.ResultLesson(ui._lesson);
                 if (ui._lesson == Lesson.Result) ui.Bubble(panel);

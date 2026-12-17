@@ -340,7 +340,17 @@ namespace RogueLikeGame.UI
             _heroLevel = Text(hero, HeroLevelText(), "heroLevel");
             var track = Box(hero, "heroTrack");
             Box(track, "heroFill").style.width = Length.Percent(max ? 100 : 100f * (State.HeroXp % RunState.LevelCost) / RunState.LevelCost);
-            Tooltip(hero, true, false, () => Text(_tip, $"{Heroes.Name(Player.Tree.Hero)} · niveau {State.HeroLevel} · {(State.HeroXp == RunState.MaxHeroXp ? "MAX" : $"{State.HeroXp % RunState.LevelCost}/{RunState.LevelCost} XP")}\nXP par combat · 1 normale, 2 en élite, 3 contre un boss. Chaque niveau ajoute 35 % des PV et de l’ATQ de base.", "detail wrap"));
+            Tooltip(hero, true, false, () => Text(_tip, $"{Heroes.Name(Player.Tree.Hero)} · niveau {State.HeroLevel} · {(State.HeroXp == RunState.MaxHeroXp ? "MAX" : $"{State.HeroXp % RunState.LevelCost}/{RunState.LevelCost} XP")}\nXP par combat · 1 normale, 2 en élite, 3 contre un boss.\n{NextLevel(Me)}", "detail wrap"));
+        }
+
+        private string NextLevel(int seat)
+        {
+            var tree = State.Players[seat].Tree;
+            string name = Heroes.Name(tree.Hero);
+            if (State.HeroXp == RunState.MaxHeroXp) return $"{name} · niveau maximum";
+            int missing = RunState.LevelCost - State.HeroXp % RunState.LevelCost;
+            string ult = tree.Hero == 0 && tree.Choice4 == 0 ? ", Ultime +2" : "";
+            return $"{name} · niveau {State.HeroLevel + 1} dans {missing} XP · +35 % PV/ATQ{ult}";
         }
 
         private string HeroLevelText()
@@ -689,6 +699,8 @@ namespace RogueLikeGame.UI
                 _notice.text = $"Carte · Moi : salle {State.Rival.Votes[Me] + 1} · Allié : salle {State.Rival.Votes[1 - Me] + 1}";
             var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
             Text(ready, Player.Ready ? "En attente…" : _session.Run.Engine.HasCombat(State) ? T("ui.ready.button") : "Continuer", "readyCaption");
+            if (State.Round >= 8)
+                Text(ready, _mobile ? "Fusion ×2\ncommunes" : "Communes · fusion par 2", "fusionReminder center");
             if (FreePlaces > 0)
                 Text(ready, _mobile ? (FreePlaces == 1 ? "1 libre" : $"{FreePlaces} libres") :
                     FreePlaces == 1 ? "1 place libre" : $"{FreePlaces} places libres", "freePlaces");
@@ -854,6 +866,7 @@ namespace RogueLikeGame.UI
                     card.AddToClassList("raisedOffer");
                     _purchase = Box(_session.Page, "purchase");
                     Text(_purchase, data.DisplayName, "gold");
+                    Text(_purchase, FusionDetail(id), "detail wrap");
                     Text(_purchase, ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
                         "ui.board.front" : "ui.board.back"), "detail");
                     if (error != CommandError.None) Text(_purchase, Preparation.Error(error), "detail");

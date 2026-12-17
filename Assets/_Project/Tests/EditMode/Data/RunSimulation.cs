@@ -472,24 +472,34 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 _audit.Gifts++;
                 fusions += (before + 1 - ally.Units.Count) / 2;
                 foreach (var u in RunEngine.PendingAwakenings(ally))
-                    Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(1-i, state.Round, u.InstanceId, 0)).Success);
+                    Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(1-i, state.Round, u.InstanceId, NextAwakening())).Success);
             }
         }
 
-        private Command Encounter(RunEngine engine, RunState state)
+        private int _nextAwakening, _nextMystery;
+        private int NextAwakening() => _nextAwakening++ & 1;
+
+        private void ResolveEncounter(RunEngine engine, RunState state)
         {
             int n = state.Events.Pending;
-            int choice = n switch { _ when RunEngine.IsVisit(n) => 1 + state.Round % 3, 25 => 3, 27 => 2, 2 or 3 or 4 or 9 or 10 or 17 or 18 or 26 => 1, _ => 0 };
-            int players = state.Players.Length;
-            if (choice != 0 && Enumerable.Range(0, players).Any(i =>
-                !string.IsNullOrEmpty(engine.Blocked(state, i, choice)))) choice = 0;
-            _audit.Events++;
-            if (choice != 0)
+            if (n == 0) return;
+            int first = 1 + (_nextMystery++ & 1);
+            foreach (int choice in new[] { first, 3 - first, 0 })
             {
-                _audit.Played++;
-                if (n is >= 25 and <= 27) _audit.Duo[n-25]++;
+                var cmd = Command.Mystery(state.Round, choice, state.Players.Length == 2 ? choice : 0);
+                if (!engine.Apply(state, cmd).Success) continue;
+                if (_audit != null)
+                {
+                    _audit.Events++;
+                    if (choice != 0)
+                    {
+                        _audit.Played++;
+                        if (n is >= 25 and <= 27) _audit.Duo[n-25]++;
+                    }
+                }
+                return;
             }
-            return Command.Mystery(state.Round, choice, players == 2 ? choice : 0);
+            throw new InvalidOperationException("Impossible de quitter la rencontre " + n);
         }
 
         [Test, Explicit("24 préparations × 1 000 graines appariées, Pactes et PNJ")]
@@ -880,8 +890,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
             HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
             int relicPool = -1, int engineItemPool = -1, string starterItem = null, int starsVariant = 0, int retryVariant = 0,
-            Action<RunState, CombatResult, bool> track = null)
+            Action<RunState, CombatResult, bool> track = null, Progress progress = null)
         {
+            _nextAwakening = _nextMystery = (int)(seed & 1);
             int? partner = players == 2 ? (tree.Hero == 0 ? 1 : 0) : (int?)null;
             RunEngine Engine() => PrototypeManor.CreateEngine(db, 22, rival, tree.Hero, partner);
             var engine = Engine();
@@ -931,13 +942,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 int fusions = 0;
                 for (int i = 0; i < players; i++)
                     foreach (var u in RunEngine.PendingAwakenings(state.Players[i]))
-                        Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, 0)).Success);
+                        Assert.IsTrue(engine.Apply(state, Command.ChooseAwakening(i, r, u.InstanceId, NextAwakening())).Success);
                 if (_audit != null && _audit.EnableRelay && players == 2) Relay(engine, state, ref fusions);
-                for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate, disagree);
+                for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate, disagree, progress);
                 if (state.Round != r)
                 {
-                    if (state.Events.Pending != 0)
-                        Assert.IsTrue(engine.Apply(state, _audit == null ? Command.Mystery(state.Round) : Encounter(engine, state)).Success);
+                    ResolveEncounter(engine, state);
                     continue;
                 }
                 var sample = new Sample
@@ -951,14 +961,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     engine.BuildCombatSetup(state, PrototypeManor.Enemies(db, r, players));
                 if (r == 22 && state.Attempt == 0) observeFinal?.Invoke(setup);
                 var result = CombatSimulator.Run(setup);
+                progress?.Observe(result, sample.Act);
                 observeCombat?.Invoke(result);
                 track?.Invoke(state, result, engine.Plan[r].Retry);
                 hashes?.Add(result.Fingerprint);
                 before = Gold();
                 var applied = engine.ApplyCombatResult(state, result);
                 if (!applied.Success) throw new InvalidOperationException(applied.Error);
-                if (state.Events.Pending != 0 && !engine.Apply(state, _audit == null ? Command.Mystery(state.Round) : Encounter(engine, state)).Success)
-                    throw new InvalidOperationException("Impossible de quitter la rencontre");
+                ResolveEncounter(engine, state);
                 if (_audit != null && state.Rival.Interest == 5) _audit.Peak++;
                 income = Gold() - before;
                 sample.Time = result.EndTime;
@@ -1065,7 +1075,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 else moves++;
             }
         }
-        private int Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player, bool coordinate, Action disagree)
+        private int Prepare(GameDatabase db, RunEngine engine, RunState state, Bot bot, int player, bool coordinate, Action disagree, Progress progress)
         {
             int fusions = 0;
             int r = state.Round;
@@ -1237,12 +1247,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     .ThenByDescending(i => Affinity(p.Offers[i]))
                     .ThenByDescending(i => Data(p.Offers[i]).Element is Element.Void or Element.Earth);
                 int count = p.Units.Count;
-                if (slots.Any(i => engine.Apply(state, Command.Buy(player, r, i, p.Offers[i])).Success))
+                bool Purchase(int i)
+                {
+                    string id = p.Offers[i];
+                    bool pursuing = progress != null && RunEngine.OwnedCopies(p, id, 2) > 0;
+                    if (!engine.Apply(state, Command.Buy(player, r, i, id)).Success) return false;
+                    if (pursuing) progress.Targeted = true;
+                    return true;
+                }
+                if (slots.Any(Purchase))
                 {
                     // Chaque fusion remplace trois unités par une, y compris en cascade.
                     fusions += (count + 1 - p.Units.Count) / 2;
                     foreach (var u in RunEngine.PendingAwakenings(p))
-                        Send(Command.ChooseAwakening(player, r, u.InstanceId, 0));
+                        Send(Command.ChooseAwakening(player, r, u.InstanceId, NextAwakening()));
                     Deploy();
                 }
                 else if (!fill && Recruit(budget)) continue;

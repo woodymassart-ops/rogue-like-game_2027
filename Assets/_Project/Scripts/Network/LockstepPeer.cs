@@ -54,7 +54,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 8; // Essence partagée évolue avec le niveau.
+        public const int Protocol = 9; // Éveil reporté après charme, purification unique.
 
         // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
         // distingue aussi deux essais du même round. Seul l'hôte valide les clics.

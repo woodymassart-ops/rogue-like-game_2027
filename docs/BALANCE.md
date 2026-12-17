@@ -1,5 +1,25 @@
 # BALANCE — Chiffrage du prototype
 
+## #160 · Progression et défaites par acte · 17 décembre 2026 · Codex
+
+Contrôle indépendant `RunSimulation.Control160`, graines 2 001 à 4 000 incluses dans chaque mode. Base générée en mémoire, bot raisonnable, Rival 1, M0, E0R3, profil neuf hors Découverte. Aurun seul avec 3 reliques dans la réserve, ou avec Dagslys et 10 reliques. Les deux modes utilisent les mêmes graines. Le bot alterne A et B séparément pour les Éveils et les mystères, en commençant par A sur graine paire et B sur graine impaire. En rencontre, les deux sièges proposent le même choix. Si le moteur le refuse, le bot essaie l’autre, puis passe. Les graines et la stratégie ont changé depuis #159, ce qui empêche d’isoler l’effet du charme par comparaison directe.
+
+| Mode | Victoires | 3★ visée | 3★ déployée | Éveil déclenché | Combats après le premier Éveil | Moyenne après activation |
+|---|---:|---:|---:|---:|---:|---:|
+| Solo | 632/2 000 (31,60 %) | 1 996 | 1 712 | 1 712 (85,60 %) | 8 558 | 5,00 |
+| Duo | 578/2 000 (28,90 %) | 2 000 | 1 961 | 1 961 (98,05 %) | 11 828 | 6,03 |
+
+Chaque étape compte au plus une fois par partie, sièges réunis. « Visée » désigne un achat réussi alors que le joueur possède déjà la même recrue à 2★, banc compris. Cet indicateur ne mesure pas une intention humaine. « Déployée » exige une 3★ alliée dans un combat, hors invocation. Le déclenchement vient de l’action enregistrée par le simulateur. Les combats suivants incluent les revanches et excluent les visites et le combat de première activation. La moyenne porte sur les seules parties avec activation.
+
+| Mode et mesure | Acte I (R1–7) | Acte II (R8–14) | Acte III (R15–22) | Total |
+|---|---:|---:|---:|---:|
+| Solo · éliminations | 1 | 335 | 1 032 | 1 368 |
+| Duo · éliminations | 0 | 49 | 1 373 | 1 422 |
+| Solo · combats perdus ou nuls | 532 | 2 226 | 3 082 | 5 840 |
+| Duo · combats perdus ou nuls | 285 | 629 | 4 042 | 4 956 |
+
+L’acte III concentre 75,44 % des éliminations solo et 96,55 % en duo. Sur ce panel, toutes les équipes qui ont déployé une 3★ ont déclenché au moins un Éveil avant la fin. Cela ne garantit ni une activation de chaque recrue ni une activation dès son premier combat.
+
 ## #159 · Essence partagée · 17 décembre 2026 · Codex
 
 Aurun gagne 2 dégâts et 2 PV de soin par niveau après le premier, de 14/10 à 22/18. Les deux ultimes de remplacement gardent leurs valeurs.

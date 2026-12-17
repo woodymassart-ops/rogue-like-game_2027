@@ -216,6 +216,67 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 $"  Complet    : cible 380–480   | obtenu={full}");
         }
 
+        public sealed class Progress
+        {
+            public bool Targeted, Deployed, Triggered;
+            public int Remaining;
+            public readonly int[] CombatLosses = new int[3];
+
+            public void Observe(CombatResult combat, int act)
+            {
+                if (combat.Outcome != CombatOutcome.Victory) CombatLosses[act - 1]++;
+                if (Triggered) Remaining++;
+                foreach (var u in combat.Units)
+                {
+                    if (u.Side != CombatSide.Player || u.IsSummon || u.Definition.Stars != 3) continue;
+                    Deployed = true;
+                    if (u.AwakeningAction >= 0) Triggered = true;
+                }
+            }
+        }
+
+        private sealed class ProgressReport
+        {
+            private int _runs, _wins, _targets, _boards, _triggers, _remaining;
+            private readonly int[] _losses = new int[3], _battles = new int[3];
+
+            public void Record(RunState run, Progress p)
+            {
+                _runs++;
+                if (run.Phase == RunPhase.Won) _wins++;
+                else _losses[RunPlan.Long22[run.Round].Act - 1]++;
+                for (int i = 0; i < _battles.Length; i++) _battles[i] += p.CombatLosses[i];
+                if (p.Targeted) _targets++;
+                if (p.Deployed) _boards++;
+                if (p.Triggered) _triggers++;
+                _remaining += p.Remaining;
+            }
+
+            public override string ToString() =>
+                $"Parties {_runs} · victoires {_wins} · défaites I/II/III {string.Join("/", _losses)} · " +
+                $"combats perdus I/II/III {string.Join("/", _battles)} · " +
+                $"3★ visée {_targets} · déployée {_boards} · Éveil {_triggers} · combats suivants {_remaining}";
+        }
+
+        [Test, Explicit("Contrôle indépendant #160 · M0")]
+        public void Control160()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (int seats in new[] { 1, 2 })
+            {
+                var report = new ProgressReport();
+                for (ulong seed = 2001; seed <= 4000; seed++)
+                {
+                    var p = new Progress();
+                    var run = new RunSimulation().Play(db, seed, Bot.Raisonnable, rival: rival,
+                        players: seats, retryVariant: 3, relicPool: seats == 1 ? 3 : 10, progress: p);
+                    report.Record(run, p);
+                }
+                Console.WriteLine($"J{seats} · {report}");
+            }
+        }
+
         private const int BalanceSeeds = 1000;
 
         private static readonly Element[] Elements = Enum.GetValues(typeof(Element)).Cast<Element>()
@@ -318,6 +379,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (combat.PlayerTriggers.Releve) releve++;
             }
 
+            var progression = new ProgressReport();
             for (int seed = 1; seed <= BalanceSeeds; seed++)
             {
                 _samples.Clear();
@@ -325,7 +387,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 pairs.Clear();
                 used.Clear();
                 last = null;
-                var state = Play(db, (ulong)seed, Bot.Raisonnable, rival: rival, observeCombat: Observe);
+                var progress = new Progress();
+                var state = Play(db, (ulong)seed, Bot.Raisonnable, rival: rival, observeCombat: Observe, progress: progress);
+                progression.Record(state, progress);
                 Assert.IsNotNull(last);
                 Assert.That(used.IsSubsetOf(pairs), Is.True);
                 foreach (var combo in combos)
@@ -354,6 +418,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
             long mean = (100 * rounds + BalanceSeeds / 2) / BalanceSeeds;
             var report = new StringBuilder();
+            report.AppendLine(progression.ToString());
             report.AppendLine($"Solo · bot raisonnable · Rival 1 · graines 1 à {BalanceSeeds}");
             report.AppendLine($"Global · {overall} · round moyen atteint {mean / 100},{mean % 100:00}");
             report.AppendLine($"Menace 0 · {overall}");
