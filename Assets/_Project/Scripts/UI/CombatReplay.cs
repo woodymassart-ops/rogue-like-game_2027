@@ -37,8 +37,9 @@ namespace RogueLikeGame.UI
             public bool Dead;
             public bool InPhaseTwo { get; internal set; }
             public SkillDefinition CurrentUltimate => InPhaseTwo ? Unit.PhaseTwo : Unit.Ultimate;
-            public bool Dying, Critical, Heavy;
-            public int ShieldDelta;
+            public bool Dying, Critical;
+            public int ShieldDelta, DamageTaken;
+            public bool Heavy => Critical || (DamageTaken > 0 && DamageTaken * 4L >= Maximum);
             internal readonly int[] Counters = new int[(int)EffectKind.FrostWard + 1];
             internal int Revision;
             internal EffectKind? Tick;
@@ -137,8 +138,8 @@ namespace RogueLikeGame.UI
             {
                 piece.Impact = null;
                 piece.Tick = null;
-                piece.Dying = piece.Critical = piece.Heavy = false;
-                piece.ShieldDelta = 0;
+                piece.Dying = piece.Critical = false;
+                piece.ShieldDelta = piece.DamageTaken = 0;
                 piece.Acting = piece.Hit = false;
             }
             var messages = new List<string>();
@@ -272,7 +273,7 @@ namespace RogueLikeGame.UI
                     _struck.Add(e.Target);
                     p.Hit = true;
                     p.Critical = (e.Flags & CombatEventFlags.Critical) != 0;
-                    p.Heavy = p.Critical || e.Amount * 4L >= p.Maximum;
+                    p.DamageTaken = e.Amount;
                     p.ShieldDelta -= e.Absorbed;
                     p.Health = e.After;
                     p.Shield -= e.Absorbed;

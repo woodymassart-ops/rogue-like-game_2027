@@ -66,6 +66,51 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.AreEqual(5, seen.Count);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ActionMatchesCurrentRoomAndXpAlongSelectedRoute(int seats)
+        {
+            UnitDefinition Weak(string id) => new UnitDefinition(id, id, Race.None, Element.None, 30, 5, 5);
+            var engine = new RunEngine(new[] { new CatalogUnit(Weak("human"), 1, 14) },
+                new UnitDefinition("hero", "hero", Race.None, Element.None, 5000, 1000, 15),
+                finalRound: 22, rival: new RivalSettings(Weak, 1));
+            var run = new SoloRun(engine, 3, null, seats);
+            var state = run.State;
+            // Les deux premières salles rejoignent le trajet testé en R3.
+            Step(1, true);
+            Step(2, false);
+            Step(3, true, "Combat", "Repos", "Combattre · Combat");
+            Step(2, false, "Repos", "Combat", "Continuer vers Combat");
+            Step(1, true, "Combat", "Marchand", "Combattre · Combat");
+            Step(0, false, "Marchand", "Gardien", "Continuer vers Gardien");
+            Assert.AreEqual("Combattre · Gardien", VisitFlow.ActionLabel(engine, state));
+
+            void Step(int door, bool fight, string current = null, string next = null, string label = null)
+            {
+                int round = state.Round, xp = state.HeroXp;
+                for (int i = 0; i < seats; i++)
+                    Assert.IsTrue(run.Send(Command.ChooseDoor(i, round, door)).Success, $"Porte R{round}");
+                Assert.AreEqual(fight, engine.HasCombat(state));
+                if (!fight) Assert.IsTrue(VisitFlow.PromptMap(engine, state), $"Carte après visite R{round}");
+                if (label != null)
+                {
+                    Assert.AreEqual(current, VisitFlow.RoomName(VisitFlow.Current(engine, state)));
+                    Assert.AreEqual(next, VisitFlow.Destination(engine, state));
+                    Assert.AreEqual(label, VisitFlow.ActionLabel(engine, state));
+                }
+                for (int i = 0; i < seats; i++)
+                {
+                    Assert.AreEqual(RunPhase.Preparation, state.Phase);
+                    Assert.AreEqual(round, state.Round);
+                    Assert.IsTrue(run.Send(Command.Ready(i, round)).Success, $"R{round} J{i + 1}");
+                }
+                Assert.AreEqual(fight, run.Combat != null);
+                if (fight) Assert.IsTrue(run.Finish().Success);
+                Assert.AreEqual(xp + (fight ? 1 : 0), state.HeroXp);
+                Assert.AreEqual(round + 1, state.Round);
+            }
+        }
+
         private static RunState Duo() => new RunState
         {
             Players = new[] { new PlayerState(), new PlayerState() },

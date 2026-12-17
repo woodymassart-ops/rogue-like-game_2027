@@ -379,7 +379,14 @@ namespace RogueLikeGame.UI
             new SoundLayer(RunGlimmer, .14f, 1.12f, -9f),
             new SoundLayer(RunGlimmer, .21f, 1.19f, -9f)
         };
-        private static readonly SoundLayer[] StarThreeLayers = { new SoundLayer(UltImpact, 0f, 1.12f, -8f) };
+        private static readonly SoundLayer[] FusionLayers = { new SoundLayer(RunGlimmer, .405f, 1.33f, -9f) };
+        private static readonly SoundLayer[] StarThreeLayers =
+        {
+            new SoundLayer(UltImpact, 0f, 1.12f, -8f),
+            new SoundLayer(BoardRankUp, .405f, 1.12f, -9f),
+            new SoundLayer(RunGlimmer, .52f, 1.5f, -11f)
+        };
+        private static readonly SoundLayer[] AwakeningLayers = { new SoundLayer(StsBoon, .11f, 1.26f, -10f) };
         private static readonly SoundLayer[] BossDeathLayers = { new SoundLayer(CmbDeathEnemy, 0f, .80f, -6f) };
         private static readonly SoundLayer[] GiftLayers = { new SoundLayer(RunGlimmer, .08f, 1.50f, -4f) };
 
@@ -389,7 +396,9 @@ namespace RogueLikeGame.UI
             ShopBuy => BuyLayers,
             ShopSell => SellLayers,
             BoardRankUp => RankUpLayers,
+            BoardFusion => FusionLayers,
             StarThree => StarThreeLayers,
+            AwakeningChosen => AwakeningLayers,
             CmbDeathBoss => BossDeathLayers,
             GiftReceived => GiftLayers,
             _ => Array.Empty<SoundLayer>()
@@ -564,6 +573,7 @@ namespace RogueLikeGame.UI
         private int _buyStreak, _caster = -1;
         private bool _area, _impacted, _ended;
         private float _cutoff = 22000f;
+        private float _nextCritDuck;
         private uint _state = 41729;
 
         private float Draw()
@@ -969,6 +979,7 @@ namespace RogueLikeGame.UI
             {
                 if (now < _hover) return;
                 _hover = now + Spec(UiHover).Cooldown;
+                neverSteal = true;
             }
             float basePitch = s == CmbHitCrit ? pitch * .95f : pitch;
             PlayVoice(s, speed, basePitch, gainDb, forcedTake, neverSteal, isLayer: false);
@@ -1001,11 +1012,16 @@ namespace RogueLikeGame.UI
             if (!_bank || s == None) return;
             float now = Time.unscaledTime;
             var spec = Spec(s);
-            int free = -1, weakest = -1, hits = 0, heals = 0, effects = 0;
+            int free = -1, weakest = -1, weakestHit = -1, hits = 0, heals = 0, effects = 0;
             for (int i = 0; i < _voices.Length; i++)
             {
                 if (!_voices[i].isPlaying) { free = i; continue; }
-                if (Hit(_sounds[i])) hits++;
+                if (Hit(_sounds[i]))
+                {
+                    hits++;
+                    if (weakestHit < 0 || Spec(_sounds[i]).Priority < Spec(_sounds[weakestHit]).Priority)
+                        weakestHit = i;
+                }
                 if (_sounds[i] == CmbHeal) heals++;
                 if (IsEffectVoice(_sounds[i])) effects++;
                 int p = Spec(_sounds[i]).Priority;
@@ -1013,9 +1029,14 @@ namespace RogueLikeGame.UI
                     (p == Spec(_sounds[weakest]).Priority && _started[i] < _started[weakest]))
                     weakest = i;
             }
-            if (!isLayer && ((Hit(s) && hits >= 3) || (s == CmbHeal && heals >= 2) || (IsEffectVoice(s) && effects >= 2)))
-                return;
-            if (free < 0 && (neverSteal || spec.Priority < Spec(_sounds[weakest]).Priority))
+            // Même plafond pour les doublures. Un impact majeur peut remplacer un coup mineur.
+            if (Hit(s) && hits >= 3)
+            {
+                if (isLayer || neverSteal || spec.Priority <= Spec(_sounds[weakestHit]).Priority) return;
+                free = weakestHit;
+            }
+            if ((s == CmbHeal && heals >= 2) || (IsEffectVoice(s) && effects >= 2)) return;
+            if (free < 0 && (neverSteal || isLayer || spec.Priority < Spec(_sounds[weakest]).Priority))
                 return;
 
             int slot = free >= 0 ? free : weakest;
@@ -1047,7 +1068,14 @@ namespace RogueLikeGame.UI
 
             if (!isLayer)
             {
-                if (s == UltCast) Duck(-4f, clip.length);
+                if (s == CmbHitCrit && speed == 1 && now >= _nextCritDuck)
+                {
+                    Duck(-2f, .16f);
+                    _nextCritDuck = now + .8f;
+                }
+                else if (s == UltImpact) Duck(-3f, .28f);
+                else if (s == AwakeningChosen) Duck(-3f, .55f);
+                else if (s == UltCast) Duck(-4f, clip.length);
                 else if (s == BoardFusion) Duck(-4f, clip.length);
                 else if (s == StarThree) Duck(-5f, clip.length + .5f);
                 else if (s == BoardRankUp) Duck(-3f, .8f);

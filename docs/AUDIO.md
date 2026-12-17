@@ -1,10 +1,26 @@
 # AUDIO — Identité sonore, liste des sons, mixage
 
 Responsable : agent `audio-designer`. Créé le 2026-12-12 (tâche #017).
-Statut : **proposition pour validation par Woody**. Rien n'est produit ni intégré. Aucun code touché.
+Le cahier des charges initial reste une proposition. La section #164 décrit le comportement du prototype au 17 décembre 2026.
 Sources lues : `AGENTS.md`, `docs/GDD.md`, `docs/DECISIONS.md` (DA « Celeste × NecroDancer », ton doux-amer), `docs/sources/INSPIRATIONS.md`, le skill `audio-design`, et `CombatEvent.cs` (types d'événements du journal de combat).
 
 Règles de ce document : tout ce qui sonne est déclenché **dans la couche présentation** (`RogueLikeGame.UI` ou un futur assembly audio), jamais depuis `RogueLikeGame.Gameplay`. Le moteur n'émet que des événements ; l'audio y réagit. Le hasard des variations de sons (choix d'un clip, hauteur) utilise un générateur **non lié à la graine de la run** : il ne doit jamais influencer ni être confondu avec le déterminisme du moteur.
+
+## #164 · Mixage du prototype
+
+Le prototype réutilise la banque existante. Aucun nouveau son à produire pour cette passe. Les valeurs ci-dessous décrivent `PrototypeAudio` et priment sur les intentions de mixage plus bas. Voir aussi la [recette du ressenti](design/ressenti.md).
+
+| Moment | Ce qu’on entend |
+|---|---|
+| Coup | Prises sans répétition immédiate. Variation de hauteur de ±6 % sur le coup lourd, ±5 % sur le critique. À vitesse normale, le critique baisse la musique de 2 dB pendant 160 ms, au plus une fois toutes les 800 ms. |
+| Ultime | `UltCast` accompagne l’annonce. `UltImpact` baisse la musique de 3 dB pendant 280 ms. |
+| Combat dense | 16 voix d’effets. Trois impacts simultanés, doublures incluses. Un impact principal plus prioritaire remplace le plus faible des trois. Deux soins et deux sons de statut au maximum par catégorie. À saturation, le survol et les doublures cèdent la place. |
+| Boutique et fusion | `ShopBuy` varie de ±4 % avec une montée sur les achats rapides. À 405 ms, les deux étoiles font tinter `RunGlimmer` à ×1,33. Les trois étoiles commencent par `UltImpact` et une fusion grave, puis `BoardRankUp` à 405 ms et une lueur à 520 ms. |
+| Éveil | `UltReady` grave puis `StsBoon` à ×1,26 après 110 ms. Baisse de musique de 3 dB sur 550 ms. |
+| Carte et niveau | Le clic monte de 6 % par XP de la salle. Lors d’un passage de niveau au bilan ordinaire, `BoardRankUp` et `UltReady` se répondent à 620 et 760 ms. |
+| Récompenses | Les lueurs suivent jusqu’à huit notes espacées de 90 ms à partir de 1,2 s. Les Archives suivent jusqu’à dix notes après le jingle final. Un clic sur le bilan final termine le décompte. |
+
+Le générateur local de la banque part de 41729. Une même suite d’appels audio rejoue les mêmes tirages. Les survols et la disponibilité des voix peuvent changer cette suite. Aucune consommation du générateur de combat. Les baisses de musique utilisent la plus forte atténuation active et conservent les réglages du joueur.
 
 ---
 
@@ -275,7 +291,7 @@ Le ducking utilise un groupe **MusicDuck** inséré entre `Music` et `Master` (o
 | Fusion (`sfx_board_fusion_*`) | -4 dB | 10 ms | 500 ms |
 | Jingle de victoire ou défaite | -10 dB (la musique de combat tombe) | 20 ms | 600 ms |
 | Stingers du boss (Coup du roi, Échec et mat) | -3 dB | 10 ms | 300 ms |
-| Coup critique | **aucun** (trop fréquent, provoquerait un effet de pompe) | — | — |
+| Coup critique à ×1 (#164) | −2 dB sur 160 ms, intervalle minimum de 800 ms | 20 ms | 125 ms |
 
 Seuil du Duck Volume à -25 dB, ratio fort, **relâche de 300 à 500 ms** pour éviter l'effet de pompe (le défaut le plus fréquent).
 

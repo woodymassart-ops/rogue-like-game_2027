@@ -18,6 +18,7 @@ namespace RogueLikeGame.UI
         private readonly List<Vector2> _fusionSources = new List<Vector2>();
         private VisualElement[] _offerCards = new VisualElement[0];
         private VisualElement _fusionOverlay;
+        private bool _holdFusionShot;
 
         /// <summary>Icône dessinée : unit unités d'interface par pixel du motif (×2 en 720p, ×3 en 1080p).</summary>
         private static Image Glyph(VisualElement parent, string name, int unit = 2, string classes = "glyph")
@@ -104,6 +105,23 @@ namespace RogueLikeGame.UI
         }
 
         // Avant l'achat : points de départ des étoiles qui volent vers le survivant (copies et carte).
+        private void FlyPurchase(Vector2 source, int id)
+        {
+            if (_reduced || _shooting) return;
+            var target = _unitCells.Find(x => x.unit.InstanceId == id).cell;
+            if (target == null) return;
+            var page = _session.Page;
+            var star = Glyph(page, PrototypeGlyphs.Star, 3, "glyph flyer");
+            AnimateUi(star, .34f, t =>
+            {
+                if (t >= 1) { star.RemoveFromHierarchy(); return; }
+                if (target.panel == null || !(target.worldBound.width > 0)) { star.style.opacity = 0; return; }
+                var point = page.WorldToLocal(Vector2.Lerp(source, target.worldBound.center, t * (2 - t)));
+                SetPosition(star, point.x - 10, point.y - 10 - 42 * Mathf.Sin(Mathf.PI * t));
+                star.style.opacity = Mathf.Clamp01((1 - t) * 5);
+            });
+        }
+
         private void NoteFusionSources(Command command)
         {
             _fusionSources.Clear();
@@ -133,7 +151,11 @@ namespace RogueLikeGame.UI
                     flyers.Add((Glyph(overlay, PrototypeGlyphs.Star, 3, "glyph flyer"), source));
             var burst = new List<(VisualElement star, float angle)>();
             if (!_reduced)
-                for (int i = 0; i < 8; i++) burst.Add((Glyph(overlay, PrototypeGlyphs.Star, 2, "glyph flyer"), i * Mathf.PI / 4));
+            {
+                int count = fusion.Stars >= 3 ? 12 : 8;
+                for (int i = 0; i < count; i++)
+                    burst.Add((Glyph(overlay, PrototypeGlyphs.Star, 2, "glyph flyer"), i * 2 * Mathf.PI / count));
+            }
             target?.AddToClassList("fused");
             float start = Time.unscaledTime, length = _reduced ? .5f : .9f;
             void Finish()
@@ -147,7 +169,7 @@ namespace RogueLikeGame.UI
             void Tick()
             {
                 if (!guard.Allow(overlay)) return;
-                float t = (Time.unscaledTime - start) / length;
+                float t = _holdFusionShot ? .59f : (Time.unscaledTime - start) / length;
                 if (t >= 1) { Finish(); return; }
                 var local = overlay.WorldToLocal(Goal());
                 float fly = Mathf.Clamp01(t / .45f);
@@ -161,11 +183,13 @@ namespace RogueLikeGame.UI
                 float pop = Mathf.Clamp01((t - .45f) / .4f);
                 foreach (var (star, angle) in burst)
                 {
-                    float radius = 70 * pop * (2 - pop);
+                    float radius = (fusion.Stars >= 3 ? 94 : 70) * pop * (2 - pop);
                     SetPosition(star, Mathf.Round(local.x - 9 + radius * Mathf.Cos(angle)), Mathf.Round(local.y - 9 + radius * Mathf.Sin(angle)));
                     star.style.opacity = pop <= 0 ? 0 : 1 - pop;
                 }
-                banner.style.opacity = Mathf.Clamp01(t * 4);
+                banner.style.opacity = _reduced ? 1 : Mathf.Clamp01(t * 4);
+                if (!_reduced)
+                    banner.style.translate = new Translate(0, -8 * Mathf.Sin(pop * Mathf.PI), 0);
             }
             Tick();
             overlay.schedule.Execute(Tick).Every(16);
@@ -174,6 +198,7 @@ namespace RogueLikeGame.UI
 
         private void CloseFusion()
         {
+            _holdFusionShot = false;
             _fusionOverlay?.RemoveFromHierarchy();
             _fusionOverlay = null;
         }
@@ -210,7 +235,7 @@ namespace RogueLikeGame.UI
                     CloseAwakening();
                     Send(Command.ChooseAwakening(Me, State.Round, unit.InstanceId, slot));
                 }), "action awakeningCard");
-                if (!Application.isMobilePlatform) card.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
+                card.name = "awakeningChoice" + slot;
                 if (unit.Awakening == i + 1) card.AddToClassList("selected");
                 var art = Box(card, "awakeningArt");
                 Glyph(art, PrototypeGlyphs.Awakening, 6);

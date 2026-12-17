@@ -405,7 +405,7 @@ namespace RogueLikeGame.UI
                 else if (single && pose < 3 && height - feet * scale < h && !_reduced)
                     lift = (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale;
                 bool flare = castingUlt && !_reduced && _strikeAge >= .33f && _strikeAge < .40f;
-                image.image = flare || flash && (Time.frameCount == flashFrame || _shooting && age < .09f) ? Mask(texture) : texture;
+                image.image = flare || flash && (Time.frameCount == flashFrame || age < .06f) ? Mask(texture) : texture;
                 SetSize(image, width / _pixels, height / _pixels);
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
                 if (clips != null)

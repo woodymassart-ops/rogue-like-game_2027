@@ -113,7 +113,14 @@
 .status { color: #ffda83; font-size: var(--body); }
 .message { height: 32px; font-size: var(--body); background-color: rgba(23,21,47,0.72); }
 .impact { position: absolute; left: 0; right: 0; -unity-text-align: middle-center; font-size: var(--title); -unity-font-style: bold; -unity-text-outline: 2px #1b1028; text-shadow: 2px 3px 0 #1b1028; }
-.damage { color: white; }
+.damage { color: #ffddd2; }
+.impact.heavyHit { color: #ff986f; font-size: 35px; left: -18px; right: -18px; }
+.mapRoom.selectedRoom .mapXp { color: #241a29; background-color: #ffda83; }
+.impact.critical { color: #ffcf52; font-size: 41px; left: -32px; right: -32px; -unity-text-outline: 3px #401525; }
+.levelRibbon { background-color: #382842; border-top-width: 1px; border-bottom-width: 1px; border-color: #ca9355; }
+.hoverLift { scale: 1.025 1.025; transition-property: scale; transition-duration: 80ms; }
+.hoverLift:active { scale: 0.985 0.985; }
+.ending .endTitle { -unity-text-outline: 2px #1b1028; text-shadow: 0 3px 0 #160f22; }
 .heal { color: #73ff91; }
 .ward { color: #70cbff; }
 .spark { position: absolute; width: 4px; height: 4px; background-color: #ffdc72; }
@@ -777,7 +784,11 @@
 .readyGroup .team .teamDots { justify-content: flex-end; }
 .readyGroup .team .hudBody { margin-left: 4px; }
 .readyGroup .readyButton { margin: 0; height: 82px; flex-direction: column; }
-.readyCaption { font-size: var(--title); }
+.routeLabel { font-size: 12px; color: var(--gold); margin: 0; padding: 0; }
+.compactHud .routeLabel { position: absolute; top: 40px; left: 0; font-size: 11px; background-color: #241a29; }
+.readyCaption { font-size: 17px; white-space: normal; -unity-text-align: middle-center; width: 100%; }
+.compactHud .readyGroup .readyButton { padding: 0 2px; }
+.compactHud .readyCaption { font-size: 12px; }
 .readyGroup .fusionReminder { font-size: 13px; color: #fff3dc; }
 .compactHud .readyGroup .fusionReminder { font-size: 10px; }
 .freePlaces { font-size: var(--body); }
@@ -1008,7 +1019,7 @@
 .manorMap.routePanel .mapGraph .mapRoom.fog { background-color: #393741; border-color: #676371; }
 .manorMap.routePanel .mapGraph .mapRoom.visited { background-color: #995733; border-color: #ffba48; }
 .manorMap.routePanel .mapGraph .mapRoom.action { background-color: #ad7042; border-color: #ffe4ab; }
-.manorMap.routePanel .mapGraph .mapRoom.selectedRoom { border-color: #ffbb32; }
+.manorMap.routePanel .mapGraph .mapRoom.selectedRoom { border-width: 5px; border-color: #ffbb32; }
 .planDoor { position: absolute; background-color: #ad7952; border-width: 2px; border-color: #291a26; }
 .planDoorH { width: 16px; height: 8px; margin-left: -8px; }
 .planDoorV { width: 8px; height: 16px; margin-top: -8px; }
@@ -1025,10 +1036,8 @@
     background-color: #ffe486; border-color: #ffe486; border-width: 2px;
 }
 .mapRoom.action:focus .mapArt { border-color: #99ffed; border-width: 2px; }
+.pawnLabel { position: absolute; top: 29px; left: 0; width: 32px; font-size: 12px; color: #99ffed; background-color: #241a29; margin: 0; padding: 0; }
 .mapPawn { position: absolute; width: 32px; height: 32px; }
-.mapStep { position: absolute; width: 8px; height: 6px; background-color: rgba(255, 218, 131, 0.85); border-radius: 2px; }
-.compactHud .mapStep { width: 4px; height: 3px; }
-.mapArrival { position: absolute; left: 0; right: 0; top: 46%; font-size: var(--title); color: var(--gold); -unity-font-style: bold; background-color: rgba(26, 18, 30, 0.82); padding: 10px 0; opacity: 0; }
 .doorVote { position: absolute; top: -4px; width: 14px; height: 14px; border-width: 2px; border-color: #26172e; }
 .firstVote { left: -4px; background-color: #99ffed; border-radius: 10px; }
 .secondVote { right: -4px; background-color: #ff8296; }

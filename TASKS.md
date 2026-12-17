@@ -1,3 +1,15 @@
+> #164b · Codex · relu par Claude · Fait (0.86.0)
+>
+> Le bouton et le HUD distinguent la salle actuelle de la destination. Après une visite, la carte s’ouvre même pour une sortie unique. Confirmer laisse le pion sur place et rend la main pour préparer l’équipe. Aucun envoi automatique de Prêt. Moteur et sauvegardes inchangés.
+>
+> 686 tests EditMode hors Unity réussis, dont le trajet Combat → Repos → Combat → Marchand en solo et duo local (graine 3, R3 à R6, libellés, combats et XP). Compilation C# du jeu et de la démo réussie. Scénarios PrototypeShots `164b-bouton-continuer` et `164b-bouton-combattre` ajoutés. Rendu à vérifier dans Unity, aucun PNG généré.
+
+> #164 · Codex · relu par Claude · Fait (0.86.0)
+>
+> [Audit et recette](docs/design/ressenti.md) · [Mixage](docs/AUDIO.md). Impacts et morts, hiérarchie des chiffres, limite des voix, survol, achats, fusion, Éveil, prévision de niveau sur la carte, XP, lueurs, Archives et titres de fin. Présentation uniquement. Banque existante, échelle des sprites et DrawTerrain conservés.
+>
+> 684 tests EditMode hors Unity réussis dont quatre nouveaux, empreintes inchangées. Compilation C# du jeu complet et de la démo réussie. À contrôler dans Unity en 720p et 1080p avec écoute et options d’accessibilité. Scénarios PrototypeShots `164-coup-critique` (marqueur visuel forcé sur un coup du replay), `164-fusion-celebree` et `164-victoire` (démo R14) ajoutés. Aucun PNG produit par cette tâche.
+
 > #163 · Codex · relu par Claude · Fait (0.85.0)
 >
 > Démo Windows via `./build.ps1 -Demo`, solo et duo local jusqu’au gardien R14. Profil et reprise séparés du jeu complet, bilan, Archives, invitation Steam et copie version + graine. Sur 2 000 graines par mode, Éveil déclenché dans 81,15 % des parties solo et 96,90 % des duos de contrôle. [Aurun](docs/design/heros-et-progression.md) atteint 180 PV / 15 ATQ au niveau 5. [Mesures par acte et reventes](docs/BALANCE.md) · victoire M0 complète +1,50 point solo et +0,80 duo. Revente des quatre communes plafonnée à 4. Protocole 10, lecture des journaux v3, deux empreintes R7 ajustées pour la courbe.

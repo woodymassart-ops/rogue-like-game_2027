@@ -5,6 +5,36 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class PresentationMathTests
     {
+        [Test]
+        public void ImpactScalesWithHealthAndCapsOverkill()
+        {
+            Assert.AreEqual(0, PresentationMath.ImpactForce(24, 100, false, false));
+            Assert.AreEqual(2.5f, PresentationMath.ImpactForce(25, 100, false, false));
+            Assert.AreEqual(4, PresentationMath.ImpactForce(1, 100, true, false));
+            Assert.AreEqual(5, PresentationMath.ImpactForce(0, 100, false, true));
+            Assert.AreEqual(7, PresentationMath.ImpactForce(500, 100, false, true));
+        }
+
+        [Test]
+        public void HitStopUsesOnlyTheLongestAccent()
+        {
+            Assert.AreEqual(0, PresentationMath.HitStop(true, true, true, true, 1));
+            Assert.AreEqual(0, PresentationMath.HitStop(false, false, false, false, 1));
+            Assert.AreEqual(.075f, PresentationMath.HitStop(false, true, true, true, 1));
+            Assert.AreEqual(.065f / 4, PresentationMath.HitStop(false, false, true, true, 4));
+            Assert.AreEqual(.025f, PresentationMath.HitStop(false, false, true, false, 2));
+        }
+
+        [Test]
+        public void RewardsFollowBeatsAndReachTotal()
+        {
+            Assert.AreEqual(0, PresentationMath.CountReward(21, 8, -.1f));
+            Assert.AreEqual(2, PresentationMath.CountReward(21, 8, 0));
+            Assert.AreEqual(5, PresentationMath.CountReward(21, 8, .1f));
+            Assert.AreEqual(21, PresentationMath.CountReward(21, 8, .64f));
+            Assert.AreEqual(1, PresentationMath.CountReward(1, 1, 0));
+        }
+
         [TestCase(64, 64, 184, 128, true, 2)]
         [TestCase(93, 91, 184, 128, true, 1)]
         [TestCase(64, 64, 184, 127, true, 1)]

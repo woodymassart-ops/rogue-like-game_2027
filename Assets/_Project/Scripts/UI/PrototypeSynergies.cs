@@ -172,6 +172,7 @@ namespace RogueLikeGame.UI
         private void Family(SynergyLine line)
         {
             var row = Add(_synergyList, HudControls.Synergy("", line.Count, line.Goal, line.Reached, null, line.Data.Tiers.Count), "railBadge");
+            row.clicked += () => _audio.Play(Sound.UiClick);
             _familyRows[line.Data] = row;
             row.ElementAt(0).RemoveFromHierarchy();
             Icon(row, FamilyIcon(line.Data));

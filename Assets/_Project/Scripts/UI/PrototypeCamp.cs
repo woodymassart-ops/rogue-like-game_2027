@@ -165,7 +165,8 @@ namespace RogueLikeGame.UI
             }
             if (!_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
             string receipt = paid ? $"+{profile.LastGain} Archives versées" : $"+{score.Archives} Archives déjà versées";
-            Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center").name = "campReceipt";
+            var receiptLabel = Text(panel, $"{receipt}   ·   Solde {profile.Archives}", "gold center");
+            receiptLabel.name = "campReceipt";
 
             if (_shooting) return;
             float baseDelay = State.Phase == RunPhase.Lost ? 2.2f : 1.8f;
@@ -178,6 +179,10 @@ namespace RogueLikeGame.UI
             int gain = profile.LastGain;
             int step = Math.Max(1, gain / 10);
             int ticks = Math.Min(10, Math.Max(1, (gain + step - 1) / step));
+            int balance = profile.Archives;
+            bool skipped = false;
+            string Receipt(int n) => $"+{n} Archives versées   ·   Solde {balance - gain + n}";
+            RewardCounter(receiptLabel, gain, ticks, baseDelay + .15f, n => Receipt(skipped ? gain : n));
             for (int k = 0; k < ticks; k++)
             {
                 float pitch = ticks == 1 ? 1f : Mathf.Lerp(1f, 1f / .76f, k / (float)(ticks - 1));
@@ -187,11 +192,11 @@ namespace RogueLikeGame.UI
             if (newThreat) _audio.Schedule(Sound.BoardRankUp, finalDelay);
             else _audio.Schedule(Sound.RunGlimmer, finalDelay, 1.26f, 2f);
             float endAt = Time.unscaledTime + finalDelay;
-            bool skipped = false;
             panel.RegisterCallback<PointerDownEvent>(_ =>
             {
                 if (skipped || Time.unscaledTime >= endAt) return;
                 skipped = true;
+                receiptLabel.text = Receipt(gain);
                 _audio.CancelScheduled(Sound.MetaPage);
                 _audio.CancelScheduled(Sound.FamilyTier);
                 _audio.CancelScheduled(Sound.BoardRankUp);
@@ -481,6 +486,7 @@ namespace RogueLikeGame.UI
                     var r = Sites[i].bounds;
                     var target = At(world, new Button(() =>
                     {
+                        ui._audio.Play(Sound.UiClick, pitch: .92f, gainDb: -4f);
                         if (nearby == i) Enter();
                         else Walk(DomainPaths.Node(i));
                     }) { focusable = false }, r.x, r.y, r.width, r.height);

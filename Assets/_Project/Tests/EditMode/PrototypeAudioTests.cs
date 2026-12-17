@@ -14,6 +14,17 @@ namespace RogueLikeGame.Tests.EditMode
     public class PrototypeAudioTests
     {
         [Test]
+        public void FusionAccentsFollowTheStarBurstAndAwakeningHasItsOwnTail()
+        {
+            var two = PrototypeAudio.Layers(BoardFusion);
+            var three = PrototypeAudio.Layers(StarThree);
+            Assert.AreEqual(.9f * .45f, two.Single().Delay, .001f);
+            Assert.IsTrue(three.Any(x => x.Sound == BoardRankUp && x.Delay == two[0].Delay));
+            Assert.IsTrue(three.Any(x => x.Sound == UltImpact));
+            Assert.AreEqual(StsBoon, PrototypeAudio.Layers(AwakeningChosen).Single().Sound);
+        }
+
+        [Test]
         public void FinalRoundUsesBossMusic()
         {
             foreach (int round in new[] { 7, 14, 22 })

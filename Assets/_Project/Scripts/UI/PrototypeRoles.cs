@@ -193,6 +193,11 @@ namespace RogueLikeGame.UI
                 OpenMap();
                 return;
             }
+            if (!_session.Run.Engine.HasCombat(State))
+            {
+                Send(Command.Ready(Me, State.Round));
+                return;
+            }
             if (FreePlaces > 0 && Bench > 0 && _remindedRound != State.Round)
             {
                 _remindedRound = State.Round;

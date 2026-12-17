@@ -1189,18 +1189,7 @@ namespace RogueLikeGame.UI
         private System.Action<float> _positionMapPawn;
         private bool _mapMoving;
 
-        private static string RoomName(RoomKind room) => room switch
-        {
-            RoomKind.Rest => "Repos",
-            RoomKind.Merchant => "Marchand",
-            RoomKind.Treasure => "Trésor",
-            RoomKind.Mystery => "Mystère",
-            RoomKind.Elite => "Élite",
-            RoomKind.MiniBoss => "Gardien",
-            RoomKind.FinalBoss => "Duc",
-            RoomKind.Vigil => "Veille",
-            _ => "Combat"
-        };
+        private static string RoomName(RoomKind room) => VisitFlow.RoomName(room);
 
         private void CloseMap()
         {
@@ -1221,8 +1210,7 @@ namespace RogueLikeGame.UI
 
         private int _mapPromptRound;
 
-        private bool MapChoicePending => State.Rival != null && State.Round < _session.Run.Engine.FinalRound &&
-            _session.Run.Engine.Map(State)[State.Round + 1].IsFork;
+        private bool MapChoicePending => VisitFlow.PromptMap(_session.Run.Engine, State);
 
         private void OpenMap() => MapScreen.Show(this);
 
@@ -1271,7 +1259,8 @@ namespace RogueLikeGame.UI
                 var floor = Box(panel, "planFloor grow");
                 var scroll = Add(floor, new ScrollView(ScrollViewMode.Vertical), "grow routeScroll");
                 var preview = Add(floor, new ScrollView(), "planPreview");
-                var caption = Text(preview, "", "center gold");
+                Text(preview, VisitFlow.Location(VisitFlow.Current(ui._session.Run.Engine, ui.State)), "center");
+                var caption = Text(preview, "", "center gold wrap");
                 var milestone = Text(preview, "", "center planSummary gold");
                 var scene = Box(preview, "roomScene");
                 var summary = Text(preview, "", "center planSummary");
@@ -1320,48 +1309,26 @@ namespace RogueLikeGame.UI
                         Refresh();
                         return;
                     }
-                    ui.StartCoroutine(Travel());
+                    ui.StartCoroutine(ConfirmRoute());
                 }, "primary grow", quiet: true);
 
-                System.Collections.IEnumerator Travel()
+                System.Collections.IEnumerator ConfirmRoute()
                 {
                     ui._mapMoving = true;
                     panel.SetEnabled(false);
                     if (!agreement) choice = votes[Mathf.Max(0, rival.WinningPlayer(votes, vetoes))];
                     Refresh();
-                    // Le pion marche le long du couloir coudé : petits bonds, empreintes dorées, puis arrivée marquée.
-                    const float walk = 1.25f;
-                    float nextStep = 0;
-                    for (float t = 0; t < walk; t += Time.unscaledDeltaTime)
-                    {
-                        float f = Mathf.SmoothStep(0, 1, t / walk);
-                        ui._positionMapPawn(f);
-                        pawn.style.translate = new Translate(0, -Mathf.Abs(Mathf.Sin(t * Mathf.PI * 5)) * 5);
-                        if (t >= nextStep)
-                        {
-                            nextStep += 0.11f;
-                            var print = Box(graph, "mapStep");
-                            print.pickingMode = PickingMode.Ignore;
-                            print.style.left = pawn.resolvedStyle.left + 14;
-                            print.style.top = pawn.resolvedStyle.top + 28;
-                            pawn.BringToFront();
-                        }
-                        yield return null;
-                    }
-                    ui._positionMapPawn(1);
-                    pawn.style.translate = new Translate(0, 0);
+                    // Seule la destination est confirmée. Le pion reste dans la salle à résoudre.
                     var room = nodes[step, choice];
-                    var arrival = Text(panel, "→ " + TypeName(target, choice), "mapArrival center");
-                    arrival.pickingMode = PickingMode.Ignore;
-                    for (float t = 0; t < 0.7f; t += Time.unscaledDeltaTime)
+                    if (!ui._reduced)
                     {
-                        float pulse = 1 + 0.14f * Mathf.Sin(Mathf.Clamp01(t / 0.35f) * Mathf.PI);
-                        room.style.scale = new Scale(new Vector3(pulse, pulse, 1));
-                        arrival.style.opacity = Mathf.Clamp01(t / 0.25f);
-                        yield return null;
+                        for (float t = 0; t < .25f; t += Time.unscaledDeltaTime)
+                        {
+                            float pulse = 1 + .12f * Mathf.Sin(t / .25f * Mathf.PI);
+                            room.style.scale = new Scale(new Vector3(pulse, pulse, 1));
+                            yield return null;
+                        }
                     }
-                    room.style.scale = new Scale(Vector3.one);
-                    yield return new WaitForSecondsRealtime(0.35f);
                     ui._mapMoving = false;
                     ui.CloseMap();
                     for (int i = 0; i < votes.Length; i++)
@@ -1372,7 +1339,6 @@ namespace RogueLikeGame.UI
                         bool order = target.Doors[votes[i]] == RoomKind.Merchant && buys[i];
                         if (order != ui.State.Players[i].BuyAtMerchant) ui.Send(Command.ToggleMerchant(i, ui.State.Round));
                     }
-                    ui.AdvanceVisit();
                 }
 
                 bool Tavern(MapColumn column, int index) => column.Doors[index] == RoomKind.Mystery &&
@@ -1426,7 +1392,14 @@ namespace RogueLikeGame.UI
                         bool accessible = column == target && exits.Contains(j);
                         bool revealed = ManorPlan.Revealed(column, j, ui.State.Round, ui.State.Route, exits);
                         var node = accessible
-                            ? ui.Click(graph, "", () => { waiting = false; votes[player] = choice = index; Refresh(); }, "mapRoom")
+                            ? ui.Click(graph, "", () =>
+                            {
+                                waiting = false;
+                                votes[player] = choice = index;
+                                int reward = RunEngine.Experience(target.Doors[index]);
+                                ui._audio.Play(Sound.UiClick, pitch: 1 + .06f * reward);
+                                Refresh();
+                            }, "mapRoom", quiet: true)
                             : Box(graph, "mapRoom");
                         node.style.left = Length.Percent(spec.X * 100f);
                         node.style.top = Length.Percent(spec.Y * 100f);
@@ -1512,7 +1485,7 @@ namespace RogueLikeGame.UI
                         if (agreement && waiting && rival.DoorAgreed && rival.Votes[player] == choice)
                         {
                             votes[other] = choice;
-                            ui.StartCoroutine(Travel());
+                            ui.StartCoroutine(ConfirmRoute());
                             return;
                         }
                         if (confirmations != rival.DoorConfirmations || votes[other] != rival.Votes[other] ||
@@ -1532,6 +1505,7 @@ namespace RogueLikeGame.UI
 
                 pawn = Box(graph, "mapPawn");
                 pawn.pickingMode = PickingMode.Ignore;
+                Text(pawn, "Ici", "pawnLabel center").pickingMode = PickingMode.Ignore;
                 pawn.style.backgroundImage = Resources.Load<Texture2D>("Manor/PlanPawn");
                 Vector2 ToLocal(PlanPoint p) => new Vector2(p.X * graph.layout.width, p.Y * graph.layout.height);
                 Vector2 Center(VisualElement room) => graph.WorldToLocal(room.worldBound.center);
@@ -1565,8 +1539,12 @@ namespace RogueLikeGame.UI
                     }
                     graph.MarkDirtyRepaint();
                     var room = target.Doors[choice];
-                    caption.text = TypeName(target, choice);
-                    milestone.text = ui.NextLevel(player);
+                    caption.text = (ui._session.Run.Engine.HasCombat(ui.State) ? "Après ce combat" : "Ensuite") +
+                        "\n→ " + TypeName(target, choice);
+                    int xpToLevel = RunState.LevelCost - ui.State.HeroXp % RunState.LevelCost;
+                    bool levelHere = ui.State.HeroXp < RunState.MaxHeroXp && RunEngine.Experience(room) >= xpToLevel;
+                    milestone.text = ui.NextLevel(player, levelHere);
+                    milestone.EnableInClassList("levelRibbon", levelHere);
                     scene.style.backgroundImage = ManorPlan.Scene(Tavern(target, choice) ? RoomKind.Rest : room) ?? Resources.Load<Texture2D>("Manor/Plan" + room);
                     var team = rival.Preview(next, choice);
                     string plan = T(ui._session.Run.Engine.Plan[next].Hand ? "door.boss" : "door.plan." + team.Plan);

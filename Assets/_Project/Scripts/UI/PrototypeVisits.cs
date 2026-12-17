@@ -10,14 +10,61 @@ namespace RogueLikeGame.UI
 
     public static class VisitFlow
     {
-        public static bool ReturnToMap(RunState state, int seat, bool online, bool fork, bool lootPrompt)
+        public static string RoomName(RoomKind room) => room switch
         {
-            if (!fork || state.Events.Pending != 0 || lootPrompt) return false;
+            RoomKind.Rest => "Repos",
+            RoomKind.Merchant => "Marchand",
+            RoomKind.Treasure => "Trésor",
+            RoomKind.Mystery => "Mystère",
+            RoomKind.Elite => "Élite",
+            RoomKind.MiniBoss => "Gardien",
+            RoomKind.FinalBoss => "Duc",
+            RoomKind.Vigil => "Veille",
+            _ => "Combat"
+        };
+
+        public static RoomKind Current(RunEngine engine, RunState state) => state.Rival != null
+            ? engine.Map(state)[state.Round].Doors[state.CurrentRoom]
+            : engine.Plan[state.Round].Kind switch
+            {
+                RoundKind.Elite => RoomKind.Elite,
+                RoundKind.MiniBoss => RoomKind.MiniBoss,
+                RoundKind.FinalBoss => RoomKind.FinalBoss,
+                _ => RoomKind.Combat
+            };
+
+        public static string Destination(RunEngine engine, RunState state)
+        {
+            if (state.Rival == null || state.Round >= engine.FinalRound) return null;
+            var column = engine.Map(state)[state.Round + 1];
+            var room = column.Doors[state.Rival.SelectedDoor];
+            return room == RoomKind.Mystery && engine.PreviewTavern(state, column) ? "Taverne" : RoomName(room);
+        }
+
+        public static string Location(RoomKind room) => room switch
+        {
+            RoomKind.Rest => "Tu es au Repos",
+            RoomKind.Merchant => "Chez le Marchand",
+            _ => "Ici : " + RoomName(room)
+        };
+
+        public static string ActionLabel(RunEngine engine, RunState state) => engine.HasCombat(state)
+            ? "Combattre · " + RoomName(Current(engine, state))
+            : "Continuer vers " + Destination(engine, state);
+
+        // Même une sortie unique doit être visible après une visite (ex. Marchand → Gardien).
+        public static bool PromptMap(RunEngine engine, RunState state) =>
+            state.Rival != null && state.Round < engine.FinalRound &&
+            (!engine.HasCombat(state) || engine.Map(state)[state.Round + 1].IsFork);
+
+        public static bool ReturnToMap(RunState state, int seat, bool online, bool showMap, bool lootPrompt)
+        {
+            if (!showMap || state.Events.Pending != 0 || lootPrompt) return false;
             return !state.Players.Where((_, i) => !online || i == seat)
                 .Any(p => p.RelicChoices.Length > 0 || p.Choices.Length > 0 && p.PactVote == 0);
         }
 
-        // La porte est résolue à la fin du combat précédent. Aucun nouveau tirage à la reprise.
+        // La visite est résolue à l’entrée dans la salle. Aucun nouveau tirage à la reprise.
         public static Visit Next(RunState state, RoomKind room, int seat, bool arrived)
         {
             if (state.Events.Pending != 0) return Visit.Mystery;
@@ -54,28 +101,7 @@ namespace RogueLikeGame.UI
                 OpenMap();
                 return;
             }
-            if (!AdvanceVisit()) PrepareAt(CurrentScene);
-        }
-
-        // Les deux sièges locaux terminent la visite ensemble. En ligne, chacun valide sa porte.
-        private bool AdvanceVisit()
-        {
-            if (_shooting || _session.Run.Engine.HasCombat(State) || State.Events.Pending != 0 ||
-                _session.Run.Remote && !State.Rival.DoorAgreed) return false;
-            var seats = State.Players.Select((p, i) => (p, i))
-                .Where(x => !x.p.Ready && (!_session.Run.Remote || x.i == Me)).ToArray();
-            if (seats.Length == 0 || seats.Any(x => x.p.RelicPending || x.p.Loot.Count > 0 ||
-                x.p.RelicChoices.Length > 0 || x.p.Choices.Length > 0 || x.p.Units.Any(u => u.PendingAwakening))) return false;
-            int round = State.Round;
-            foreach (var seat in seats)
-            {
-                var ready = Command.Ready(seat.i, round);
-                if (_session.Run.Remote) { Send(ready); return true; }
-                if (!_session.Run.Send(ready).Success) return false;
-            }
-            _session.Run.Seat = 0;
-            EnterPreparation();
-            return true;
+            PrepareAt(CurrentScene);
         }
 
         private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0, bool cardsLayout = false)
@@ -127,8 +153,7 @@ namespace RogueLikeGame.UI
         {
             if (State.Events.Pending != 0) { OpenMystery(); return true; }
             if (_shooting) return false; // Les fixtures de plateau fixent parfois un trajet fictif.
-            var room = State.Rival == null ? RoomKind.Combat :
-                _session.Run.Engine.Map(State)[State.Round].Doors[State.CurrentRoom];
+            var room = VisitFlow.Current(_session.Run.Engine, State);
             int seat = _session.Run.Remote ? Me : Array.FindIndex(State.Players, p => p.RelicChoices.Length > 0);
             if (seat < 0) seat = Me;
             var visit = VisitFlow.Next(State, room, seat, arrived);

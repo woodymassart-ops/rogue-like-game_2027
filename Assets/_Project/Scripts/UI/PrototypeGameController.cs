@@ -164,6 +164,22 @@ namespace RogueLikeGame.UI
             Boot("UI Toolkit / styles");
             root.styleSheets.Add(_styles);
             root.AddToClassList("night");
+            // Les boutons créés après le chargement (carte, Domaine et fenêtres) passent aussi ici.
+            if (!Application.isMobilePlatform)
+            {
+                root.RegisterCallback<MouseEnterEvent>(e =>
+                {
+                    if (e.target is not Button button || !button.enabledInHierarchy) return;
+                    _audio.Play(Sound.UiHover);
+                    // Seuls les boutons de texte peuvent grandir sans redimensionner une illustration.
+                    if (!_reduced && button.childCount == 0 && !string.IsNullOrEmpty(button.text))
+                        button.AddToClassList("hoverLift");
+                }, TrickleDown.TrickleDown);
+                root.RegisterCallback<MouseLeaveEvent>(e =>
+                {
+                    if (e.target is Button button) button.RemoveFromClassList("hoverLift");
+                }, TrickleDown.TrickleDown);
+            }
 
             Boot("SetupPage");
             SetupPage(root);
@@ -261,9 +277,22 @@ namespace RogueLikeGame.UI
         {
             var button = Add(parent, new Button(() => { if (!quiet) _audio.Play(Sound.UiClick); action(); })
                 { text = text }, "action " + classes);
-            if (!Application.isMobilePlatform)
-                button.RegisterCallback<MouseEnterEvent>(_ => _audio.Play(Sound.UiHover));
             return button;
+        }
+
+        // L'ordonnanceur UI Toolkit suspend automatiquement les éléments détachés.
+        private void AnimateUi(VisualElement owner, float duration, Action<float> draw, float delay = 0)
+        {
+            if (_reduced || _shooting) { draw(1); return; }
+            float start = Time.unscaledTime + delay;
+            draw(0);
+            IVisualElementScheduledItem timer = null;
+            timer = owner.schedule.Execute(() =>
+            {
+                float t = Mathf.Clamp01((Time.unscaledTime - start) / duration);
+                draw(t);
+                if (t >= 1) timer.Pause();
+            }).Every(16);
         }
 
         private void SeedControls(VisualElement menu)
@@ -345,7 +374,7 @@ namespace RogueLikeGame.UI
             Tooltip(hero, true, false, () => Text(_tip, $"{Heroes.Name(Player.Tree.Hero)} · niveau {State.HeroLevel} · {(State.HeroXp == RunState.MaxHeroXp ? "MAX" : $"{State.HeroXp % RunState.LevelCost}/{RunState.LevelCost} XP")}\nXP par combat · 1 normale, 2 en élite, 3 contre un boss.\n{NextLevel(Me)}", "detail wrap"));
         }
 
-        private string NextLevel(int seat)
+        private string NextLevel(int seat, bool levelHere = false)
         {
             var tree = State.Players[seat].Tree;
             string name = Heroes.Name(tree.Hero);
@@ -354,7 +383,8 @@ namespace RogueLikeGame.UI
             string ult = tree.Hero == 0 && tree.Choice4 == 0 ? ", Ultime +2" : "";
             int gain = RunEngine.HeroGrowth(Heroes.Id(tree.Hero), State.HeroLevel + 1)
                 - RunEngine.HeroGrowth(Heroes.Id(tree.Hero), State.HeroLevel);
-            return $"{name} · niveau {State.HeroLevel + 1} dans {missing} XP · +{gain} % PV/ATQ{ult}";
+            string when = levelHere ? "après ce combat" : $"dans {missing} XP";
+            return $"{name} · niveau {State.HeroLevel + 1} {when} · +{gain} % PV/ATQ{ult}";
         }
 
         private string HeroLevelText()
@@ -393,6 +423,15 @@ namespace RogueLikeGame.UI
                     EffectIconElement(flame, EffectKind.Burn, 16);
                     Text(flame, $"×{State.Determination / 8}", "gold");
                     flame.tooltip = $"Détermination du Rempart · +{State.Determination} % ATQ et PV max pour tous les alliés. +8 % par échec, maximum 24 %, jusqu’au prochain round.";
+                }
+                if (State.Phase == RunPhase.Preparation && State.Rival != null)
+                {
+                    var engine = _session.Run.Engine;
+                    string here = VisitFlow.Location(VisitFlow.Current(engine, State));
+                    string next = VisitFlow.Destination(engine, State);
+                    if (next != null && _session.Run.Remote && !State.Rival.DoorAgreed) next = "à confirmer";
+                    Text(_banner, here + (next == null ? "" : " · Ensuite : " + next), "routeLabel");
+                    return;
                 }
                 if (_mobile) return;
                 string room = CurrentScene == ManorScene.Salon ? (State.Attempt == 0 ? "Manoir des Haukke" : "Salon") :
@@ -447,6 +486,8 @@ namespace RogueLikeGame.UI
                 EnterPreparation();
                 return;
             }
+            Vector2? purchase = command.Kind == CommandKind.BuyUnit && command.Slot >= 0 &&
+                command.Slot < _offerCards.Length ? _offerCards[command.Slot]?.worldBound.center : null;
             int fusionStars = result.Fusions.Count > 0 ? result.Fusions.Max(f => f.Stars) : 0;
             _audio.CommandSound(command.Kind, fusionStars);
             if (command.Kind == CommandKind.ToggleLock)
@@ -482,6 +523,8 @@ namespace RogueLikeGame.UI
                 }
                 RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
                 if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
+                else if (purchase.HasValue && _session.Selected?.OnBench == true)
+                    FlyPurchase(purchase.Value, _session.Selected.InstanceId);
                 if (_session.Run.Remote && Player.Ready) _session.Page.SetEnabled(false);
                 if (handover) _notice.text = $"Joueur {Me + 1}, à toi ! Ton allié est prêt.";
             }
@@ -633,7 +676,7 @@ namespace RogueLikeGame.UI
             if (Player.Loot.Count > 0 && _relicPromptRound != State.Round && !_shooting) ShowRelicChoice();
             // L'étal du Marchand s'ouvre d'elle-même une fois à l'entrée de la salle.
             else if (HasMerchantOffers && _merchantPromptRound != State.Round && !_shooting) ShowMerchant();
-            // La carte s'ouvre d'elle-même une fois par round quand une bifurcation attend un choix.
+            // La carte s'ouvre d'elle-même une fois par round après une visite ou avant une bifurcation.
             else if (MapChoicePending && _mapPromptRound != State.Round && !_shooting)
             {
                 _mapPromptRound = State.Round;
@@ -675,7 +718,7 @@ namespace RogueLikeGame.UI
             if (guiding && !_mobile)
                 Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             if (State.Players.Length == 2)
-                Add(side, HudControls.ActionButton("Relais", () => Relay(Me)), "relayOpen");
+                Add(side, HudControls.ActionButton("Relais", () => { _audio.Play(Sound.UiClick); Relay(Me); }), "relayOpen");
             TeamLine(side);
             RefreshRival();
             _reserve.Clear();
@@ -702,10 +745,13 @@ namespace RogueLikeGame.UI
                 State.Rival.DoorConfirmations == 3 && string.IsNullOrEmpty(_notice.text))
                 _notice.text = $"Carte · Moi : salle {State.Rival.Votes[Me] + 1} · Allié : salle {State.Rival.Votes[1 - Me] + 1}";
             var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
-            Text(ready, Player.Ready ? "En attente…" : _session.Run.Engine.HasCombat(State) ? T("ui.ready.button") : "Continuer", "readyCaption");
-            if (State.Round >= 8)
+            string caption = Player.Ready ? "En attente…" :
+                _session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed ? "Confirmer la porte" :
+                VisitFlow.ActionLabel(_session.Run.Engine, State);
+            Text(ready, caption, "readyCaption");
+            if (State.Round >= 8 && (!_mobile || FreePlaces == 0))
                 Text(ready, _mobile ? "Fusion ×2\ncommunes" : "Communes · fusion par 2", "fusionReminder center");
-            if (FreePlaces > 0)
+            if (FreePlaces > 0 && _session.Run.Engine.HasCombat(State))
                 Text(ready, _mobile ? (FreePlaces == 1 ? "1 libre" : $"{FreePlaces} libres") :
                     FreePlaces == 1 ? "1 place libre" : $"{FreePlaces} places libres", "freePlaces");
             ready.SetEnabled(!Player.Ready && !Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));

@@ -364,7 +364,11 @@ namespace RogueLikeGame.UI
                     if (name == "156-code-coop" && (_session.Page.Q<Label>(className: "hostCode")?.text != "B8Z2O0" ||
                         !_session.Page.Query<Button>().ToList().Any(b => b.text == "Copier le code")))
                         throw new InvalidOperationException("Code ou copie absents");
-                    bool ending = name is "06-fin" or "163-fin-demo";
+                    if (name == "164-coup-critique" && _session.Page.Q<Label>(className: "critical") == null)
+                        throw new InvalidOperationException("Chiffre critique absent");
+                    if (name == "164-fusion-celebree" && _fusionOverlay?.Q(className: "fusionBanner") == null)
+                        throw new InvalidOperationException("Célébration absente");
+                    bool ending = name is "06-fin" or "163-fin-demo" or "164-victoire";
                     if (ending || name is "34-campement" or "34c-arbre" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
                         var panel = _session.Page.Q(className: ending ? "ending" : "campDrawer");
@@ -1090,6 +1094,22 @@ namespace RogueLikeGame.UI
                 CloseMap();
             }
 
+            // #164b · Graine 3, R3 combat vers repos puis R4 repos vers combat.
+            foreach (int round in new[] { 3, 4 })
+            {
+                CreateRun(3, 1);
+                _lesson = Lesson.Off;
+                State.Round = round;
+                State.Route = "01232".Substring(0, round);
+                _session.Run.Engine.AdvanceRival(State, round + 1);
+                State.Rival.Votes[0] = "01232"[round] - '0';
+                Prepare();
+                string expected = round == 3 ? "Combattre · Combat" : "Continuer vers Combat";
+                if (_guide.Q<Label>(className: "readyCaption")?.text != expected)
+                    throw new InvalidOperationException("Action attendue : " + expected);
+                yield return capture(round == 3 ? "164b-bouton-combattre" : "164b-bouton-continuer");
+            }
+
             // Capture #132 : Plan du manoir organique en Acte 2 (Bibliothèque, trajet coudé).
             CreateRun(ReferenceSeed, 1);
             _lesson = Lesson.Off;
@@ -1217,6 +1237,22 @@ namespace RogueLikeGame.UI
                 var kind = StrikeStyle.Of(_session.Run.Combat.Units[_replay.Caster].Definition, _replay.CastSlot);
                 return kind != StrikeKind.Melee && kind != StrikeKind.Support;
             }
+            // Les recrues du scénario ont 0 % de critique. Marquer uniquement la pièce du
+            // replay visuel, puis le reconstruire via Seek sans écrire dans le journal.
+            if (!Seek(() => _replay.Pieces.Any(p => p.DamageTaken > 0 && !p.Dying)))
+            {
+                Fail("Aucun impact pour la capture critique");
+                yield break;
+            }
+            var victim = _replay.Pieces.First(p => p.DamageTaken > 0 && !p.Dying);
+            victim.Critical = true;
+            bool numbers = _options.Numbers;
+            _options.Numbers = true;
+            _flash = true;
+            Pose(.42f, .04f);
+            _options.Numbers = numbers;
+            yield return capture("164-coup-critique");
+            _flash = false;
             if (AnimationsFor("auron") == null || !Seek(() => Aurun(SkillSlot.Offensive)))
             {
                 Fail("Animation ou attaque d’Aurun absente");
@@ -1366,6 +1402,7 @@ namespace RogueLikeGame.UI
                 yield break;
             }
             yield return capture("163-fin-demo");
+            yield return capture("164-victoire");
         }
 
         /// <summary>Fin de partie (06-fin) : Aurun seul au dernier round avec un point de Voile.</summary>
@@ -1466,8 +1503,11 @@ namespace RogueLikeGame.UI
             yield return capture("160-fusion-compteur");
             Send(Command.Buy(0, State.Round, slot, unitId));
             if (_fusionOverlay == null) { Application.Quit(1); yield break; }
+            _holdFusionShot = true;
             yield return new WaitForSecondsRealtime(.5f);
+            yield return capture("164-fusion-celebree");
             yield return capture("02b3-fusion");
+            _holdFusionShot = false;
             float limit = Time.realtimeSinceStartup + 3;
             while (_fusionOverlay != null && Time.realtimeSinceStartup < limit) yield return null;
             if (_fusionOverlay != null) { Fail("Fusion toujours active après 3 s"); yield break; }

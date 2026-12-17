@@ -62,7 +62,7 @@ namespace RogueLikeGame.UI
         private float _freeze;
         private bool _ultimateStopped;
         private float _portraitTime;
-        private bool _shake;
+        private float _shakeForce;
         private float _nextFlash;
         private bool _flash;
         private int _nextTurn;
@@ -90,7 +90,7 @@ namespace RogueLikeGame.UI
                 ui._timeline = Box(ui._forecast, "row combatTurns");
                 ui._nextTurn = -1;
                 ui._slide = 0;
-                ui._freeze = 0;
+                ui._freeze = ui._shakeForce = 0;
                 ui._field = Box(ui._session.Page, "grow field");
                 ui._field.style.marginTop = ui._mobile ? 74 : 94;
                 ui._slots.Clear();
@@ -179,7 +179,8 @@ namespace RogueLikeGame.UI
                 NextFrame();
             }
             UpdateStrike();
-            float force = _shake && _options.Shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * 5 : 0;
+            float force = _options.Shake && !_reduced
+                ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * _shakeForce : 0;
             _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
             // Même pas que les six cases, marges comprises.
@@ -201,9 +202,12 @@ namespace RogueLikeGame.UI
             if (_replay.Casting) _ultimateStopped = false;
             bool ultimateImpact = ultimate && !_replay.Casting && !_ultimateStopped && impact;
             _ultimateStopped |= ultimateImpact;
-            _freeze = !_reduced && (ultimateImpact || _replay.Pieces.Any(p => p.Critical)) ? .05f / _speed : 0;
-            bool blast = ultimateImpact;
-            _shake = PresentationMath.Shake(_reduced, _replay.Pieces.Any(p => p.Heavy || p.Dying), blast);
+            _freeze = PresentationMath.HitStop(_reduced, ultimateImpact, _replay.Pieces.Any(p => p.Critical),
+                _replay.Pieces.Any(p => p.Dying), _speed);
+            _shakeForce = ultimateImpact ? 7 : 0;
+            foreach (var piece in _replay.Pieces)
+                _shakeForce = Mathf.Max(_shakeForce, PresentationMath.ImpactForce(piece.DamageTaken,
+                    piece.Maximum, piece.Critical, piece.Dying));
             _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
             if (_flash) _nextFlash = Time.unscaledTime + .34f;
             DrawFrame();
@@ -679,7 +683,10 @@ namespace RogueLikeGame.UI
             int height = idle == null ? 64 : Head(idle.texture) - Feet(idle.texture);
             void Pop(string value, string kind, int offset, bool awakening = false)
             {
+                bool critical = kind == "damage" && p.Critical;
                 var number = Text(cell, value, "impact " + kind);
+                if (critical) number.AddToClassList("critical");
+                else if (kind == "damage" && p.Heavy) number.AddToClassList("heavyHit");
                 if (awakening)
                 {
                     number.style.fontSize = 17;
@@ -692,7 +699,12 @@ namespace RogueLikeGame.UI
                     float t = Mathf.Clamp01(_age / .4f);
                     float feet = anchor.y;
                     float top = feet - height * BoardScale / _pixels - 40;
-                    number.style.top = offset + top - 18 * Mathf.Sin(t * 2.4f);
+                    number.style.top = offset + top - (critical ? 10 : 0) - (_reduced ? 0 : 18 * Mathf.Sin(t * 2.4f));
+                    if (critical && !_reduced)
+                    {
+                        float scale = 1 + .18f * Mathf.Pow(Mathf.Max(0, 1 - 3 * t), 2);
+                        number.style.scale = new Scale(new Vector3(scale, scale, 1));
+                    }
                     number.style.opacity = Mathf.Clamp01((1 - t) * 3);
                 };
             }
@@ -715,7 +727,7 @@ namespace RogueLikeGame.UI
                 _animate += () =>
                 {
                     float t = Mathf.Clamp01(_age * 4);
-                    float radius = 14 + 34 * t * (2 - t);
+                    float radius = 14 + (p.Heavy ? 51 : 34) * t * (2 - t);
                     spark.style.left = anchor.x + Mathf.Round(radius * Mathf.Cos(angle));
                     spark.style.top = anchor.y - 28 * BoardScale / _pixels + Mathf.Round(radius * Mathf.Sin(angle) + 10 * t * t);
                     spark.style.opacity = 1 - t;
@@ -741,6 +753,7 @@ namespace RogueLikeGame.UI
             if (_replay == null) return;
             _replay = null;
             int round = State.Round;
+            int previousXp = State.HeroXp;
             var result = _session.Run.Finish();
             _audio.Result(_session.Run.Combat.Outcome, _session.Run.VeilLost, _session.Run.Income, State.Phase);
             CloseCutIn();
@@ -750,11 +763,51 @@ namespace RogueLikeGame.UI
             FocusFirst();
             var panel = KitWindow(_session.Page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
-            Summary(panel, round, _session.Run.Combat.Outcome);
+            EndScreen.Show(this, panel, round, _session.Run.Combat.Outcome, previousXp);
         }
 
-        /// <summary>Bilan d'un round, ou fin de la partie (victoire ou défaite) quand la phase n'est plus la préparation.</summary>
-        private void Summary(VisualElement panel, int round, CombatOutcome result) => EndScreen.Show(this, panel, round, result);
+        private void RevealTitle(Label label, bool won)
+        {
+            Color ink = won ? new Color32(255, 215, 124, 255) : new Color32(255, 150, 131, 255);
+            label.style.color = ink;
+            if (won && !_mobile)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var star = Glyph(label, PrototypeGlyphs.Star, 3, "glyph flyer");
+                    star.style.top = Length.Percent(50);
+                    star.style.marginTop = -11;
+                    if (side < 0) star.style.left = Length.Percent(10);
+                    else star.style.right = Length.Percent(10);
+                    AnimateUi(star, .4f, t =>
+                    {
+                        star.style.opacity = Mathf.Clamp01(3 * t);
+                        star.style.translate = new Translate(-side * 32 * (1 - t) * (1 - t), 0, 0);
+                    }, .25f);
+                }
+            }
+            AnimateUi(label, .52f, t =>
+            {
+                float remaining = (1 - t) * (1 - t);
+                label.style.opacity = Mathf.Clamp01(t * 2.2f);
+                label.style.translate = new Translate(0, (won ? 22 : -16) * remaining, 0);
+                float scale = 1 + (won ? -.22f : .16f) * remaining;
+                label.style.scale = new Scale(new Vector3(scale, scale, 1));
+            });
+        }
+
+        private void RewardCounter(Label label, int amount, int beats, float delay, System.Func<int, string> format)
+        {
+            if (amount <= 0 || beats <= 0 || _reduced || _shooting) return;
+            int last = -1;
+            float duration = .09f * beats;
+            AnimateUi(label, duration, t =>
+            {
+                int value = PresentationMath.CountReward(amount, beats, t * duration);
+                if (value != last) label.text = format(value);
+                last = value;
+            }, delay);
+        }
 
         private void CombatReport(VisualElement panel)
         {
@@ -790,7 +843,7 @@ namespace RogueLikeGame.UI
 
         private static class EndScreen
         {
-            public static void Show(PrototypeGameController ui, VisualElement panel, int round, CombatOutcome result)
+            public static void Show(PrototypeGameController ui, VisualElement panel, int round, CombatOutcome result, int previousXp)
             {
                 string outcome = result switch
                 {
@@ -801,8 +854,9 @@ namespace RogueLikeGame.UI
                     bool won = ui.State.Phase == RunPhase.Won;
                     panel.AddToClassList("ending");
                     bool demo = ui._session.Run.Engine.FinalRound == 14;
-                    Text(panel, won && demo ? "Victoire de démo" :
+                    var title = Text(panel, won && demo ? "Victoire de démo" :
                         T(won ? "ui.victory.title" : "ui.defeat.title"), "title endTitle");
+                    ui.RevealTitle(title, won);
                     int survivors = ui._session.Run.Combat.Units.Count(u =>
                         u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive);
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
@@ -861,7 +915,17 @@ namespace RogueLikeGame.UI
                         return $"{Heroes.Name(p.Tree.Hero)} +{current.MaxHealth - old.MaxHealth} PV +{current.Attack - old.Attack} ATQ";
                     }
                     var gainsByHero = Enumerable.Range(0, ui.State.Players.Length).Select(Delta);
-                    Text(panel, $"Niv. {ui.State.HeroLevel} · {string.Join(" · ", gainsByHero)}", "gold center wrap");
+                    var ribbon = Text(panel, $"Niv. {ui.State.HeroLevel} · {string.Join(" · ", gainsByHero)}", "levelRibbon gold center wrap");
+                    ui.AnimateUi(ribbon, .28f, t =>
+                    {
+                        ribbon.style.opacity = t;
+                        ribbon.style.translate = new Translate(0, (1 - t) * 9, 0);
+                    }, .56f);
+                    if (!ui._shooting && ui.State.Phase == RunPhase.Preparation)
+                    {
+                        ui._audio.Schedule(Sound.BoardRankUp, .62f, 1.12f, -5f);
+                        ui._audio.Schedule(Sound.UltReady, .76f, 1.33f, -6f);
+                    }
                 }
                 Text(panel, T("ui.result.round", round, T("ui.result." + outcome)), "title");
                 if (!string.IsNullOrEmpty(ui.State.Rival?.ReturnId))
@@ -871,7 +935,24 @@ namespace RogueLikeGame.UI
                 Icon(gains, "Veil");
                 Text(gains, ui._session.Run.VeilLost < 0 ? $"Voile restauré  +{-ui._session.Run.VeilLost}" : T("ui.result.veil_lost", ui._session.Run.VeilLost), ui._session.Run.VeilLost > 0 ? "red gainText" : "gold gainText");
                 Icon(gains, "Light");
-                Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", ui._session.Run.Income), "gold gainText");
+                int income = ui._session.Run.Income;
+                string Income(int n) => T("ui.result.lueurs_gained", n);
+                var lights = Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : Income(income), "gold gainText");
+                if (ui.State.Events.Pending == 0)
+                    ui.RewardCounter(lights, income, Mathf.Min(8, income), 1.2f, Income);
+                int xp = ui.State.HeroXp;
+                if (xp > previousXp)
+                {
+                    var progress = Box(gains, "heroProgress");
+                    Text(progress, $"+{xp - previousXp} XP", "heroLevel");
+                    var fill = Box(Box(progress, "heroTrack"), "heroFill");
+                    ui.AnimateUi(fill, .62f, t =>
+                    {
+                        float value = Mathf.Lerp(previousXp, xp, t);
+                        float part = value >= RunState.MaxHeroXp ? 1 : value % RunState.LevelCost / RunState.LevelCost;
+                        fill.style.width = Length.Percent(100 * part);
+                    });
+                }
                 ShowLevel();
                 ui.CombatReport(panel);
                 ui._lesson = Preparation.ResultLesson(ui._lesson);

@@ -21,6 +21,24 @@ namespace RogueLikeGame.UI
         public static bool Shake(bool reduced, bool heavy, bool ultimate) => !reduced && (heavy || ultimate);
         public static bool Flash(bool reduced, bool hit) => !reduced && hit;
 
+        public static float ImpactForce(int damage, int maximum, bool critical, bool dying)
+        {
+            float ratio = Math.Min(1f, damage / (float)Math.Max(1, maximum));
+            float force = ratio < .25f ? 0 : 1 + 6 * ratio;
+            return Math.Max(force, dying ? 5 : critical ? 4 : 0);
+        }
+
+        public static float HitStop(bool reduced, bool ultimate, bool critical, bool dying, int speed) =>
+            reduced ? 0 : (ultimate ? .075f : dying ? .065f : critical ? .05f : 0) / Math.Max(1, speed);
+
+        // Le dernier battement verse le solde, même si le nombre de sons est plafonné.
+        public static int CountReward(int total, int beats, float seconds)
+        {
+            if (beats <= 0 || seconds >= (beats - 1) * .09f) return total;
+            if (seconds < 0) return 0;
+            return total * (1 + (int)(seconds / .09f)) / beats;
+        }
+
         /// <summary>
         /// Échelle du plateau sur PC (1280×720) : recule légèrement la caméra (+14,9 % de champ) pour dégager les unités
         /// du HUD (boutique, réserve, Prêt) en solo comme en duo, sans recadrer les décors.
