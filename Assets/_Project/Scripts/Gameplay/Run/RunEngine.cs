@@ -16,8 +16,21 @@ namespace RogueLikeGame.Gameplay.Run
         private readonly UnitDefinition[] _heroes, _catalogHeroes;
         private readonly Dictionary<string, ItemDefinition> _items;
         public ItemDefinition ItemById(string id) => _items[id];
+
+        /// <summary>Prix d'achat effectif d'une recrue (#157 : Recrue d'avant-garde offre la 1re commune au round 1).</summary>
+        public int UnitPrice(RunState state, PlayerState player, string id)
+        {
+            int cost = GetCost(id);
+            if (state != null && state.Round == 1 && player != null &&
+                string.IsNullOrEmpty(player.FirstPurchase) && cost == 1 &&
+                player.Tree.HasDomain(CampChoice.Back))
+                return 0;
+            return cost;
+        }
+
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 13;
+        public const int CurrentVersion = 14;
+        private readonly (string shortRun, string longRun, string rival) _previousCatalog;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
         public RunPlan Plan { get; }
@@ -27,8 +40,10 @@ namespace RogueLikeGame.Gameplay.Run
         public int FinalRound { get; }
 
         public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null,
-            int finalRound = 7, IEnumerable<ItemDefinition> items = null, RivalSettings rival = null)
+            int finalRound = 7, IEnumerable<ItemDefinition> items = null, RivalSettings rival = null,
+            (string shortRun, string longRun, string rival) previousCatalog = default)
         {
+            _previousCatalog = previousCatalog;
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
             FinalRound = finalRound;
@@ -65,6 +80,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static readonly Dictionary<string, string> FingerprintAliases = new Dictionary<string, string>
         {
             { "Auron Steinhart", "Aurun Steinhart" },
+            { "Aurun", "Aurun Steinhart" },
         };
 
         private static string FingerprintName(string name) =>
@@ -220,6 +236,33 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
+            bool previous = state?.Version is >= 5 and <= 13;
+            if (previous && state.Players != null)
+            {
+                bool rival = state.Rival?.Advanced > 0;
+                string old = rival ? _previousCatalog.rival : FinalRound == 7 ? _previousCatalog.shortRun : _previousCatalog.longRun;
+                if (old != null && state.CatalogFingerprint == old)
+                    state.CatalogFingerprint = rival ? _rivalFingerprint : _fingerprint;
+                foreach (var player in state.Players)
+                {
+                    if (player?.Units == null) continue;
+                    foreach (var unit in player.Units)
+                    {
+                        if (unit == null || unit.Hero) continue;
+                        if (unit.Stars == 2)
+                        {
+                            unit.Awakening = 0;
+                            unit.PendingAwakening = false;
+                        }
+                        if (unit.Stars == 3 && unit.Awakening == 0 && AwakeningOptions(unit.Id).Count > 0)
+                        {
+                            unit.PendingAwakening = !player.Ready;
+                            if (player.Ready) unit.Awakening = 1;
+                        }
+                    }
+                }
+                if (state.Version == 13) state.Version = CurrentVersion;
+            }
             if (state?.Version < 13 && state.Players != null)
             {
                 if (state.Version < 12)
@@ -283,7 +326,7 @@ namespace RogueLikeGame.Gameplay.Run
             var invalid = new CommandResult(CommandError.InvalidState, "Sauvegarde incomplète ou incohérente.");
             if (state.Round < 1 || state.Round > FinalRound ||
                 (uint)state.StarsVariant > 3 || (uint)state.RetryVariant > 3 ||
-                state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
+                (uint)state.HeroXp > RunState.MaxHeroXp || state.Attempt < 0 || state.Players == null || state.Players.Length < 1 || state.Players.Length > 2 ||
                 state.Reserve == null || state.Reserve.Length != _catalog.Count || state.EnemyWeights == null ||
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
@@ -339,14 +382,30 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (state.Rival == null) state.Events = new MysteryState();
             if (!ValidItems(state) || !ValidEvents(state) || !ValidRival(state)) return invalid;
+            if (!previous && state.Phase == RunPhase.Combat && !HasCombat(state)) return invalid;
+            if (previous)
+            {
+                state.HeroXp = 0;
+                for (int r = 1; r < state.Round; r++)
+                {
+                    RoomKind kind = state.Rival == null ? FixedRoom(r) : Map(state)[r].Doors[state.Route[r - 1] - '0'];
+                    state.HeroXp = Math.Min(RunState.MaxHeroXp, state.HeroXp + Experience(kind));
+                }
+                if (state.Phase == RunPhase.Combat && !HasCombat(state))
+                {
+                    state.Phase = RunPhase.Preparation;
+                    state.EnemyWeights = Array.Empty<EnemyWeight>();
+                    foreach (var p in state.Players) p.Ready = false;
+                }
+            }
             foreach (var p in state.Players) SyncRelics(p);
             return Success();
         }
 
-        // ★ et héros : aucun Éveil. ★★ et ★★★ : un choix parmi les options, ou une attente, jamais les deux.
+        // ★, ★★ et héros : aucun Éveil. ★★★ : un choix parmi les options, ou une attente, jamais les deux.
         private bool AwakeningCoherent(RunUnit u)
         {
-            int options = u.Hero || u.Stars == 1 ? 0 : AwakeningOptions(u.Id).Count;
+            int options = u.Hero || u.Stars < 3 ? 0 : AwakeningOptions(u.Id).Count;
             if (u.Awakening < 0 || u.Awakening > options) return false;
             return u.PendingAwakening ? options > 0 && u.Awakening == 0 : options == 0 || u.Awakening > 0;
         }
@@ -474,6 +533,8 @@ namespace RogueLikeGame.Gameplay.Run
                 player.OfferedUnitId = 0;
                 player.RequestedCopy = null;
                 player.BonusFreeRolls = state.Compensation ? 1 : 0;
+                if (state.Round is 8 or 15 && player.Tree.HasDomain(CampChoice.Assault))
+                    player.FreeRoll = true;
                 player.BellRolls = 0;
                 player.BellSales = 0;
                 player.BellAttack = 0;
@@ -743,8 +804,8 @@ namespace RogueLikeGame.Gameplay.Run
                     }
                     string id = p.Offers[command.Slot];
                     if (command.ExpectedUnitId != id) return new CommandResult(CommandError.OfferChanged, "Offre modifiée.");
-                    int cost = GetCost(id);
-                    bool credit = p.Pacts.Contains(Pact.Credit) && state.Round < FinalRound &&
+                    int cost = UnitPrice(state, p, id);
+                    bool credit = cost > 0 && p.Pacts.Contains(Pact.Credit) && state.Round < FinalRound &&
                         p.Debt == 0 && string.IsNullOrEmpty(p.FirstPurchase);
                     if (!credit && p.Lueurs < cost) return new CommandResult(CommandError.Funds, "Lueurs insuffisantes.");
                     fusions = new List<Fusion>();
@@ -901,7 +962,7 @@ namespace RogueLikeGame.Gameplay.Run
                     }
                     return Claim(state, p, p.Loot.IndexOf(ManorItems.All[command.Slot].Id));
                 case CommandKind.ChooseAwakening:
-                    if (unit == null || !unit.PendingAwakening || command.Slot < 0 ||
+                    if (unit == null || unit.Stars != 3 || !unit.PendingAwakening || command.Slot < 0 ||
                         command.Slot >= AwakeningOptions(unit.Id).Count)
                         return new CommandResult(CommandError.Awakening, "Éveil indisponible.");
                     unit.Awakening = command.Slot + 1;
@@ -952,7 +1013,14 @@ namespace RogueLikeGame.Gameplay.Run
                     if (state.Players.All(x => x.Ready))
                     {
                         if (online && state.Rival != null) state.Rival.DoorConfirmations = 0;
-                        state.Phase = RunPhase.Combat;
+                        if (HasCombat(state)) state.Phase = RunPhase.Combat;
+                        else
+                        {
+                            // Une visite ne rapporte ni butin ni revenant. Libérer les copies réservées.
+                            ResolveRevenant(state, false);
+                            AdvanceRoom(state);
+                            PrepareArrival(state, 0, 0, new int[state.Players.Length]);
+                        }
                     }
                     break;
                 default:

@@ -27,12 +27,12 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             RunEngine Engine(string name) => new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) },
                 new UnitDefinition("auron", name, Race.None, Element.None, 70, 6, 5));
             var save = Engine("Auron Steinhart").Create(42);
-            var current = Engine("Aurun Steinhart");
+            var current = Engine("Aurun");
             var loaded = current.ValidateLoad(save);
             Assert.That(loaded.Success, Is.True, loaded.Error);
             var hero = save.Players[0].Units.Single(u => u.Hero);
             Assert.That(hero.Id, Is.EqualTo("auron"));
-            Assert.That(current.PreparedDefinition(save, hero, 0).Name, Is.EqualTo("Aurun Steinhart"));
+            Assert.That(current.PreparedDefinition(save, hero, 0).Name, Is.EqualTo("Aurun"));
         }
 
         private PlayerState P => _state.Players[0];

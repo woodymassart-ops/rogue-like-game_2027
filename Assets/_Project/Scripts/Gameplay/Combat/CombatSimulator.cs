@@ -424,6 +424,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (actor.Recovery > 0)
                     actor.NextActionTime = Math.Max(_time + Floor(actor), actor.NextActionTime - actor.Recovery);
                 CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
+                actor.OpeningUsed = true;
                 if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
                     CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
                 {
@@ -531,6 +532,16 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     if (caster.IsAlive)
                         ApplyEffect(caster, caster, effect, slot);
+                    continue;
+                }
+
+                if (effect.Scope is EffectScope.OpeningAllies or EffectScope.OpeningEnemies)
+                {
+                    if (caster.OpeningUsed || caster.IsCharmed(_time)) continue;
+                    bool friendly = effect.Scope == EffectScope.OpeningAllies;
+                    foreach (var target in new List<CombatUnit>(_units))
+                        if (target.IsAlive && !target.IsCharmed(_time) && (target.Side == caster.Side) == friendly)
+                            damage += ApplyEffect(caster, target, effect, slot);
                     continue;
                 }
 

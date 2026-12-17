@@ -23,6 +23,75 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void Version13ClearsBothKindsOfTwoStarChoiceAndKeepsTheThreeStarChoice()
+        {
+            var state = _engine.Create(157);
+            state.Version = 13;
+            state.CatalogFingerprint = "B5oYSiDOXmsctFNZVlNeRTf1rZE7/IFCW6cM0zW1q5Q=";
+            var p = state.Players[0];
+            p.Units.Add(new RunUnit { Id = "brok", OnBench = true, InstanceId = state.NextUnitId++, Stars = 2, Awakening = 1 });
+            p.Units.Add(new RunUnit { Id = "elise", OnBench = true, Column = 1, InstanceId = state.NextUnitId++, Stars = 2, PendingAwakening = true });
+            p.Units.Add(new RunUnit { Id = "fab", OnBench = true, Column = 2, InstanceId = state.NextUnitId++, Stars = 3, Awakening = 2 });
+            var loaded = _engine.ValidateLoad(state);
+            Assert.IsTrue(loaded.Success, loaded.Error);
+            Assert.IsEmpty(RunEngine.PendingAwakenings(p));
+            Assert.AreEqual(0, p.Units.Single(u => u.Id == "brok").Awakening);
+            Assert.AreEqual("fab.2", _engine.ChosenAwakening(p.Units.Single(u => u.Id == "fab")).Id);
+            Assert.AreEqual(RunEngine.CurrentVersion, state.Version);
+            Assert.IsTrue(_engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
+        public void Version13DuoRestoresVisitWithoutReplayingAnObsoleteFight()
+        {
+            var rival = new RivalSettings(id => ((UnitData)_db.FindById(id)).ToDefinition());
+            var engine = PrototypeManor.CreateEngine(_db, 22, rival, 0, 1);
+            var run = new UI.SoloRun(engine, 42, null, 2);
+            var s = run.State;
+            var room = engine.Map(s)[2].Doors[0];
+            Assert.IsFalse(room is RoomKind.Combat or RoomKind.Elite);
+            for (int i = 0; i < 2; i++) Assert.IsTrue(run.Send(Command.Ready(i, 1)).Success);
+            Assert.IsTrue(run.Finish().Success);
+            if (s.Events.Pending != 0) Assert.IsTrue(run.Send(Command.Mystery(2)).Success);
+            Assert.IsFalse(engine.HasCombat(s));
+            // En v13, Prêt avait ouvert un journal de combat même dans cette salle.
+            s.Version = 13;
+            s.CatalogFingerprint = "iMl1EccRjODN9tLhFYgaQ3N/8qUMCOswlsw3wyz5PSM=";
+            s.HeroXp = 0;
+            s.Phase = RunPhase.Combat;
+            foreach (var p in s.Players) p.Ready = true;
+            var restored = new UI.SoloRun(engine, 1, null, 2);
+            Assert.IsTrue(restored.TryLoad(run.Save(17), out int cursor));
+            Assert.AreEqual(0, cursor);
+            Assert.IsNull(restored.Combat);
+            Assert.AreEqual(RunPhase.Preparation, restored.State.Phase);
+            Assert.IsTrue(restored.State.Players.All(p => !p.Ready));
+            Assert.AreEqual(1, restored.State.HeroXp);
+            Assert.AreEqual(s.Route, restored.State.Route);
+        }
+
+        [Test]
+        public void HeroLevelsApplyToBothSeatsAndSurviveReload()
+        {
+            var state = _engine.Create(157, 2);
+            state.HeroXp = RunState.MaxHeroXp;
+            var loaded = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(_engine.ValidateLoad(loaded).Success);
+            Assert.AreEqual(5, loaded.HeroLevel);
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var hero = loaded.Players[seat].Units.Single(u => u.Hero);
+                var max = _engine.PreparedDefinition(loaded, hero, seat);
+                state.HeroXp = 0;
+                var start = _engine.PreparedDefinition(state, hero, seat);
+                Assert.Greater(max.MaxHealth, start.MaxHealth);
+                Assert.Greater(max.Attack, start.Attack);
+            }
+            loaded.HeroXp++;
+            Assert.IsFalse(_engine.ValidateLoad(loaded).Success);
+        }
+
+        [Test]
         public void PortalStartsWithAuronAndFab()
         {
             var profile = CampProfile.New();
@@ -336,12 +405,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
-        public void Preview_BenchSwapSeparatesAwakenedNeighbourHealFromConditionalHeal()
+        public void Preview_BenchSwapSeparatesTeamRegenerationFromConditionalHeal()
         {
             _engine = PrototypeManor.CreateEngine(_db, 22, hero: 2, partner: 0);
             var state = _engine.Create(17, 2);
             var neighbour = state.Players[1].Units.Single(u => u.Hero);
-            var healer = new RunUnit { Id = "dagslys", Stars = 2, Awakening = 2,
+            var healer = new RunUnit { Id = "dagslys", Stars = 3, Awakening = 1,
                 InstanceId = state.NextUnitId++, OnBench = true };
             state.Players[0].Units.Add(healer);
             state.Players[0].Units.Add(new RunUnit { Id = "brok", Column = 4, InstanceId = state.NextUnitId++ });
@@ -349,8 +418,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.IsTrue(_engine.PreviewTeam(state, move, out var before, out var after));
             Assert.IsTrue(before.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Shield));
             Assert.IsFalse(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Shield));
-            Assert.IsTrue(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Heal &&
-                !x.conditional && x.flat == 10));
+            Assert.IsTrue(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Regeneration &&
+                !x.conditional && x.flat == 4));
             Assert.IsTrue(after.Coverage.Any(x => x.target == neighbour.InstanceId && x.effect == EffectKind.Heal && x.conditional));
             Assert.IsTrue(healer.OnBench);
         }
@@ -395,12 +464,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
-        [TestCase(6, 78)] // #134
-        [TestCase(7, 147)]
-        [TestCase(8, 68)]
-        [TestCase(14, 75)]
-        [TestCase(15, 87)]
-        [TestCase(22, 107)]
+        [TestCase(6, 47)] // #157
+        [TestCase(7, 89)]
+        [TestCase(8, 41)]
+        [TestCase(14, 45)]
+        [TestCase(15, 52)]
+        [TestCase(22, 65)]
         public void DuoHealthAndAttackByRound(int round, int expectedHealth)
         {
             var unit = new UnitDefinition("test", "Test", Race.None, Element.None, 100, 10, 5);
@@ -409,7 +478,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var duo = line.EnemyDefinition(unit, 1, 2);
             Assert.AreEqual(line.EnemyPercent, solo.MaxHealth);
             Assert.AreEqual(expectedHealth, duo.MaxHealth);
-            int percent = round < 8 ? line.EnemyPercent : line.EnemyPercent * (round == 14 ? 75 : 85) / 100;
+            int percent = line.PercentFor(2);
             Assert.AreEqual(percent / 10, duo.Attack);
         }
 

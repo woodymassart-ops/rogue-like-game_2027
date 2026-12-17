@@ -7,8 +7,64 @@ namespace RogueLikeGame.Gameplay.Run
     // Circuit horaire depuis la grille.
     public enum CampPlace { Gate, Chapel, Tent, Fire, Workshop, Bestiary }
 
+    public readonly struct DomainUpgrade
+    {
+        public readonly CampChoice Choice;
+        public readonly CampPlace Place;
+        public readonly string Title;
+        public readonly string Summary;
+
+        public DomainUpgrade(CampChoice choice, CampPlace place, string title, string summary)
+        {
+            Choice = choice;
+            Place = place;
+            Title = title;
+            Summary = summary;
+        }
+    }
+
     public static class CampHub
     {
+        // #157 : les 7 améliorations du Domaine débloquent des options de variété (+1 % PV chacune, plafond +15 %).
+        public static readonly DomainUpgrade[] Upgrades =
+        {
+            new DomainUpgrade(CampChoice.Front, CampPlace.Tent, "Relance d’ouverture",
+                "+1 relance gratuite au round 1 (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Back, CampPlace.Tent, "Recrue d’avant-garde",
+                "1re recrue commune (coût 1) offerte au round 1 (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Guard, CampPlace.Chapel, "Foyer béni",
+                "+2 reliques en réserve et relance gratuite en salle Repos (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Assault, CampPlace.Chapel, "Souffle d’acte",
+                "+1 relance gratuite au début des actes II et III (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Spur, CampPlace.Workshop, "Remise d’artisan",
+                "+2 objets moteurs en réserve et −1 lueur sur les objets du Marchand (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Incense, CampPlace.Workshop, "Fil d’Ariane",
+                "Relance gratuite après chaque Mystère (+1 % PV)."),
+            new DomainUpgrade(CampChoice.Hourglass, CampPlace.Workshop, "Cadran d’avant-poste",
+                "−1 lueur sur le premier agrandissement au round 1 (+1 % PV).")
+        };
+
+        public static DomainUpgrade[] UpgradesAt(CampPlace place) =>
+            Upgrades.Where(u => u.Place == place).ToArray();
+
+        public static int AffordableCount(CampProfile profile, CampPlace place)
+        {
+            if (profile == null) return 0;
+            int count = 0;
+            if (place == CampPlace.Tent && profile.Tree.Unlocked < HeroTree.TierCount &&
+                profile.Archives >= HeroTree.Cost(profile.Tree.Unlocked + 1))
+                count++;
+            foreach (var upgrade in Upgrades)
+            {
+                if (upgrade.Place != place || profile.Owns(upgrade.Choice)) continue;
+                int price = profile.Price(upgrade.Choice);
+                if (price >= 0 && profile.Archives >= price) count++;
+            }
+            return count;
+        }
+
+        public static bool CanBuyAt(CampProfile profile, CampPlace place) => AffordableCount(profile, place) > 0;
+
         public static CampPlace Step(CampPlace place, bool forward)
         {
             const int count = (int)CampPlace.Bestiary + 1;
@@ -103,7 +159,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static readonly string[] Ids = { "auron", "dagslys", "peikko", "dorchadas", "fab", "lysanne", "yunnah" };
         public static string Id(int index) => Ids[index];
         public static int Index(string id) => Array.IndexOf(Ids, id);
-        public static string Name(int index) => index == 0 ? "Aurun Steinhart" : index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
+        public static string Name(int index) => index == 0 ? "Aurun" : index == 5 ? "Sœur Lysanne" : char.ToUpperInvariant(Id(index)[0]) + Id(index).Substring(1);
         public static int Runs(int index) => (index == 4 ? 0 : index > 4 ? index - 1 : index) * 2;
         public static int Archives(int index) => Runs(index) * 4;
     }
@@ -114,8 +170,8 @@ namespace RogueLikeGame.Gameplay.Run
         {
             new HeroTreeTier(
                 1, "Élément", "Céleste",
-                new HeroTreeOption(1, "Flamme", "Aurun Steinhart devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana."),
-                new HeroTreeOption(2, "Néant", "Aurun Steinhart devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
+                new HeroTreeOption(1, "Flamme", "Aurun devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana."),
+                new HeroTreeOption(2, "Néant", "Aurun devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant.")),
             new HeroTreeTier(
                 2, "Lances", "Mêlée (6 ATQ)",
                 new HeroTreeOption(1, "Lances de portée", "Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant)."),
@@ -406,13 +462,17 @@ namespace RogueLikeGame.Gameplay.Run
         public static void ApplyTree(RunState state, int seat, HeroTree tree)
         {
             var player = state.Players[seat];
-            if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Ready)
+            if (!tree.Valid || state.Round != 1 || player.Tree.HealthBonus != 0 || player.Tree.DomainMask != 0 || player.Ready)
                 throw new InvalidOperationException("Préparation invalide.");
             var principal = player.Units.Find(u => u.Hero);
             int index = Heroes.Index(principal?.Id);
             if (index >= 0 && tree.Hero != index)
                 throw new InvalidOperationException("Cet arbre appartient à un autre héros.");
             player.Tree = tree;
+            if (tree.HasDomain(CampChoice.Front))
+                player.FreeRoll = true;
+            if (tree.HasDomain(CampChoice.Hourglass) && player.Rank == 1 && player.UpgradeCost > RunPlan.Ranks[1].floor)
+                player.UpgradeCost--;
             if (tree.Hero == 0 ? tree.Choice2 == 1 : tree.Hero != 4)
             {
                 var hero = principal;

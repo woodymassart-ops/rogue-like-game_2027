@@ -281,12 +281,25 @@ namespace RogueLikeGame.UI
                 world.pickingMode = PickingMode.Position;
                 world.focusable = true;
                 Picture(world, Resources.Load<Texture2D>("Domaine/domaine"), 0, 0);
-                foreach (var site in Sites)
+                var badges = new Label[Sites.Length];
+                for (int i = 0; i < Sites.Length; i++)
                 {
+                    var site = Sites[i];
                     var sign = Text(world, site.title, "domainSign center");
                     sign.pickingMode = PickingMode.Ignore;
-                    sign.style.left = site.bounds.center.x - 117;
-                    sign.style.top = Mathf.Max(116, site.bounds.yMin - 18);
+                    float signLeft = site.bounds.center.x - 117;
+                    float signTop = Mathf.Max(116, site.bounds.yMin - 18);
+                    sign.style.left = signLeft;
+                    sign.style.top = signTop;
+                    if (i <= (int)CampPlace.Bestiary)
+                    {
+                        var badge = Text(world, "", "domainBadge center");
+                        badge.pickingMode = PickingMode.Ignore;
+                        badge.style.left = signLeft + 216;
+                        badge.style.top = signTop - 12;
+                        badge.style.display = DisplayStyle.None;
+                        badges[i] = badge;
+                    }
                 }
                 void Fit(Vector2 size)
                 {
@@ -355,6 +368,13 @@ namespace RogueLikeGame.UI
                     balance.text = $"Domaine Steinhart   ·   Menace {p.Threat}";
                     archives.text = p.Archives.ToString();
                     loadout.text = $"{Heroes.Name(p.Tree.Hero)} · {HeroTreeCatalog.Summary(p.Tree)}";
+                    for (int i = 0; i <= (int)CampPlace.Bestiary; i++)
+                    {
+                        if (badges[i] == null) continue;
+                        int affordable = CampHub.AffordableCount(p, (CampPlace)i);
+                        badges[i].style.display = affordable > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                        if (affordable > 0) badges[i].text = affordable > 1 ? $"! {affordable}" : "!";
+                    }
                     if (shown != p.Tree.Hero)
                     {
                         shown = p.Tree.Hero;
@@ -675,7 +695,7 @@ namespace RogueLikeGame.UI
                 HeroSelector(panel, p, () => save(false), duo);
             if (tab == CampPlace.Tent)
             {
-                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +5 % PV du groupe par palier acquis · Choix modifiable gratuitement", "center wrap treeLead");
+                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · +2 % PV par palier · plafond méta +{HeroTree.MaxHealthBonus} % · Choix modifiable gratuitement", "center wrap treeLead");
                 var hint = new Label("Débloque les paliers dans l’ordre (4, 8, 12, 16 Archives), puis change d’option gratuitement.");
                 foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
                 {
@@ -742,16 +762,29 @@ namespace RogueLikeGame.UI
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
-                // #133 : la ligne du Domaine remplace l’aide (même hauteur, l’écran tient en 720p).
-                var upgrade = p.NextUpgrade;
-                // Domaine et réinitialisation sur une seule rangée : l’onglet tient sans défilement en 720p.
+                // #157 : Domaine (options de variété, +1 % PV par amélioration, plafond +15 %) et réinitialisation sur une rangée.
+                var tentUpgrades = CampHub.UpgradesAt(CampPlace.Tent);
+                var nextTent = Array.Find(tentUpgrades, u => !p.Owns(u.Choice));
+                var upgrade = nextTent.Choice != CampChoice.None ? nextTent.Choice : p.NextUpgrade;
                 var foot = Box(panel, "row");
-                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · groupe +{p.RunTree.HealthBonus} % PV";
+                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · +{p.RunTree.HealthBonus} % PV (max +{HeroTree.MaxHealthBonus} %)";
                 if (upgrade == CampChoice.None) Text(foot, status, "gold center grow");
-                else Click(foot, $"{status} · +3 % pour {p.Price(upgrade)}", () =>
+                else
                 {
-                    if (p.Unlock(upgrade)) save(false);
-                }, "choice grow", quiet: true).SetEnabled(p.Archives >= p.Price(upgrade));
+                    var info = Array.Find(CampHub.Upgrades, u => u.Choice == upgrade);
+                    int price = p.Price(upgrade);
+                    var buyDomain = Click(foot, $"{info.Title} · {price} A  ({status})", () =>
+                    {
+                        if (p.Unlock(upgrade))
+                        {
+                            _audio.Play(Sound.ItemEquip, gainDb: 2f);
+                            _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
+                            save(true);
+                        }
+                    }, "choice grow", quiet: true);
+                    buyDomain.SetEnabled(price >= 0 && p.Archives >= price);
+                    buyDomain.tooltip = info.Summary;
+                }
                 Click(foot, $"Réinitialiser · +{p.Tree.Refund} Archives",
                     () =>
                     {
@@ -843,11 +876,41 @@ namespace RogueLikeGame.UI
                     _audio.Schedule(Sound.RunReady, .2f);
                 }, "primary", quiet: true).SetEnabled(!duo || p.Available(_partnerHero));
             }
+            else if (tab is CampPlace.Chapel or CampPlace.Workshop)
+            {
+                Text(panel, $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · groupe +{p.RunTree.HealthBonus} % PV (plafond +{HeroTree.MaxHealthBonus} %)", "center wrap detail");
+                foreach (var upgrade in CampHub.UpgradesAt(tab))
+                {
+                    var item = upgrade;
+                    bool owned = p.Owns(item.Choice);
+                    int price = p.Price(item.Choice);
+                    bool canBuy = !owned && price >= 0 && p.Archives >= price;
+                    // Texte à gauche, bouton à droite : les trois cartes tiennent en 720p.
+                    var card = Box(panel, "domainUpgradeCard row");
+                    var texts = Box(card, "grow");
+                    Text(texts, item.Title + (owned ? " · Acquis" : ""), "gold");
+                    Text(texts, item.Summary, "detail wrap");
+                    if (!owned)
+                    {
+                        string label = price < 0 ? "Prérequis" : $"{price} Archives";
+                        var btn = Click(card, label, () =>
+                        {
+                            if (p.Unlock(item.Choice))
+                            {
+                                _audio.Play(Sound.ItemEquip, gainDb: 2f);
+                                _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
+                                save(true);
+                            }
+                        }, canBuy ? "primary" : "choice", quiet: true);
+                        btn.SetEnabled(canBuy);
+                    }
+                }
+            }
             else
             {
                 Text(panel, p.Paid.Count == 0 ? "Bienvenue au Domaine" :
                     $"{(p.LastWin ? "Victoire" : "Défaite")}   ·   +{p.LastGain} Archives", "gold center");
-                Text(panel, "Les Archives se dépensent dans la Salle d’armes. Le portail permet de choisir la Menace.", "detail center wrap");
+                Text(panel, "Les Archives se dépensent dans la Salle d’armes, la Chapelle et l’Atelier. Le portail permet de choisir la Menace.", "detail center wrap");
             }
         }
     }

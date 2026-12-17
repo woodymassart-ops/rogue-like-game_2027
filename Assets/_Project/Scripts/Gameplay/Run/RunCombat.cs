@@ -34,7 +34,7 @@ namespace RogueLikeGame.Gameplay.Run
             RunState state, IEnumerable<RunEnemy> enemies, int count, Command move = null)
         {
             var turns = new List<(int, long, UnitPlacement)>();
-            if (count <= 0 || state.Phase != RunPhase.Preparation) return turns;
+            if (!HasCombat(state) || count <= 0 || state.Phase != RunPhase.Preparation) return turns;
             var preview = state.ForForecast(move);
             if (move != null && ((move.Kind != CommandKind.MoveUnit && move.Kind != CommandKind.EquipItem &&
                 move.Kind != CommandKind.MoveItem && move.Kind != CommandKind.UnequipItem) || !Apply(preview, move).Success))
@@ -49,7 +49,7 @@ namespace RogueLikeGame.Gameplay.Run
         public CombatResult ForecastEncounter(RunState state, int player, Command move = null)
         {
             if (state.Phase != RunPhase.Preparation || player < 0 || player >= state.Players.Length ||
-                state.Rival == null || state.Counters.Length == 0) return null;
+                !HasCombat(state) || state.Rival == null || state.Counters.Length == 0) return null;
             if (move != null && (move.PlayerId != player || move.Kind != CommandKind.MoveUnit)) return null;
             var copy = state.ForForecast(move);
             if (move != null && !Apply(copy, move).Success) return null;
@@ -85,14 +85,27 @@ namespace RogueLikeGame.Gameplay.Run
             state.Reserve.First(x => x.Id == ghost.Id).Remaining += RivalTables.Copies(ghost.Stars);
         }
 
+        public bool HasCombat(RunState state) => state.Rival == null ||
+            CombatRoom(state) is RoomKind.Combat or RoomKind.Elite or RoomKind.MiniBoss or RoomKind.FinalBoss;
+
         private RoomKind CombatRoom(RunState state) => state.Rival != null ? Map(state)[state.Round].Doors[state.CurrentRoom] :
-                Plan[state.Round].Kind switch
-                {
-                    RoundKind.FinalBoss => RoomKind.FinalBoss,
-                    RoundKind.MiniBoss => RoomKind.MiniBoss,
-                    RoundKind.Elite => RoomKind.Elite,
-                    _ => RoomKind.Combat
-                };
+                FixedRoom(state.Round);
+
+        private RoomKind FixedRoom(int round) => Plan[round].Kind switch
+        {
+            RoundKind.FinalBoss => RoomKind.FinalBoss,
+            RoundKind.MiniBoss => RoomKind.MiniBoss,
+            RoundKind.Elite => RoomKind.Elite,
+            _ => RoomKind.Combat
+        };
+
+        private static int Experience(RoomKind room) => room switch
+        {
+            RoomKind.Elite => 2,
+            RoomKind.MiniBoss or RoomKind.FinalBoss => 3,
+            RoomKind.Combat => 1,
+            _ => 0
+        };
 
         // #134. Un siège à la fois. Les égalités suivent l'ordre stable des porteurs.
         public static UnitPlacement[] Arrange(UnitPlacement[] units, TerrainCell[] terrain,
@@ -268,11 +281,13 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var definition = DefinitionOf(unit, owner);
             int bonus = state.Players[owner].Tree.HealthBonus;
+            int growth = unit.Hero ? 35 * (state.HeroLevel - 1) : 0;
+            bonus += growth;
             if (bonus > 0)
             {
                 var u = definition;
                 int health = (int)Math.Min(int.MaxValue, (long)u.MaxHealth * (100 + bonus) / 100);
-                definition = new UnitDefinition(u.Id, u.Name, u.Race, u.Element, health, u.Attack,
+                definition = new UnitDefinition(u.Id, u.Name, u.Race, u.Element, health, (int)Math.Min(int.MaxValue, (long)u.Attack * (100 + growth) / 100),
                     u.Speed, u.Armor, u.MaxMana, u.StartingMana, u.CritChancePercent, u.Offensive,
                     u.Defensive, u.Ultimate, u.ManaPerAttack, u.ManaPerHitTaken, u.PreferredRow,
                     u.Periodic, u.OnDeath, u.Stars, u.Awakening, u.PhaseTwo, u.PhaseThreshold, u.Principal);
@@ -284,6 +299,8 @@ namespace RogueLikeGame.Gameplay.Run
 
         public CombatSetup BuildCombatSetup(RunState state, IEnumerable<RunEnemy> enemies)
         {
+            if (!HasCombat(state))
+                throw new InvalidOperationException("Cette salle ne comporte aucun combat.");
             var placements = new List<UnitPlacement>();
             var deployed = new List<RunUnit>();
             for (int i = 0; i < state.Players.Length; i++)
@@ -502,6 +519,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             if (stars < 1 || stars > 3) throw new ArgumentOutOfRangeException(nameof(stars));
             if (stars == 1) return unit;
+            if (stars == 2) return Scaled(unit, stars).WithRank(stars, null);
             var result = Scaled(unit, stars);
             if (stars == 3 && transcendence != null) result = transcendence.ApplyTo(result);
             if (awakening != null) result = awakening.ApplyTo(result);
@@ -614,7 +632,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         public CommandResult ApplyCombatResult(RunState state, CombatResult result)
         {
-            if (state == null || state.Phase != RunPhase.Combat || result == null)
+            if (state == null || state.Phase != RunPhase.Combat || result == null || !HasCombat(state))
                 return new CommandResult(CommandError.Phase, "Aucun combat à résoudre.");
             var check = CheckCompatibility(state);
             if (!check.Success) return check;
@@ -635,6 +653,8 @@ namespace RogueLikeGame.Gameplay.Run
 
             var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
+            int xp = Experience(CombatRoom(state));
+            state.HeroXp = Math.Min(RunState.MaxHeroXp, state.HeroXp + xp);
             if (state.ChallengeMode > 0 && state.Rival != null) RememberPlan(state, won);
             state.Rival?.Finish(state.Round, result);
             state.Streak = won ? Math.Max(0, state.Streak) + 1 : Math.Min(0, state.Streak) - 1;
@@ -694,32 +714,41 @@ namespace RogueLikeGame.Gameplay.Run
                 Map(state).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
                 ? RivalTables.AudacityReward : 0;
             if (!won && line.Retry) state.Attempt++;
-            else
-            {
-                foreach (var player in state.Players)
-                {
-                    player.MerchantOffers = Array.Empty<string>();
-                    player.MerchantPrices = Array.Empty<int>();
-                }
-                if (state.Rival != null)
-                {
-                    int door = state.Rival.SelectedDoor;
-                    state.ReservedFamily = NextReservation(state, door);
-                    state.Route += (char)('0' + door);
-                    state.Rival.EnterDoor();
-                    var map = Map(state);
-                    if (map[state.Round + 1].Local == 1) Array.Clear(state.Rival.Spent, 0, 2);
-                    if (map.Audacious(state.Round + 1, door, state.Rival.Level))
-                        state.Rival.Raise(state.Round + 1, "audace");
-                    ResolveRoom(state, map[state.Round + 1], door);
-                }
-                state.Round++;
-                if (state.ChallengeMode > 0) state.Counters = ManorRules.ForRoom(state);
-                state.Attempt = 0;
-            }
+            else AdvanceRoom(state);
             int loot = won && line.Kind != RoundKind.Normal ? 3 : Math.Min(3, killed / 2);
             int bonus = reward + (won ? line.Bonus : 0);
             if (won && line.Halt && state.Round is 8 or 15) OfferRelics(state);
+            PrepareArrival(state, loot, bonus, scaleRewards);
+            return Success();
+        }
+
+        private void AdvanceRoom(RunState state)
+        {
+            foreach (var player in state.Players)
+            {
+                player.MerchantOffers = Array.Empty<string>();
+                player.MerchantPrices = Array.Empty<int>();
+            }
+            if (state.Rival != null)
+            {
+                bool carryRoll = !HasCombat(state);
+                int door = state.Rival.SelectedDoor;
+                state.ReservedFamily = NextReservation(state, door);
+                state.Route += (char)('0' + door);
+                state.Rival.EnterDoor();
+                var map = Map(state);
+                if (map[state.Round + 1].Local == 1) Array.Clear(state.Rival.Spent, 0, 2);
+                if (map.Audacious(state.Round + 1, door, state.Rival.Level))
+                    state.Rival.Raise(state.Round + 1, "audace");
+                ResolveRoom(state, map[state.Round + 1], door, carryRoll);
+            }
+            state.Round++;
+            if (state.ChallengeMode > 0) state.Counters = ManorRules.ForRoom(state);
+            state.Attempt = 0;
+        }
+
+        private void PrepareArrival(RunState state, int loot, int bonus, int[] scaleRewards)
+        {
             if (state.Events.Pending != 0)
             {
                 state.Events.Loot = loot;
@@ -731,7 +760,6 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var p in state.Players) { p.Ready = false; p.OfferedUnitId = 0; }
             }
             else Prepare(state, loot, bonus, extraBonus: scaleRewards);
-            return Success();
         }
     }
 }

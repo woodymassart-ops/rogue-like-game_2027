@@ -172,6 +172,10 @@ namespace RogueLikeGame.Gameplay.Run
         public string CatalogFingerprint;
         public EnemyWeight[] EnemyWeights = Array.Empty<EnemyWeight>();
         public int Round = 1;
+        public int HeroXp;
+        public const int LevelCost = 4;
+        public const int MaxHeroXp = 4 * LevelCost;
+        public int HeroLevel => 1 + HeroXp / LevelCost;
         public int Attempt;
         public string DefeatCause;
         public int StarsVariant, RetryVariant;
@@ -294,7 +298,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int Cost { get; }
         public int Copies { get; }
 
-        /// <summary>Les deux Éveils proposés à la fusion ★★ (Offensif ou Défensif) ; vide si l'unité n'en a pas.</summary>
+        /// <summary>Les deux Éveils proposés à la fusion ★★★ (Offensif ou Défensif) ; vide si l'unité n'en a pas.</summary>
         public IReadOnlyList<AwakeningDefinition> Awakenings { get; }
 
         /// <summary>L'Ultime transcendée, appliquée à ★★★ ; null si aucune.</summary>

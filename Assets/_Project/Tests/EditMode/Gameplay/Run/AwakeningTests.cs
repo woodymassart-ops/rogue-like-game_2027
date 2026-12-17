@@ -58,7 +58,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             state.Round = 8;
             var p = state.Players[1];
             p.Units.Clear();
-            Give(state, 1, "a", 1, 2);
+            Give(state, 1, "a", 1, 3);
             p.Units[0].PendingAwakening = true;
 
             void Apply(Command command)
@@ -169,6 +169,11 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.IsTrue(bought.Success, bought.Error);
             var fused = p.Units.Single(x => x.Id == "a");
             Assert.AreEqual(2, bought.Fusions.Single().Stars);
+            Assert.IsFalse(fused.PendingAwakening);
+            Assert.AreEqual(CommandError.Awakening, engine.Apply(state, Command.ChooseAwakening(0, 1, fused.InstanceId, 0)).Code);
+            Give(state, 0, "a", 1, stars: 2);
+            Give(state, 0, "a", 2);
+            Assert.IsTrue(Buy(engine, state, 0, "a").Success);
             Assert.IsTrue(fused.PendingAwakening);
             Assert.AreSame(fused, RunEngine.PendingAwakenings(p).Single());
             CollectionAssert.AreEqual(new[] { Bounce, Guard }, engine.AwakeningOptions("a"));
@@ -186,7 +191,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.AreEqual(CommandError.Awakening, engine.Apply(state, Command.ChooseAwakening(0, 1, fused.InstanceId, 0)).Code);
 
             var definition = engine.DefinitionOf(fused, 0);
-            Assert.AreEqual(2, definition.Stars);
+            Assert.AreEqual(3, definition.Stars);
             Assert.AreSame(Guard, definition.Awakening);
             Assert.AreEqual(15, definition.StartingMana);
             Assert.AreEqual(7, definition.Defensive.Effects.Single().Flat);
@@ -237,6 +242,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var engine = Engine();
             var state = engine.Create(4, 2);
             var (left, right) = (state.Players[0], state.Players[1]);
+            Give(state, 0, "a", 2, stars: 2);
             Give(state, 0, "a", 2);
             Assert.IsTrue(Buy(engine, state, 0, "a").Success);
             var unit = left.Units.Single(x => x.Id == "a");
@@ -248,18 +254,18 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.IsTrue(engine.Apply(state, Command.GiveUnit(0, 1, unit.InstanceId)).Success);
             Assert.IsTrue(engine.Apply(state, Command.ReplyRelay(1, 1, unit.InstanceId, true)).Success);
             var gift = right.Units.Single(x => x.Id == "a");
-            Assert.AreEqual(2, gift.Stars);
+            Assert.AreEqual(3, gift.Stars);
             Assert.AreSame(Bounce, engine.ChosenAwakening(gift));
             Assert.IsFalse(gift.PendingAwakening);
             Assert.AreSame(Bounce, engine.DefinitionOf(gift, 1).Awakening);
 
             state.Reserve.Single(x => x.Id == "a").Remaining = 0; // les étals forcés ont faussé le compte
             Assert.IsTrue(engine.Apply(state, Command.Sell(1, 1, gift.InstanceId)).Success);
-            Assert.AreEqual(3, state.Reserve.Single(x => x.Id == "a").Remaining);
+            Assert.AreEqual(9, state.Reserve.Single(x => x.Id == "a").Remaining);
             Assert.IsFalse(right.Units.Any(x => x.Id == "a"));
             Give(state, 1, "a", 2);
             Assert.IsTrue(Buy(engine, state, 1, "a").Success);
-            Assert.IsTrue(right.Units.Single(x => x.Id == "a").PendingAwakening, "Une nouvelle ★★ repart sans Éveil.");
+            Assert.IsFalse(right.Units.Single(x => x.Id == "a").PendingAwakening, "Une nouvelle ★★ repart sans Éveil.");
         }
 
         [Test]
@@ -277,7 +283,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             unit.Awakening = 3;
             Assert.AreEqual(CommandError.InvalidState, engine.ValidateLoad(Copy()).Code);
             unit.Awakening = 0;
-            Assert.AreEqual(CommandError.InvalidState, engine.ValidateLoad(Copy()).Code, "★★ sans choix ni attente.");
+            Assert.IsTrue(engine.ValidateLoad(Copy()).Success);
+            unit.Stars = 3;
+            Assert.AreEqual(CommandError.InvalidState, engine.ValidateLoad(Copy()).Code, "★★★ sans choix ni attente.");
             unit.PendingAwakening = true;
             Assert.IsTrue(engine.ValidateLoad(Copy()).Success);
             state.Players[0].Ready = true;
@@ -291,6 +299,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             {
                 var engine = Engine();
                 var state = engine.Create(77);
+                Give(state, 0, "a", 2, stars: 2);
                 Give(state, 0, "a", 2);
                 Buy(engine, state, 0, "a");
                 var unit = state.Players[0].Units.Single(x => x.Id == "a");

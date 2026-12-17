@@ -177,6 +177,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                         Assert.IsTrue(engine.Apply(s, Command.ChooseDoor(i, s.Round, door)).Success);
                         Assert.IsTrue(engine.Apply(s, Command.Ready(i, s.Round)).Success);
                     }
+                    if (s.Phase == RunPhase.Preparation) continue;
                     var setup = engine.BuildCombatSetup(s);
                     var win = CombatSimulator.Run(new CombatSetup(
                         setup.Placements.Where(p => p.Side == CombatSide.Player)

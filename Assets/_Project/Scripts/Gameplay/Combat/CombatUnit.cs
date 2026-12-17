@@ -111,6 +111,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public bool HasBeenHit { get; set; }
 
         /// <summary>Actions jouées (Ultimes comprises), pour l'action périodique.</summary>
+        internal bool OpeningUsed;
         public int ActionCount { get; set; }
 
         /// <summary>Tournée déjà offerte pendant ce combat.</summary>

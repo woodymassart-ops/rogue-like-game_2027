@@ -175,13 +175,13 @@ namespace RogueLikeGame.UI
         {
             CloseAwakening();
             var options = _session.Run.Engine.AwakeningOptions(unit.Id);
-            if (options.Count < 2) return;
+            if (unit.Stars != 3 || options.Count < 2) return;
             HideTip();
             var overlay = _awakeningOverlay = Box(_session.Page.parent, "veil awakeningVeil");
             _session.Page.SetEnabled(false);
             var modal = KitWindow(overlay, "awakening");
             var heading = Box(modal, "row awakeningTitle");
-            Text(heading, T(unit.Stars >= 3 ? "ui.awakening.rechoose" : "ui.awakening.title", DataFor(unit.Id).DisplayName), "title");
+            Text(heading, T("ui.awakening.title", DataFor(unit.Id).DisplayName), "title");
             StarRow(heading, unit.Stars, 3);
             Text(modal, T("ui.awakening.hint"), "muted wrap center");
             var row = Box(modal, "row awakeningCards");
@@ -202,13 +202,6 @@ namespace RogueLikeGame.UI
                 Text(card, T(SlotKey(option.Slot)), "muted slot");
                 Text(card, option.Description, "detail wrap");
                 Text(card, PrototypeAwakenings.Flavor(option.Id), "muted detail wrap");
-            }
-            var transcendence = _session.Run.Engine.Transcendence(unit.Id);
-            if (transcendence != null)
-            {
-                Text(modal, T(unit.Stars >= 3 ? "ui.awakening.transcended" : "ui.awakening.next", transcendence.Name), "small");
-                Text(modal, transcendence.Description, "detail center wrap");
-                Text(modal, PrototypeAwakenings.Flavor(transcendence.Id), "muted detail center wrap");
             }
             var later = Click(modal, T("ui.awakening.later"), CloseAwakening, "choice later");
             modal.schedule.Execute(() => row.Q<Button>()?.Focus());

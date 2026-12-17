@@ -298,6 +298,11 @@ namespace RogueLikeGame.UI
                 if (_replay == null) BeginReplay();
                 return;
             }
+            if (command?.Kind == CommandKind.Ready && command.Round != State.Round)
+            {
+                EnterPreparation();
+                return;
+            }
             if (_mapBeforePreparation && command == null) return;
             if (_visitReply != null && (command == null || command.PlayerId == Me))
             {

@@ -2,7 +2,7 @@
 
 ## Portail et rencontres (#148)
 
-- **Portail** — Auron et Fab sont disponibles dès le départ.
+- **Portail** — Aurun et Fab sont disponibles dès le départ.
 - **Boutique** — Commune, Peu commune, Rare, Épique, Légendaire. Dès l’acte II, deux communes identiques de même niveau fusionnent.
 - **La Taverne des passages** — La tavernière referme son registre. « Une seule offre, avant que la cloche sonne. »
 - **Recrutement** — Recruter {0} {1}★ sur le banc · −{2} lueurs
@@ -14,7 +14,7 @@
 
 | Clé | Définition |
 |---|---|
-| `glossary.Éveil` | L’Éveil donne un nouveau pouvoir à une unité améliorée. |
+| `glossary.Éveil` | À 3★, choisis un pouvoir qui agit sur toute ton équipe ou tous les ennemis. |
 | `glossary.Assistance` | Un allié renforce l’action de son partenaire. |
 | `glossary.Famille` | Réunissez des unités du même groupe pour obtenir un bonus. |
 | `glossary.Combinaison` | Certaines unités gagnent un bonus quand elles jouent ensemble. |
@@ -109,7 +109,7 @@ Légende de la colonne « État » : **actuel** = texte déjà affiché par le p
 | synergy.prismatiques.name | Prismatiques |
 | synergy.dormeur.name | Le Dormeur |
 
-Les [choix et les transcendances](../design/lot-b-profondeur.md) reprennent les textes des recrues du lot B.
+Les [choix à 3★](../design/lot-b-profondeur.md) reprennent les textes des recrues du lot B.
 
 | Clé | Texte FR | Contexte |
 |---|---|---|
@@ -255,7 +255,7 @@ Réplique d’entrée : 10 mots au plus, prononcée à l’apparition. Descripti
 ### 2.2 Héros et invocations (non achetables)
 | Clé | Réplique d’entrée | Description |
 |---|---|---|
-| `unit.auron` — Aurun Steinhart · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
+| `unit.auron` — Aurun · héros · Humain · Céleste · avant | « Jouons cette partie jusqu’au bout. » | Noble de Drakeron, joueur d’échecs. Ses lances d’argent fondent sur l’ennemi ; sa Garde du Faucon le protège, son Essence partagée blesse au contact. |
 | `unit.rejeton` — Rejeton des profondeurs (invoqué par Miguel) | « Bloub. » | Petite créature abyssale invoquée par Miguel. Elle ne coûte rien, ne sait rien, et se bat quand même. |
 | `unit.objet-anime` — Objet animé (à confirmer par le game-designer) | « (Il grince, puis salue.) » | Un objet que l’essence d’Aurun a réveillé. Il ne comprend pas tout, mais il tape fidèlement. |
 
@@ -352,42 +352,88 @@ Si le joueur n’a plus de lueurs ou vend son achat, la bulle 1 ou 2 revient ave
 
 ---
 
-## 6. Éveils et Ultimes transcendées
+## 6. Éveils 3★
 
-Les clés .1 et .2 désignent les choix à deux étoiles, .3 l’Ultime à trois étoiles. Valeurs du catalogue français de `PrototypeAwakenings` au 12 décembre 2026.
+À la première attaque de chaque combat, le pouvoir choisi à 3★ touche le camp indiqué.
 
 | Clé | Nom | Ambiance | Effet |
 |---|---|---|---|
-| `brok.1` | Fer du caveau | La pierre rend le coup. | La hache frappe aussi 1 voisin de la cible. |
-| `brok.2` | Mur des défunts | Les morts font bloc. | Mur de terre gagne 1 charge de plus. |
-| `brok.3` | Valse des os | Les dalles tremblent. | Le tourbillon frappe les deux rangs ennemis. |
-| `thierry.1` | Pointe du glas | La cloche choisit son mort. | La lance vise l’ennemi qui a le moins de PV. |
-| `thierry.2` | Pas du spectre | La mort trébuche. | +20 mana au départ. À mi-vie ou moins, esquive le prochain coup (15 mana). |
-| `thierry.3` | Brèche du chœur | Les bancs volent en éclats. | La charge traverse deux colonnes ennemies. |
-| `ignaf.1` | Glas de pierre | Le poing sonne les vêpres. | Le poing étourdit sa cible pendant 10 instants. |
-| `ignaf.2` | Peau de gisant | Le marbre prend vie. | À mi-vie ou moins, +6 en armure pendant 90 instants (20 mana). |
-| `ignaf.3` | Chute de la nef | La voûte cède enfin. | L’étourdissement d’Éboulement dure 20 instants de plus. |
-| `haraald.1` | Vœu de garde | Nul ne tombe seul. | Un allié à mi-vie ou moins déclenche Provocation pour 100 instants (10 mana). |
-| `haraald.2` | Fer des grilles | La herse se referme. | Allié à mi-vie ou moins : provoque 60 instants et donne 12 de bouclier aux voisins (10 mana). |
-| `haraald.3` | Enceinte sacrée | Les portes tiennent bon. | Rempart protège les deux rangs alliés. |
-| `nox.1` | Dague de velours | Le rideau frémit à peine. | La dague vise en priorité le rang arrière. |
-| `nox.2` | Sursis | Le tombeau attendra. | +10 mana au départ. Esquive le premier coup mortel. |
-| `nox.3` | Soif du caveau | La lame boit la lumière. | Annihilation vide aussi le mana de la cible. |
-| `dorchadas.1` | Œil du vitrail | Le verre épie les vivants. | Trait d’ombre vise l’ennemi qui a le plus de mana. |
-| `dorchadas.2` | Chœur muet | Même l’écho se tait. | Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime (10 mana). |
-| `dorchadas.3` | Nuit sans lune | Les cierges s’éteignent. | Voile noir vide le mana d’une colonne ennemie. |
-| `crocs.1` | Éclat de lustre | Le cristal pleut sur le bal. | La bombe touche aussi 1 voisin de la cible. |
-| `crocs.2` | Suie de minuit | Il ne reste que la fumée. | +15 mana au départ. Aux premiers dégâts reçus, se cache 30 instants (15 mana). |
-| `crocs.3` | Bal des braises | Le bal finit en cendres. | Grand pétard étourdit les ennemis de la zone pendant 12 instants. |
-| `brikk.1` | Clé du caveau | Deux crânes, un seul tintement. | La clé frappe aussi 1 voisin de la cible. |
-| `brikk.2` | Sceau de fonte | La fissure se referme. | Réparation ajoute 12 de bouclier. |
-| `brikk.3` | Mors de fer | Le parquet a des dents. | Le piège inflige 12 dégâts à un ennemi au contact et l’étourdit 30 instants. |
-| `dagslys.1` | Feu du vitrail | La lumière rend justice. | Le rayon vise l’ennemi qui a le plus d’ATQ. |
-| `dagslys.2` | Psaume des veilles | Une voix répond au froid. | Prière rend aussi 10 PV aux voisins. |
-| `dagslys.3` | Aube de nacre | La crypte voit le jour. | Aube donne aussi 16 de bouclier à tous les alliés. |
-| `miguel.1` | Marche funèbre | Le duc déteste ce refrain. | La chanson réduit l’ATQ de la cible de 2 pendant 40 instants. |
-| `miguel.2` | Rappel du bal | Le barde salue deux fois. | Esquive de comptoir gagne 1 charge de plus (10 mana par esquive). |
-| `miguel.3` | Orgue des abysses | La mer chante sous la nef. | Appel des profondeurs donne aussi +3 en armure à tous les alliés pendant 60 instants. |
+| `auron.1` | Épées d’argent | L’argent jaillit du fourreau. | Tous les ennemis · 13 dégâts |
+| `auron.2` | Lien des armures | Les armures répondent à son appel. | Toute ton équipe · +1 armure pendant 160 instants |
+| `bibliothecaire.1` | Index interdit | Les marges noircissent sous les doigts. | Tous les ennemis · Marque (+23 % de dégâts subis, 3 actions) |
+| `bibliothecaire.2` | Silence en salle | On ne crie pas devant les archives. | Tous les ennemis · Ralentissement (10 %, 3 actions) |
+| `brikk.1` | Piège du serrurier | Deux crânes, un seul tintement. | Tous les ennemis · Étourdissement pendant 8 instants |
+| `brikk.2` | Réparation générale | La fissure se referme. | Toute ton équipe · 4 bouclier |
+| `brok.1` | Haches en éventail | La pierre rend le coup. | Tous les ennemis · Saignement (5 × 2) |
+| `brok.2` | Cri de pillage | Les morts font bloc. | Toute ton équipe · Hâte (+15 %, 3 actions) |
+| `canon.1` | Barrage d’éther | Le faisceau prépare la brèche avant la salve. | Tous les ennemis · 13 dégâts |
+| `canon.2` | Surcharge des circuits | Le recul ne fait pas trembler l’affût. | Toute ton équipe · +8 mana |
+| `crocs.1` | Feu du lustre | Le cristal pleut sur le bal. | Tous les ennemis · Brûlure (2 × 2) |
+| `crocs.2` | Fumée noire | Il ne reste que la fumée. | Tous les ennemis · Ralentissement (15 %, 3 actions) |
+| `cultiste.1` | Litanie impure | Le remords ronge plus vite que le fer. | Tous les ennemis · Corruption (1 × 3) |
+| `cultiste.2` | Pénitence collective | Chaque coup reçu nourrit la prière. | Toute ton équipe · Régénération (2 PV × 3) |
+| `dagslys.1` | Aube radieuse | Les ombres cèdent au matin. | Toute ton équipe · Régénération (4 PV × 3) |
+| `dagslys.2` | Vitrail embrasé | Le verre concentre le soleil. | Tous les ennemis · Brûlure (3 × 2) |
+| `dorchadas.1` | Éclipse | Le verre épie les vivants. | Tous les ennemis · −10 mana |
+| `dorchadas.2` | Ombres dévorantes | Même l’écho se tait. | Tous les ennemis · Poison (1 × 3) |
+| `elena.1` | Ordre de marche | Chaque pas suit le manuel de la guilde. | Toute ton équipe · Hâte (+15 %, 3 actions) |
+| `elena.2` | Ligne de défense | Épaule contre épaule, la ligne ne plie pas. | Toute ton équipe · +1 armure pendant 160 instants |
+| `elise.1` | Cocon collectif | La soie colle avant même la morsure. | Tous les ennemis · Ralentissement (12 %, 3 actions) |
+| `elise.2` | Venin de la reine | Elle laisse son enveloppe vide entre vos doigts. | Tous les ennemis · Poison (1 × 3) |
+| `fab.1` | Griffes du soleil | Le prédateur achève et reprend son souffle. | Tous les ennemis · Brûlure (3 × 2) |
+| `fab.2` | Halo du gardien | Sa crinière flamboie quand le combat dure. | Toute ton équipe · 7 bouclier |
+| `faconneur.1` | Taille des cristaux | Il rabote l’élan de chaque adversaire. | Tous les ennemis · 10 dégâts |
+| `faconneur.2` | Facettes protectrices | Ses ailes brassent l’air de l’atelier. | Toute ton équipe · 6 bouclier |
+| `fee.1` | Pluie de pollen | Ses ailes sèment une poussière douce. | Toute ton équipe · Régénération (3 PV × 3) |
+| `fee.2` | Essaim lumineux | Les feuilles boivent avant l’aube. | Tous les ennemis · Marque (+15 % de dégâts subis, 3 actions) |
+| `haraald.1` | Phalange | Les écus se rejoignent. | Toute ton équipe · 7 bouclier |
+| `haraald.2` | Choc des écus | Le couloir résonne encore. | Tous les ennemis · Ralentissement (15 %, 3 actions) |
+| `harpie.1` | Tempête de plumes | Un cri aigu, puis le trait rouge. | Tous les ennemis · Saignement (4 × 2) |
+| `harpie.2` | Vent porteur | Elle prend de la hauteur avant l’orage. | Toute ton équipe · Hâte (+18 %, 3 actions) |
+| `herdoick.1` | Horloge affolée | Chaque rouage tourne à la seconde près. | Toute ton équipe · Hâte (+15 %, 3 actions) |
+| `herdoick.2` | Ressorts brisés | L’établi ne connaît pas les temps morts. | Tous les ennemis · Ralentissement (15 %, 3 actions) |
+| `idole.1` | Miroirs solaires | Qui s’écarte du groupe ne voit plus que soi. | Tous les ennemis · Brûlure (2 × 2) |
+| `idole.2` | Prisme d’abondance | Le coup ricoche sur le verre poli. | Toute ton équipe · +8 mana |
+| `ignaf.1` | Séisme | La pierre se fend sous ses poings. | Tous les ennemis · Étourdissement pendant 15 instants |
+| `ignaf.2` | Mur de basalte | La montagne ne recule jamais. | Toute ton équipe · 10 bouclier |
+| `invite.1` | Banquet volé | L’argenterie change de main. | Tous les ennemis · −10 mana |
+| `invite.2` | Toast funeste | Personne ne touche à sa place. | Tous les ennemis · Poison (2 × 3) |
+| `ipapip.1` | Blizzard | Les aiguilles ralentissent à vue d’œil. | Tous les ennemis · Étourdissement pendant 9 instants |
+| `ipapip.2` | Armure de givre | L’instant se fige juste avant l’impact. | Toute ton équipe · 4 bouclier |
+| `kobold.1` | Éboulement | Il sape la pierre sous vos pieds. | Tous les ennemis · 9 dégâts |
+| `kobold.2` | Faille souterraine | Une étincelle suffit dans le tunnel. | Tous les ennemis · Marque (+30 % de dégâts subis, 3 actions) |
+| `lysanne.1` | Cantique de vie | La flamme blanche calme les ardeurs. | Toute ton équipe · Régénération (3 PV × 3) |
+| `lysanne.2` | Bénédiction des armes | Tant que brûle la lampe, la garde veille. | Toute ton équipe · +1 ATQ pendant 160 instants |
+| `miguel.1` | Marche triomphale | Le refrain porte les lames. | Toute ton équipe · +1 ATQ pendant 160 instants |
+| `miguel.2` | Requiem | Une dernière note pour le duc. | Tous les ennemis · Corruption (1 × 3) |
+| `nalthevos.1` | Vapeur sous pression | La vapeur fend le meilleur acier. | Tous les ennemis · Brûlure (5 × 2) |
+| `nalthevos.2` | Blindage des machines | Les rivets tiennent sous la pression. | Toute ton équipe · 10 bouclier |
+| `nox.1` | Lames de minuit | Le rideau frémit à peine. | Tous les ennemis · Saignement (5 × 2) |
+| `nox.2` | Pillage du Néant | Le tombeau attendra. | Toute ton équipe · Hâte (+22 %, 3 actions) |
+| `peikko.1` | Nuage de gaz | Il repère la plus grosse cible du tas. | Tous les ennemis · Poison (2 × 3) |
+| `peikko.2` | Grenade incendiaire | Ça fume, donc ça fonctionne. | Tous les ennemis · Brûlure (3 × 2) |
+| `porte.1` | Verrou du manoir | Elle n’aime pas qu’on entre sans frapper. | Tous les ennemis · Étourdissement pendant 10 instants |
+| `porte.2` | Barricade | Trois tours de clé, et le pêne grince. | Toute ton équipe · 6 bouclier |
+| `rayat.1` | Volée de chasse | Une seule encoche pour deux silhouettes. | Tous les ennemis · 10 dégâts |
+| `rayat.2` | Piste de sang | La proie laisse sa trace dans la neige. | Tous les ennemis · Marque (+15 % de dégâts subis, 3 actions) |
+| `ricksack.1` | Cuvée empoisonnée | Une goutte dans le verre, un sourire poli. | Tous les ennemis · Poison (2 × 3) |
+| `ricksack.2` | Dernière tournée | Il lève sa coupe et les lames s’aiguisent. | Toute ton équipe · +8 mana |
+| `seredon.1` | Rempart du Faucon | Le père d’Aurun ne laisse aucun flanc ouvert. | Toute ton équipe · 8 bouclier |
+| `seredon.2` | Lances de l’Ordre | Un bouclier levé ne s’abaisse jamais. | Toute ton équipe · +1 ATQ pendant 160 instants |
+| `simplepaul.1` | Sommeil contagieux | Il ronfle de plus en plus fort. | Tous les ennemis · Étourdissement pendant 13 instants |
+| `simplepaul.2` | Réveil général | Pas moyen de le réveiller avant l’heure. | Toute ton équipe · +8 mana |
+| `tavernier.1` | Bouillon brûlant | Le bouillon éclabousse le premier venu. | Tous les ennemis · Brûlure (3 × 2) |
+| `tavernier.2` | Festin du front | Toujours une assiette chaude au comptoir. | Toute ton équipe · Régénération (2 PV × 3) |
+| `taverniere.1` | Tournée générale | Un pichet bien plein remet d’aplomb. | Toute ton équipe · +8 mana |
+| `taverniere.2` | Soupe du soir | Elle ne laisse jamais un convive faiblir. | Toute ton équipe · Régénération (2 PV × 3) |
+| `thierry.1` | Ruée gobeline | La cloche choisit son mort. | Toute ton équipe · Hâte (+15 %, 3 actions) |
+| `thierry.2` | Bourse éventrée | La mort trébuche. | Tous les ennemis · 8 dégâts |
+| `toltaak.1` | Fournaise du trésor | L’or fond partout où sa patte se pose. | Tous les ennemis · Brûlure (5 × 2) |
+| `toltaak.2` | Écailles d’or | Aucune lame commune ne raye le trésor. | Toute ton équipe · +1 armure pendant 160 instants |
+| `tronc.1` | Racines nouées | Les bottes s’enfoncent dans l’humus. | Tous les ennemis · Ralentissement (15 %, 3 actions) |
+| `tronc.2` | Sève du printemps | L’aubier se referme sur l’entaille. | Toute ton équipe · Régénération (2 PV × 3) |
+| `yunnah.1` | Marée haute | La vague tire les chevilles vers le large. | Tous les ennemis · Ralentissement (12 %, 3 actions) |
+| `yunnah.2` | Courant favorable | L’embrun efface sa silhouette du quai. | Toute ton équipe · Hâte (+15 %, 3 actions) |
 
 ## 7. Points de vigilance
 - **Éther** : ce terme du lore est celui de Woody (JDR et GDD). Un terme voisin existe dans d’autres jeux. Le joueur ne voit que « lueurs » dans ces textes ; à reconsidérer avant toute communication publique.

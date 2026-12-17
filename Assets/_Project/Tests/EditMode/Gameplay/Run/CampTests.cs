@@ -209,7 +209,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     var hero = setup.Placements.First(x => x.Side == CombatSide.Player).Definition;
                     Assert.AreEqual(Race.None, hero.Race);
                     Assert.AreEqual(Element.Flame, hero.Element);
-                    Assert.AreEqual(baselineHero.MaxHealth * 120 / 100, hero.MaxHealth); // #133
+                    Assert.AreEqual(baselineHero.MaxHealth * 108 / 100, hero.MaxHealth); // #157 : +2 % par palier (plafond méta +15 %)
                     Assert.AreEqual(baselineHero.Attack - 1, hero.Attack);
                     Assert.AreEqual(baselineHero.Armor, hero.Armor);
                     Assert.AreEqual(0, hero.CritChancePercent);
@@ -232,10 +232,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
             while (profile.UnlockNextTier()) { }
             while (profile.Unlock(profile.NextUpgrade)) { }
             Assert.AreEqual(0, profile.Archives);
-            Assert.AreEqual(41, profile.RunTree.HealthBonus);
+            Assert.AreEqual(15, profile.RunTree.HealthBonus);
             profile.ResetTree();
             Assert.AreEqual(40, profile.Archives);
-            Assert.AreEqual(21, profile.RunTree.HealthBonus);
+            Assert.AreEqual(7, profile.RunTree.HealthBonus);
             Assert.IsTrue(profile.Validate());
 
             var assets = new List<ScriptableObject>();
@@ -248,8 +248,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                 int first = Health(0), second = Health(1);
                 RunEngine.ApplyTree(state, 1, profile.ForHero(1));
                 Assert.AreEqual(first, Health(0));
-                Assert.AreEqual(second * 121 / 100, Health(1));
-                Assert.AreEqual(second * 121 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");
+                Assert.AreEqual(second * 107 / 100, Health(1));
+                Assert.AreEqual(second * 107 / 100, Health(1), "Le bonus ne se cumule pas à chaque aperçu.");
             }
             finally
             {
@@ -288,7 +288,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
                     Assert.AreEqual(c2 == 1 ? BoardRow.Back : BoardRow.Front, unit.Row);
                     var def = engine.PreparedDefinition(s, unit, 0);
                     Assert.AreEqual(Race.None, def.Race);
-                    Assert.AreEqual(baseHero.MaxHealth * 120 / 100, def.MaxHealth); // #133
+                    Assert.AreEqual(baseHero.MaxHealth * 108 / 100, def.MaxHealth); // #157 : +2 % par palier
                     Assert.LessOrEqual(def.Attack, baseHero.Attack);
                     Assert.AreEqual(baseHero.Armor, def.Armor);
                     Assert.AreEqual(baseHero.Speed, def.Speed);
@@ -549,6 +549,186 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay
             Assert.IsTrue(p.Owns(Spur));
             p.Version++;
             Assert.IsFalse(p.Migrate());
+        }
+
+        [Test]
+        public void MetaHealthBonusIsCappedAtFifteenPercentAndDomainUpgradesUnlockVariety()
+        {
+            var profile = CampProfile.New();
+            Assert.AreEqual(0, profile.RunTree.HealthBonus);
+            Assert.AreEqual(3, profile.RelicPool);
+            Assert.AreEqual(2, profile.EngineItemPool);
+
+            profile.Archives = 82;
+            while (profile.UnlockNextTier()) { }
+            Assert.AreEqual(8, profile.RunTree.HealthBonus);
+            foreach (var choice in new[] { Front, Back, Guard, Assault, Spur, Incense, Hourglass })
+                Assert.IsTrue(profile.Unlock(choice), choice.ToString());
+            Assert.AreEqual(HeroTree.MaxHealthBonus, profile.RunTree.HealthBonus);
+            Assert.AreEqual(15, profile.RunTree.HealthBonus);
+            Assert.GreaterOrEqual(profile.RelicPool, 5);
+            Assert.GreaterOrEqual(profile.EngineItemPool, 4);
+
+            // Même un instantané manipulé ne dépasse pas +15 % PV.
+            var maxed = new HeroTree { Unlocked = HeroTree.TierCount, DomainLevel = CampProfile.DomainMax };
+            Assert.LessOrEqual(maxed.HealthBonus, HeroTree.MaxHealthBonus);
+
+            var assets = new List<ScriptableObject>();
+            try
+            {
+                var db = PrototypeGenerator.GenerateInMemory(assets);
+                var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+                var engine = PrototypeManor.CreateEngine(db, 22, rival);
+                var state = engine.Create(17, 2, relicPool: profile.RelicPool, engineItemPool: profile.EngineItemPool);
+                foreach (var seat in new[] { 0, 1 })
+                    Assert.IsTrue(engine.Apply(state, new Command { Kind = CommandKind.ChooseExpeditionRelic, PlayerId = seat, Round = 1 }).Success);
+                int costBefore = state.Players[0].UpgradeCost;
+                RunEngine.ApplyTree(state, 0, profile.RunTree);
+                var p = state.Players[0];
+
+                // Front : +1 relance gratuite au round 1.
+                Assert.IsTrue(p.FreeRoll);
+                // Hourglass : -1 lueur sur le premier agrandissement au round 1.
+                Assert.AreEqual(costBefore - 1, p.UpgradeCost);
+                // Back : 1re recrue commune (coût 1) offerte au round 1.
+                string common = db.Entries.OfType<UnitData>().First(u => u.Cost == 1).Id;
+                p.Offers[0] = common;
+                p.Offers[1] = common;
+                Assert.AreEqual(0, engine.UnitPrice(state, p, common));
+                int lueurs = p.Lueurs;
+                Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, common)).Success);
+                Assert.AreEqual(lueurs, p.Lueurs, "La première commune au round 1 est offerte.");
+                Assert.AreEqual(1, engine.UnitPrice(state, p, common), "La deuxième commune retrouve son prix normal.");
+
+                // Incense : relance gratuite après Mystère (le veto reste unique par acte).
+                Assert.IsTrue(state.Rival.CanVeto(0));
+                state.Rival.Spent[0] = true;
+                Assert.IsFalse(state.Rival.CanVeto(0));
+                state.Events.Pending = 4;
+                p.FreeRoll = false;
+                Assert.IsTrue(engine.Apply(state, Command.Mystery(1, 0, 0)).Success);
+                Assert.IsTrue(p.FreeRoll, "Fil d’Ariane accorde une relance gratuite après un Mystère.");
+
+                // Isoler la transition de salle du tirage des équipes du Rival.
+                void Advance(RunState s)
+                {
+                    Assert.IsTrue(engine.Apply(s, Command.Ready(0, s.Round)).Success);
+                    if (s.Phase == RunPhase.Preparation) return;
+                    s.EnemyWeights = new[] { new EnemyWeight { Row = BoardRow.Front, Column = 0 } };
+                    var win = CombatSimulator.Run(new CombatSetup(new[]
+                    {
+                        new UnitPlacement(new UnitDefinition("a", "A", Race.None, Element.None, 100, 50, 5),
+                            CombatSide.Player, BoardRow.Front, 0),
+                        new UnitPlacement(new UnitDefinition("b", "B", Race.None, Element.None, 1, 0, 1),
+                            CombatSide.Enemy, BoardRow.Front, 0)
+                    }, 17UL));
+                    Assert.IsTrue(engine.ApplyCombatResult(s, win).Success);
+                }
+
+                // Spur : -1 lueur sur les objets (non-reliques) du Marchand.
+                int merchantRound = Enumerable.Range(2, 18).First(r => engine.Map(state)[r].Doors.Contains(RoomKind.Merchant));
+                int merchantDoor = engine.Map(state)[merchantRound].Doors.ToList().IndexOf(RoomKind.Merchant);
+                var plain = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
+                var discounted = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
+                RunEngine.ApplyTree(discounted, 0, profile.RunTree);
+                foreach (var run in new[] { plain, discounted })
+                {
+                    run.Round = merchantRound - 1;
+                    run.Rival.Votes[0] = merchantDoor;
+                    run.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
+                    Advance(run);
+                }
+                Assert.AreEqual(plain.Players[0].MerchantPrices[0] - 1, discounted.Players[0].MerchantPrices[0]);
+                Assert.AreEqual(plain.Players[0].MerchantPrices[1] - 1, discounted.Players[0].MerchantPrices[1]);
+                if (RunEngine.TryParseRelicOffer(plain.Players[0].MerchantOffers[2], out _))
+                    Assert.AreEqual(RunEngine.MerchantRelicPrice, discounted.Players[0].MerchantPrices[2]);
+
+                // Guard : relance gratuite en salle Repos même si le Voile est soigné.
+                int restRound = Enumerable.Range(2, 18).First(r => engine.Map(state)[r].Doors.Contains(RoomKind.Rest));
+                int restDoor = engine.Map(state)[restRound].Doors.ToList().IndexOf(RoomKind.Rest);
+                var rested = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
+                RunEngine.ApplyTree(rested, 0, profile.RunTree);
+                rested.Round = restRound - 1;
+                rested.Veil = 10;
+                rested.Rival.Votes[0] = restDoor;
+                rested.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
+                Advance(rested);
+                Assert.IsTrue(rested.Players[0].FreeRoll, "Foyer béni accorde la relance gratuite au Repos.");
+
+                // Assault : relance gratuite au début des actes II (R8) et III (R15).
+                var actRun = engine.Create(17, 1, relicPool: 5, engineItemPool: 4);
+                RunEngine.ApplyTree(actRun, 0, profile.RunTree);
+                actRun.Round = 7;
+                actRun.Players[0].FreeRoll = false;
+                actRun.Players[0].RelicChoices = System.Array.Empty<ExpeditionRelic>();
+                Advance(actRun);
+                Assert.AreEqual(8, actRun.Round);
+                Assert.IsTrue(actRun.Players[0].FreeRoll, "Souffle d'acte accorde une relance gratuite au R8.");
+            }
+            finally { foreach (var asset in assets) Object.DestroyImmediate(asset); }
+        }
+
+        [Test]
+        public void SaveMigrationKeepsPreviousPurchasesAndLegacyDomainFallback()
+        {
+            var profile = CampProfile.New();
+            profile.Archives = 60;
+            Assert.IsTrue(profile.UnlockTier(1, 2));
+            Assert.IsTrue(profile.UnlockTier(2, 1));
+            Assert.IsTrue(profile.Unlock(Front));
+            Assert.IsTrue(profile.Unlock(Guard));
+            Assert.IsTrue(profile.Unlock(Spur));
+
+            // Simuler une ancienne sauvegarde v8 dépourvue de DomainMask.
+            string json = JsonUtility.ToJson(profile).Replace("\"DomainMask\":0,", "");
+            var loaded = JsonUtility.FromJson<CampProfile>(json);
+            Assert.IsTrue(loaded.Migrate());
+            Assert.IsTrue(loaded.Owns(Front));
+            Assert.IsTrue(loaded.Owns(Guard));
+            Assert.IsTrue(loaded.Owns(Spur));
+            Assert.AreEqual(2, loaded.Tree.Unlocked);
+            Assert.AreEqual(2, loaded.Tree.Choice1);
+            Assert.AreEqual(1, loaded.Tree.Choice2);
+            Assert.AreEqual(7, loaded.RunTree.HealthBonus); // 2*2 + 3 = 7
+            Assert.IsTrue(loaded.RunTree.HasDomain(Front));
+            Assert.IsTrue(loaded.RunTree.HasDomain(Guard));
+            Assert.IsTrue(loaded.RunTree.HasDomain(Spur));
+            Assert.IsFalse(loaded.RunTree.HasDomain(Back));
+
+            // Instantané de run hérité (DomainLevel > 0, DomainMask == 0) reste rétrocompatible.
+            var legacyTree = new HeroTree { Unlocked = 3, Choice1 = 1, Choice2 = 1, Choice3 = 1, DomainLevel = 3 };
+            Assert.IsTrue(legacyTree.Valid);
+            Assert.AreEqual(9, legacyTree.HealthBonus);
+            Assert.IsTrue(legacyTree.HasDomain(Front));
+            Assert.IsTrue(legacyTree.HasDomain(Back));
+            Assert.IsTrue(legacyTree.HasDomain(Guard));
+            Assert.IsFalse(legacyTree.HasDomain(Assault));
+        }
+
+        [Test]
+        public void DomainBadgesReflectAffordablePurchasesPerBuilding()
+        {
+            var profile = CampProfile.New();
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Tent));
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
+
+            profile.Archives = 4;
+            Assert.AreEqual(2, CampHub.AffordableCount(profile, CampPlace.Tent)); // Palier 1 + Front
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
+
+            profile.Archives = 8;
+            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Tent));
+            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Chapel));
+            Assert.IsTrue(CampHub.CanBuyAt(profile, CampPlace.Workshop));
+
+            profile.Archives = 82;
+            while (profile.UnlockNextTier()) { }
+            while (profile.Unlock(profile.NextUpgrade)) { }
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Tent));
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Chapel));
+            Assert.AreEqual(0, CampHub.AffordableCount(profile, CampPlace.Workshop));
         }
     }
 }

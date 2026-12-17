@@ -1371,6 +1371,7 @@ namespace RogueLikeGame.UI
                         bool order = target.Doors[votes[i]] == RoomKind.Merchant && buys[i];
                         if (order != ui.State.Players[i].BuyAtMerchant) ui.Send(Command.ToggleMerchant(i, ui.State.Round));
                     }
+                    ui.AdvanceVisit();
                 }
 
                 bool Tavern(MapColumn column, int index) => column.Doors[index] == RoomKind.Mystery &&
@@ -1584,10 +1585,11 @@ namespace RogueLikeGame.UI
                         string turn = online ? $"Tu es J{player + 1}" : $"J{player + 1} · changer de joueur";
                         switcher.text = $"{Vote(0)}   {Vote(1)}\n{turn}";
                         confirm.text = winner < 0 ? "Confirmer" : $"Salle {votes[winner] + 1} · confirmer";
-                        veto.text = !rival.CanVeto(player) ? "Veto déjà utilisé" :
-                            vetoes[player] ? "Retirer mon veto" : (ui._mobile ? "Utiliser mon veto\n(1 par acte)" : "Utiliser mon veto (1 par acte)");
+                        bool canVeto = rival.CanVeto(player);
+                        veto.text = !canVeto ? "Veto déjà utilisé" :
+                            vetoes[player] ? "Retirer mon veto" : "Utiliser mon veto";
                         veto.style.display = exits.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
-                        veto.SetEnabled(!owner.Ready && rival.CanVeto(player));
+                        veto.SetEnabled(!owner.Ready && canVeto);
                     }
                     foreach (int j in exits) nodes[step, j].SetEnabled(!owner.Ready);
                     bool engineRooms = ui.State.RelicPool > 0;

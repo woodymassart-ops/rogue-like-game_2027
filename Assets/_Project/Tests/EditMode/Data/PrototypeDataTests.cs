@@ -248,5 +248,73 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(result.ActionCount, Is.EqualTo(3));
             Assert.That(result.Events[result.Events.Count - 1].Time, Is.EqualTo(48));
         }
+
+        [Test]
+        public void AllAwakeningsAreDistinctUniqueFlavorsAndValidInCombat()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var recruits = db.Entries.OfType<UnitData>().Where(u => u.Cost > 0)
+                .OrderBy(u => u.Id, StringComparer.Ordinal).ToArray();
+            var pairs = new HashSet<string>(StringComparer.Ordinal);
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            var flavors = new HashSet<string>(StringComparer.Ordinal);
+            var dummy = new UnitDefinition("cible", "Cible", Race.None, Element.None, 80, 4, 4);
+
+            static string EffectSig(SkillEffect e) =>
+                $"{e.Kind}:{e.Scope}:{e.Percent}:{e.Flat}:{e.StatAmount}:{e.Count}:{e.StrongestOnly}";
+
+            static string SkillSig(SkillDefinition s) => s == null ? "" :
+                $"{s.Trigger}|{s.Targeting}|{s.ManaCost}|{s.ThresholdNumerator}/{s.ThresholdDenominator}|" +
+                string.Join(",", s.Effects.Select(EffectSig));
+
+            static string Sig(AwakeningDefinition a) =>
+                $"{a.Slot}|{a.Targeting}|{a.ExtraTargets}|{a.ExtraCharges}|{a.DurationBonus}|{a.StartingMana}|" +
+                string.Join(",", a.ExtraEffects.Select(EffectSig)) + "|" + SkillSig(a.GrantedSkill);
+
+            foreach (var unit in recruits)
+            {
+                var set = PrototypeAwakenings.For(unit.Id);
+                Assert.IsNotNull(set, $"Éveils absents pour {unit.Id}");
+                Assert.AreEqual(2, set.Awakenings.Count, unit.Id);
+
+
+                string s1 = Sig(set.Awakenings[0]);
+                string s2 = Sig(set.Awakenings[1]);
+                Assert.AreNotEqual(s1, s2, $"Deux Éveils ★★★ identiques pour {unit.Id}");
+                string pair = string.CompareOrdinal(s1, s2) <= 0 ? s1 + " || " + s2 : s2 + " || " + s1;
+                Assert.IsTrue(pairs.Add(pair), $"Couple d'Éveils ★★★ en double pour {unit.Id} : {pair}");
+
+                foreach (var a in set.Awakenings)
+                {
+                    Assert.IsNotEmpty(a.Name, a.Id);
+                    Assert.IsNotEmpty(a.Description, a.Id);
+                    Assert.IsTrue(names.Add(a.Name), $"Nom d'Éveil en double : {a.Name} ({a.Id})");
+                    string flavor = PrototypeAwakenings.Flavor(a.Id);
+                    Assert.IsNotEmpty(flavor, $"Phrase d'ambiance absente : {a.Id}");
+                    Assert.IsTrue(flavors.Add(flavor), $"Phrase d'ambiance en double : « {flavor} » ({a.Id})");
+                    StringAssert.DoesNotContain("Auron", a.Name + " " + a.Description + " " + flavor, a.Id);
+                    StringAssert.DoesNotContain("Défensif", a.Description, a.Id);
+                }
+
+                // Vérifier l'application réelle ★★ (options 1 et 2) et ★★★ + combat déterministe.
+                var def = unit.ToDefinition();
+                foreach (var a in set.Awakenings)
+                {
+                    var two = RunEngine.AtStars(def, 2, a);
+                    var three = RunEngine.AtStars(def, 3, a);
+                    foreach (var variant in new[] { two, three })
+                    {
+                        var setup = new CombatSetup(new[]
+                        {
+                            new UnitPlacement(variant, CombatSide.Player, unit.RecommendedRow, 1),
+                            new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Front, 1)
+                        }, 157UL);
+                        var fight = CombatSimulator.Run(setup);
+                        Assert.Greater(fight.ActionCount, 0, $"{unit.Id}/{a.Id}");
+                        Assert.AreEqual(fight.Fingerprint, CombatSimulator.Run(setup).Fingerprint, $"{unit.Id}/{a.Id}");
+                    }
+                }
+            }
+        }
     }
 }

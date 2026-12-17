@@ -268,7 +268,7 @@ namespace RogueLikeGame.EditorTools
                 Ult("miguel", "Appel des profondeurs", AllyAll, new Effect(EffectKind.Summon, summonUnit: spawn),
                     second: Heal(8)),
                 3, Race.Human, Element.Abyssal, start: 10);
-            Unit("auron", "Aurun Steinhart", Front, 70, 6, 1, 5, 60, "Épée d’argent",
+            Unit("auron", "Aurun", Front, 70, 6, 1, 5, 60, "Épée d’argent",
                 Defense("auron", "Garde du Faucon", 20, Shield(20)),
                 Ult("auron", "Essence partagée", EnemyMelee, Damage(14),
                     second: new Effect(EffectKind.Heal, 10, scope: EffectScope.Self)),

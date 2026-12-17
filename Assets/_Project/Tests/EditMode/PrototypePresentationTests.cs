@@ -17,8 +17,9 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                var fingerprints = new[] { "B38AF4E78D82E8EB", "04BB2A06AAA3DC10", "941A928BFE02D1A7", // #151 (lot B : familles et éveils)
-                    "3E5C097EE2D41F1F", "31E0BE6CDFB44EE2", "C731030A9A79240F", "710164949CAA2637" };
+                // #157 · vagues recalibrées contre l'équipe fixe de l'outil d'équilibrage.
+                var fingerprints = new[] { "EC3BA66FB624E6CB", "E7AA72CCC4155617", "55EDAF40547E23A5",
+                    "F94539CCF8B9AB5A", "34C180606F206AF8", "C4E2DE48534C8DDB", "B760F778FE35B6A8" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

@@ -694,6 +694,8 @@ namespace RogueLikeGame.Gameplay.Run
             e.LegacyRoom = false;
             foreach (var p in players) SyncRelics(p);
             Prepare(s,e.Loot,e.Bonus, n == 5 ? Array.IndexOf(choices,1) : -1);
+            foreach (var p in players)
+                if (p.Tree.HasDomain(CampChoice.Incense)) p.FreeRoll = true;
             if (n == 11 && choices[0] == 1)
                 foreach (var p in players)
                 {

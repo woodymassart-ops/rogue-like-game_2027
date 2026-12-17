@@ -8,7 +8,7 @@ namespace RogueLikeGame.Gameplay.Run
     /// <summary>Lectures sans effet pour l'interface : copies, fusions à venir, Éveils proposés et choisis.</summary>
     public sealed partial class RunEngine
     {
-        /// <summary>Les deux Éveils proposés à la fusion ★★ de cette unité (vide si aucun, héros compris).</summary>
+        /// <summary>Les deux Éveils proposés à la fusion ★★★ de cette unité (vide si aucun, héros compris).</summary>
         public IReadOnlyList<AwakeningDefinition> AwakeningOptions(string unitId) =>
             unitId != null && _catalog.TryGetValue(unitId, out var entry)
                 ? entry.Awakenings : Array.Empty<AwakeningDefinition>();
@@ -20,7 +20,7 @@ namespace RogueLikeGame.Gameplay.Run
         /// <summary>L'Éveil choisi par cette unité, ou null (★, héros, ou choix en attente).</summary>
         public AwakeningDefinition ChosenAwakening(RunUnit unit)
         {
-            if (unit == null || unit.Hero || unit.Awakening <= 0) return null;
+            if (unit == null || unit.Hero || unit.Stars != 3 || unit.Awakening <= 0) return null;
             var options = AwakeningOptions(unit.Id);
             return unit.Awakening <= options.Count ? options[unit.Awakening - 1] : null;
         }

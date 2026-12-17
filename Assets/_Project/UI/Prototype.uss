@@ -1401,3 +1401,66 @@
 .planTerrain { justify-content: center; flex-wrap: wrap; }
 .planTerrainIcon { width: 30px; height: 30px; margin: 3px; }
 .compactHud .planTerrainIcon { width: 36px; height: 36px; margin: 0; }
+
+/* #157 · Badges de notification du Domaine et cartes d'améliorations */
+.domainBadge {
+    position: absolute; min-width: 34px; height: 28px; padding: 0 7px;
+    font-size: 17px; -unity-font-style: bold; color: #1a1026;
+    background-color: #ffcf4d; border-color: #fff6d6; border-width: 2px;
+    border-radius: 14px; -unity-text-align: middle-center;
+    text-shadow: none; -unity-text-outline: 0 rgba(0, 0, 0, 0);
+}
+.domainUpgradeCard {
+    margin: 3px 0; padding: 6px 10px; align-items: center;
+    background-color: rgba(15, 9, 28, 0.68);
+    border-color: #7c5c3e; border-width: 1px; border-radius: 6px;
+}
+
+.domainUpgradeCard .grow { flex-basis: 0; min-width: 0; }
+.domainUpgradeCard > Button { width: 150px; flex-shrink: 0; margin-left: 8px; }
+
+/* #157 · Écrans à 3 offres en paysage PC : 3 cartes côte à côte sans défilement (mobile inchangé) */
+.cardsVisit { padding: 12px 0; }
+.cardsVisit .eventList {
+    width: 92%; min-width: 820px; max-width: 1180px;
+    padding: 12px 18px;
+}
+.cardsVisit .visitHeader { align-items: center; margin-bottom: 6px; flex-shrink: 0; }
+.cardsVisit .visitHeader .roomScene {
+    width: 168px; height: 90px; margin: 0 14px 0 0; flex-shrink: 0;
+}
+.cardsVisit .visitHeaderCopy { justify-content: center; min-width: 0; }
+.cardsVisit .visitHeaderCopy .title { -unity-text-align: middle-left; margin: 0 0 2px 0; }
+.cardsVisit .visitHeaderCopy .detail { -unity-text-align: middle-left; margin: 0; }
+.cardsVisit .visitCards {
+    flex-direction: row; align-items: stretch; justify-content: center;
+    margin: 6px 0; flex-shrink: 0;
+}
+.cardsVisit .action.relicCard.visitCard {
+    flex-direction: column; align-items: center; justify-content: flex-start;
+    flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 250px;
+    margin: 0 8px; padding: 12px 12px;
+}
+.cardsVisit .visitCard Image, .cardsVisit .visitCard .relicIcon { margin: 0 0 8px 0; flex-shrink: 0; }
+.cardsVisit .visitCardName { font-size: 18px; -unity-font-style: bold; margin: 2px 0 4px 0; }
+.cardsVisit .visitCard .merchantPrice {
+    font-size: 16px; -unity-font-style: bold; margin: 0 0 6px 0;
+    padding: 2px 8px; border-radius: 4px;
+    background-color: rgba(255, 207, 77, 0.14);
+}
+.cardsVisit .visitCardDesc { font-size: 15px; margin: 2px 0; }
+.cardsVisit .visitCardHint { font-size: 13px; margin: 6px 0 0 0; }
+.cardsVisit .visitCardReason { font-size: 14px; margin: 0 0 4px 0; }
+.cardsVisit .visitFooter {
+    flex-direction: row; justify-content: center; align-items: center;
+    margin-top: 8px; flex-shrink: 0;
+}
+.cardsVisit .visitFooter .eventChoice {
+    flex-basis: 0; flex-grow: 1; max-width: 340px; margin: 0 8px; min-height: 48px;
+}
+
+.heroProgress { margin-left: 14px; margin-right: 2px; justify-content: center; }
+.heroLevel { color: #ffda83; font-size: 15px; -unity-font-style: bold; }
+.heroTrack { height: 6px; background-color: #292338; margin-top: 2px; }
+.heroFill { height: 100%; background-color: #efb956; }
+.mobile .heroLevel { font-size: 13px; }

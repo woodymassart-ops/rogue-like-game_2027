@@ -3,354 +3,189 @@ using RogueLikeGame.Gameplay.Combat;
 
 namespace RogueLikeGame.Data
 {
-    /// <summary>
-    /// Éveils du roster de la 0.7 (#042, atelier 2026-12-12 §1.3) : deux Éveils (★★) et une Ultime transcendée (★★★)
-    /// par recrue. Ce ne sont que des données : AwakeningDefinition les interprète (leviers paramétriques).
-    /// Une compétence complète (GrantedSkill) remplace la compétence de base avant les bonus de l’Éveil.
-    /// Chiffres : intention, à revoir par le balance-designer (BALANCE §4.4).
-    /// </summary>
+    /// <summary>Une seule impulsion par recrue, au premier offensif du combat.</summary>
     public static class PrototypeAwakenings
     {
         public sealed class Set
         {
-            public Set(AwakeningDefinition first, AwakeningDefinition second, AwakeningDefinition transcendence)
+            public Set(AwakeningDefinition first, AwakeningDefinition second)
             {
                 Awakenings = new[] { first, second };
-                Transcendence = transcendence;
             }
 
             public IReadOnlyList<AwakeningDefinition> Awakenings { get; }
-            public AwakeningDefinition Transcendence { get; }
         }
 
-        private static readonly SkillEffect[] None = new SkillEffect[0];
-
-        private static AwakeningDefinition Make(string id, SkillSlot slot,
-            TargetRule? targeting = null, int extraTargets = 0, int extraCharges = 0, int durationBonus = 0,
-            SkillEffect[] effects = null, int startingMana = 0, SkillDefinition granted = null)
+        public static string Flavor(string id) => Lines.TryGetValue(id, out var line) ? line : "";
+        private static readonly Dictionary<string, string> Lines = new()
         {
-            var text = French[id];
-            var reaction = granted?.Effects[0];
-            string description = id switch
+            ["brok.1"] = "La pierre rend le coup.",
+            ["brok.2"] = "Les morts font bloc.",
+            ["thierry.1"] = "La cloche choisit son mort.",
+            ["thierry.2"] = "La mort trébuche.",
+            ["nox.1"] = "Le rideau frémit à peine.",
+            ["nox.2"] = "Le tombeau attendra.",
+            ["fab.1"] = "Le prédateur achève et reprend son souffle.",
+            ["fab.2"] = "Sa crinière flamboie quand le combat dure.",
+            ["lysanne.1"] = "La flamme blanche calme les ardeurs.",
+            ["lysanne.2"] = "Tant que brûle la lampe, la garde veille.",
+            ["yunnah.1"] = "La vague tire les chevilles vers le large.",
+            ["yunnah.2"] = "L’embrun efface sa silhouette du quai.",
+            ["dorchadas.1"] = "Le verre épie les vivants.",
+            ["dorchadas.2"] = "Même l’écho se tait.",
+            ["crocs.1"] = "Le cristal pleut sur le bal.",
+            ["crocs.2"] = "Il ne reste que la fumée.",
+            ["invite.1"] = "L’argenterie change de main.",
+            ["invite.2"] = "Personne ne touche à sa place.",
+            ["fee.1"] = "Ses ailes sèment une poussière douce.",
+            ["fee.2"] = "Les feuilles boivent avant l’aube.",
+            ["elise.1"] = "La soie colle avant même la morsure.",
+            ["elise.2"] = "Elle laisse son enveloppe vide entre vos doigts.",
+            ["idole.1"] = "Qui s’écarte du groupe ne voit plus que soi.",
+            ["idole.2"] = "Le coup ricoche sur le verre poli.",
+            ["simplepaul.1"] = "Il ronfle de plus en plus fort.",
+            ["simplepaul.2"] = "Pas moyen de le réveiller avant l’heure.",
+            ["elena.1"] = "Chaque pas suit le manuel de la guilde.",
+            ["elena.2"] = "Épaule contre épaule, la ligne ne plie pas.",
+            ["rayat.1"] = "Une seule encoche pour deux silhouettes.",
+            ["rayat.2"] = "La proie laisse sa trace dans la neige.",
+            ["porte.1"] = "Elle n’aime pas qu’on entre sans frapper.",
+            ["porte.2"] = "Trois tours de clé, et le pêne grince.",
+            ["tronc.1"] = "Les bottes s’enfoncent dans l’humus.",
+            ["tronc.2"] = "L’aubier se referme sur l’entaille.",
+            ["harpie.1"] = "Un cri aigu, puis le trait rouge.",
+            ["harpie.2"] = "Elle prend de la hauteur avant l’orage.",
+            ["faconneur.1"] = "Il rabote l’élan de chaque adversaire.",
+            ["faconneur.2"] = "Ses ailes brassent l’air de l’atelier.",
+            ["taverniere.1"] = "Un pichet bien plein remet d’aplomb.",
+            ["taverniere.2"] = "Elle ne laisse jamais un convive faiblir.",
+            ["bibliothecaire.1"] = "Les marges noircissent sous les doigts.",
+            ["bibliothecaire.2"] = "On ne crie pas devant les archives.",
+            ["canon.1"] = "Le faisceau prépare la brèche avant la salve.",
+            ["canon.2"] = "Le recul ne fait pas trembler l’affût.",
+            ["toltaak.1"] = "L’or fond partout où sa patte se pose.",
+            ["toltaak.2"] = "Aucune lame commune ne raye le trésor.",
+            ["seredon.1"] = "Le père d’Aurun ne laisse aucun flanc ouvert.",
+            ["seredon.2"] = "Un bouclier levé ne s’abaisse jamais.",
+            ["herdoick.1"] = "Chaque rouage tourne à la seconde près.",
+            ["herdoick.2"] = "L’établi ne connaît pas les temps morts.",
+            ["peikko.1"] = "Il repère la plus grosse cible du tas.",
+            ["peikko.2"] = "Ça fume, donc ça fonctionne.",
+            ["ipapip.1"] = "Les aiguilles ralentissent à vue d’œil.",
+            ["ipapip.2"] = "L’instant se fige juste avant l’impact.",
+            ["nalthevos.1"] = "La vapeur fend le meilleur acier.",
+            ["nalthevos.2"] = "Les rivets tiennent sous la pression.",
+            ["tavernier.1"] = "Le bouillon éclabousse le premier venu.",
+            ["tavernier.2"] = "Toujours une assiette chaude au comptoir.",
+            ["ricksack.1"] = "Une goutte dans le verre, un sourire poli.",
+            ["ricksack.2"] = "Il lève sa coupe et les lames s’aiguisent.",
+            ["kobold.1"] = "Il sape la pierre sous vos pieds.",
+            ["kobold.2"] = "Une étincelle suffit dans le tunnel.",
+            ["cultiste.1"] = "Le remords ronge plus vite que le fer.",
+            ["cultiste.2"] = "Chaque coup reçu nourrit la prière.",
+            ["brikk.1"] = "Deux crânes, un seul tintement.",
+            ["brikk.2"] = "La fissure se referme.",
+            ["ignaf.1"] = "La pierre se fend sous ses poings.",
+            ["ignaf.2"] = "La montagne ne recule jamais.",
+            ["haraald.1"] = "Les écus se rejoignent.",
+            ["haraald.2"] = "Le couloir résonne encore.",
+            ["dagslys.1"] = "Les ombres cèdent au matin.",
+            ["dagslys.2"] = "Le verre concentre le soleil.",
+            ["miguel.1"] = "Le refrain porte les lames.",
+            ["miguel.2"] = "Une dernière note pour le duc.",
+            ["auron.1"] = "L’argent jaillit du fourreau.",
+            ["auron.2"] = "Les armures répondent à son appel.",
+        };
+
+        private const EffectScope Allies = EffectScope.OpeningAllies, Enemies = EffectScope.OpeningEnemies;
+        private static SkillEffect Bleed(int n) => SkillEffect.Lasting(EffectKind.Bleed, n, 2, Enemies);
+        private static SkillEffect Poison(int n) => SkillEffect.Lasting(EffectKind.Poison, n, 3, Enemies);
+        private static SkillEffect Burn(int n) => SkillEffect.Lasting(EffectKind.Burn, n, 2, Enemies);
+        private static SkillEffect Corruption(int n) => SkillEffect.Lasting(EffectKind.Corruption, n, 3, Enemies);
+        private static SkillEffect Regeneration(int n) => SkillEffect.Lasting(EffectKind.Regeneration, n, 3, Allies);
+        private static SkillEffect Mark(int n) => SkillEffect.Lasting(EffectKind.Mark, n, 3, Enemies);
+        private static SkillEffect Slow(int n) => SkillEffect.Lasting(EffectKind.Slow, n, 3, Enemies);
+        private static SkillEffect Haste(int n) => SkillEffect.Lasting(EffectKind.Haste, n, 3, Allies);
+        private static SkillEffect Attack(int n) => SkillEffect.AttackBuff(n, 160, Allies);
+        private static SkillEffect Armor(int n) => SkillEffect.ArmorBuff(n, 160, Allies);
+        private static SkillEffect Damage(int n) => SkillEffect.Damage(0, n, Enemies);
+        private static SkillEffect Shield(int n) => SkillEffect.Shield(0, n, Allies);
+        private static SkillEffect Stun(int n) => SkillEffect.Stun(n, Enemies);
+        private static SkillEffect ManaGain(int n) => SkillEffect.ManaGain(n, Allies);
+        private static SkillEffect ManaDrain(int n) => SkillEffect.ManaDrain(n, Enemies);
+
+        private static string Describe(SkillEffect e)
+        {
+            int n = e.Flat;
+            string effect = e.Kind switch
             {
-                "brok.1" => string.Format(text.effect, extraTargets),
-                "ignaf.1" => string.Format(text.effect, effects[0].Flat),
-
-                "haraald.2" => string.Format(text.effect, reaction.Flat, effects[0].Flat, granted.ManaCost),
-                "dorchadas.2" => string.Format(text.effect, granted.ManaCost),
-                "crocs.1" => string.Format(text.effect, extraTargets),
-                "crocs.2" => string.Format(text.effect, startingMana, reaction.Flat, granted.ManaCost),
-                "crocs.3" => string.Format(text.effect, effects[0].Flat),
-                "brikk.1" => string.Format(text.effect, extraTargets),
-                "brikk.3" => string.Format(text.effect, reaction.Flat, granted.Effects[1].Flat),
-                "dagslys.2" => string.Format(text.effect, effects[0].Flat),
-                "dagslys.3" => string.Format(text.effect, effects[0].Flat),
-                "miguel.1" => string.Format(text.effect, -effects[0].StatAmount, effects[0].Flat),
-                _ => text.effect
+                EffectKind.Bleed => $"Saignement ({n} × 2)",
+                EffectKind.Poison => $"Poison ({n} × 3)",
+                EffectKind.Burn => $"Brûlure ({n} × 2)",
+                EffectKind.Corruption => $"Corruption ({n} × 3)",
+                EffectKind.Regeneration => $"Régénération ({n} PV × 3)",
+                EffectKind.Mark => $"Marque (+{n} % de dégâts subis, 3 actions)",
+                EffectKind.Slow => $"Ralentissement ({n} %, 3 actions)",
+                EffectKind.Haste => $"Hâte (+{n} %, 3 actions)",
+                EffectKind.AttackBuff => $"+{e.StatAmount} ATQ pendant {n} instants",
+                EffectKind.ArmorBuff => $"+{e.StatAmount} armure pendant {n} instants",
+                EffectKind.Damage => $"{n} dégâts",
+                EffectKind.Shield => $"{n} bouclier",
+                EffectKind.Stun => $"Étourdissement pendant {n} instants",
+                EffectKind.ManaGain => $"+{n} mana",
+                EffectKind.ManaDrain => $"−{n} mana",
+                _ => throw new System.ArgumentException(nameof(e))
             };
-            return new AwakeningDefinition(id, text.name, description, slot, targeting, extraTargets, extraCharges, durationBonus,
-                effects ?? None, startingMana, granted);
+            return (e.Scope == Allies ? "Toute ton équipe · " : "Tous les ennemis · ") + effect;
         }
 
-        private static SkillDefinition Reaction(string name, SkillTrigger trigger, int manaCost, params SkillEffect[] effects)
-        {
-            bool threshold = trigger == SkillTrigger.SelfHealthAtOrBelow || trigger == SkillTrigger.AllyHealthAtOrBelow;
-            return new SkillDefinition(name, trigger, TargetRule.Self, effects, manaCost,
-                threshold ? 1 : 0, threshold ? 2 : 0);
-        }
+        private static Set Pair(string id, string first, SkillEffect a, string second, SkillEffect b) =>
+            new Set(new AwakeningDefinition(id + ".1", first, Describe(a), SkillSlot.Offensive, extraEffects: new[] { a }),
+                new AwakeningDefinition(id + ".2", second, Describe(b), SkillSlot.Offensive, extraEffects: new[] { b }));
 
-        // Catalogue partagé avec l’UI (Data ne dépend pas de UiText). Clé stable par Éveil.
-        public static string Flavor(string id) => French.TryGetValue(id, out var text) ? text.flavor : "";
-
-        private static readonly Dictionary<string, (string name, string flavor, string effect)> French = new()
+        private static readonly Dictionary<string, Set> Sets = new()
         {
-            ["brok.1"] = ("Fer du caveau", "La pierre rend le coup.", "La hache frappe aussi {0} voisin de la cible."),
-            ["brok.2"] = ("Mur des défunts", "Les morts font bloc.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["brok.3"] = ("Valse des os", "Les dalles tremblent.", "Le tourbillon frappe les deux rangs ennemis."),
-            ["thierry.1"] = ("Pointe du glas", "La cloche choisit son mort.", "La lance vise l’ennemi qui a le moins de PV."),
-            ["thierry.2"] = ("Pas du spectre", "La mort trébuche.", "À mi-vie, esquive et donne 6 mana aux voisins."),
-            ["thierry.3"] = ("Brèche du chœur", "Les bancs volent en éclats.", "La charge traverse deux colonnes ennemies."),
-            ["ignaf.1"] = ("Glas de pierre", "Le poing sonne les vêpres.", "Le poing étourdit sa cible pendant {0} instants."),
-            ["ignaf.2"] = ("Peau de gisant", "Le marbre prend vie.", "À mi-vie, attire les coups 25 instants et gagne 6 armure pour 90 instants."),
-            ["ignaf.3"] = ("Chute de la nef", "La voûte cède enfin.", "Éboulement retire aussi 15 mana au premier rang."),
-            ["haraald.1"] = ("Vœu de garde", "Nul ne tombe seul.", "À mi-vie d’un allié, provoque 100 instants et se régénère (4 PV × 2)."),
-            ["haraald.2"] = ("Fer des grilles", "La herse se referme.", "Allié à mi-vie ou moins : provoque {0} instants et donne {1} de bouclier aux voisins ({2} mana)."),
-            ["haraald.3"] = ("Enceinte sacrée", "Les portes tiennent bon.", "Rempart protège les deux rangs alliés."),
-            ["nox.1"] = ("Dague de velours", "Le rideau frémit à peine.", "La dague vise en priorité le rang arrière."),
-            ["nox.2"] = ("Sursis", "Le tombeau attendra.", "Esquive le coup mortel et se cache 20 instants."),
-            ["nox.3"] = ("Soif du caveau", "La lame boit la lumière.", "Annihilation vide aussi le mana de la cible."),
-            ["fab.1"] = ("Instinct du lion", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
-            ["fab.2"] = ("Toison solaire", "La garde tient.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["fab.3"] = ("Fierté du lion", "La puissance se propage.", "Le cri protège tous les alliés."),
-            ["lysanne.1"] = ("Dernier office", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
-            ["lysanne.2"] = ("Veillée du Rempart", "La garde tient.", "Spécial · les voisins gagnent 6 mana."),
-            ["lysanne.3"] = ("Chœur du Rempart", "La puissance se propage.", "Sanctuaire régénère 3 PV pendant 2 actions."),
-            ["yunnah.1"] = ("Courant de fond", "Le moindre souffle.", "Vise l’ennemi le plus faible."),
-            ["yunnah.2"] = ("Brume épaisse", "La garde tient.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["yunnah.3"] = ("Grande marée", "La puissance se propage.", "Inverse les rangs de la colonne visée."),
-            ["dorchadas.1"] = ("Œil du vitrail", "Le verre épie les vivants.", "Trait d’ombre vise l’ennemi qui a le plus de mana."),
-            ["dorchadas.2"] = ("Chœur muet", "Même l’écho se tait.", "Contre la première Ultime qui le vise. Ses voisins bloquent aussi une Ultime ({0} mana)."),
-            ["dorchadas.3"] = ("Nuit sans lune", "Les cierges s’éteignent.", "Voile noir vide le mana d’une colonne ennemie."),
-            ["crocs.1"] = ("Éclat de lustre", "Le cristal pleut sur le bal.", "La bombe touche aussi {0} voisin de la cible."),
-            ["crocs.2"] = ("Suie de minuit", "Il ne reste que la fumée.", "+{0} mana au départ. Aux premiers dégâts reçus, se cache {1} instants ({2} mana)."),
-            ["crocs.3"] = ("Bal des braises", "Le bal finit en cendres.", "Grand pétard étourdit les ennemis de la zone pendant {0} instants."),
-            ["invite.1"] = ("Carton froissé", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["invite.2"] = ("Porte close", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["invite.3"] = ("Banquet froid", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
-            ["fee.1"] = ("Poudre d’aile", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["fee.2"] = ("Rosée du soir", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["fee.3"] = ("Clairière vive", "Tout le monde est invité.", "L’Ultime touche tous les alliés."),
-            ["elise.1"] = ("Fil tendu", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["elise.2"] = ("Double nœud", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["elise.3"] = ("Toile royale", "Tout le monde est invité.", "L’Ultime touche tous les ennemis."),
-            ["idole.1"] = ("Double reflet", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["idole.2"] = ("Miroir épais", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
-            ["idole.3"] = ("Galerie des glaces", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["simplepaul.1"] = ("Double pichenette", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["simplepaul.2"] = ("Longue sieste", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["simplepaul.3"] = ("Réveil total", "Tout le monde y a droit.", "Le Réveil étourdit aussi tous les ennemis 15 instants."),
-            ["elena.1"] = ("Double rapport", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["elena.2"] = ("Guilde soudée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["elena.3"] = ("Mobilisation", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
-            ["rayat.1"] = ("Double flèche", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["rayat.2"] = ("Raccourci sûr", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["rayat.3"] = ("Battue", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["porte.1"] = ("Deux battants", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["porte.2"] = ("Barre de fer", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["porte.3"] = ("Dernier mot", "Tu as essayé de pousser ?", "En provoquant, protège les voisins (14 bouclier)."),
-            ["tronc.1"] = ("Fourche basse", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["tronc.2"] = ("Double écorce", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["tronc.3"] = ("Racines profondes", "Je t’attends de pied ferme.", "Après le choc, ralentit de 30 % pour 2 actions."),
-            ["harpie.1"] = ("Deux serres", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["harpie.2"] = ("Plumes de rechange", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["harpie.3"] = ("Chœur des pitons", "Et maintenant, le contre-ut !", "L’Ultime touche tous les ennemis."),
-            ["faconneur.1"] = ("Ciseau bifide", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["faconneur.2"] = ("Ailes de secours", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
-            ["faconneur.3"] = ("Pose longue", "Ne bouge plus. Parfait.", "Le Modelage vole 15 mana à sa cible."),
-            ["taverniere.1"] = ("Louche double", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["taverniere.2"] = ("Tablier du dimanche", "Ça peut encore servir.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["taverniere.3"] = ("Marmite familiale", "Pour toi, c’est la maison qui régale.", "Soigne tous les alliés."),
-            ["bibliothecaire.1"] = ("Renvoi de page", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["bibliothecaire.2"] = ("Reliure renforcée", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
-            ["bibliothecaire.3"] = ("Inventaire général", "Ton Ultime est en retard.", "L’Ultime touche tous les ennemis."),
-            ["canon.1"] = ("Arc secondaire", "Et pour le voisin !", "Frappe aussi un voisin de la cible."),
-            ["canon.2"] = ("Plaque de réserve", "Ça peut encore servir.", "Spécial · les voisins gagnent 6 mana."),
-            ["canon.3"] = ("Barrage d’éther", "Chargement en cours… encore.", "L’Ultime touche tous les ennemis."),
-            ["toltaak.1"] = ("Double griffe", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["toltaak.2"] = ("Écailles d’or pur", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["toltaak.3"] = ("Souffle doré", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["seredon.1"] = ("Double lance", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["seredon.2"] = ("Garde royale", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["seredon.3"] = ("Château de lances", "Personne ne passe.", "La phalange donne aussi 15 mana à chacun."),
-            ["herdoick.1"] = ("Double plan", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["herdoick.2"] = ("Atelier rangé", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
-            ["herdoick.3"] = ("Plan général", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
-            ["peikko.1"] = ("Double boulon", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["peikko.2"] = ("Tôle renforcée", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
-            ["peikko.3"] = ("Tourelle géante", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["ipapip.1"] = ("Double éclat", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["ipapip.2"] = ("Bulle épaisse", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
-            ["ipapip.3"] = ("Hiver éternel", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["nalthevos.1"] = ("Double piston", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["nalthevos.2"] = ("Chaudière blindée", "Encore un tour.", "Spécial · les voisins gagnent 6 mana."),
-            ["nalthevos.3"] = ("Surpression", "Tout le monde y a droit.", "L’Ultime touche tous les ennemis."),
-            ["tavernier.1"] = ("Double louche", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["tavernier.2"] = ("Tablier doublé", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["tavernier.3"] = ("Tournée générale", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
-            ["ricksack.1"] = ("Double canne", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["ricksack.2"] = ("Garde renforcée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["ricksack.3"] = ("Toast royal", "Tout le monde y a droit.", "L’Ultime touche tous les alliés."),
-            ["kobold.1"] = ("Pioche double", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["kobold.2"] = ("Casque de mine", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["kobold.3"] = ("Coup de grisou général", "Toute la galerie y passe.", "L’Ultime touche tous les ennemis."),
-            ["cultiste.1"] = ("Double dague", "Une place de plus.", "Frappe aussi un voisin de la cible."),
-            ["cultiste.2"] = ("Robe doublée", "Encore un tour.", "Spécial · les voisins gagnent 4 bouclier."),
-            ["cultiste.3"] = ("Grande pénitence", "Le passé se paie.", "L’Ultime touche tous les ennemis."),
-            ["brikk.1"] = ("Clé du caveau", "Deux crânes, un seul tintement.", "La clé frappe aussi {0} voisin de la cible."),
-            ["brikk.2"] = ("Sceau de fonte", "La fissure se referme.", "Réparation donne 8 bouclier aux voisins."),
-            ["brikk.3"] = ("Mors de fer", "Le parquet a des dents.", "Le piège frappe une colonne · {0} dégâts et étourdissement de {1} instants."),
-            ["dagslys.1"] = ("Feu du vitrail", "La lumière rend justice.", "Le rayon vise l’ennemi qui a le plus d’ATQ."),
-            ["dagslys.2"] = ("Psaume des veilles", "Une voix répond au froid.", "Prière rend aussi {0} PV aux voisins."),
-            ["dagslys.3"] = ("Aube de nacre", "La crypte voit le jour.", "Aube donne aussi {0} de bouclier à tous les alliés."),
-            ["miguel.1"] = ("Marche funèbre", "Le duc déteste ce refrain.", "La chanson réduit l’ATQ de la cible de {0} pendant {1} instants."),
-            ["miguel.2"] = ("Rappel du bal", "Le barde salue deux fois.", "Esquive le premier coup et soigne les voisins de 8 PV."),
-            ["miguel.3"] = ("Orgue des abysses", "La mer chante sous la nef.", "Après l’appel, chaque allié esquive un coup."),
+            ["brok"] = Pair("brok", "Haches en éventail", Bleed(5), "Cri de pillage", Haste(15)),
+            ["thierry"] = Pair("thierry", "Ruée gobeline", Haste(15), "Bourse éventrée", Damage(8)),
+            ["ignaf"] = Pair("ignaf", "Séisme", Stun(15), "Mur de basalte", Shield(10)),
+            ["haraald"] = Pair("haraald", "Phalange", Shield(7), "Choc des écus", Slow(15)),
+            ["invite"] = Pair("invite", "Banquet volé", ManaDrain(10), "Toast funeste", Poison(2)),
+            ["fee"] = Pair("fee", "Pluie de pollen", Regeneration(3), "Essaim lumineux", Mark(15)),
+            ["elise"] = Pair("elise", "Cocon collectif", Slow(12), "Venin de la reine", Poison(1)),
+            ["idole"] = Pair("idole", "Miroirs solaires", Burn(2), "Prisme d’abondance", ManaGain(8)),
+            ["simplepaul"] = Pair("simplepaul", "Sommeil contagieux", Stun(13), "Réveil général", ManaGain(8)),
+            ["elena"] = Pair("elena", "Ordre de marche", Haste(15), "Ligne de défense", Armor(1)),
+            ["rayat"] = Pair("rayat", "Volée de chasse", Damage(10), "Piste de sang", Mark(15)),
+            ["toltaak"] = Pair("toltaak", "Fournaise du trésor", Burn(5), "Écailles d’or", Armor(1)),
+            ["porte"] = Pair("porte", "Verrou du manoir", Stun(10), "Barricade", Shield(6)),
+            ["tronc"] = Pair("tronc", "Racines nouées", Slow(15), "Sève du printemps", Regeneration(2)),
+            ["harpie"] = Pair("harpie", "Tempête de plumes", Bleed(4), "Vent porteur", Haste(18)),
+            ["faconneur"] = Pair("faconneur", "Taille des cristaux", Damage(10), "Facettes protectrices", Shield(6)),
+            ["taverniere"] = Pair("taverniere", "Tournée générale", ManaGain(8), "Soupe du soir", Regeneration(2)),
+            ["bibliothecaire"] = Pair("bibliothecaire", "Index interdit", Mark(23), "Silence en salle", Slow(10)),
+            ["canon"] = Pair("canon", "Barrage d’éther", Damage(13), "Surcharge des circuits", ManaGain(8)),
+            ["seredon"] = Pair("seredon", "Rempart du Faucon", Shield(8), "Lances de l’Ordre", Attack(1)),
+            ["herdoick"] = Pair("herdoick", "Horloge affolée", Haste(15), "Ressorts brisés", Slow(15)),
+            ["peikko"] = Pair("peikko", "Nuage de gaz", Poison(2), "Grenade incendiaire", Burn(3)),
+            ["ipapip"] = Pair("ipapip", "Blizzard", Stun(9), "Armure de givre", Shield(4)),
+            ["nalthevos"] = Pair("nalthevos", "Vapeur sous pression", Burn(5), "Blindage des machines", Shield(10)),
+            ["tavernier"] = Pair("tavernier", "Bouillon brûlant", Burn(3), "Festin du front", Regeneration(2)),
+            ["ricksack"] = Pair("ricksack", "Cuvée empoisonnée", Poison(2), "Dernière tournée", ManaGain(8)),
+            ["kobold"] = Pair("kobold", "Éboulement", Damage(9), "Faille souterraine", Mark(30)),
+            ["cultiste"] = Pair("cultiste", "Litanie impure", Corruption(1), "Pénitence collective", Regeneration(2)),
+            ["nox"] = Pair("nox", "Lames de minuit", Bleed(5), "Pillage du Néant", Haste(22)),
+            ["fab"] = Pair("fab", "Griffes du soleil", Burn(3), "Halo du gardien", Shield(7)),
+            ["lysanne"] = Pair("lysanne", "Cantique de vie", Regeneration(3), "Bénédiction des armes", Attack(1)),
+            ["yunnah"] = Pair("yunnah", "Marée haute", Slow(12), "Courant favorable", Haste(15)),
+            ["dorchadas"] = Pair("dorchadas", "Éclipse", ManaDrain(10), "Ombres dévorantes", Poison(1)),
+            ["crocs"] = Pair("crocs", "Feu du lustre", Burn(2), "Fumée noire", Slow(15)),
+            ["brikk"] = Pair("brikk", "Piège du serrurier", Stun(8), "Réparation générale", Shield(4)),
+            ["dagslys"] = Pair("dagslys", "Aube radieuse", Regeneration(4), "Vitrail embrasé", Burn(3)),
+            ["miguel"] = Pair("miguel", "Marche triomphale", Attack(1), "Requiem", Corruption(1)),
+            ["auron"] = Pair("auron", "Épées d’argent", Damage(13), "Lien des armures", Armor(1)),
         };
 
-        private static readonly Dictionary<string, Set> Sets = new Dictionary<string, Set>
-        {
-            ["brok"] = new Set(
-                Make("brok.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("brok.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("brok.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-
-            ["thierry"] = new Set(
-                Make("thierry.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
-                Make("thierry.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) },
-                    granted: Reaction("Roulade", SkillTrigger.SelfHealthAtOrBelow, 15, SkillEffect.NegateNextHit())),
-                Make("thierry.3", SkillSlot.Ultimate, TargetRule.EnemyTwoColumns)),
-
-            ["ignaf"] = new Set(
-                Make("ignaf.1", SkillSlot.Offensive, effects: new[] { SkillEffect.Stun(10) }),
-                Make("ignaf.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Taunt(25, EffectScope.Self) },
-                    granted: Reaction("Peau de roche", SkillTrigger.SelfHealthAtOrBelow, 20, SkillEffect.ArmorBuff(6, 90))),
-                Make("ignaf.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(15) })),
-
-            ["haraald"] = new Set(
-                Make("haraald.1", SkillSlot.Defensive, effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 4, 2, EffectScope.Self) }, durationBonus: 40,
-                    granted: Reaction("Provocation", SkillTrigger.AllyHealthAtOrBelow, 10, SkillEffect.Taunt(60))),
-                Make("haraald.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 12, EffectScope.AdjacentAllies) },
-                    granted: Reaction("Provocation", SkillTrigger.AllyHealthAtOrBelow, 10, SkillEffect.Taunt(60))),
-                Make("haraald.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-
-            ["nox"] = new Set(
-                Make("nox.1", SkillSlot.Offensive, TargetRule.EnemyBackRowFirst),
-                Make("nox.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Stealth(20) },
-                    granted: Reaction("Voix intérieure", SkillTrigger.LethalHit, 0, SkillEffect.NegateNextHit())),
-                Make("nox.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaDrain(int.MaxValue) })),
-
-            ["fab"] = new Set(
-                Make("fab.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
-                Make("fab.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("fab.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["lysanne"] = new Set(
-                Make("lysanne.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
-                Make("lysanne.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("lysanne.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Lasting(EffectKind.Regeneration, 3, 2) })),
-            ["yunnah"] = new Set(
-                Make("yunnah.1", SkillSlot.Offensive, TargetRule.EnemyLowestHealth),
-                Make("yunnah.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("yunnah.3", SkillSlot.Ultimate, TargetRule.EnemyColumn)),
-            ["dorchadas"] = new Set(
-                Make("dorchadas.1", SkillSlot.Offensive, TargetRule.EnemyHighestMana),
-                Make("dorchadas.2", SkillSlot.Defensive, effects: new[] { SkillEffect.NegateNextUltimate(EffectScope.AdjacentAllies) },
-                    granted: Reaction("Silence", SkillTrigger.FirstEnemyUltimate, 10, SkillEffect.NegateNextUltimate())),
-                Make("dorchadas.3", SkillSlot.Ultimate, TargetRule.EnemyColumn)),
-
-            ["crocs"] = new Set(
-                Make("crocs.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("crocs.2", SkillSlot.Defensive, startingMana: 15,
-                    granted: Reaction("Fumigène", SkillTrigger.FirstDamageTaken, 15, SkillEffect.Stealth(30))),
-                Make("crocs.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(12) })),
-
-            ["invite"] = new Set(
-                Make("invite.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("invite.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("invite.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["fee"] = new Set(
-                Make("fee.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("fee.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("fee.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["elise"] = new Set(
-                Make("elise.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("elise.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("elise.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["idole"] = new Set(
-                Make("idole.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("idole.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("idole.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["simplepaul"] = new Set(
-                Make("simplepaul.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("simplepaul.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("simplepaul.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Stun(15) })),
-            ["elena"] = new Set(
-                Make("elena.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("elena.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("elena.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["rayat"] = new Set(
-                Make("rayat.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("rayat.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("rayat.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["porte"] = new Set(
-                Make("porte.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("porte.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("porte.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 14, EffectScope.AdjacentAllies) })),
-            ["tronc"] = new Set(
-                Make("tronc.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("tronc.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("tronc.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Lasting(EffectKind.Slow, 30, 2) })),
-            ["harpie"] = new Set(
-                Make("harpie.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("harpie.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("harpie.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["faconneur"] = new Set(
-                Make("faconneur.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("faconneur.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("faconneur.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaSteal(15) })),
-            ["taverniere"] = new Set(
-                Make("taverniere.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("taverniere.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("taverniere.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["bibliothecaire"] = new Set(
-                Make("bibliothecaire.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("bibliothecaire.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("bibliothecaire.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["canon"] = new Set(
-                Make("canon.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("canon.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("canon.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["toltaak"] = new Set(
-                Make("toltaak.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("toltaak.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("toltaak.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["seredon"] = new Set(
-                Make("seredon.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("seredon.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("seredon.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.ManaGain(15) })),
-            ["herdoick"] = new Set(
-                Make("herdoick.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("herdoick.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("herdoick.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["peikko"] = new Set(
-                Make("peikko.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("peikko.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("peikko.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["ipapip"] = new Set(
-                Make("ipapip.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("ipapip.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("ipapip.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["nalthevos"] = new Set(
-                Make("nalthevos.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("nalthevos.2", SkillSlot.Defensive, effects: new[] { SkillEffect.ManaGain(6, EffectScope.AdjacentAllies) }),
-                Make("nalthevos.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["tavernier"] = new Set(
-                Make("tavernier.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("tavernier.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("tavernier.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["ricksack"] = new Set(
-                Make("ricksack.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("ricksack.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("ricksack.3", SkillSlot.Ultimate, TargetRule.AllyAll)),
-            ["kobold"] = new Set(
-                Make("kobold.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("kobold.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("kobold.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["cultiste"] = new Set(
-                Make("cultiste.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("cultiste.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 4, EffectScope.AdjacentAllies) }),
-                Make("cultiste.3", SkillSlot.Ultimate, TargetRule.EnemyAll)),
-            ["brikk"] = new Set(
-                Make("brikk.1", SkillSlot.Offensive, extraTargets: 1),
-                Make("brikk.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Shield(0, 8, EffectScope.AdjacentAllies) }),
-                Make("brikk.3", SkillSlot.Ultimate, granted: new SkillDefinition("Piège à ressort", SkillTrigger.ManaFull,
-                        TargetRule.EnemyColumn, new[] { SkillEffect.Damage(0, 36), SkillEffect.Stun(50) }))),
-
-            ["dagslys"] = new Set(
-                Make("dagslys.1", SkillSlot.Offensive, TargetRule.EnemyHighestAttack),
-                Make("dagslys.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Heal(0, 10, EffectScope.AdjacentAllies) }),
-                Make("dagslys.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.Shield(0, 16) })),
-
-            ["miguel"] = new Set(
-                Make("miguel.1", SkillSlot.Offensive, effects: new[] { SkillEffect.AttackBuff(-2, 40) }),
-                Make("miguel.2", SkillSlot.Defensive, effects: new[] { SkillEffect.Heal(0, 8, EffectScope.AdjacentAllies) },
-                    granted: Reaction("Esquive de comptoir", SkillTrigger.FirstHitReceived, 10, SkillEffect.NegateNextHit())),
-                Make("miguel.3", SkillSlot.Ultimate, effects: new[] { SkillEffect.NegateNextHit() })),
-        };
-
-        /// <summary>Les Éveils de l'unité, ou null si elle n'en a pas (héros, ennemis, invocations).</summary>
         public static Set For(string unitId) => unitId != null && Sets.TryGetValue(unitId, out var set) ? set : null;
-
-        /// <summary>Identifiants des unités qui ont des Éveils, dans l'ordre alphabétique.</summary>
         public static IEnumerable<string> UnitIds
         {
             get

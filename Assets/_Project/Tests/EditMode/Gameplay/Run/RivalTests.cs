@@ -31,9 +31,13 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 if (player.Loot.Count > 0) Assert.IsTrue(engine.Apply(state,Command.ChooseLoot(j,state.Round,0)).Success);
                 Assert.IsTrue(engine.Apply(state,Command.Ready(j,state.Round)).Success);
             }
-            var result = CombatSimulator.Run(engine.BuildCombatSetup(state));
-            Assert.AreEqual(CombatOutcome.Victory,result.Outcome);
-            Assert.IsTrue(engine.ApplyCombatResult(state,result).Success);
+            if (state.Phase == RunPhase.Combat)
+            {
+                var result = CombatSimulator.Run(engine.BuildCombatSetup(state));
+                Assert.AreEqual(CombatOutcome.Victory,result.Outcome);
+                Assert.IsTrue(engine.ApplyCombatResult(state,result).Success);
+            }
+            else Assert.AreEqual(RunPhase.Preparation, state.Phase);
             if (leave && state.Events.Pending != 0) Assert.IsTrue(engine.Apply(state,Command.Mystery(state.Round)).Success);
         }
 
@@ -76,10 +80,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Assert.Fail("Taverne absente des premières rencontres.");
         }
 
-        [TestCase(17, 1, 980587860u)]
-        [TestCase(42, 1, 1307816912u)]
-        [TestCase(17, 2, 1963624660u)]
-        [TestCase(42, 2, 1829717164u)]
+        [TestCase(17, 1, 3053834657u)]
+        [TestCase(42, 1, 41430222u)]
+        [TestCase(17, 2, 3835196354u)]
+        [TestCase(42, 2, 4006534182u)]
         public void StableManorRun(int seed, int players, uint expected)
         {
             var engine = Engine();
@@ -741,7 +745,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Step(engine, state);
                 return state.Players[0].Lueurs - before;
             }
-            Assert.AreEqual(2, Gold(1) - Gold(0));
+            // La porte 0 est une visite, la porte 1 ajoute le butin du combat et l’audace.
+            Assert.AreEqual(3 + RivalTables.AudacityReward, Gold(1) - Gold(0));
         }
 
         [TestCase(false, false)]
@@ -827,6 +832,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             Step(engine, state);
             Assert.AreEqual(1, state.Rival.Interest);
             while (state.Round < 7) Step(engine, state);
+            Assert.AreEqual(2, state.Rival.Interest, "Seuls deux combats ont augmenté l’intérêt.");
+            while (state.Round < 20) Step(engine, state);
             Assert.AreEqual(5, state.Rival.Interest);
         }
 
@@ -881,7 +888,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         public void RevenantSurvivesBothDoorsAndReturnsOnce(bool full)
         {
             var engine = Engine();
-            var state = engine.Create(42);
+            // Choisir une graine dont la troisième colonne offre un vrai combat accessible.
+            var seed = Enumerable.Range(1, 100).Select(n => (ulong)n).First(n =>
+                engine.Map(n)[2].Exits(0).Any(i => engine.Map(n)[3].Doors[i] is RoomKind.Combat or RoomKind.Elite));
+            var state = engine.Create(seed);
             Assert.IsTrue(engine.Apply(state, Command.Buy(0, 1, 0, "human")).Success);
             int id = state.Players[0].Units.Single(u => !u.Hero).InstanceId;
             Assert.IsTrue(engine.Apply(state, Command.Sell(0, 1, id)).Success);
@@ -905,7 +915,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.AreEqual(1, enemy.Placement.Definition.Stars);
                 Assert.IsEmpty(enemy.Items);
             }
-            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 2, 1)).Success);
+            var map = engine.Map(state);
+            int fight = map[2].Exits(state.CurrentRoom).First(i => map[3].Doors[i] is RoomKind.Combat or RoomKind.Elite);
+            Assert.IsTrue(engine.Apply(state, Command.ChooseDoor(0, 2, fight)).Success);
             Step(engine, state);
             state = Reload();
             Assert.IsTrue(engine.EnemiesOf(state).Any(e => e.Ghost));
@@ -1290,7 +1302,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
-        public void LegacyModesUntouched()
+        public void LegacyModesLoadAndReplayWithCurrentWaves()
         {
             foreach (int rounds in new[] {7,22})
             {
@@ -1302,9 +1314,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    15293917052857074313UL, 7853738147414829111UL, 7341966753376360351UL,
-                    2719490430199942135UL, 12388683341162722555UL, 18162807426467619347UL, // #134 : terrain et vagues
-                    rounds == 7 ? 3303952819329342479UL : 7726902780136210291UL // #134 R7 : boss final ou mini-boss, terrain différent
+                    16759561562207825187UL, 7966392642392309920UL, 9511239104352253765UL,
+                    6664956996422481554UL, 2699647570923291358UL, 8059415326138839594UL,
+                    rounds == 7 ? 8059957735081131721UL : 7597441253342510545UL // #134 R7 : boss final ou mini-boss, terrain différent
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);

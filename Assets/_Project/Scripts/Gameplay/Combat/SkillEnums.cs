@@ -252,7 +252,9 @@ namespace RogueLikeGame.Gameplay.Combat
         AdjacentAllies = 4,
 
         /// <summary>Cible ennemie de mêlée indépendante du ciblage allié de la compétence.</summary>
-        MeleeEnemy = 5
+        MeleeEnemy = 5,
+        OpeningAllies = 6,
+        OpeningEnemies = 7
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

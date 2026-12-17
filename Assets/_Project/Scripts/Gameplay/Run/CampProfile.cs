@@ -71,6 +71,7 @@ namespace RogueLikeGame.Gameplay.Run
     {
         public const int TierCount = 4;
         public const int OptionsPerTier = 2;
+        public const int MaxHealthBonus = 15;
 
         // Anciens rangs #120, conservés uniquement pour la désérialisation et la migration v3 → v4.
         public int Blade, Guard, Veil;
@@ -79,15 +80,27 @@ namespace RogueLikeGame.Gameplay.Run
         public int Unlocked;
         // Instantané par siège transmis avec les choix à la création de la partie.
         public int DomainLevel;
+        // Masque des améliorations du Domaine acquises (bits 1..7 = CampChoice.Front..Hourglass).
+        // Si 0 avec DomainLevel > 0 (ancienne sauvegarde), repli ordonné 1..DomainLevel.
+        public int DomainMask;
         public int Hero;
-        public int HealthBonus => 5 * Unlocked + 3 * DomainLevel;
+        // #157 : plafond méta PV à +15 % (+2 % par palier héros, +1 % par amélioration du Domaine).
+        public int HealthBonus => Math.Min(MaxHealthBonus, 2 * Unlocked + DomainLevel);
         public int Choice1, Choice2, Choice3, Choice4;
+
+        public bool HasDomain(CampChoice choice)
+        {
+            int bit = (int)choice;
+            if (bit < 1 || bit > CampProfile.DomainMax) return false;
+            return DomainMask != 0 ? (DomainMask & (1 << bit)) != 0 : bit <= DomainLevel;
+        }
 
         public bool HasLegacy => Blade != 0 || Guard != 0 || Veil != 0;
         public bool LegacyValid => (uint)Blade <= TierCount && (uint)Guard <= TierCount && (uint)Veil <= TierCount;
 
         public bool Valid =>
             (uint)Hero < Heroes.Count && !HasLegacy && (uint)DomainLevel <= CampProfile.DomainMax &&
+            (DomainMask & ~0xFE) == 0 &&
             (uint)Unlocked <= TierCount &&
             ValidChoice(1, Choice1) &&
             ValidChoice(2, Choice2) &&
@@ -190,12 +203,25 @@ namespace RogueLikeGame.Gameplay.Run
         public bool Available(int index) => (uint)index < Heroes.Count &&
             ((Paid?.Count ?? 0) >= Heroes.Runs(index) || TotalArchives >= Heroes.Archives(index));
 
+        public int DomainMask
+        {
+            get
+            {
+                int mask = 0;
+                if (Unlocked != null)
+                    foreach (var c in Unlocked)
+                        if ((int)c >= 1 && (int)c <= DomainMax) mask |= 1 << (int)c;
+                return mask;
+            }
+        }
+
         public HeroTree ForHero(int index)
         {
             var tree = index == Tree.Hero ? Tree : Builds[index];
             tree.Hero = index;
             tree.Unlocked = Tree.Unlocked;
             tree.DomainLevel = Unlocked.Count;
+            tree.DomainMask = DomainMask;
             return tree;
         }
 
@@ -205,6 +231,7 @@ namespace RogueLikeGame.Gameplay.Run
             Builds[Tree.Hero] = Tree;
             Tree = ForHero(index);
             Tree.DomainLevel = 0;
+            Tree.DomainMask = 0;
             return true;
         }
 
@@ -226,6 +253,7 @@ namespace RogueLikeGame.Gameplay.Run
                     r >= 9 || a >= 48 ? 6 :
                     r >= 6 || a >= 30 ? 5 :
                     r >= 3 || a >= 12 ? 4 : 3;
+                if (Owns(CampChoice.Guard)) byProgress += 2;
                 int byThreat = MaxThreat switch
                 {
                     >= 5 => 10,
@@ -251,6 +279,7 @@ namespace RogueLikeGame.Gameplay.Run
                     r >= 9 || a >= 48 ? 8 :
                     r >= 6 || a >= 30 ? 6 :
                     r >= 3 || a >= 12 ? 4 : 2;
+                if (Owns(CampChoice.Spur)) byProgress += 2;
                 int byThreat = MaxThreat switch
                 {
                     >= 4 => 10,
@@ -272,6 +301,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var tree = Tree;
                 tree.DomainLevel = Unlocked.Count;
+                tree.DomainMask = DomainMask;
                 return tree;
             }
         }
@@ -357,7 +387,7 @@ namespace RogueLikeGame.Gameplay.Run
             KnownEngineItems is >= 2 and <= RunEngine.TotalEngineItems && Archives >= 0 && Paid != null && Unlocked != null &&
             Kit.Valid && Owns(Kit.Talent) && Owns(Kit.Ultimate) && Owns(Kit.Tool) &&
             Unlocked.TrueForAll(c => Price(c) >= 0) && new HashSet<CampChoice>(Unlocked).Count == Unlocked.Count &&
-            Tree.DomainLevel == 0 && Tree.Valid && Available(Tree.Hero) &&
+            Tree.DomainLevel == 0 && Tree.DomainMask == 0 && Tree.Valid && Available(Tree.Hero) &&
             Builds?.Length == Heroes.Count && Builds.All(t => t.Valid && t.Unlocked <= Tree.Unlocked) &&
             (uint)MaxThreat <= 5 && (uint)Threat <= MaxThreat && SeenTopicsMask >= 0;
 
@@ -426,6 +456,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             // Les premiers profils v7 n’avaient que quatre héros.
             if (Builds?.Length == 4) Array.Resize(ref Builds, Heroes.Count);
+            Tree.DomainMask = 0;
             return Validate();
         }
 
@@ -462,6 +493,8 @@ namespace RogueLikeGame.Gameplay.Run
             if (cost < 0 || cost > Archives || Owns(c)) return false;
             Archives -= cost;
             Unlocked.Add(c);
+            KnownRelics = RelicPool;
+            KnownEngineItems = EngineItemPool;
             return true;
         }
 

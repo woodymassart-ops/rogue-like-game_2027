@@ -23,7 +23,7 @@ Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’ar
 
 | Héros | Accès | Rôle du titulaire | Affinité au Seuil |
 |---|---|---|---|
-| Aurun Steinhart | Immédiat | Lances et protection, Céleste de base | Tirage habituel |
+| Aurun | Immédiat | Lances et protection, Céleste de base | Tirage habituel |
 | Dagslys Myrkhur | 2 parties ou 8 Archives | Chasseur céleste qui marque sa cible et soigne le groupe | Balancier fou |
 | Peikko | 4 parties ou 16 Archives | Alchimiste hobgobelin qui transforme les cases et lance des fioles | Compas d’arpenteur |
 | Dorchadas Myrkhur | 6 parties ou 24 Archives | Voleur du Néant qui contre un Ultime et vise les blessés | Givre d’horloge |
@@ -31,13 +31,13 @@ Le Portail permet de choisir son héros avant le départ. La Tente (Salle d’ar
 | Sœur Lysanne | 8 parties ou 32 Archives | Prêtresse céleste du Dernier Rempart à l’arrière, boucliers et résurrection | Cloche des revenants |
 | Yunnah | 10 parties ou 40 Archives | Invokeuse de Port Vaillant à l’arrière, inversion des rangs et esprit des marées | Sifflet de Gromvir |
 
-Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Aurun Steinhart est recruté ensuite.
+Au premier round, la relique d’affinité est proposée en premier si elle est disponible. Les autres cartes conservent les règles de rotation et de diversité des axes. Les effets personnels suivent le titulaire, même si Aurun est recruté ensuite.
 
 **Boutique.** Le titulaire reste sur le plateau. Les autres héros participent à la rotation normale des recrues (coût 2, sauf Fab à 3), même avant leur déblocage au Domaine. Ils gardent leurs compétences de recrues. La sélection exclut les deux titulaires en duo.
 
 **Duo.** Sur un écran, les deux sièges utilisent le même Domaine et choisissent deux héros distincts au Portail. Il faut donc avoir débloqué au moins Dagslys. En ligne, chacun apporte son propre arbre. L’invité choisit avant de rejoindre. En cas de doublon, il doit choisir un autre héros avant de réessayer. Le protocole 6 rejoue les choix initiaux à la reconnexion.
 
-**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des sept arbres. Les sauvegardes v7 de #137 conservent leurs quatre arbres et gagnent trois emplacements vides. Les profils antérieurs retrouvent Aurun Steinhart et ses choix après migration.
+**Profil v7.** Les achats de paliers sont communs. Chaque héros mémorise ses options séparément. Un palier déjà acquis reste sur sa compétence de base pour un nouveau héros jusqu’au premier choix. Réinitialiser rembourse une seule fois les paliers et efface les options des sept arbres. Les sauvegardes v7 de #137 conservent leurs quatre arbres et gagnent trois emplacements vides. Les profils antérieurs retrouvent Aurun et ses choix après migration.
 
 | Palier | Dagslys | Peikko | Dorchadas |
 |---|---|---|---|
@@ -59,18 +59,57 @@ Fab rejoint les lycanthropes en boutique. Lysanne et Yunnah sont humaines. Tant 
 
 ## 4. Salle d’armes · choix exclusifs (#130, refonte de #120)
 
-Aurun Steinhart (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Aurun Steinhart sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Aurun Steinhart. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
+Aurun (identifiant **auron**) dispose de **quatre paliers de choix exclusifs**, débloqués dans l’ordre (4, 8, 12 puis 16 Archives, soit 40 Archives au total). Chaque palier propose **deux options côte à côte** qui changent la façon de jouer Aurun sans augmenter ses PV, son armure ou ses chances de critique. **Une seule option peut être active par palier**, modifiable **gratuitement** au Domaine entre deux runs ; cliquer l’option active la désactive pour revenir au trait de base d’Aurun. Réinitialiser l’arbre rembourse toutes les Archives dépensées, sans frais.
 
 | Palier | Coût | Thème | Option 1 | Option 2 | Trait de base (si inactif) |
 |---:|---:|---|---|---|---|
-| **1** | 4 Archives | **Élément** | **Flamme** — Aurun Steinhart devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana. | **Néant** — Aurun Steinhart devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
+| **1** | 4 Archives | **Élément** | **Flamme** — Aurun devient Flamme (Aurore, Brasier, Vapeurs, Fonte) et démarre avec +25 mana. | **Néant** — Aurun devient Néant (Éclipse, Gouffre, Corruption) et compte pour la famille Néant. | Céleste (Halo, Éclipse, Aurore) |
 | **2** | 8 Archives | **Lances** | **Lances de portée** — Rang arrière · vise l’arrière en priorité (+4 dégâts, +2 avec Néant). | **Lances de braise** — Ses lances posent Brûlure 1 pendant 2 actions en mêlée (−1 ATQ). | Avant · mêlée (6 ATQ) |
 | **3** | 12 Archives | **Garde** | **Rempart du Domaine** — Son Défensif protège ses voisins (14 bouclier) et provoque 20 tics. | **Élan tactique** — Démarre chaque combat à +15 mana, mais son Défensif tombe à 10 bouclier. | Garde du Faucon (20 bouclier sur soi, 0 mana) |
 | **4** | 16 Archives | **Ultime** | **Jugement en ligne** — Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin. | **Lien d’essence** — Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ). | Essence partagée (14 dégâts + 10 soin sur soi) |
 
 La partie conserve les choix actifs au départ. L’arbre ne donne ni Lueurs ni relance gratuite. Flamme et Élan tactique réunis donnent 40 mana initial. La race du héros reste dans les textes et le catalogue ; le moteur l’ignore pour les familles raciales.
 
-### #133 · Progression du Domaine · 15 décembre 2026 · Codex
+### #157 · Le héros pendant l’expédition · 17 décembre 2026 · Codex
+
+Chaque combat terminé rapporte **1 XP**, même en cas de défaite. Une élite rapporte **2 XP** et un gardien ou le duc **3 XP**. Un nouvel essai compte comme un combat. Les visites, prévisions et relectures ne rapportent rien. Le niveau repart à 1 à chaque nouvelle partie.
+
+| Niveau | XP cumulée | Bonus PV et ATQ | Aurun sans méta ni équipement |
+|---|---:|---:|---:|
+| 1 | 0 | 0 % | 70 PV · 6 ATQ |
+| 2 | 4 | +35 % | 94 PV · 8 ATQ |
+| 3 | 8 | +70 % | 119 PV · 10 ATQ |
+| 4 | 12 | +105 % | 143 PV · 12 ATQ |
+| 5 | 16 | +140 % | 168 PV · 14 ATQ |
+
+Le premier palier arrive après quatre combats ordinaires ou plus tôt sur la route des élites. Les deux gardiens apportent ensemble six des seize points. Le nombre de combats varie selon les portes. Le niveau maximal est accessible en acte III sans être garanti. Au niveau 5, Aurun dépasse les 120 PV de Rayât 3★ et reste sous ses 20 ATQ. Les talents du Domaine et les objets complètent son rôle.
+
+Le bonus de PV s’additionne au bonus méta avant arrondi inférieur. Le bonus d’ATQ porte sur la base avant équipement et choix de talents. L’XP ne débloque aucun achat permanent. En duo, une jauge commune avance une fois par résultat validé et s’applique aux deux titulaires. Les recrues gardent leurs étoiles. Le HUD montre le niveau et la progression jusqu’au palier suivant. Le bilan signale un niveau gagné.
+
+La sauvegarde de partie v14 enregistre `HeroXp`. Pour une v13 du catalogue précédent, le moteur reconstruit l’XP des salles de combat déjà franchies à partir du trajet. Les anciens essais ne sont pas déductibles. Les choix 2★, y compris ceux en attente, disparaissent. Une recrue 3★ garde son numéro de carte. L’ancienne sauvegarde d’un combat dans une salle de visite revient en préparation.
+
+### #157 · Plafond méta PV (+15 %) et déblocages de variété · 17 décembre 2026 · Codex
+
+Pour respecter le principe du GDD (« variété, pas puissance brute ») et éviter de bloquer les nouveaux joueurs (auparavant 6,8–8,6 % de victoires sur profil vierge), le bonus PV méta (`HeroTree.HealthBonus`) est **plafonné à +15 %** au lieu de +41 % :
+
+- **Salle d’armes (4 paliers d’arbre)** : **+2 % PV** par palier acquis (+8 % max), en plus des options exclusives modifiables gratuitement.
+- **Domaine (7 améliorations réparties sur 3 bâtiments)** : **+1 % PV** par amélioration (+7 % max, total plafonné à **+15 %**), et chaque amélioration débloque désormais une **option de variété** réutilisant les systèmes existants :
+
+| Bâtiment | Amélioration | Coût | Prérequis | Option de variété débloquée |
+|---|---|---:|---|---|
+| Salle d’armes | **Relance d’ouverture** (`Front`) | 4 A | — | +1 relance gratuite au round 1 (+1 % PV). |
+| Salle d’armes | **Recrue d’avant-garde** (`Back`) | 4 A | Relance d’ouverture | 1re recrue commune (coût 1) offerte au round 1 (+1 % PV). |
+| Chapelle | **Foyer béni** (`Guard`) | 8 A | — | +2 reliques en réserve de Bibliothèque et relance gratuite en salle Repos même si le Voile est soigné (+1 % PV). |
+| Chapelle | **Souffle d’acte** (`Assault`) | 6 A | Foyer béni | +1 relance gratuite au début des actes II (R8) et III (R15) (+1 % PV). |
+| Atelier de Gromvir | **Remise d’artisan** (`Spur`) | 8 A | — | +2 objets moteurs en réserve de Bibliothèque et −1 lueur sur les objets (non-reliques) du Marchand (+1 % PV). |
+| Atelier de Gromvir | **Fil d’Ariane** (`Incense`) | 6 A | Remise d’artisan | Relance gratuite après chaque Mystère (+1 % PV). Le veto reste unique par acte. |
+| Atelier de Gromvir | **Cadran d’avant-poste** (`Hourglass`) | 6 A | Remise d’artisan | −1 lueur sur le premier agrandissement d’avant-poste au round 1 (+1 % PV). |
+
+- **Badges du Domaine.** Chaque bâtiment proposant au moins un achat accessible avec les Archives disponibles affiche un badge doré (`!` ou `! N`) sur son panonceau (`CampHub.AffordableCount`). La Chapelle et l’Atelier de Gromvir ouvrent directement leurs améliorations au clic.
+- **Rétrocompatibilité des sauvegardes.** Tous les achats `Unlocked` et paliers `Tree` déjà faits restent acquis sans perte. Les anciennes sauvegardes v1–v8 sans champ `DomainMask` migrent silencieusement (`HasDomain` reconstitue le masque depuis `Unlocked`, et un instantané de partie hérité avec `DomainLevel > 0` conserve son repli ordonné).
+- [Mesures M0 et coefficients des vagues](../BALANCE.md).
+
+### #133 · Progression du Domaine (historique, remplacé par #157) · 15 décembre 2026 · Codex
 
 Dans la Salle d’armes, chaque palier acquis ajoute 5 % de PV au héros et à ses recrues, même si son option est désactivée. Les sept améliorations du Domaine coûtent successivement 4, 4, 8, 6, 8, 6 et 6 Archives et ajoutent chacune 3 % de PV. Les bonus s’additionnent avant arrondi inférieur sur les PV après étoiles. Le maximum est de +41 %. Réinitialiser l’arbre retire ses bonus et rend les Archives correspondantes. Le Domaine reste acquis. En duo, chaque joueur apporte ses propres bonus à ses unités.
 
@@ -116,7 +155,7 @@ Des tenues par héros, purement visuelles, débloquées par des exploits (battre
 
 1. Dégâts et soins sur la durée dans le moteur (utile tout de suite pour les combinaisons).
 2. Score de fin de partie et écran de bilan, avec le fait décisif (utile même sans héros multiples).
-3. Arbre d’Aurun Steinhart réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
+3. Arbre d’Aurun réalisé dans #120 puis refondu en 4 paliers de choix exclusifs dans #130.
 4. Dagslys, Peikko et Dorchadas intégrés dans #137. Fab, Sœur Lysanne et Yunnah intégrés dans #138.
 5. Tenues.
 

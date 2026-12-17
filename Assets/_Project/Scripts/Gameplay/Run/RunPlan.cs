@@ -27,7 +27,7 @@ namespace RogueLikeGame.Gameplay.Run
                 timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
         public bool Hand => Boss;
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
-        public int EnemyPercent => Round switch
+        private int BasePercent => Round switch
         {
             6 => 78,
             7 => 147,
@@ -38,17 +38,29 @@ namespace RogueLikeGame.Gameplay.Run
             _ => 125
         };
 
+        public int EnemyPercent => BasePercent * 72 / 100;
+
         // #133 : dès R8, ajuster aussi les attaques en duo et lisser le deuxième gardien.
-        public int PercentFor(int players)
+        public int PercentFor(int players, int relicPool = 0, bool discovery = false)
         {
-            if (players != 2 || Round < 8) return EnemyPercent;
-            return EnemyPercent * (Round == 14 ? 75 : 85) / 100;
+            // Les expéditions avec Offrandes et le mode historique sans reliques ont des économies distinctes.
+            // La rotation restreinte de Découverte limite fortement les combinaisons du bot.
+            if (players == 1)
+            {
+                if (discovery) return BasePercent * 55 / 100;
+                if (relicPool == 0) return EnemyPercent;
+                int rate = relicPool <= 3 ? 69 : relicPool >= 8 ? 74 : 72;
+                return BasePercent * rate / 100;
+            }
+            int duo = BasePercent * (relicPool > 0 ? 66 : 61) / 100;
+            if (Round < 8) return duo;
+            return duo * (Round == 14 ? 75 : 85) / 100;
         }
 
-        public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars, int players = 1)
+        public UnitDefinition EnemyDefinition(UnitDefinition unit, int stars, int players = 1, int relicPool = 0, bool discovery = false)
         {
             var u = RunEngine.AtStars(unit, stars);
-            int percent = PercentFor(players);
+            int percent = PercentFor(players, relicPool, discovery);
             // #126 : compenser la cinquième recrue retirée sans toucher aux combats de boss.
             int healthPercent = players == 2 && Round >= 8 && !Boss ? percent * 65 / 100 : percent;
             if (percent == 100 && healthPercent == 100) return u;
@@ -172,11 +184,11 @@ namespace RogueLikeGame.Gameplay.Run
                 phaseTwo: u.PhaseTwo, phaseThreshold: u.PhaseThreshold);
         }
 
-        public IEnumerable<RunEnemy> Enemies(Func<string, UnitDefinition> lookup, int round, int players = 1)
+        public IEnumerable<RunEnemy> Enemies(Func<string, UnitDefinition> lookup, int round, int players = 1, int relicPool = 0, bool discovery = false)
         {
             foreach (var (row, column, id, stars) in Wave(round, players))
             {
-                var definition = this[round].EnemyDefinition(lookup(id), stars, players);
+                var definition = this[round].EnemyDefinition(lookup(id), stars, players, relicPool, discovery);
                 if (players == 2 && IsBoss(id)) definition = DuoBoss(definition);
                 int weight = IsBoss(id) ? 0 : id == "ysold" ? 2 * stars + 1 : stars;
                 yield return new RunEnemy(new UnitPlacement(definition, CombatSide.Enemy, row, column), weight);

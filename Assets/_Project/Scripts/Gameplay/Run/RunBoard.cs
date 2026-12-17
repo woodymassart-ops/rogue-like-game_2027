@@ -52,14 +52,14 @@ namespace RogueLikeGame.Gameplay.Run
                     if (skill == null) continue;
                     foreach (var effect in skill.Effects)
                     {
-                        if (effect.Scope == EffectScope.Self || effect.Scope == EffectScope.MeleeEnemy || effect.Kind == EffectKind.Summon) continue;
+                        if (effect.Scope == EffectScope.Self || effect.Scope is EffectScope.MeleeEnemy or EffectScope.OpeningEnemies || effect.Kind == EffectKind.Summon) continue;
                         foreach (var ally in state.Players[1 - owner].Units.Where(u => !u.OnBench))
                         {
                             bool adjacent = source.Row == ally.Row && System.Math.Abs(source.Column - ally.Column) == 1;
-                            bool conditional = effect.Scope != EffectScope.AdjacentAllies &&
+                            bool conditional = effect.Scope is not (EffectScope.AdjacentAllies or EffectScope.OpeningAllies) &&
                                 (skill.Targeting == TargetRule.AllyMostWounded || skill.Targeting == TargetRule.AllyMostHealthLost ||
                                  skill.Targeting == TargetRule.AdjacentAllyMostHealthLost || skill.Targeting == TargetRule.AllyWithUnitId);
-                            bool covers = effect.Scope == EffectScope.AdjacentAllies ? adjacent : skill.Targeting switch
+                            bool covers = effect.Scope == EffectScope.OpeningAllies ? true : effect.Scope == EffectScope.AdjacentAllies ? adjacent : skill.Targeting switch
                             {
                                 TargetRule.SelfAndAdjacentAllies => adjacent && effect.Scope != EffectScope.PrimaryTarget,
                                 TargetRule.AllyFrontRow => ally.Row == BoardRow.Front,
@@ -191,11 +191,11 @@ namespace RogueLikeGame.Gameplay.Run
             }
         }
 
-        // Chaque palier efface l'Éveil : le joueur le (re)choisit, y compris à ★★★.
+        // Seule la fusion finale ouvre le choix.
         private void Awaken(RunUnit unit)
         {
             unit.Awakening = 0;
-            unit.PendingAwakening = AwakeningOptions(unit.Id).Count > 0;
+            unit.PendingAwakening = unit.Stars == 3 && AwakeningOptions(unit.Id).Count > 0;
         }
 
         private static List<RunUnit> Partners(PlayerState player, RunUnit unit) =>

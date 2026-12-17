@@ -26,19 +26,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
-        public void EveryRecruitHasTwoWorkingAwakeningsAndATranscendence()
+        public void EveryRecruitHasTwoWorkingAwakeningsAtThreeStars()
         {
             var engine = PrototypeManor.CreateEngine(_database);
             var recruits = _database.Entries.OfType<UnitData>().Where(u => u.Cost > 0).ToList();
-            CollectionAssert.AreEquivalent(recruits.Select(u => u.Id), PrototypeAwakenings.UnitIds);
+            CollectionAssert.AreEquivalent(recruits.Select(u => u.Id).Append("auron"), PrototypeAwakenings.UnitIds);
             var names = new HashSet<string>();
             foreach (var data in recruits)
             {
                 var options = engine.AwakeningOptions(data.Id);
                 Assert.AreEqual(2, options.Count, data.Id);
-                var transcendence = engine.Transcendence(data.Id);
-                Assert.AreEqual(SkillSlot.Ultimate, transcendence.Slot, data.Id);
-                foreach (var awakening in options.Append(transcendence))
+                Assert.IsNull(engine.Transcendence(data.Id));
+                foreach (var awakening in options)
                 {
                     var original = data.ToDefinition();
                     var baseSkill = awakening.Slot == SkillSlot.Offensive ? original.Offensive :
@@ -55,11 +54,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 foreach (int stars in new[] { 2, 3 })
                 for (int choice = 0; choice < 2; choice++)
                 {
-                    var unit = RunEngine.AtStars(data.ToDefinition(), stars, options[choice], transcendence);
+                    var unit = RunEngine.AtStars(data.ToDefinition(), stars, options[choice]);
                     var slot = options[choice].Slot == SkillSlot.Offensive ? unit.Offensive : unit.Defensive;
                     Assert.IsNotNull(slot, $"{data.Id} : {options[choice].Name} n'agit sur aucune compétence.");
                     if (stars == 3) Assert.IsNotNull(unit.Ultimate, data.Id);
-                    Assert.AreSame(options[choice], unit.Awakening);
+                    Assert.AreSame(stars == 3 ? options[choice] : null, unit.Awakening);
                     var result = CombatSimulator.Run(new CombatSetup(new[]
                     {
                         new UnitPlacement(unit, CombatSide.Player, data.RecommendedRow, 0),
@@ -71,19 +70,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
-        public void GrantedSkillsStillUpgradeOccupiedSlots()
+        public void AurunHasBothChoicesWhenRecruitedByFab()
         {
-            var engine = PrototypeManor.CreateEngine(_database);
-            UnitDefinition Base(string id) => ((UnitData)_database.FindById(id)).ToDefinition();
-            var nox = Base("nox");
-            Assert.AreEqual(20, nox.Defensive.ManaCost);
-            Assert.AreEqual(0, RunEngine.AtStars(nox, 2, engine.AwakeningOptions("nox")[1]).Defensive.ManaCost);
-
-            var brikk = Base("brikk");
-            var trap = RunEngine.AtStars(brikk, 3, transcendence: engine.Transcendence("brikk")).Ultimate;
-            Assert.Greater(trap.Effects[0].Flat, RunEngine.AtStars(brikk, 3).Ultimate.Effects[0].Flat);
-            Assert.AreEqual(50, trap.Effects[1].Flat);
-            Assert.AreEqual(TargetRule.EnemyColumn, trap.Targeting);
+            var engine = PrototypeManor.CreateEngine(_database, hero: 4);
+            Assert.AreEqual(2, engine.AwakeningOptions("auron").Count);
         }
 
         [Test]

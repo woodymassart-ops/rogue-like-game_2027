@@ -21,6 +21,7 @@ namespace RogueLikeGame.UI
         public CombatResult Combat { get; private set; }
         public int VeilLost { get; private set; }
         public int Income { get; private set; }
+        public bool LevelUp { get; private set; }
         public string RunId { get; private set; } = Guid.NewGuid().ToString("N");
 
         public SoloRun(RunEngine engine, ulong seed, Func<int, IEnumerable<RunEnemy>> wave, int players = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1,
@@ -53,6 +54,7 @@ namespace RogueLikeGame.UI
             try { saved = UnityEngine.JsonUtility.FromJson<Checkpoint>(json); }
             catch (ArgumentException) { return false; }
             var state = saved?.Run;
+            bool oldJournal = state != null && state.Version < RunEngine.CurrentVersion;
             if (state?.Players?.Length is not (1 or 2) || (uint)saved.Seat >= state.Players.Length) return false;
             var engine = _engine;
             if (engineForHeroes != null)
@@ -77,6 +79,8 @@ namespace RogueLikeGame.UI
                 var enemies = state.Rival == null && _wave != null ? _wave(state.Round) : engine.EnemiesOf(state);
                 combat = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
             }
+            // Un journal antérieur utilisait une autre courbe de dégâts et des Éveils dès deux étoiles.
+            if (oldJournal) saved.Cursor = 0;
             if (saved.Cursor > (combat?.Events.Count ?? 0)) return false;
             _engine = engine;
             Seat = saved.Seat;
@@ -85,6 +89,7 @@ namespace RogueLikeGame.UI
             RunId = string.IsNullOrEmpty(saved.Id) ? "legacy-" + state.Seed : saved.Id;
             SavedLesson = saved.Tutorial;
             Combat = combat;
+            LevelUp = false;
             Income = VeilLost = 0;
             cursor = saved.Cursor;
             return true;
@@ -92,7 +97,7 @@ namespace RogueLikeGame.UI
 
         public RunEngine Engine => _engine;
         private IEnumerable<RunEnemy> Wave => State.Rival == null ? _wave?.Invoke(State.Round) : null;
-        public IEnumerable<RunEnemy> Enemies => Wave is IEnumerable<RunEnemy> wave
+        public IEnumerable<RunEnemy> Enemies => !_engine.HasCombat(State) ? Array.Empty<RunEnemy>() : Wave is IEnumerable<RunEnemy> wave
             ? _engine.PlaceEnemies(State, wave) : _engine.EnemiesOf(State);
         public IReadOnlyList<(int actor, long time, UnitPlacement placement)> Forecast(int count, Command move = null) =>
             _engine.ForecastTurnOrder(State, Wave, count, move);
@@ -104,6 +109,8 @@ namespace RogueLikeGame.UI
         public CommandResult Apply(Command command)
         {
             var result = _engine.Apply(State, command, online: Remote);
+            if (result.Success && command.Kind == CommandKind.Ready && State.Round != command.Round)
+                Combat = null;
             if (result.Success && State.Phase == RunPhase.Combat)
                 Combat = CombatSimulator.Run(_engine.BuildCombatSetup(State, Wave));
             return result;
@@ -112,7 +119,9 @@ namespace RogueLikeGame.UI
         public CommandResult Finish()
         {
             int before = Player.Lueurs, veil = State.Veil;
+            int level = State.HeroLevel;
             var result = _engine.ApplyCombatResult(State, Combat);
+            LevelUp = result.Success && State.HeroLevel > level;
             if (result.Success)
             {
                 Income = Player.Lueurs - before;

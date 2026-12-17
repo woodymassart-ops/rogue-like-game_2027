@@ -135,13 +135,13 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var survivor = Owner.Units.Last();
             Assert.AreEqual("encensoir", survivor.Equipped(ItemSlot.Weapon).Id);
             Assert.AreEqual("cotte", survivor.Equipped(ItemSlot.Adornment).Id);
-            Ok(Command.ChooseAwakening(0, 1, 2, 0));
+            Reject(Command.ChooseAwakening(0, 1, 2, 0), CommandError.Awakening);
             Ok(Command.Move(0, 1, 2, 1));
             var setup = _engine.BuildCombatSetup(_state, Wave());
             var mod = setup.StartModifiers.Single();
             Assert.AreEqual(25, mod.MaxHealth);
             Assert.AreEqual(2, mod.Sources.Count);
-            Assert.AreEqual(40, CombatSimulator.Run(setup).Events.Single(e =>
+            Assert.AreEqual(30, CombatSimulator.Run(setup).Events.Single(e =>
                 e.Type == CombatEventType.ManaChanged && e.Time == 0).After);
         }
 

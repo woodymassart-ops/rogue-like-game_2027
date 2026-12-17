@@ -24,7 +24,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [Test]
         public void HeroNameIsConsistentAcrossVisibleTexts()
         {
-            Assert.That(Unit("auron").Name, Is.EqualTo("Aurun Steinhart"));
+            Assert.That(Unit("auron").Name, Is.EqualTo("Aurun"));
             Assert.That(Heroes.Name(0), Is.EqualTo(Unit("auron").Name));
             var texts = UiText.VisibleTexts
                 .Concat(_database.Entries.Select(e => e.DisplayName))
@@ -40,7 +40,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             {
                 var set = PrototypeAwakenings.For(unit.Id);
                 if (set == null) continue;
-                foreach (var a in set.Awakenings.Concat(new[] { set.Transcendence }))
+                foreach (var a in set.Awakenings)
                     if (a != null) Assert.That($"{a.Name} {a.Description} {PrototypeAwakenings.Flavor(a.Id)}", Does.Not.Contain("Auron"));
             }
         }
@@ -133,6 +133,16 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 {
                     if (ids[i] == null) continue;
                     var unit = ids[i] == "guerrier2" ? TwoStarWarrior() : Unit(ids[i]);
+                    // #157 : mesurer le plateau de référence face à la courbe réelle et avec le héros du run.
+                    if (!tutorial && side == CombatSide.Enemy)
+                        unit = RunPlan.Long22[round].EnemyDefinition(unit, 1);
+                    if (!tutorial && ids[i] == "auron")
+                    {
+                        var engine = PrototypeManor.CreateEngine(_database, 22);
+                        var state = engine.Create(1);
+                        state.HeroXp = round - 1 + (round > 6 ? 1 : 0);
+                        unit = engine.PreparedDefinition(state, state.Players[0].Units.Single(u => u.Hero), 0);
+                    }
                     // #042 : plateau de 5 colonnes, la 4e file ennemie passe en colonne 4 (PrototypeManor.Wave).
                     placements.Add(new UnitPlacement(unit, side, row, side == CombatSide.Enemy && i == 3 ? 4 : i));
                 }
@@ -181,13 +191,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 w.Ultimate, w.ManaPerAttack, w.ManaPerHitTaken);
         }
 
-        [TestCase(1, CombatOutcome.Victory, 96, "AFDA6E74048FA034")]
-        [TestCase(2, CombatOutcome.Victory, 130, "78DAA507C6F92738")]
-        [TestCase(3, CombatOutcome.Victory, 120, "0EF8852C9756F4A0")]
-        [TestCase(4, CombatOutcome.Victory, 180, "92316FE2F2338CD8")]
-        [TestCase(5, CombatOutcome.Defeat, 240, "F8E9136D71EF6D5B")]
-        [TestCase(6, CombatOutcome.Defeat, 380, "250BD1640EF5F010")]
-        [TestCase(7, CombatOutcome.Defeat, 380, "F067CAB8E581FC14")]
+        // #157 · Aurun aux niveaux 1 puis 2, adversaires à la puissance du round.
+        [TestCase(1, CombatOutcome.Victory, 90, "0397E2492AD0FD6C")]
+        [TestCase(2, CombatOutcome.Victory, 120, "A93405F014423351")]
+        [TestCase(3, CombatOutcome.Victory, 100, "70E9EA06AA01DB23")]
+        [TestCase(4, CombatOutcome.Victory, 144, "1AD1A722044B29DC")]
+        [TestCase(5, CombatOutcome.Victory, 225, "BFB64DCFB369E36C")]
+        [TestCase(6, CombatOutcome.Victory, 180, "513A24DE6B339A48")]
+        [TestCase(7, CombatOutcome.Defeat, 380, "8CBC1BDABE0CD998")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

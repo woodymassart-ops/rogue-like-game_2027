@@ -54,10 +54,31 @@ namespace RogueLikeGame.UI
                 OpenMap();
                 return;
             }
-            PrepareAt(CurrentScene);
+            if (!AdvanceVisit()) PrepareAt(CurrentScene);
         }
 
-        private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0)
+        // Les deux sièges locaux terminent la visite ensemble. En ligne, chacun valide sa porte.
+        private bool AdvanceVisit()
+        {
+            if (_shooting || _session.Run.Engine.HasCombat(State) || State.Events.Pending != 0 ||
+                _session.Run.Remote && !State.Rival.DoorAgreed) return false;
+            var seats = State.Players.Select((p, i) => (p, i))
+                .Where(x => !x.p.Ready && (!_session.Run.Remote || x.i == Me)).ToArray();
+            if (seats.Length == 0 || seats.Any(x => x.p.RelicPending || x.p.Loot.Count > 0 ||
+                x.p.RelicChoices.Length > 0 || x.p.Choices.Length > 0 || x.p.Units.Any(u => u.PendingAwakening))) return false;
+            int round = State.Round;
+            foreach (var seat in seats)
+            {
+                var ready = Command.Ready(seat.i, round);
+                if (_session.Run.Remote) { Send(ready); return true; }
+                if (!_session.Run.Send(ready).Success) return false;
+            }
+            _session.Run.Seat = 0;
+            EnterPreparation();
+            return true;
+        }
+
+        private ScrollView VisitPage(RoomKind kind, string title, string story, int choices = 0, bool cardsLayout = false)
         {
             ClearPage();
             _decor.style.display = DisplayStyle.None;
@@ -66,6 +87,18 @@ namespace RogueLikeGame.UI
             // Le lieu remplit l'écran, assombri ; le récit tient dans un panneau centré (Woody, 16/12 : « une vraie scène »).
             page.style.backgroundImage = art;
             Box(page, "encounterVeil").pickingMode = PickingMode.Ignore;
+            if (cardsLayout)
+            {
+                // #157 · Paysage PC à 3 offres : 3 cartes côte à côte sans défilement (mobile inchangé en liste).
+                page.AddToClassList("cardsVisit");
+                var cardList = Add(page, new ScrollView(), "grow eventList");
+                var header = Box(cardList, "row visitHeader");
+                Box(header, "roomScene").style.backgroundImage = art;
+                var headCopy = Box(header, "grow visitHeaderCopy");
+                Text(headCopy, title, "title wrap");
+                if (story.Length > 0) Text(headCopy, story, "detail wrap");
+                return cardList;
+            }
             bool split = choices >= 3 && !_mobile && Screen.width > Screen.height;
             // Paysage à 3 choix ou plus : image à gauche, choix à droite, dans une rangée à part pour ne pas étirer les autres boutons de la page.
             VisualElement host = page;
@@ -126,7 +159,9 @@ namespace RogueLikeGame.UI
             int count = gift ? p.RelicChoices.Length : trade ? p.MerchantOffers?.Length ?? 0 :
                 visit == Visit.Treasure ? p.Loot.Count : 0;
             int choices = trade ? p.MerchantOffers?.Count(id => !string.IsNullOrEmpty(id)) ?? 0 : count;
-            var list = VisitPage(kind, title, story, choices);
+            bool cardsLayout = visit is Visit.Offering or Visit.Treasure or Visit.Merchant &&
+                choices >= 3 && !_mobile;
+            var list = VisitPage(kind, title, story, choices, cardsLayout);
             if (trade) _merchantPromptRound = State.Round;
             if (visit == Visit.Treasure) _relicPromptRound = State.Round;
             if (receipt.Length > 0) VisitLine(list, trade ? "Light" : "PlanTreasure", receipt);
@@ -148,26 +183,30 @@ namespace RogueLikeGame.UI
                 var item = _session.Run.Engine.RoomItem(State.Seed, State.Round, State.CurrentRoom);
                 VisitLine(list, "PlanTreasure", item.Name + (trade ? " · Achat décidé sur la carte" : " · Vérifie ta malle"));
             }
+            VisualElement offersHost = cardsLayout && more ? Box(list, "row visitCards") : (VisualElement)list;
+            VisualElement footerHost = cardsLayout ? Box(list, "row visitFooter") : (VisualElement)list;
             if (more)
             {
                 _refreshVisit = () => ShowVisit(visit, seat, receipt, handover);
                 for (int i = 0; i < count; i++) Offer(i);
                 if (visit == Visit.Treasure)
                 {
-                    confirm = Click(list, "Choisis un trésor", () => take?.Invoke(), "primary eventChoice", quiet: true);
+                    confirm = Click(footerHost, "Choisis un trésor", () => take?.Invoke(),
+                        cardsLayout ? "primary eventChoice grow" : "primary eventChoice", quiet: true);
                     confirm.SetEnabled(false);
                 }
             }
             if (!gift || !more)
             {
-                Click(list, more && !trade ? "Plus tard" : "Continuer", () =>
+                Click(footerHost, more && !trade ? "Plus tard" : "Continuer", () =>
                 {
                     if (handover && !_session.Run.Remote && seat + 1 < State.Players.Length &&
                         (trade || visit == Visit.Treasure || gift && State.Players[seat + 1].RelicChoices.Length > 0))
                         ShowVisit(visit, seat + 1);
                     else ContinueVisit();
-                }, "primary eventChoice");
+                }, cardsLayout ? "primary eventChoice grow" : "primary eventChoice");
             }
+            if (cardsLayout && footerHost.childCount == 0) footerHost.style.display = DisplayStyle.None;
             FocusFirst();
 
             void Offer(int slot)
@@ -188,7 +227,7 @@ namespace RogueLikeGame.UI
                     !relic && p.Chest.Count >= RunEngine.ChestSize ? "Malle pleine" :
                     p.Lueurs < price ? "Lueurs insuffisantes" : null;
                 Button card = null;
-                card = Click(list, "", () =>
+                card = Click(offersHost, "", () =>
                 {
                     if (visit != Visit.Treasure) { Choose(); return; }
                     selected?.RemoveFromClassList("selected");
@@ -197,15 +236,30 @@ namespace RogueLikeGame.UI
                     take = Choose;
                     confirm.text = "Prendre · " + name;
                     confirm.SetEnabled(true);
-                    list.ScrollTo(confirm);
-                }, "eventChoice relicCard row", quiet: true);
-                if (relic) RelicArt(card, key, 44);
-                else ItemArt(card, item, 44);
-                var copy = Box(card, "grow");
-                Text(copy, name + (trade ? $" · −{price} lueurs" : "") +
-                    (reason == null ? "" : " · " + reason), "gold wrap merchantPrice");
-                Text(copy, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail wrap");
-                if (gift) Text(copy, RelicHint(key, p.Tree), "muted wrap");
+                    if (!cardsLayout) list.ScrollTo(confirm);
+                }, cardsLayout ? "eventChoice relicCard visitCard" : "eventChoice relicCard row", quiet: true);
+                if (cardsLayout)
+                {
+                    if (relic) RelicArt(card, key, 56);
+                    else ItemArt(card, item, 56);
+                    Text(card, name, "gold center wrap visitCardName");
+                    if (trade)
+                        Text(card, $"−{price} lueurs" + (reason == null ? "" : " · " + reason), "gold center wrap merchantPrice");
+                    else if (reason != null)
+                        Text(card, reason, "error center wrap visitCardReason");
+                    Text(card, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail center wrap visitCardDesc");
+                    if (gift) Text(card, RelicHint(key, p.Tree), "muted center wrap visitCardHint");
+                }
+                else
+                {
+                    if (relic) RelicArt(card, key, 44);
+                    else ItemArt(card, item, 44);
+                    var copy = Box(card, "grow");
+                    Text(copy, name + (trade ? $" · −{price} lueurs" : "") +
+                        (reason == null ? "" : " · " + reason), "gold wrap merchantPrice");
+                    Text(copy, relic ? info.effect : SlotName(item.Slot) + " · " + item.Description, "detail wrap");
+                    if (gift) Text(copy, RelicHint(key, p.Tree), "muted wrap");
+                }
                 card.SetEnabled(reason == null);
 
                 void Choose()

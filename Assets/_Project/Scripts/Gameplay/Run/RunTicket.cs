@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using RogueLikeGame.Gameplay.Random;
 
@@ -61,7 +61,7 @@ namespace RogueLikeGame.Gameplay.Run
             return ItemById(Commons[rng.NextInt(Commons.Length)]);
         }
 
-        private void ResolveRoom(RunState state, MapColumn column, int door)
+        private void ResolveRoom(RunState state, MapColumn column, int door, bool carryRoll)
         {
             var room = column.Doors[door];
             if (room == RoomKind.Mystery)
@@ -71,8 +71,11 @@ namespace RogueLikeGame.Gameplay.Run
             foreach (var player in state.Players)
             {
                 // Le mystère sans fiche disponible donne la relance de secours.
-                player.FreeRoll = column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery && state.Events.Pending == 0 ||
-                    room == RoomKind.Rest && !heal);
+                // #157 : Foyer béni (Chapelle) accorde aussi une relance gratuite en salle Repos.
+                player.FreeRoll = (carryRoll && player.FreeRoll) ||
+                    (room == RoomKind.Rest && player.Tree.HasDomain(CampChoice.Guard)) ||
+                    (column.IsFork && (room == RoomKind.Combat || room == RoomKind.Mystery && state.Events.Pending == 0 ||
+                    room == RoomKind.Rest && !heal));
                 if (state.RelicPool == 0)
                 {
                     bool buy = room == RoomKind.Merchant && player.BuyAtMerchant && player.Lueurs >= MerchantPrice;
@@ -164,13 +167,14 @@ namespace RogueLikeGame.Gameplay.Run
                 var offers = new string[3];
                 var prices = new int[3];
 
+                int discount = p.Tree.HasDomain(CampChoice.Spur) ? 1 : 0;
                 int PriceOf(string id) => TryParseRelicOffer(id, out _) ? MerchantRelicPrice :
-                    ManorItems.Find(id)?.Rarity switch
+                    Math.Max(1, (ManorItems.Find(id)?.Rarity switch
                     {
                         ItemRarity.RareEngine => MerchantRareEnginePrice,
                         ItemRarity.CommonEngine => MerchantCommonEnginePrice,
                         _ => MerchantPrice
-                    };
+                    }) - discount);
 
                 // Offre 0 : 1 Commun moteur (4 lueurs)
                 offers[0] = PickNext(ce, commons, null, usedItems) ?? Commons[0];

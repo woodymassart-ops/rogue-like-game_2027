@@ -36,36 +36,36 @@ namespace RogueLikeGame.UI
         {
             ExpeditionRelic.SootFuse => ("encensoir", "Mèche de suie",
                 "À la mort d’un ennemi embrasé, le feu gagne ses voisins (+2, max. 15) et rend 25 mana à sa source.",
-                "Aurun Steinhart Flamme brûle à chaque attaque · 3 sur 2 actions"),
+                "Aurun Flamme brûle à chaque attaque · 3 sur 2 actions"),
             ExpeditionRelic.MadPendulum => ("cadran", "Balancier fou",
                 "Agir deux fois entre deux actions ennemies donne +2 ATQ (max. +20), avec un délai minimal de 5 instants.",
-                "Aurun Steinhart gagne 30 % de Hâte sur son Ultime · 2 actions"),
+                "Aurun gagne 30 % de Hâte sur son Ultime · 2 actions"),
             ExpeditionRelic.CollectorPurse => ("dice", "Bourse du percepteur",
                 "Gagne 1 intérêt par tranche de 8 lueurs (max. 8), mais une relance coûte 2 dès 20 lueurs.",
                 "Épargne · Fusions"),
             ExpeditionRelic.CrackedVial => ("orbe", "Fiole fêlée",
                 "À la mort d’un ennemi, son poison passe au plus proche et chaque dose au-delà de 10 inflige 6 dégâts.",
-                "Les lances d’Aurun Steinhart posent 3 doses · Poison"),
+                "Les lances d’Aurun posent 3 doses · Poison"),
             ExpeditionRelic.GromvirWhistle => ("eperon", "Sifflet de Gromvir",
                 "Tes trois premières invocations tuées infligent 10 dégâts au tueur et à ses voisins et activent le don gobelin acquis.",
-                "Aurun Steinhart · Lien d’essence · Peuple gobelin"),
+                "Aurun · Lien d’essence · Peuple gobelin"),
             ExpeditionRelic.SplitMirror => ("sceau", "Miroir fendu",
                 "Deux partenaires peuvent assister un Ultime (+75 % au total) et Bis rend 25 % de mana jusqu’à 4 fois.",
-                "Aurun Steinhart Flamme ou Néant · Reflets"),
+                "Aurun Flamme ou Néant · Reflets"),
             ExpeditionRelic.CoffinNail => ("coffin_nail", "Clou de cercueil",
                 "Tant qu’un allié a du bouclier, chaque coup direct renvoie 30 % du bouclier actuel (2 à 18) à l’attaquant.",
-                "Aurun Steinhart commence avec +10 bouclier · Terre / Céleste / Ordre"),
+                "Aurun commence avec +10 bouclier · Terre / Céleste / Ordre"),
             ExpeditionRelic.SurveyorCompass => ("surveyor_compass", "Compas d’arpenteur",
                 "Double l’effet des cases de terrain occupées par tes unités et ajoute 1 Autel ou Pierre runique par combat.",
                 "Placement tactique · Terrains · Synergies"),
             ExpeditionRelic.ClockworkFrost => ("clockwork_frost", "Givre d’horloge",
                 "Chaque Étourdissement, Gel ou Ralentissement inflige 6 dégâts bruts et −10 mana. Immunité Gel réduite à 1 action.",
-                "L’Ultime d’Aurun Steinhart ralentit ses cibles · Contrôle"),
+                "L’Ultime d’Aurun ralentit ses cibles · Contrôle"),
             ExpeditionRelic.DawnBanner or ExpeditionRelic.NightBanner => ("sceau",
                 T(relic == ExpeditionRelic.DawnBanner ? "ui.banner.dawn" : "ui.banner.night"), T("ui.banner.effect"), T("ui.banner.hint")),
             _ => ("revenant_bell", "Cloche des revenants",
                 "Vendre une recrue (coût ≥ 2 ou ★★+) offre +1 relance gratuite (1/round). Chaque vente (max. 3) donne +1 Atq / +4 PV (×2 dès ★★) au combattant le plus à gauche.",
-                "Aurun Steinhart à gauche · Ventes tactiques · Fusions")
+                "Aurun à gauche · Ventes tactiques · Fusions")
         };
 
         private static string RelicHint(ExpeditionRelic relic, HeroTree tree)
@@ -83,7 +83,7 @@ namespace RogueLikeGame.UI
                 ExpeditionRelic.CrackedVial => name + " applique 3 doses de poison par attaque.",
                 ExpeditionRelic.ClockworkFrost => name + " ralentit les ennemis touchés par son Ultime.",
                 ExpeditionRelic.SurveyorCompass when tree.Hero == 2 => "Peikko · double l’effet de sa source.",
-                _ => ExpeditionCard(relic).hint.Replace("Aurun Steinhart", name)
+                _ => ExpeditionCard(relic).hint.Replace("Aurun", name)
             };
         }
 

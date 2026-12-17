@@ -1,5 +1,46 @@
 # BALANCE — Chiffrage du prototype
 
+## #157 · Visites, héros et Éveils · 17 décembre 2026 · Codex
+
+### Parties complètes
+
+Mesures hors Unity sur base générée en mémoire, avec `RunSimulation.Play`, Rival 1, bot raisonnable, M0, E0R3, graines 1 à 2 000 incluses. Le témoin est le code de départ de la branche, avant application du lot Antigravity. Aurun est titulaire et Dagslys l’accompagne en duo. Le profil complet a quatre talents, option 1, et les sept améliorations. La réserve est celle du jeu dans les quatre premières lignes. Le mode historique sans Offrande sert de contrôle. Le bot gère son étal avant de valider la prochaine porte, y compris lors des visites. Les gains sont en points de victoire.
+
+| Configuration | Avant | #157 | Écart |
+|---|---:|---:|---:|
+| Solo vierge, 3 reliques | 117/2 000 · 5,85 % | 555/2 000 · 27,75 % | +21,90 |
+| Solo complet, 10 reliques | 1 125/2 000 · 56,25 % | 1 154/2 000 · 57,70 % | +1,45 |
+| Duo vierge, 10 reliques | 384/2 000 · 19,20 % | 562/2 000 · 28,10 % | +8,90 |
+| Duo complet, 10 reliques | 844/2 000 · 42,20 % | 923/2 000 · 46,15 % | +3,95 |
+| Solo vierge, sans Offrande | 162/2 000 · 8,10 % | 518/2 000 · 25,90 % | +17,80 |
+| Solo complet, sans Offrande | 904/2 000 · 45,20 % | 931/2 000 · 46,55 % | +1,35 |
+| Duo vierge, sans Offrande | 260/2 000 · 13,00 % | 506/2 000 · 25,30 % | +12,30 |
+| Duo complet, sans Offrande | 686/2 000 · 34,30 % | 776/2 000 · 38,80 % | +4,50 |
+
+En Découverte, le profil neuf gagne **700/2 000 (35 %)**. La sélection restreinte désactive les Offrandes. Sur les sept héros complets, 1 000 graines chacun avec puis sans Offrande, **7 696/14 000 (54,97 %)** contre 52,66 % pour #155, soit +2,31 points. Le duo de l’interface utilise toujours la réserve complète. Les résultats décrivent le bot sur ces graines, sans garantie statistique pour les joueurs.
+
+### Réglages mesurés
+
+Les visites ne donnent ni XP, ni prime de victoire, ni butin de combat, ni variation de série. Les gains de la salle et le revenu du round suivant subsistent. La [courbe du héros](design/heros-et-progression.md) ajoute 35 % de PV et d’ATQ de base par niveau. Le plafond méta passe de 41 à 15 % de PV. Fil d’Ariane offre une relance après Mystère. Chaque siège conserve un seul veto par acte.
+
+Les coefficients suivants multiplient la courbe #155 avant les corrections historiques du duo. Les divisions entières arrondissent vers le bas. À 100 % de la courbe initiale, après retrait des choix 2★ et avec la nouvelle progression, le premier essai sans Offrande E0R0 donne 0 et 1 victoire sur 500, profils vierge et complet. Le coefficient de 90 % du brouillon n’a pas été repris.
+
+| Mode | Essais | Coefficient retenu |
+|---|---|---:|
+| Solo sans Offrande | 75 % donne 19,8 % de victoires à vide sur 500 graines E0R3 | 72 % |
+| Solo, réserve de 3 | À 72 %, 388/2 000 victoires à vide. À 69 %, 275/1 000 | 69 % |
+| Solo, réserve de 4 à 7 | À 72 % et 6 reliques, 1 088/2 000 au profil complet | 72 % |
+| Solo, réserve de 8 à 10 | À 72 %, 1 248/2 000 au complet. À 74 %, 580/1 000 | 74 % |
+| Découverte | 220/1 000 à 60 % et 337/1 000 à 55 % sur le banc exploratoire | 55 % |
+| Duo, réserve complète | À 65 %, 312 et 480 victoires sur 1 000. À 67 %, 241 et 441 | 66 % |
+| Duo sans Offrande | À 60 %, 267 et 415 sur 1 000. À 61 %, 242 et 386 | 61 % sur les trois actes |
+
+### Contrôles de régression
+
+`RunSimulation.Progression157` reproduit les profils de référence. `AwakeningIsolatedBalance` compare 114 000 combats sur plateaux appariés. Les [76 Éveils mesurés](design/lot-b-profondeur.md) ajoutent de **1,1 à 5,6 points** de victoire en combat isolé. Le protocole porte sur une recrue 3★ déjà déployée.
+
+Les empreintes de parcours du Rival changent avec les visites sans combat. Les vagues fixes recalibrées modifient les journaux des modes 7 et 22 et les sept relectures de présentation. Le test `ManorReferenceTeam` avait sept écarts préexistants hors Unity. Il mesure désormais Aurun avec l’XP des rounds précédents contre les ennemis au coefficient du round. Les durées mesurées sont 90, 120, 100, 144, 252, 168 et 380 instants, six victoires puis une défaite. Les 22 références brutes de `BalanceToolTests` restent inchangées.
+
 ## #155 · Étoiles et rattrapage · 17 décembre 2026 · Codex
 
 [Comparatif complet et protocole](design/etoiles-et-rattrapage.md) · 280 000 parties solo, 10 couples E/R, M0 et M4, graines 1 à 1 000 de #151/#154.

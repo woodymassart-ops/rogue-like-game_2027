@@ -281,7 +281,7 @@ namespace RogueLikeGame.UI
                             CheckZonesWithin(RelicModal.worldBound, new VisualElement[] { control });
                         }
                     }
-                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche")
+                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
                         if (destinations.Count != DomainPaths.DoorCount || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
@@ -298,7 +298,14 @@ namespace RogueLikeGame.UI
                             throw new InvalidOperationException("Texte du domaine tronqué");
                         var hero = _session.Page.Q<Image>(className: "domainHero");
                         if (hero?.image == null)
-                            throw new InvalidOperationException("Sprite d’Aurun Steinhart absent dans le Domaine");
+                            throw new InvalidOperationException("Sprite d’Aurun absent dans le Domaine");
+                        if (name == "157-domaine-badges")
+                        {
+                            var visibleBadges = _session.Page.Query<Label>(className: "domainBadge").ToList()
+                                .Where(b => b.resolvedStyle.display != DisplayStyle.None).ToList();
+                            if (visibleBadges.Count < 3 || visibleBadges.Any(b => b.isElided || b.worldBound.width <= 0))
+                                throw new InvalidOperationException($"Badges du Domaine absents ou tronqués ({visibleBadges.Count})");
+                        }
                         if (name == "34e-domaine-marche")
                         {
                             var prompt = _session.Page.Q<Label>(className: "doorPrompt");
@@ -420,7 +427,26 @@ namespace RogueLikeGame.UI
                             warning.worldBound.xMax > _forecast.worldBound.xMax + 1)
                             throw new InvalidOperationException("Annonce de contre hors frise");
                     }
-                    if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres")
+                    if (name == "157-heros-niveau")
+                    {
+                        var level = _session.Page.Q<Label>(className: "heroLevel");
+                        var bar = _session.Page.Q(className: "heroFill");
+                        if (level == null || level.isElided || !level.text.Contains("Niv. 3") ||
+                            bar == null || bar.worldBound.width <= 0 ||
+                            Mathf.Abs(bar.worldBound.width * 2 - bar.parent.worldBound.width) > 2)
+                            throw new InvalidOperationException("Niveau ou progression du héros illisible");
+                    }
+                    if (name == "157-eveil-3etoiles")
+                    {
+                        if (_awakeningOverlay == null)
+                            throw new InvalidOperationException("Fenêtre d’Éveil absente pour 157-eveil-3etoiles");
+                        var labels = _awakeningOverlay.Query<Label>().ToList();
+                        if (labels.Any(l => l.isElided) ||
+                            !labels.Any(l => l.text?.Contains("Volée de chasse") == true) ||
+                            !labels.Any(l => l.text?.Contains("Piste de sang") == true))
+                            throw new InvalidOperationException("Éveils propres de Rayât absents ou tronqués");
+                    }
+                    if (name is "135a-offrande-seuil" or "136a-tresor-choix3" or "136b-marchand-3offres" or "157-offres-cartes")
                     {
                         var modal = _session.Page.Q(className: "encounter");
                         if (modal == null)
@@ -434,11 +460,24 @@ namespace RogueLikeGame.UI
                             if (relicIcons.Count == 0 || relicIcons.Any(i => i.image == null))
                                 throw new InvalidOperationException("Icônes de reliques absentes dans l’Offrande du Seuil");
                         }
-                        if (name == "136b-marchand-3offres")
+                        if (name is "136b-marchand-3offres" or "157-offres-cartes")
                         {
                             var prices = modal.Query<Label>(className: "merchantPrice").ToList();
                             if (prices.Count != 3)
                                 throw new InvalidOperationException($"Trois prix attendus chez le Marchand, obtenu {prices.Count}");
+                        }
+                        if (!_mobile)
+                        {
+                            if (cards[0].worldBound.xMax > cards[1].worldBound.xMin + 1 ||
+                                cards[1].worldBound.xMax > cards[2].worldBound.xMin + 1)
+                                throw new InvalidOperationException($"Les 3 cartes doivent être côte à côte en paysage PC ({name})");
+                            var viewport = modal.Q<ScrollView>().contentViewport;
+                            CheckZonesWithin(viewport.worldBound, modal.Query<Button>(className: "eventChoice").ToList().ToArray());
+                        }
+                        else if (_mobile)
+                        {
+                            if (cards[0].worldBound.yMax > cards[1].worldBound.yMin + 1)
+                                throw new InvalidOperationException($"Liste verticale attendue sur mobile ({name})");
                         }
                     }
                     if (name is "135b-reliques-hud" or "136c-reliques-icones-hud")
@@ -524,7 +563,7 @@ namespace RogueLikeGame.UI
                         var expected = name switch
                         {
                             "149-scene-taverne" or "148-taverne-etoiles" or "149-scene-repos" => RoomKind.Rest,
-                            "149-scene-marchand" or "148-marchand-relique" or "136b-marchand-3offres" => RoomKind.Merchant,
+                            "149-scene-marchand" or "148-marchand-relique" or "136b-marchand-3offres" or "157-offres-cartes" => RoomKind.Merchant,
                             "135a-offrande-seuil" or "136a-tresor-choix3" => RoomKind.Treasure,
                             _ => RoomKind.Mystery
                         };
@@ -726,6 +765,7 @@ namespace RogueLikeGame.UI
             Player.MerchantPrices = new[] { RunEngine.MerchantCommonEnginePrice, RunEngine.MerchantRareEnginePrice, RunEngine.MerchantRelicPrice };
             ShowVisit(Visit.Merchant, Me);
             yield return Capture("136b-marchand-3offres");
+            yield return Capture("157-offres-cartes");
             Prepare();
             Player.MerchantOffers = Array.Empty<string>();
             Player.MerchantPrices = Array.Empty<int>();
@@ -885,14 +925,30 @@ namespace RogueLikeGame.UI
                 yield return Capture("22b-deplacement");
                 CloseMap();
                 // Deux ventes successives montrent le fantôme sur le plateau et aux portes.
-                for (int i = 0; i < 2; i++)
+                // #157 : une salle sans combat se résout dès « Prêt » ; on la traverse sans vendre.
+                for (int sales = 0, guard = 0; sales < 2 && guard < 6; guard++)
                 {
-                    string id = State.Reserve.First(s => s.Remaining > 0 && _session.Run.Engine.GetCost(s.Id) == 1).Id;
-                    State.Reserve.Single(s => s.Id == id).Remaining--;
-                    var sold = GiveUnit(id, true, BoardRow.Front, 0);
-                    if (!_session.Run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success ||
-                        !_session.Run.Send(Command.Ready(0, State.Round)).Success || !_session.Run.Finish().Success)
+                    bool fight = _session.Run.Engine.HasCombat(State);
+                    if (fight)
+                    {
+                        string id = State.Reserve.First(s => s.Remaining > 0 && _session.Run.Engine.GetCost(s.Id) == 1).Id;
+                        State.Reserve.Single(s => s.Id == id).Remaining--;
+                        var sold = GiveUnit(id, true, BoardRow.Front, 0);
+                        if (!_session.Run.Send(Command.Sell(0, State.Round, sold.InstanceId)).Success)
+                            throw new InvalidOperationException("Vente impossible");
+                        sales++;
+                    }
+                    if (!_session.Run.Send(Command.Ready(0, State.Round)).Success || fight && !_session.Run.Finish().Success)
                         throw new InvalidOperationException("Vente ou combat impossible");
+                    if (State.Events.Pending != 0) _session.Run.Send(Command.Mystery(State.Round));
+                    if (Player.Loot.Count > 0) _session.Run.Send(Command.ChooseLoot(0, State.Round, 0));
+                }
+                // Le Revenant revient deux rounds après la vente : avancer jusqu'à lui.
+                for (int guard = 0; !_session.Run.Enemies.Any(e => e.Ghost) && guard < 6; guard++)
+                {
+                    bool fight = _session.Run.Engine.HasCombat(State);
+                    _session.Run.Send(Command.Ready(0, State.Round));
+                    if (fight) _session.Run.Finish();
                     if (State.Events.Pending != 0) _session.Run.Send(Command.Mystery(State.Round));
                     if (Player.Loot.Count > 0) _session.Run.Send(Command.ChooseLoot(0, State.Round, 0));
                 }
@@ -1298,6 +1354,10 @@ namespace RogueLikeGame.UI
             demo.UnlockTier(3, 1);
             demo.MaxThreat = 4;
             demo.ChooseThreat(3);
+            var badged = CampProfile.New();
+            badged.Archives = 12;
+            Camp(badged);
+            yield return capture("157-domaine-badges");
             Camp(demo);
             yield return capture("34b-campement-ameliore");
             Camp(demo, walkDirection: 2, walkFrame: 0, startFeet: DomainPaths.Node((int)CampPlace.Workshop));
@@ -1350,6 +1410,8 @@ namespace RogueLikeGame.UI
             Player.Lueurs = 20;
             Give(unitId, false, DataFor(unitId).RecommendedRow, 2);
             Give(unitId, true, BoardRow.Front, 0);
+            Give(unitId, true, BoardRow.Front, 1).Stars = 2;
+            Give(unitId, true, BoardRow.Front, 2).Stars = 2;
             var misplaced = otherId == null ? null : Give(otherId, false, Other(DataFor(otherId).RecommendedRow), 3);
             Prepare();
             foreach (var (unit, cell) in _unitCells)
@@ -1399,6 +1461,17 @@ namespace RogueLikeGame.UI
                 PressReady();
                 yield return capture("02e-rappel-pret");
             }
+            CloseRelic();
+            var rayat = Give("rayat", true, BoardRow.Back, 2);
+            rayat.Stars = 3;
+            rayat.PendingAwakening = true;
+            ShowAwakening(rayat);
+            yield return capture("157-eveil-3etoiles");
+            CloseAwakening();
+            CreateRun(ReferenceSeed);
+            State.HeroXp = 10;
+            Prepare();
+            yield return capture("157-heros-niveau");
         }
     }
 }

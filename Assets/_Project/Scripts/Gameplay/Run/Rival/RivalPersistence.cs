@@ -30,13 +30,13 @@ namespace RogueLikeGame.Gameplay.Run
             var resolve = state.Rival == null ? lookup ?? _rival?.Lookup : _rival?.Lookup;
             if (resolve == null) throw new InvalidOperationException("Catalogue ennemi requis.");
             if (state.Rival == null || Plan[round].Hand)
-                return Plan.Enemies(resolve, round, state.Players.Length).ToArray();
+                return Plan.Enemies(resolve, round, state.Players.Length, state.RelicPool, state.Discovery).ToArray();
             var rival = state.Rival;
             int index = door ?? (round == state.Round + 1 ? rival.SelectedDoor : 0);
             var team = round == state.Round + 1 ? rival.Preview(round, index) : rival.Teams.Single(t => t.Round == round);
             return team.Cells.Select(c => new RunEnemy(new UnitPlacement(Plan[round].EnemyDefinition(resolve(c.Id),
                 Math.Min(3, c.Stars + (round == state.Round && state.Events.EnemyStar[c.Column / ColumnsPerPlayer] &&
-                    team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0)), state.Players.Length),
+                    team.Cells.FirstOrDefault(x => x.Column / ColumnsPerPlayer == c.Column / ColumnsPerPlayer && x.Stars < 3) == c ? 1 : 0)), state.Players.Length, state.RelicPool, state.Discovery),
                 CombatSide.Enemy, c.Row, c.Column), c.Id == "ysold" ? 2 * c.Stars + 1 : c.Stars,
                 items: Array.AsReadOnly(c.Items), ghost: c.Ghost)).ToArray();
         }
@@ -67,6 +67,13 @@ namespace RogueLikeGame.Gameplay.Run
                 w.Write(line.Chief.id ?? "");
                 w.Write(line.Chief.stars);
                 w.Write(line.EnemyPercent);
+                w.Write(line.PercentFor(2));
+                w.Write(line.PercentFor(1, 0, true));
+                for (int pool = 3; pool <= TotalRelics; pool++)
+                {
+                    w.Write(line.PercentFor(1, pool));
+                    w.Write(line.PercentFor(2, pool));
+                }
                 w.Write(line.Chief.column);
                 w.Write((int)line.Chief.row);
                 w.Write(line.RivalIncome);

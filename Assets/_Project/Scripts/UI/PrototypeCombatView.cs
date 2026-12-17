@@ -820,6 +820,8 @@ namespace RogueLikeGame.UI
                 Text(gains, ui._session.Run.VeilLost < 0 ? $"Voile restauré  +{-ui._session.Run.VeilLost}" : T("ui.result.veil_lost", ui._session.Run.VeilLost), ui._session.Run.VeilLost > 0 ? "red gainText" : "gold gainText");
                 Icon(gains, "Light");
                 Text(gains, ui.State.Events.Pending != 0 ? "Revenu après la rencontre" : T("ui.result.lueurs_gained", ui._session.Run.Income), "gold gainText");
+                if (ui._session.Run.LevelUp)
+                    Text(panel, $"{(ui.State.Players.Length == 2 ? "Vos héros passent" : Heroes.Name(ui.Player.Tree.Hero) + " passe")} au niveau {ui.State.HeroLevel} !", "gold center");
                 ui.CombatReport(panel);
                 ui._lesson = Preparation.ResultLesson(ui._lesson);
                 if (ui._lesson == Lesson.Result) ui.Bubble(panel);

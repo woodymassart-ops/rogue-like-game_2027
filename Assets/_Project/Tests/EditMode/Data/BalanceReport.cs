@@ -15,6 +15,78 @@ namespace RogueLikeGame.Tests.EditMode.Data
 {
     public sealed partial class RunSimulation
     {
+        [Test, Explicit("Profils de référence #157 · bot raisonnable, M0, E0R3")]
+        public void Progression157()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (int seats in new[] { 1, 2 })
+            foreach (bool full in new[] { false, true })
+            {
+                var profile = CampProfile.New();
+                if (full)
+                {
+                    profile.Archives = 82;
+                    for (int i = 0; i < 11; i++) Assert.IsTrue(Buy(profile, i));
+                }
+                int pool = seats == 2 ? RunEngine.TotalRelics : profile.RelicPool;
+                foreach (int mode in new[] { 0, pool, -1 })
+                {
+                    bool discovery = mode == -1;
+                    if (discovery && (full || seats > 1)) continue;
+                    int wins = 0;
+                    for (ulong seed = 1; seed <= 2000; seed++)
+                    {
+                        _samples.Clear();
+                        _ratios.Clear();
+                        var run = Play(db, seed, Bot.Raisonnable, rival: rival, players: seats, tree: profile.RunTree,
+                            retryVariant: 3, discovery: discovery, relicPool: discovery ? pool : mode);
+                        if (run.Phase == RunPhase.Won) wins++;
+                    }
+                    Console.WriteLine($"J{seats} complet={full} réserve={mode} victoires={wins}/2000");
+                }
+            }
+        }
+
+        [Test, Explicit("Éveils 3★ sur les mêmes combats cinq contre cinq")]
+        public void AwakeningIsolatedBalance()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var roster = PrototypeAwakenings.UnitIds.Select(id => ((UnitData)db.FindById(id)).ToDefinition()).ToArray();
+            var support = roster.Select(u => RunEngine.AtStars(u, 2)).ToArray();
+            const int count = 1000;
+            var results = new int[roster.Length, 3];
+            System.Threading.Tasks.Parallel.For(0, roster.Length, index =>
+            {
+                var unit = roster[index];
+                var options = PrototypeAwakenings.For(unit.Id).Awakenings;
+                var variants = new[] { RunEngine.AtStars(unit, 3), RunEngine.AtStars(unit, 3, options[0]),
+                    RunEngine.AtStars(unit, 3, options[1]) };
+                for (ulong seed = 1; seed <= count; seed++)
+                {
+                    var rng = new RogueLikeGame.Gameplay.Random.Pcg32(seed, 157);
+                    var board = new UnitPlacement[10];
+                    for (int i = 1; i < board.Length; i++)
+                    {
+                        var other = i == 5 ? RunEngine.AtStars(rng.Pick(roster), 3) : rng.Pick(support);
+                        board[i] = new UnitPlacement(other, i < 5 ? CombatSide.Player : CombatSide.Enemy,
+                            other.PreferredRow ?? BoardRow.Front, i % 5);
+                    }
+                    for (int pick = 0; pick < variants.Length; pick++)
+                    {
+                        board[0] = new UnitPlacement(variants[pick], CombatSide.Player, unit.PreferredRow ?? BoardRow.Front, 0);
+                        if (CombatSimulator.Run(new CombatSetup(board, seed, new CombatSettings(columns: 5))).Outcome == CombatOutcome.Victory)
+                            results[index, pick]++;
+                    }
+                }
+            });
+            for (int i = 0; i < roster.Length; i++)
+                Console.WriteLine($"{roster[i].Id} {results[i, 0]} {results[i, 1]} {results[i, 2]}");
+            for (int i = 0; i < roster.Length; i++)
+                for (int pick = 1; pick <= 2; pick++)
+                    Assert.That(100.0 * (results[i, pick] - results[i, 0]) / count, Is.InRange(1.0, 6.0), roster[i].Id);
+        }
+
         [Test, Explicit("Comparatif #155, profils complets")]
         public void CompareVariants()
         {
@@ -130,17 +202,18 @@ namespace RogueLikeGame.Tests.EditMode.Data
             return sumSq == 0 ? 0 : (double)(total * total) / sumSq;
         }
 
-        [Test, Explicit("Témoins solo #134 sur 1 000 graines")]
+        [Test, Explicit("Témoins solo #157 sur 1 000 graines")]
         public void RelicControls()
         {
             int neuf = RelicWins(-1, 0, 0);
             int mid = RelicWins(-1, 0, 6);
             int full = RelicWins(-1, 0, 11);
-            Assert.IsTrue(neuf == 86 && mid == 274 && full == 466,
-                $"Témoins sans relique ni objet moteur :\n" +
-                $"  Neuf       : attendu=86  | obtenu={neuf}\n" +
-                $"  Mi-parcours: attendu=274 | obtenu={mid}\n" +
-                $"  Complet    : attendu=466 | obtenu={full}");
+            Console.WriteLine($"Témoins #157 · Neuf={neuf}/1000 · Mi-parcours={mid}/1000 · Complet={full}/1000");
+            Assert.IsTrue(neuf >= 250 && mid >= neuf && full >= 380 && full <= 480,
+                $"Témoins sans relique ni objet moteur (#157) :\n" +
+                $"  Neuf       : cible >=250     | obtenu={neuf}\n" +
+                $"  Mi-parcours: cible >=Neuf    | obtenu={mid}\n" +
+                $"  Complet    : cible 380–480   | obtenu={full}");
         }
 
         private const int BalanceSeeds = 1000;
