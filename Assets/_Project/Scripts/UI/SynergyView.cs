@@ -13,6 +13,11 @@ namespace RogueLikeGame.UI
         /// <summary>Nombre de paliers atteints (0 = entamée seulement).</summary>
         public int Reached { get; }
         public IReadOnlyList<UnitDefinition> Members { get; }
+        // Une boussole peut doubler le bonus d’une seule pierre.
+        public int StonePoints => Count - Members.Count;
+        public string Contribution => UiText.T("ui.synergy.source",
+            UiText.T(Members.Count == 1 ? "ui.synergy.single" : "ui.synergy.units", Members.Count),
+            UiText.T(StonePoints == 1 ? "ui.synergy.stone" : "ui.synergy.stones", StonePoints));
         public bool Active => Reached > 0;
         public bool Maxed => Reached == Data.Tiers.Count;
         /// <summary>Palier visé : le prochain, ou le dernier quand tout est atteint.</summary>

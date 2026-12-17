@@ -62,34 +62,58 @@ namespace RogueLikeGame.UI
         private string FusionDetail(string id)
         {
             int need = Assisted(id) ? 2 : 3;
-            string pair = Assisted(id) ? " · Fusion assistée par deux" : "";
-            string ally = AllyCopies(id) > 0 ? $" · Allié {AllyCopies(id)} (relais)" : "";
+            string pair = Assisted(id) ? " · " + T("ui.shop.pair") : "";
+            string ally = AllyCopies(id) > 0 ? " · " + T("ui.shop.relay", AllyCopies(id)) : "";
             return $"1★ {RunEngine.OwnedCopies(Player, id)}/{need} · 2★ {RunEngine.OwnedCopies(Player, id, 2)}/{(State.PairStars ? 2 : need)}" +
-                $" · Réserve {Remaining(id)}{pair}{ally}";
+                " · " + T("ui.shop.reserve", Remaining(id)) + pair + ally;
         }
 
-        private void OfferFusion(VisualElement card, string id)
+        // La carte ne montre qu’une conséquence. Le détail reste exhaustif, y compris à crédit.
+        private (int stars, string marker, string icon, string detail) OfferEffects(string id, UnitDefinition unit, int cost)
         {
+            var effects = new List<string>();
             bool assisted = Assisted(id);
             int stars = RunEngine.FusionStarsOnBuy(Player, id, assisted, State.PairStars);
-            int ally = AllyCopies(id);
-            string count = $"{RunEngine.OwnedCopies(Player, id)}/{(assisted ? 2 : 3)}";
+            int copies = RunEngine.OwnedCopies(Player, id);
             int doubles = RunEngine.OwnedCopies(Player, id, 2);
-            if (doubles > 0 && !_mobile)
-                count += $"  2★{doubles}/{(assisted || State.PairStars ? 2 : 3)}";
-            bool compact = _mobile || doubles > 0 && ally > 0;
-            string stock = compact ? "R" : "Rés. ";
-            string partner = ally == 0 ? "" : compact ? $" A{ally}" : $" · Allié {ally}";
-            var counter = Text(card, $"{count} · {stock}{Remaining(id)}{partner}", "fusionCount center");
-            counter.pickingMode = PickingMode.Ignore;
-            counter.EnableInClassList("assisted", assisted);
+            string marker = null, icon = null;
+            if (stars > 0)
+            {
+                marker = T(_mobile ? "ui.shop.fusionShort" : "ui.shop.fusion", stars);
+                effects.Add(T("ui.shop.fusion", stars));
+            }
+            else if (copies > 0) marker = $"{copies}/{(assisted ? 2 : 3)}";
+            else if (doubles > 0) marker = $"2★ {doubles}/{(assisted || State.PairStars ? 2 : 3)}";
+            if (OnCredit(cost))
+            {
+                effects.Add(T("ui.shop.credit"));
+                marker ??= T("ui.shop.credit");
+            }
+            foreach (var (family, threshold) in DeploymentBonuses(unit))
+            {
+                effects.Add(T("ui.shop.deploy", FamilyName(family), threshold));
+                if (marker != null) continue;
+                marker = T("ui.shop.tier", threshold);
+                icon = FamilyIcon(family);
+            }
+            if (marker == null && AllyCopies(id) > 0) marker = T(_mobile ? "ui.shop.partner" : "ui.shop.ally");
+            return (stars, marker, icon, string.Join(" · ", effects));
+        }
+
+        private void OfferFusion(VisualElement card, string id, int stars, string marker, string icon)
+        {
+            if (marker != null)
+            {
+                var footer = Box(card, "row offerEffect");
+                footer.pickingMode = PickingMode.Ignore;
+                if (icon != null) Icon(footer, icon);
+                var counter = Text(footer, marker, "fusionCount center");
+                counter.pickingMode = PickingMode.Ignore;
+                counter.EnableInClassList("assisted", stars > 0);
+            }
             if (stars > 0)
             {
                 card.AddToClassList("fusion");
-                var label = Box(card, "row fusionLabel");
-                label.pickingMode = PickingMode.Ignore;
-                StarRow(label, stars, 2);
-                Text(label, "!", "gold bang");
                 if (!_reduced)
                     ScheduleGuarded(card, () => card.EnableInClassList("glow", Mathf.Repeat(Time.unscaledTime, 1) < .5f)).Every(100);
             }

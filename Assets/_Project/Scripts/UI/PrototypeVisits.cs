@@ -49,7 +49,13 @@ namespace RogueLikeGame.UI
         };
 
         public static string ActionLabel(RunEngine engine, RunState state) => engine.HasCombat(state)
-            ? "Combattre · " + RoomName(Current(engine, state))
+            ? UiText.T(Current(engine, state) switch
+            {
+                RoomKind.Elite => "ui.ready.elite",
+                RoomKind.MiniBoss => "ui.ready.guardian",
+                RoomKind.FinalBoss => "ui.ready.duke",
+                _ => "ui.ready.button"
+            })
             : "Continuer vers " + Destination(engine, state);
 
         // Même une sortie unique doit être visible après une visite (ex. Marchand → Gardien).

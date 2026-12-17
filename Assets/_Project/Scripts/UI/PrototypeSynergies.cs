@@ -142,8 +142,9 @@ namespace RogueLikeGame.UI
 
         private void Families(VisualElement main)
         {
-            _synergyList = Add(main, new ScrollView(ScrollViewMode.Vertical)
-                { verticalScrollerVisibility = ScrollerVisibility.Hidden }, "rail");
+            var rail = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Auto };
+            _synergyList = Add(main, rail, "rail");
+            ScrollOnFocus(rail);
         }
 
         private void RefreshSynergies()
@@ -173,6 +174,7 @@ namespace RogueLikeGame.UI
         {
             var row = Add(_synergyList, HudControls.Synergy("", line.Count, line.Goal, line.Reached, null, line.Data.Tiers.Count), "railBadge");
             row.clicked += () => _audio.Play(Sound.UiClick);
+            row.EnableInClassList("nearTier", !line.Maxed && line.Goal == line.Count + 1);
             _familyRows[line.Data] = row;
             row.ElementAt(0).RemoveFromHierarchy();
             Icon(row, FamilyIcon(line.Data));
@@ -197,17 +199,23 @@ namespace RogueLikeGame.UI
         {
             var heading = Box(_tip, "row");
             Icon(heading, FamilyIcon(line.Data));
-            Text(heading, UiText.Name("synergy." + line.Data.Id + ".name", line.Data.DisplayName) + $"  {line.Count}/{line.Goal}", "gold");
+            Text(heading, UiText.Name("synergy." + line.Data.Id + ".name", line.Data.DisplayName) + $"  {line.Count}/{line.Goal}", "gold grow wrap");
             if (line.Data.Id == "prismatiques")
             {
                 int colors = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers())
                     .Count(x => x.Active && x.Data != line.Data);
                 Text(_tip, T("ui.synergy.colors", System.Math.Min(6, colors)), "detail");
             }
-            for (int i = 0; i < line.Data.Tiers.Count; i++)
+            if (line.StonePoints > 0) Text(_tip, line.Contribution, "detail wrap");
+            // Effet courant et prochain objectif avant le rappel des autres paliers.
+            foreach (int i in Enumerable.Range(0, line.Data.Tiers.Count)
+                .OrderBy(i => i == line.Reached - 1 ? 0 : i == line.Reached ? 1 : 2))
             {
                 var tier = line.Data.Tiers[i];
-                Text(_tip, T("ui.synergy.tier", tier.Count, tier.Description), i < line.Reached ? "detail tierOn" : "detail tierOff");
+                string description = T("ui.synergy.tier", tier.Count, tier.Description);
+                if (i == line.Reached - 1) Text(_tip, T("ui.synergy.active", description), "detail wrap tierOn");
+                else if (i == line.Reached) Text(_tip, T("ui.synergy.target", description), "detail wrap gold");
+                else Text(_tip, description, i < line.Reached ? "detail wrap tierOn" : "detail wrap muted");
             }
             if (line.Data.Races.Count > 0)
                 Text(_tip, T("ui.synergy.races", string.Join(", ", line.Data.Races.Select(r => UiText.Name("race." + r, r.ToString())))), "detail");
@@ -250,20 +258,18 @@ namespace RogueLikeGame.UI
             }).Every(16).Until(() => Time.unscaledTime - start > .52f);
         }
 
-        /// <summary>Icônes de famille d'une carte de l'étal ; mises en évidence si l'unité ferait progresser la famille.</summary>
-        private void FamilyBadges(VisualElement parent, UnitDefinition unit)
+        // Une promesse conditionnelle : c’est la pose, et non l’achat, qui active un palier.
+        private IEnumerable<(SynergyData family, int threshold)> DeploymentBonuses(UnitDefinition unit)
         {
             var deployed = DeployedDefinitions();
             var runes = RuneMembers();
-            // Une seule icône sur la carte, priorité au palier qui s'active.
-            var families = Synergies.Where(s => SynergyView.Belongs(s, unit)).ToList();
-            var boost = families.FirstOrDefault(s => SynergyView.Progresses(s, deployed, unit) &&
-                s.Tiers.Any(t => t.Count == 1 + deployed.Where(u => SynergyView.Belongs(s, u))
-                    .Select(u => u.Id).Distinct().Count() + runes.Count(u => SynergyView.Belongs(s, u))));
-            var family = boost ?? families.FirstOrDefault();
-            var badge = Box(parent, boost != null ? "row familyBadge boost" : "row familyBadge");
-            Icon(badge, family == null ? unit.Element.ToString() : FamilyIcon(family));
-            if (boost != null) Text(badge, "+1", "boostText");
+            foreach (var family in Synergies.Where(s => SynergyView.Progresses(s, deployed, unit)))
+            {
+                int count = deployed.Where(u => SynergyView.Belongs(family, u)).Select(u => u.Id).Distinct().Count();
+                if (family.Id != "dormeur") count += runes.Count(u => SynergyView.Belongs(family, u));
+                if (family.Tiers.Any(t => t.Count == count + 1))
+                    yield return (family, count + 1);
+            }
         }
     }
 }

@@ -12,7 +12,7 @@ namespace RogueLikeGame.UI
     public sealed partial class PrototypeGameController
     {
         private bool _shooting;
-        private Action _showOffer;
+        private Action _showOffer, _previewOffer;
 
         private static string _shotFolder;
 
@@ -47,7 +47,7 @@ namespace RogueLikeGame.UI
                     throw new InvalidOperationException($"Zone hors écran : {zone} {rect}");
                 foreach (var other in zones)
                     if (other != zone && other.worldBound.width > 0 && other.worldBound.height > 0 &&
-                        rect.Overlaps(other.worldBound))
+                        new Rect(rect.x + .5f, rect.y + .5f, rect.width - 1, rect.height - 1).Overlaps(other.worldBound)) // bords jointifs à la fraction de pixel près
                         throw new InvalidOperationException($"Chevauchement : {zone} et {other}");
             }
         }
@@ -221,6 +221,42 @@ namespace RogueLikeGame.UI
             if (drag && valid == 0) throw new InvalidOperationException("Aucune destination éclairée");
         }
 
+        private void CheckShopLayout()
+        {
+            if (_offerCards.Length != PlayerState.ShopSlots || _offerCards.Length != 6)
+                throw new InvalidOperationException("Six emplacements attendus.");
+            CheckZonesWithin(_shop.worldBound, _offerCards);
+            var upgrade = _shop.Query<Button>(className: "marketAction").ToList().Last();
+            var effect = upgrade.Q<Label>(className: "actionEffect");
+            if (effect == null || effect.isElided || Player.Rank < _session.Run.Engine.MaxRank &&
+                (effect.text != (RankGain > 0 ? UiText.T("ui.shop.place", RankGain) : UiText.T("ui.shop.improve")) ||
+                 upgrade.Q<Label>(className: "hudValue")?.text != Player.UpgradeCost.ToString()))
+                throw new InvalidOperationException("Effet ou coût du rang absent.");
+            if (_guide.Q<Label>(className: "teamLabel")?.text != UiText.T("ui.team.recruits") ||
+                _guide.Q<Label>(className: "hudBody")?.text != $"{Deployed}/{Capacity}")
+                throw new InvalidOperationException("Capacité de recrues incohérente.");
+            for (int i = 0; i < _offerCards.Length; i++)
+            {
+                var card = _offerCards[i];
+                string id = Player.Offers[i];
+                if (string.IsNullOrEmpty(id)) continue;
+                var surface = card.Q<Button>(className: "buySurface");
+                var price = surface.Q(className: "price");
+                var amount = price.Q<Label>(className: "hudValue");
+                if (amount.text != _session.Run.Engine.UnitPrice(State, Player, id).ToString() ||
+                    amount.worldBound.width <= 0 || card.ClassListContains("pinned") != Player.Locked[i])
+                    throw new InvalidOperationException("Prix ou verrou incorrect · " + id);
+                if (card.Q<Label>(className: "fusionCount")?.text.Contains("0/3") == true)
+                    throw new InvalidOperationException("Compteur vide sur une offre.");
+                if (_mobile) continue;
+                var padlock = card.Q<Button>(className: "padlock");
+                if (padlock == null || surface.Contains(padlock) || padlock.layout.width < 44 || padlock.layout.height < 44 ||
+                    surface.Q<Label>(className: "ribbon")?.text != DataFor(id).DisplayName)
+                    throw new InvalidOperationException("Nom ou cadenas indépendant absent · " + id);
+                CheckZonesWithin(card.worldBound, new VisualElement[] { amount, padlock, surface.Q(className: "ribbon") });
+            }
+        }
+
         private void CheckPreparationLayout()
         {
             CheckZones(_banner, _forecast, _menuButton.parent, _rival, _synergyList, _reserve, _shop, _guide);
@@ -365,6 +401,29 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
+                    if (name.StartsWith("169-2-") || name == "145-boutique") CheckShopLayout();
+                    if (name == "02g-synergies")
+                    {
+                        var first = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers()).First();
+                        if (first.StonePoints > 0 && !_tip.Query<Label>().ToList().Any(l => l.text == first.Contribution))
+                            throw new InvalidOperationException("Contribution des pierres absente.");
+                    }
+                    if (name.EndsWith("tutoriel-premier-achat") && !_banner.Query<Label>().ToList()
+                        .Any(l => !l.isElided && l.text.Contains(UiText.T(_mobile ? "tuto.touch.buy" : "tuto.01.buy"))))
+                        throw new InvalidOperationException("Consigne du premier achat absente.");
+                    if (name.EndsWith("budget-insuffisant") && (_purchase?.Q<Label>(className: "refusal") == null ||
+                        _purchase.Q<Button>(className: "primary").enabledSelf))
+                        throw new InvalidOperationException("Refus absent de l’aperçu.");
+                    if (name.EndsWith("double-alerte") && (!RelicUnworn || FreePlaces <= 0 || Bench == 0 ||
+                        _notice.text != ReadyWarning() || State.Phase != RunPhase.Preparation ||
+                        !_notice.ClassListContains("warning")))
+                        throw new InvalidOperationException("Confirmation commune absente.");
+                    if (name.EndsWith("fusion-verrouillage") && !_offerCards.Any(c => c.ClassListContains("pinned") &&
+                        c.ClassListContains("fusion")))
+                        throw new InvalidOperationException("Fusion verrouillée absente.");
+                    if (name.EndsWith("synergies-nombreuses") && (_familyRows.Count <= 7 ||
+                        ((ScrollView)_synergyList).verticalScroller.highValue <= 0))
+                        throw new InvalidOperationException("Le rail ne déborde pas.");
                     if (name.StartsWith("167-") || name == "04-combat") CheckQuietBoard(name);
                     if (name == "156-combat-terrain" && _timeline.childCount !=
                         CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 1).Count())
@@ -373,8 +432,8 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException("Ordre déplié sans portrait");
                     if (name == "146-plateau") CheckRestingUnits();
                     if (name == "160-fusion-compteur" && !_shop.Query<Label>(className: "fusionCount")
-                        .ToList().Any(l => l.text.StartsWith("2/3")))
-                        throw new InvalidOperationException("Compteur de fusion absent");
+                        .ToList().Any(l => l.text == UiText.T(_mobile ? "ui.shop.fusionShort" : "ui.shop.fusion", 3)))
+                        throw new InvalidOperationException("Fusion à trois étoiles absente");
                     if (name == "160-carte-xp" && _mapOverlay.Q(className: "mapXp") == null)
                         throw new InvalidOperationException("Gain d’XP absent");
                     if (name == "147-focus")
@@ -388,12 +447,18 @@ namespace RogueLikeGame.UI
                         !_definition.text.Contains(UiText.T("glossary.Mana"))))
                         throw new InvalidOperationException("Infobulle du glossaire absente");
                     if (name == "17-menu") CheckMenuLayout();
-                    if (name == "145-fiche" || name == "153-fiche")
+                    if (name == "145-fiche" || name == "153-fiche" || name.EndsWith("fiche-unite-720"))
                     {
                         var buy = _tip.Q<Button>(className: "unitBuy");
                         var close = _tip.Q<Button>(className: "unitClose");
                         if (!_tipPinned || buy == null || close == null || buy.isElided || _tip.worldBound.height <= 0)
                             throw new InvalidOperationException("Fiche épinglée ou commandes manquantes");
+                        string offer = Player.Offers.First(id => !string.IsNullOrEmpty(id));
+                        int cost = _session.Run.Engine.UnitPrice(State, Player, offer);
+                        if (_tip.Q<Label>(className: "reserveDetail")?.text.Contains(UiText.T("ui.shop.reserve", Remaining(offer))) != true ||
+                            buy.text != (cost == 0 ? UiText.T("ui.shop.free") : UiText.T("ui.shop.buy", cost)) ||
+                            close.layout.width < 44 || close.layout.height < 44)
+                            throw new InvalidOperationException("Réserve, prix de fiche ou fermeture incorrects");
                         if (name == "153-fiche" && (_tip.Q(className: "familyChip")?.Q<Image>() == null ||
                             _tip.Q(className: "comboChip")?.Query<Image>().ToList().Count != 2))
                             throw new InvalidOperationException("Icônes de famille ou de combinaison absentes");
@@ -406,10 +471,6 @@ namespace RogueLikeGame.UI
                     if (name == "153-bestiaire-detail" && (_session.Page.Q<Image>(className: "archivePortrait")?.image == null ||
                         _session.Page.Q<Label>(className: "archiveStory")?.text != UiText.Story(Heroes.Id(0), "bio")))
                         throw new InvalidOperationException("Portrait ou chronique absent du Bestiaire");
-                    if (name == "145-boutique")
-                        foreach (var card in _shop.Query<Button>(className: "buySurface").ToList())
-                            if (card.Q<Image>(className: "rangeGlyph")?.image == null)
-                                throw new InvalidOperationException("Portée absente sur une offre");
                     if (name == "01-titre" || name.StartsWith("169-1-ui-lot1-titre")) CheckTitleLayout(name);
                     if (name.StartsWith("139-") || name.StartsWith("169-1-ui-lot1-options")) CheckOptionsLayout(name);
                     if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
@@ -570,7 +631,7 @@ namespace RogueLikeGame.UI
                     {
                         var level = _session.Page.Q<Label>(className: "heroLevel");
                         var bar = _session.Page.Q(className: "heroFill");
-                        if (level == null || level.isElided || !level.text.Contains("Niv. 3") ||
+                        if (level == null || level.isElided || !level.text.Contains(UiText.T("ui.hero.level", 3)) ||
                             bar == null || bar.worldBound.width <= 0 ||
                             Mathf.Abs(bar.worldBound.width * 2 - bar.parent.worldBound.width) > 2)
                             throw new InvalidOperationException("Niveau ou progression du héros illisible");
@@ -837,9 +898,38 @@ namespace RogueLikeGame.UI
                 else PlayerPrefs.DeleteKey(TutorialKey);
             }
             yield return Capture("02a-peikko");
+            yield return Capture("169-2-ui-lot2-tutoriel-premier-achat");
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");
+            if (_mobile) yield return Capture("169-2-ui-lot2-boutique-compact");
+            else if (Screen.width == 1920 && Screen.height == 1080)
+                yield return Capture("169-2-ui-lot2-preparation-initiale-1080");
+            else if (Screen.width == 1280 && Screen.height == 720)
+            {
+                yield return Capture("169-2-ui-lot2-preparation-initiale-720");
+                _showOffer();
+                yield return Capture("169-2-ui-lot2-fiche-unite-720");
+                HideTip();
+            }
+            int budget = Player.Lueurs;
+            Player.Lueurs = 0;
+            RefreshPreparation(true);
+            yield return null;
+            _previewOffer();
+            yield return Capture("169-2-ui-lot2-boutique-budget-insuffisant");
+            Player.Lueurs = budget;
+            GiveUnit("brok", true, BoardRow.Front, 0);
+            var relic = new ItemInstance { InstanceId = State.NextItemId++, Id = "razolnilas" };
+            Player.Chest.Add(relic);
+            RefreshPreparation(true);
+            PressReady();
+            yield return Capture("169-2-ui-lot2-confirmation-combat-double-alerte");
+            PressReady();
+            if (_replay == null) { Fail("Deuxième appui sans combat"); yield break; }
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Prepare();
             for (int column = 0; column < RunEngine.ColumnsPerPlayer; column++)
                 foreach (var rank in new[] { BoardRow.Front, BoardRow.Back })
                     if (!Player.Units.Any(u => !u.OnBench && u.Column == column && u.Row == rank))
@@ -854,12 +944,20 @@ namespace RogueLikeGame.UI
             _lesson = Lesson.Off;
             Player.Rank = 6;
             GiveUnit("haraald", false, BoardRow.Front, 1);
-            GiveUnit("elena", false, BoardRow.Front, 2);
-            GiveUnit("rayat", false, BoardRow.Back, 1);
+            var elena = GiveUnit("elena", false, BoardRow.Front, 2);
+            var archer = GiveUnit("rayat", false, BoardRow.Back, 1);
             GiveUnit("simplepaul", false, BoardRow.Back, 2);
             GiveUnit("idole", false, BoardRow.Back, 3);
             GiveUnit("dagslys", false, BoardRow.Back, 4);
             Prepare();
+            yield return null;
+            elena.Id = "porte";
+            archer.Id = "crocs";
+            RefreshPreparation(true);
+            yield return Capture("169-2-ui-lot2-synergies-nombreuses");
+            elena.Id = "elena";
+            archer.Id = "rayat";
+            RefreshPreparation(true);
             yield return null;
             foreach (var shot in new[] { ("ordre", "151-familles-paliers"), ("prismatiques", "151-prismatique"),
                 ("dormeur", "151-legendaire-trait") })
@@ -949,11 +1047,12 @@ namespace RogueLikeGame.UI
             RefreshPreparation(true);
             yield return null;
             _showOffer();
+            _tip.Q<Foldout>(className: "unitMore").value = true;
             yield return Capture("153-fiche");
             HideTip();
             Player.Offers[0] = savedOffer;
             RefreshPreparation(true);
-            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);
+            int slot = Array.FindIndex(Player.Offers, id => !string.IsNullOrEmpty(id) && PurchaseError(id, _session.Run.Engine.UnitPrice(State, Player, id)) == CommandError.None);
             if (slot < 0) { Application.Quit(1); yield break; }
             Send(Command.Buy(0, State.Round, slot, Player.Offers[slot]));
             if (_session.Selected == null) { Application.Quit(1); yield break; }
@@ -1149,6 +1248,7 @@ namespace RogueLikeGame.UI
             Place("brikk", 7);
             Prepare();
             yield return capture("03d-camera-duo");
+            yield return capture("169-2-ui-lot2-preparation-duo");
             void Dismiss()
             {
                 _session.Page.parent.Q(className: "veil")?.RemoveFromHierarchy();
@@ -1250,7 +1350,7 @@ namespace RogueLikeGame.UI
                 _session.Run.Engine.AdvanceRival(State, round + 1);
                 State.Rival.Votes[0] = "01232"[round] - '0';
                 Prepare();
-                string expected = round == 3 ? "Combattre · Combat" : "Continuer vers Combat";
+                string expected = round == 3 ? UiText.T("ui.ready.button") : "Continuer vers Combat";
                 if (_guide.Q<Label>(className: "readyCaption")?.text != expected)
                     throw new InvalidOperationException("Action attendue : " + expected);
                 yield return capture(round == 3 ? "164b-bouton-combattre" : "164b-bouton-continuer");
@@ -1680,6 +1780,9 @@ namespace RogueLikeGame.UI
                 if (unit.Id == unitId) cell.AddToClassList("kin");
             yield return capture("02b2-fusion-boutique");
             yield return capture("160-fusion-compteur");
+            Send(Command.ToggleLock(0, State.Round, slot));
+            yield return capture("169-2-ui-lot2-boutique-fusion-verrouillage");
+            Send(Command.ToggleLock(0, State.Round, slot));
             Send(Command.Buy(0, State.Round, slot, unitId));
             if (_fusionOverlay == null) { Application.Quit(1); yield break; }
             _holdFusionShot = true;

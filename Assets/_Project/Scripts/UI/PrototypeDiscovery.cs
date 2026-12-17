@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using RogueLikeGame.Gameplay.Run;
 using UnityEngine.UIElements;
 
@@ -9,7 +11,7 @@ namespace RogueLikeGame.UI
     {
         private VisualElement _discoveryBanner;
         private IVisualElementScheduledItem _discoveryTimer;
-        private readonly Queue<DiscoveryBanner> _discoveryQueue = new Queue<DiscoveryBanner>();
+        private readonly Queue<(string Tag, string Title, string Body)> _discoveryQueue = new();
 
         private void ClearDiscoveryBanner()
         {
@@ -34,10 +36,13 @@ namespace RogueLikeGame.UI
         private void ShowNextDiscoveryBanner()
         {
             if (_discoveryBanner != null || _discoveryQueue.Count == 0 || _session.Page == null) return;
-            ShowDiscoveryBanner(_discoveryQueue.Dequeue(), autoHide: true);
+            ShowDiscoveryBanner(_discoveryQueue.Dequeue());
         }
 
-        private void ShowDiscoveryBanner(DiscoveryBanner banner, bool autoHide = true)
+        private void ShowDiscoveryBanner(DiscoveryBanner banner, bool autoHide = true) =>
+            ShowDiscoveryBanner((banner.Tag, banner.Title, banner.Body), autoHide);
+
+        private void ShowDiscoveryBanner((string Tag, string Title, string Body) banner, bool autoHide = true)
         {
             ClearDiscoveryBanner();
             if (_session.Page == null) return;
@@ -59,13 +64,34 @@ namespace RogueLikeGame.UI
             var profile = ReadCamp();
             if (profile == null || !DiscoveryBanners.TryConsume(profile, topic, out var banner)) return;
             WriteCamp(profile);
-            _discoveryQueue.Enqueue(banner);
+            _discoveryQueue.Enqueue((banner.Tag, banner.Title, banner.Body));
             ShowNextDiscoveryBanner();
+        }
+
+        // Conseils d’interface locaux, indépendants du profil de campagne et du réseau.
+        private void PreparationHint(string topic)
+        {
+            string key = "Manor.Preparation.Seen." + topic;
+            if (PlayerPrefs.GetInt(key) != 0) return;
+            PlayerPrefs.SetInt(key, 1);
+            _discoveryQueue.Enqueue((DiscoveryBanners.TagLabel, UiText.T("ui.learn." + topic + ".title"),
+                UiText.T("ui.learn." + topic + ".body")));
         }
 
         private void CheckPreparationDiscovery()
         {
             if (_shooting || State == null) return;
+            if (_lesson == Lesson.Off)
+            {
+                if (Player.Rank > 1) PreparationHint("rank");
+                if (State.HeroLevel > 1) PreparationHint("level");
+                if (Player.Locked.Any(held => held) && !Player.Pacts.Contains(Pact.Deposit)) PreparationHint("lock");
+                if (Player.Units.Any(u => !u.Hero && u.Stars == 1 && RunEngine.OwnedCopies(Player, u.Id) == 2))
+                    PreparationHint("pair");
+                if (Player.Offers.Any(id => !string.IsNullOrEmpty(id) &&
+                    RunEngine.FusionStarsOnBuy(Player, id, Assisted(id), State.PairStars) > 0))
+                    PreparationHint("fusion");
+            }
             foreach (var topic in DiscoveryBanners.PreparationTopics(_terrain, DeployedDefinitions()))
                 TriggerDiscovery(topic);
             if (_discoveryBanner == null && _discoveryQueue.Count > 0) ShowNextDiscoveryBanner();

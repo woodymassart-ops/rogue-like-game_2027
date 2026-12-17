@@ -348,18 +348,19 @@ namespace RogueLikeGame.UI
             var hud = Box(_session.Page, "row resources");
             if (preparing)
             {
-                var veil = Box(hud, "hudChip");
+                var strip = Box(hud, "row resourceStrip");
+                var veil = Box(strip, "hudChip");
                 Icon(veil, "Veil");
                 veil.Add(HudControls.Number(State.Veil.ToString()));
-                var money = Box(hud, "hudChip purse");
+                var money = Box(strip, "hudChip purse");
                 Icon(money, "Light");
                 money.Add(_wallet = HudControls.Number(""));
                 _upkeep = Box(hud, "hudChip upkeep");
                 _upkeep.Add(_upkeepLabel = HudControls.Number(""));
-                Tooltip(_upkeep, false, false, () => Text(_tip, T("ui.hud.upkeep",
+                Tooltip(_upkeep, true, false, () => Text(_tip, T("ui.hud.upkeep",
                     RunEngine.UpkeepUnits(State, Player), RivalTables.DuoUpkeep, RivalTables.ProtectedIncome), "detail"));
-                Tooltip(veil, false, false, () => Text(_tip, T("ui.hud.veil", State.Veil) + " · " +
-                    T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail"));
+                Tooltip(strip, true, false, () => Text(_tip, T("ui.hud.veil", State.Veil) + " · " +
+                    T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail wrap"));
                 _forecastHelp = !_shooting && PlayerPrefs.GetInt(ForecastSeenKey) == 0;
             }
             if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
@@ -401,7 +402,9 @@ namespace RogueLikeGame.UI
         private string HeroLevelText()
         {
             // XP détaillée dans l'info-bulle : la ligne du haut est pleine en 720p.
-            return State.HeroXp == RunState.MaxHeroXp ? $"Niv. {State.HeroLevel} MAX" : $"Niv. {State.HeroLevel}";
+            string level = T(_mobile && State.Determination > 0 ? "ui.hero.short" :
+                State.HeroXp == RunState.MaxHeroXp ? "ui.hero.max" : "ui.hero.level", State.HeroLevel);
+            return State.Players.Length == 2 ? T("ui.team.seat", Me + 1, level) : level;
         }
 
         private Label _wallet, _upkeepLabel, _heroLevel;
@@ -425,7 +428,7 @@ namespace RogueLikeGame.UI
             else if (_banner.ClassListContains("roundPlate"))
             {
                 var title = Box(_banner, "row");
-                if (!_mobile || State.Determination == 0) Text(title, "Round", "title");
+                if (!_mobile) Text(title, "Round", "title");
                 title.Add(HudControls.Number($"{State.Round}/{_session.Run.Engine.FinalRound}"));
                 HeroProgress(title);
                 if (State.Determination > 0)
@@ -492,6 +495,13 @@ namespace RogueLikeGame.UI
                     RefreshPreparation(false);
                 }
                 _audio.Play(Sound.ShopDenied);
+                if (command.Kind == CommandKind.BuyUnit && command.Slot >= 0 && command.Slot < _offerCards.Length)
+                {
+                    HideTip();
+                    ShopFeedback(_offerCards[command.Slot], result.Code == CommandError.ChestFull
+                        ? result.Error : Preparation.Error(result.Code));
+                    return;
+                }
                 _notice.text = result.Code is CommandError.ChestFull or CommandError.Item or CommandError.ItemSlot
                     or CommandError.Ally or CommandError.Relic ? result.Error : Preparation.Error(result.Code);
                 return;
@@ -508,6 +518,7 @@ namespace RogueLikeGame.UI
             _audio.CommandSound(command.Kind, fusionStars);
             if (command.Kind == CommandKind.ToggleLock)
                 _audio.Play(Player.Locked[command.Slot] ? Sound.ShopLock : Sound.ShopUnlock);
+            _readyConfirmation = default;
             _session.Selected = null;
             if (command.Kind == CommandKind.BuyUnit)
             {
@@ -541,11 +552,21 @@ namespace RogueLikeGame.UI
                     _dropTime = Time.unscaledTime;
                 }
                 RefreshPreparation(command.Kind != CommandKind.EquipRelic && command.Kind != CommandKind.ChooseRelic);
+                if (command.Kind == CommandKind.LevelUpOutpost)
+                    _shop.Query<Button>(className: "marketAction").ToList().Last().Focus();
+                if (command.Kind == CommandKind.BuyUnit && _session.Selected?.OnBench == true)
+                    _unitCells.Find(x => x.unit == _session.Selected).cell?.Focus();
+                if (command.Kind == CommandKind.ToggleLock)
+                {
+                    var card = _offerCards[command.Slot];
+                    ShopFeedback(card, T(Player.Locked[command.Slot] ? "ui.shop.held" : "ui.shop.released"));
+                    card.Q<Button>(className: _mobile ? "buySurface" : "padlock")?.Focus();
+                }
                 if (result.Fusions.Count > 0) PlayFusion(result.Fusions.Last());
                 else if (purchase.HasValue && _session.Selected?.OnBench == true)
                     FlyPurchase(purchase.Value, _session.Selected.InstanceId);
                 if (_session.Run.Remote && Player.Ready) _session.Page.SetEnabled(false);
-                if (handover) _notice.text = $"Joueur {Me + 1}, à toi ! Ton allié est prêt.";
+                if (handover) _notice.text = T("ui.team.handover", Me + 1);
             }
         }
 
@@ -773,15 +794,14 @@ namespace RogueLikeGame.UI
                 State.Rival.DoorConfirmations == 3 && string.IsNullOrEmpty(_notice.text))
                 _notice.text = $"Carte · Moi : salle {State.Rival.Votes[Me] + 1} · Allié : salle {State.Rival.Votes[1 - Me] + 1}";
             var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
-            string caption = Player.Ready ? "En attente…" :
-                _session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed ? "Confirmer la porte" :
+            string caption = Player.Ready ? T("ui.ready.wait") :
+                _session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed ? T("ui.ready.door") :
                 VisitFlow.ActionLabel(_session.Run.Engine, State);
             Text(ready, caption, "readyCaption");
-            if (State.Round >= 8 && (!_mobile || FreePlaces == 0))
-                Text(ready, _mobile ? "Fusion ×2\ncommunes" : "Communes · fusion par 2", "fusionReminder center");
-            if (FreePlaces > 0 && _session.Run.Engine.HasCombat(State))
-                Text(ready, _mobile ? (FreePlaces == 1 ? "1 libre" : $"{FreePlaces} libres") :
-                    FreePlaces == 1 ? "1 place libre" : $"{FreePlaces} places libres", "freePlaces");
+            if (_readyConfirmation.player == Player && _readyConfirmation.round == State.Round &&
+                _readyConfirmation.warning == ReadyWarning() && string.IsNullOrEmpty(_notice.text))
+                ShowReadyWarning(_readyConfirmation.warning);
+            else _readyConfirmation = default;
             ready.SetEnabled(!Player.Ready && !Player.RelicPending && !awakening && (_lesson == Lesson.Off || _lesson == Lesson.Ready || NoBudget));
             if (!guiding && ready.enabledSelf && active == Step.Ready && !_reduced)
                 ScheduleGuarded(ready, () => ready.style.opacity = .85f + .15f * Mathf.Cos(Time.unscaledTime * 5)).Every(50);
@@ -876,43 +896,66 @@ namespace RogueLikeGame.UI
             cell.RegisterCallback<PointerLeaveEvent>(_ => StopAim());
         }
 
+        private bool OnCredit(int cost) => cost > 0 && Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
+            string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
+
+        private CommandError PurchaseError(string id, int cost) =>
+            Preparation.Purchase(OnCredit(cost) ? cost : Player.Lueurs, cost, Bench,
+                RunEngine.OwnedCopies(Player, id) + (Assisted(id) ? 1 : 0));
+
+        private void ShopFeedback(VisualElement anchor, string message)
+        {
+            _shop.Q(className: "shopFeedback")?.RemoveFromHierarchy();
+            var label = Text(_shop, message, "shopFeedback wrap center");
+            label.pickingMode = PickingMode.Ignore;
+            // Une relance ou un verrouillage reconstruit les cartes avant la mise en page.
+            label.schedule.Execute(() =>
+            {
+                float center = _shop.WorldToLocal(anchor.worldBound.center).x;
+                label.style.left = Mathf.Clamp(center - label.layout.width / 2, 0, _shop.layout.width - label.layout.width);
+            });
+            label.schedule.Execute(label.RemoveFromHierarchy).StartingIn(2800);
+        }
+
         private void Shop()
         {
             RecordDiscoveries(Player.Offers.Concat(Player.Units.Select(u => u.Id)));
-            _showOffer = null;
+            _showOffer = _previewOffer = null;
+            VisualElement lastPressed = null;
             var bar = Box(_shop, "marketActions");
-            void Guard(Button button, CommandError error)
-            {
-                if (error == CommandError.None) return;
-                button.SetEnabled(false);
-                button.parent.RegisterCallback<PointerDownEvent>(e =>
-                {
-                    if (button.worldBound.Contains(e.position)) _audio.Play(Sound.ShopDenied);
-                }, TrickleDown.TrickleDown);
-                string message = Preparation.Error(error);
-                Tooltip(button, false, false, () => Text(_tip, message, "detail"));
-                button.tooltip = message;
-            }
             void ActionPrice(string symbol, string label, int price, Action action, CommandError error, string help)
             {
-                var button = Click(bar, "", action, "marketAction", quiet: true);
-                Glyph(button, symbol);
-                if (!_mobile) Text(button, label, "grow");
+                string reason = error == CommandError.None ? null : Preparation.Refusal(error, price, Player.Lueurs);
+                var button = Click(bar, "", () =>
+                {
+                    if (reason == null) action();
+                    else { _audio.Play(Sound.ShopDenied); ShopFeedback(bar, reason); }
+                }, "marketAction secondary", quiet: true);
+                button.EnableInClassList("unavailable", reason != null);
+                if (!_mobile || symbol == "dice") Glyph(button, symbol);
+                if (_mobile && symbol == "rankUp") button.AddToClassList("compactRank");
+                if (!_mobile || symbol != "dice") Text(button, label, _mobile ? "actionEffect" : "grow actionEffect");
                 if (price >= 0)
                 {
-                    if (!_mobile) Icon(button, "Light");
-                    button.Add(HudControls.Number(price.ToString()));
+                    var amount = Box(button, "row actionPrice");
+                    if (!_mobile || symbol != "dice") Icon(amount, "Light");
+                    amount.Add(HudControls.Number(price.ToString()));
                 }
-                Guard(button, error);
-                if (error == CommandError.None) Tooltip(button, false, false, () => Text(_tip, help, "detail"));
+                var show = Tooltip(button, false, false, () =>
+                {
+                    Text(_tip, help, "detail wrap");
+                    if (reason != null) Text(_tip, reason, "gold wrap");
+                });
+                button.RegisterCallback<FocusEvent>(_ => { if (!_mobile && !_shooting && !_tipPinned && _purchase == null) show(); });
             }
-            ActionPrice("dice", "Relancer", Player.RerollPrice, () => Send(Command.Reroll(Me, State.Round)),
+            ActionPrice("dice", T("ui.shop.roll"), Player.RerollPrice, () => Send(Command.Reroll(Me, State.Round)),
                 Preparation.Refresh(Player.RerollPrice == 0 ? 1 : Player.Lueurs, Player.Locked.All(x => x)), T("ui.shop.reroll", Player.RerollPrice));
             bool max = Player.Rank >= _session.Run.Engine.MaxRank;
-            ActionPrice("rankUp", max ? "Rang max" : $"Rang {Player.Rank}", max ? -1 : Player.UpgradeCost,
+            string effect = max ? T("ui.shop.rankMax") : RankGain > 0
+                ? T("ui.shop.place", RankGain) : T("ui.shop.improve");
+            ActionPrice("rankUp", effect, max ? -1 : Player.UpgradeCost,
                 () => Send(Command.LevelUpOutpost(Me, State.Round)),
-                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _session.Run.Engine.MaxRank),
-                "Agrandir l’avant-poste");
+                Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _session.Run.Engine.MaxRank), LockText());
             var row = Box(_shop, "row marketCards");
             _offerCards = new VisualElement[Player.Offers.Length];
             for (int i = 0; i < Player.Offers.Length; i++)
@@ -926,14 +969,16 @@ namespace RogueLikeGame.UI
                 int cost = _session.Run.Engine.UnitPrice(State, Player, id);
                 var def = data.ToDefinition();
                 card.AddToClassList(baseCost switch { 1 => "common", 2 => "uncommon", 3 => "rare", 4 => "epic", _ => "legendary" });
-                bool credit = cost > 0 && Player.Pacts.Contains(Pact.Credit) && Player.Debt == 0 &&
-                    string.IsNullOrEmpty(Player.FirstPurchase) && State.Round < _session.Run.Engine.FinalRound;
-                var error = Preparation.Purchase(credit ? cost : Player.Lueurs, cost, Bench,
-                    Player.Units.Count(x => !x.Hero && x.Id == id && x.Stars == 1) + (Assisted(id) ? 1 : 0));
+                var error = PurchaseError(id, cost);
+                string refusal = error == CommandError.None ? null : Preparation.Refusal(error, cost, Player.Lueurs);
+                var (stars, marker, familyIcon, effectText) = OfferEffects(id, def, cost);
+                string buyLabel = cost == 0 ? T("ui.shop.free") : T("ui.shop.buy", cost);
+                bool deposit = Player.Pacts.Contains(Pact.Deposit);
+                string lockHelp = T(deposit ? "ui.shop.deposit" : Player.Locked[slot] ? "ui.shop.release" : "ui.shop.keep");
                 void Purchase()
                 {
                     if (error == CommandError.None) Send(Command.Buy(Me, State.Round, slot, id));
-                    else { _notice.text = Preparation.Error(error); _audio.Play(Sound.ShopDenied); }
+                    else { ShopFeedback(card, refusal); _audio.Play(Sound.ShopDenied); }
                 }
                 void Preview()
                 {
@@ -941,13 +986,18 @@ namespace RogueLikeGame.UI
                     _raisedOffer = card;
                     card.AddToClassList("raisedOffer");
                     _purchase = Box(_session.Page, "purchase");
-                    Text(_purchase, data.DisplayName, "gold");
-                    Text(_purchase, FusionDetail(id), "detail wrap");
-                    Text(_purchase, ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
+                    var details = Add(_purchase, new ScrollView(ScrollViewMode.Vertical), "purchaseDetails");
+                    Text(details, data.DisplayName, "gold");
+                    var range = UiText.AttackRange(def.Offensive.Targeting);
+                    if (refusal != null) Text(details, refusal, "detail wrap refusal");
+                    if (effectText.Length > 0) Text(details, effectText, "gold wrap");
+                    Text(details, FusionDetail(id), "detail wrap");
+                    Text(details, range.Label + " · " + ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
                         "ui.board.front" : "ui.board.back"), "detail");
-                    if (error != CommandError.None) Text(_purchase, Preparation.Error(error), "detail");
+                    if (deposit || Player.Locked[slot]) Text(details, T(deposit ? "ui.shop.deposit" : "ui.shop.held"), "detail wrap");
+                    Text(details, T(_mobile ? "ui.shop.touchInspect" : "ui.shop.inspect"), "muted detail");
                     var actions = Box(_purchase, "row");
-                    Click(actions, cost == 0 ? "Offert" : $"Acheter {cost}", Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
+                    Click(actions, buyLabel, Purchase, "primary grow", quiet: true).SetEnabled(error == CommandError.None);
                     Click(actions, T(Player.Locked[slot] ? "ui.shop.unlock" : "ui.shop.lock"),
                         () => Send(Command.ToggleLock(Me, State.Round, slot)), "grow", quiet: true).SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
                     actions.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf)?.Focus();
@@ -961,43 +1011,50 @@ namespace RogueLikeGame.UI
                 }
                 var buy = Click(card, "", Preview, "buySurface", quiet: !_mobile);
                 var inspect = Inspect(buy, def, preview: id,
-                    note: error == CommandError.None ? null : Preparation.Error(error),
+                    note: refusal,
                     purchase: Purchase, canBuy: error == CommandError.None);
                 buy.RegisterCallback<PointerDownEvent>(e =>
                 {
-                    if (!_mobile && e.button == 0 && e.clickCount == 2) { HideTip(); Purchase(); e.StopPropagation(); }
+                    if (_mobile || e.pointerType != UnityEngine.UIElements.PointerType.mouse || e.button != 0) return;
+                    bool doubleClick = e.clickCount == 2 && lastPressed == buy;
+                    lastPressed = buy;
+                    if (!doubleClick) return;
+                    HideTip();
+                    Purchase();
+                    e.StopPropagation();
                 }, TrickleDown.TrickleDown);
-                if (_shooting && _showOffer == null) _showOffer = () => PinDetails(inspect);
-                if (!_mobile) Text(buy, data.DisplayName, "ribbon");
+                if (_shooting && _showOffer == null)
+                {
+                    _showOffer = () => PinDetails(inspect);
+                    _previewOffer = Preview;
+                }
+                if (!_mobile)
+                {
+                    var name = Text(buy, data.DisplayName, "ribbon");
+                    if (data.DisplayName.Length >= 13) name.style.fontSize = 14;
+                }
                 var body = Box(buy, "row offerBody");
                 Portrait(body, id);
                 var info = Box(body, "offerInfo");
-                var traits = Box(info, "row traits");
-                FamilyBadges(traits, def);
-                var range = UiText.AttackRange(def.Offensive.Targeting);
-                var weapon = Glyph(traits, range.Glyph, 2);
-                weapon.pickingMode = PickingMode.Position;
-                weapon.tooltip = range.Label;
-                weapon.AddToClassList("rangeGlyph");
-                if (!_mobile) Tooltip(weapon, false, false, () => Text(_tip, range.Label, "detail"));
-                weapon.style.marginLeft = 4;
                 var price = Box(info, "row price");
                 if (!_mobile) Icon(price, "Light");
                 price.Add(HudControls.Number(cost.ToString()));
-                if (baseCost >= 4) Text(price, " ◆", "rarity" + baseCost).tooltip = T("ui.shop.rarity." + baseCost);
-                buy.EnableInClassList("expensive", !credit && Player.Lueurs < cost);
+                if (_mobile && Player.Locked[i]) Glyph(info, PrototypeGlyphs.Lock);
+                buy.EnableInClassList("expensive", error == CommandError.Funds);
                 if (!_mobile)
                 {
                     var padlock = Click(card, "", () => Send(Command.ToggleLock(Me, State.Round, slot)), "padlock", quiet: true);
                     Glyph(padlock, Player.Locked[i] ? PrototypeGlyphs.Lock : "unlock", 2);
-                    padlock.SetEnabled(!Player.Pacts.Contains(Pact.Deposit));
-                    padlock.tooltip = T(Player.Locked[i] ? "ui.shop.unlock" : "ui.shop.lock");
+                    padlock.RegisterCallback<PointerDownEvent>(_ => lastPressed = null, TrickleDown.TrickleDown);
+                    padlock.SetEnabled(!deposit);
+                    padlock.tooltip = lockHelp;
+                    Tooltip(padlock, false, false, () => Text(_tip, lockHelp, "detail wrap"));
                 }
                 card.EnableInClassList("pinned", Player.Locked[i]);
                 var diamonds = Box(card, "row diamonds");
                 diamonds.pickingMode = PickingMode.Ignore;
                 for (int d = 0; d < baseCost; d++) Box(diamonds, "diamond").pickingMode = PickingMode.Ignore;
-                OfferFusion(card, id);
+                OfferFusion(card, id, stars, marker, familyIcon);
             }
         }
     }

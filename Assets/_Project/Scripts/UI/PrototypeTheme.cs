@@ -130,6 +130,7 @@ namespace RogueLikeGame.UI
             _previewPanel = _tip;
             _pinnedPanel = Add(root, new ScrollView(), "tip");
             _pinnedPanel.style.display = DisplayStyle.None;
+            ScrollOnFocus(_pinnedPanel);
             OnSizeChanged(_pinnedPanel, PositionTip);
             SetupUnitBubble(root);
             _definition = Text(root, "", "detail wrap glossaryTip");
@@ -765,7 +766,8 @@ namespace RogueLikeGame.UI
             return text;
         }
 
-        private void RecruitAffinities(VisualElement parent, UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null)
+        private void RecruitAffinities(VisualElement parent, UnitDefinition unit, RogueLikeGame.Gameplay.Run.RunUnit bearer = null,
+            VisualElement advanced = null)
         {
             Element borrowed = Element.None;
             if (bearer != null && _session.Run != null)
@@ -785,7 +787,8 @@ namespace RogueLikeGame.UI
                 chip.userData = new ChipHelp(T("glossary.Famille") + " " + T("ui.synergy.distinct"));
             }
 
-            var combos = Box(section, "row unitTags");
+            if (advanced == null) return;
+            var combos = Box(advanced, "row unitTags");
             var seen = new System.Collections.Generic.HashSet<UltimateCombo>();
             foreach (var element in new[] { unit.Element, borrowed })
             foreach (var pair in UltimateCombos.Compatible(element))
@@ -859,17 +862,14 @@ namespace RogueLikeGame.UI
                 {
                     if (purchase != null)
                     {
-                        // Woody (16/12) : une icône de bourse + le prix se repère mieux qu'un libellé.
-                        var buyButton = Click(heading, "", purchase, "primary unitBuy", quiet: true);
-                        buyButton.style.flexDirection = FlexDirection.Row;
-                        Glyph(buyButton, PrototypeGlyphs.Purse, 3);
-                        Text(buyButton, _session.Run.Engine.GetCost(preview).ToString(), "unitBuyCost");
-                        buyButton.tooltip = T("ui.shop.buy", _session.Run.Engine.GetCost(preview));
+                        int price = _session.Run.Engine.UnitPrice(State, Player, preview);
+                        var buyButton = Click(heading, price == 0 ? T("ui.shop.free") : T("ui.shop.buy", price),
+                            purchase, "primary unitBuy", quiet: true);
                         buyButton.SetEnabled(canBuy);
                     }
-                    var close = Click(heading, "", () => HideTip(), "unitClose");
+                    var close = Click(heading, "", () => { HideTip(); source.Focus(); }, "unitClose");
                     Glyph(close, PrototypeGlyphs.Cross);
-                    close.tooltip = "Fermer (Échap)";
+                    close.tooltip = T("ui.unit.close");
                 }
 
                 var tags = Box(_tip, "row unitTags");
@@ -881,7 +881,9 @@ namespace RogueLikeGame.UI
                     Text(tag, label, "detail" + (rarity > 0 ? " rarity" + rarity : ""));
                 }
                 Tag(UiText.Name("race." + unit.Race, unit.Race.ToString()), "sceau");
-                if (unit.Element != Element.None) Tag(ElementName(unit.Element), icon: unit.Element.ToString());
+                if (unit.Element != Element.None && (_replay != null || enemy.Placement != null ||
+                    !Synergies.Any(s => s.Element == unit.Element && SynergyView.Belongs(s, unit))))
+                    Tag(ElementName(unit.Element), icon: unit.Element.ToString());
                 if (data != null && data.Cost > 0) Tag("◆ " + UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)), rarity: data.Cost);
                 var range = UiText.AttackRange(unit.Offensive.Targeting);
                 Tag(range.Label, range.Glyph);
@@ -891,15 +893,23 @@ namespace RogueLikeGame.UI
                     bool front = row == BoardRow.Front;
                     Tag(T(front ? "ui.board.front" : "ui.board.back"), icon: front ? "Shield" : "Night");
                 }
-                if (preview != null) Text(_tip, FusionDetail(preview), "detail wrap");
-                if (note != null) Text(_tip, note, "red detail wrap");
+                if (note != null) Text(_tip, note, "red detail wrap refusal");
+                if (preview != null)
+                {
+                    int price = _session.Run.Engine.UnitPrice(State, Player, preview);
+                    string effects = OfferEffects(preview, unit, price).detail;
+                    if (effects.Length > 0) Text(_tip, effects, "gold detail wrap");
+                    Text(_tip, FusionDetail(preview), "detail wrap reserveDetail");
+                }
+                var advanced = new VisualElement();
+                if (_replay == null && enemy.Placement == null) RecruitAffinities(_tip, unit, bearer, advanced);
                 var stats = Box(_tip, "row unitSection unitStats");
                 void Stat(string icon, string label, int value)
                 {
                     var stat = Box(stats, "row");
                     if (icon == "cadran") Glyph(stat, icon);
                     else Icon(stat, icon);
-                    Text(stat, label + " " + value, "detail");
+                    Text(stat, label + " <b>" + value + "</b>", "detail").enableRichText = true;
                 }
                 Stat("Heart", "PV", unit.MaxHealth);
                 Stat("Sword", "ATQ", unit.Attack);
@@ -913,7 +923,6 @@ namespace RogueLikeGame.UI
                     if (unit.MaxMana > 0) Gauge(gauges, piece.Mana, unit.MaxMana, "mana");
                 }
 
-                if (_replay == null && enemy.Placement == null) RecruitAffinities(_tip, unit, bearer);
                 var skills = Box(_tip, "unitSection");
                 void Ability(string title, string glyph, SkillDefinition skill)
                 {
@@ -949,12 +958,18 @@ namespace RogueLikeGame.UI
                 if (unit.PhaseTwo != null && piece?.InPhaseTwo != true)
                     Text(_tip, $"À {unit.PhaseThreshold} % de PV · {unit.PhaseTwo.Name}", "detail wrap");
                 if (unit.Awakening != null)
-                    Text(_tip, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail wrap awakeningLine");
+                    Text(advanced, T("ui.awakening.line", unit.Awakening.Name, unit.Awakening.Description), "detail wrap awakeningLine");
                 else if (_session.Run != null && (preview != null || bearer != null))
                 {
                     var options = _session.Run.Engine.AwakeningOptions(preview ?? bearer.Id);
                     if (options.Count == 2)
-                        Text(_tip, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail wrap awakeningLine");
+                        Text(advanced, T("ui.awakening.preview", options[0].Name, options[1].Name), "detail wrap awakeningLine");
+                }
+                if (advanced.Q(className: "comboChip") != null || advanced.Q(className: "awakeningLine") != null)
+                {
+                    var more = new Foldout { text = T("ui.unit.more"), value = false };
+                    Add(_tip, more, "unitMore");
+                    more.Add(advanced);
                 }
                 if (piece != null)
                 {
@@ -1036,9 +1051,9 @@ namespace RogueLikeGame.UI
                 _owner = source;
                 if (_mobile) _tip.style.height = StyleKeyword.Null;
                 _tip.RemoveFromClassList("recruitTip");
-                _tip.EnableInClassList("rangeTip", source.ClassListContains("rangeGlyph"));
-                _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction"));
+                _tip.EnableInClassList("shortTip", source.ClassListContains("marketAction") || source.ClassListContains("padlock"));
                 _tip.EnableInClassList("cellTip", source is RuneSlot);
+                _tip.EnableInClassList("familyTip", source.ClassListContains("railBadge"));
                 _tip.Clear();
                 if (source is RuneSlot tile && tile.Terrain != TerrainKind.None)
                 {

@@ -45,6 +45,35 @@ namespace RogueLikeGame.Tests.EditMode
         }
 
         [Test]
+        public void RankPreviewRespectsDuoCap()
+        {
+            Assert.AreEqual(1, Preparation.ExtraPlaces(1, 3));
+            Assert.AreEqual(1, Preparation.ExtraPlaces(2, 2));
+            Assert.AreEqual(0, Preparation.ExtraPlaces(2, 3));
+            Assert.AreEqual(0, Preparation.ExtraPlaces(2, 5));
+        }
+
+        [Test]
+        public void ReadyOnlyMentionsActionableWarningsTogether()
+        {
+            Assert.IsEmpty(Preparation.ReadyWarning(2, 0, false));
+            Assert.IsEmpty(Preparation.ReadyWarning(0, 3, false));
+            string bench = Preparation.ReadyWarning(1, 2, false);
+            string relic = Preparation.ReadyWarning(0, 2, true);
+            StringAssert.Contains("1 place libre", bench);
+            StringAssert.Contains("Relique", relic);
+            Assert.AreEqual(bench + "\n" + relic, Preparation.ReadyWarning(1, 2, true));
+        }
+
+        [Test]
+        public void RefusalShowsMissingFundsOrBenchReason()
+        {
+            Assert.AreEqual("Il manque 1 lueur.", Preparation.Refusal(CommandError.Funds, 3, 2));
+            Assert.AreEqual("Il manque 2 lueurs.", Preparation.Refusal(CommandError.Funds, 5, 3));
+            Assert.AreEqual(Preparation.Error(CommandError.BenchFull), Preparation.Refusal(CommandError.BenchFull, 0, 0));
+        }
+
+        [Test]
         public void PeikkoWaitsForObservationsAndCanRestartAfterSale()
         {
             Assert.AreEqual(Lesson.Off, Preparation.Advance(Lesson.Off, Step.Buy));

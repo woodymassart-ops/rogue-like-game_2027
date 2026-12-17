@@ -79,11 +79,11 @@ namespace RogueLikeGame.Tests.EditMode
             // Les deux premières salles rejoignent le trajet testé en R3.
             Step(1, true);
             Step(2, false);
-            Step(3, true, "Combat", "Repos", "Combattre · Combat");
+            Step(3, true, "Combat", "Repos", "Combattre");
             Step(2, false, "Repos", "Combat", "Continuer vers Combat");
-            Step(1, true, "Combat", "Marchand", "Combattre · Combat");
+            Step(1, true, "Combat", "Marchand", "Combattre");
             Step(0, false, "Marchand", "Gardien", "Continuer vers Gardien");
-            Assert.AreEqual("Combattre · Gardien", VisitFlow.ActionLabel(engine, state));
+            Assert.AreEqual("Affronter le Gardien", VisitFlow.ActionLabel(engine, state));
 
             void Step(int door, bool fight, string current = null, string next = null, string label = null)
             {

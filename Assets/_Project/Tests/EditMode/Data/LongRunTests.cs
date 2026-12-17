@@ -109,6 +109,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
+        public void SynergyDetailSeparatesDistinctUnitsAndStonePoints()
+        {
+            var family = _db.Entries.OfType<SynergyData>().Single(f => f.Element == Element.Earth);
+            var first = ((UnitData)_db.FindById("thierry")).ToDefinition();
+            var second = ((UnitData)_db.FindById("brok")).ToDefinition();
+            var line = UI.SynergyView.Lines(new[] { family }, new[] { first, first, second }, new[] { second }).Single();
+            Assert.AreEqual(3, line.Count);
+            Assert.AreEqual("2 unités + 1 point de pierre", line.Contribution);
+            var doubled = new UI.SynergyLine(family, line.Members, 2);
+            Assert.AreEqual(2, doubled.StonePoints);
+            Assert.AreEqual("2 unités + 2 points de pierre", doubled.Contribution);
+        }
+
+        [Test]
         public void EachLegendaryHasOneUniqueActiveTrait()
         {
             var legendary = _db.Entries.OfType<UnitData>().Where(u => u.Cost == 5).ToArray();
@@ -119,6 +133,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 var member = unit.ToDefinition();
                 var line = UI.SynergyView.Lines(traits, new[] { member, member }, new[] { member }).Single();
                 Assert.AreEqual(1, line.Count);
+                Assert.AreEqual(0, line.StonePoints);
                 Assert.IsTrue(line.Active);
             }
         }

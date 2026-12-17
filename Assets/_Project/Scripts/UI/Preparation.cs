@@ -18,6 +18,23 @@ namespace RogueLikeGame.UI
             funds < cost ? CommandError.Funds :
             bench >= RunEngine.BenchSize && copies < 2 ? CommandError.BenchFull : CommandError.None;
 
+        public static string Refusal(CommandError error, int cost, int funds) =>
+            error == CommandError.Funds && cost > funds
+                ? UiText.T(cost - funds == 1 ? "ui.shop.one" : "ui.shop.missing", cost - funds)
+                : Error(error);
+
+        public static int ExtraPlaces(int players, int rank) =>
+            RunEngine.RecruitCapacity(players, rank + 1) - RunEngine.RecruitCapacity(players, rank);
+
+        public static string ReadyWarning(int free, int bench, bool relic)
+        {
+            string places = free > 0 && bench > 0
+                ? UiText.T(free == 1 ? "ui.ready.reminder.one" : "ui.ready.reminder.many",
+                    UiText.T("ui.ready.bench"), free) : "";
+            if (!relic) return places;
+            return (places.Length > 0 ? places + "\n" : "") + UiText.T("ui.ready.relic");
+        }
+
         public static CommandError Refresh(int funds, bool locked) =>
             funds < 1 ? CommandError.Funds : locked ? CommandError.AllLocked : CommandError.None;
 

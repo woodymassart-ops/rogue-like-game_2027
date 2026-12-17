@@ -1,3 +1,9 @@
+> #169.2 · Codex · relu par Claude · Fait (0.91.0)
+>
+> [Audit UI 0.88 · lot 2](docs/QA/audit-ui-0.88.md) · Préparation, offres, synergies, fiche et tutoriel. Prix réel, refus près de la carte, verrouillage séparé, capacité de recrues et confirmation commune avant combat. Le rang indique le gain réel de places ou la rareté en duo au plafond. Conseils de découverte mémorisés localement. Commandes de #167 et réseau de #168 conservés.
+>
+> 721 tests EditMode hors Unity réussis dont 4 nouveaux. Compilations avec assertions réussies en version complète et démo. Dix scénarios PrototypeShots `169-2-` ajoutés. Vérifier dans Unity le rendu à 1280 × 720 et 1920 × 1080, `-mobileHud`, le clavier, les gestes tactiles et le défilement. Aucun PNG généré ni modifié. Simulation, empreintes, échelle des sprites et DrawTerrain inchangés.
+
 > #169.1 · Codex · relu par Claude · Fait (0.90.0)
 >
 > [Audit UI 0.88 · lot 1](docs/QA/audit-ui-0.88.md) · Hiérarchie des commandes, lisibilité, titre et options. Variantes repliables, aperçu du texte, défilement au focus et avertissement avant abandon des réglages. Le plafond de zoom du plateau est expliqué pour conserver le cadrage.

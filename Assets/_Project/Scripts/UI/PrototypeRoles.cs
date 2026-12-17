@@ -28,7 +28,7 @@ namespace RogueLikeGame.UI
         private VisualElement _aim;
         private Vector2 _aimFrom, _aimTo;
         private bool _aiming;
-        private int _remindedRound, _relicRemindedRound;
+        private (PlayerState player, int round, string warning) _readyConfirmation;
 
         private int MaxCapacity => RunEngine.RecruitCapacity(State.Players.Length, _session.Run.Engine.MaxRank) + Player.ExpeditionRelics.Count(RunEngine.Banner);
         private int Capacity => RunEngine.RecruitCapacity(State.Players.Length, Player);
@@ -165,12 +165,15 @@ namespace RogueLikeGame.UI
             var mark = Box(cell, "lockMark");
             mark.pickingMode = PickingMode.Ignore;
             Glyph(mark, PrototypeGlyphs.Lock, 3);
-            Tooltip(cell, true, false, () => Text(_tip, LockText(), "detail"));
+            Tooltip(cell, true, false, () => Text(_tip, LockText(), "detail wrap"));
         }
 
-        private string LockText() => Capacity >= MaxCapacity
+        private int RankGain => Preparation.ExtraPlaces(State.Players.Length, Player.Rank);
+
+        private string LockText() => Player.Rank >= _session.Run.Engine.MaxRank
             ? T("ui.lock.max", Player.Rank)
-            : T("ui.lock.next", Player.Rank, Player.UpgradeCost);
+            : T("ui.shop.rank", Player.Rank, Player.Rank + 1,
+                T(Player.UpgradeCost == 1 ? "ui.shop.light" : "ui.hud.lueurs", Player.UpgradeCost), Capacity, Capacity + RankGain);
 
         private void Misplaced(VisualElement cell, RunUnit unit)
         {
@@ -180,23 +183,33 @@ namespace RogueLikeGame.UI
             Glyph(mark, PrototypeGlyphs.Alert, 2);
         }
 
-        // « Équipe n/max » avec pastilles (cadenassées pour les rangs suivants) et « Banc n/6 ».
+        // « Recrues n/max » avec pastilles (cadenassées pour les rangs suivants) et « Banc n/6 ».
         private void TeamLine(VisualElement parent)
         {
             var line = Box(parent, "row team");
-            Text(line, "Équipe", "muted teamLabel");
+            Text(line, T("ui.team.recruits"), "muted teamLabel");
             line.Add(HudControls.Number($"{Deployed}/{Capacity}", "hudBody"));
             var pips = Box(line, "row teamDots");
             for (int i = 0; i < MaxCapacity; i++)
                 Box(pips, i < Deployed ? "dot on" : i < Capacity ? "dot" : "dot closed");
             Tooltip(line, true, false, () =>
             {
-                Text(_tip, T("ui.team.hero"), "detail");
-                Text(_tip, LockText(), "detail");
+                Text(_tip, T("ui.team.hero"), "detail wrap");
+                Text(_tip, LockText(), "detail wrap");
+                if (State.Round >= 8) Text(_tip, T("ui.shop.common"), "detail wrap");
             });
         }
 
-        /// <summary>Le premier appui du round avec des places libres et un banc occupé rappelle les places ; le second part.</summary>
+        private string ReadyWarning() => Preparation.ReadyWarning(FreePlaces, Bench, RelicUnworn);
+
+        private void ShowReadyWarning(string warning)
+        {
+            _notice.text = warning;
+            _notice.AddToClassList("warning");
+            _notice.EnableInClassList("duoWarning", State.Players.Length == 2);
+            _guide.Q<Label>(className: "readyCaption").text = T(_mobile ? "ui.ready.force" : "ui.ready.anyway");
+        }
+
         private void PressReady()
         {
             if (_session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed)
@@ -204,26 +217,15 @@ namespace RogueLikeGame.UI
                 OpenMap();
                 return;
             }
-            if (!_session.Run.Engine.HasCombat(State))
+            string warning = _session.Run.Engine.HasCombat(State) ? ReadyWarning() : "";
+            if (warning.Length > 0 && _readyConfirmation != (Player, State.Round, warning))
             {
-                Send(Command.Ready(Me, State.Round));
-                return;
-            }
-            if (FreePlaces > 0 && Bench > 0 && _remindedRound != State.Round)
-            {
-                _remindedRound = State.Round;
+                _readyConfirmation = (Player, State.Round, warning);
                 _audio.Play(Sound.ShopDenied);
-                _notice.text = T(FreePlaces == 1 ? "ui.ready.confirm.one" : "ui.ready.confirm.many", FreePlaces);
+                ShowReadyWarning(warning);
                 return;
             }
-            // Relique sans porteur sur le plateau : un rappel, puis le second appui part quand même.
-            if (RelicUnworn && _relicRemindedRound != State.Round)
-            {
-                _relicRemindedRound = State.Round;
-                _audio.Play(Sound.ShopDenied);
-                _notice.text = T("ui.relic.unworn_reminder");
-                return;
-            }
+            _readyConfirmation = default;
             Send(Command.Ready(Me, State.Round));
         }
     }

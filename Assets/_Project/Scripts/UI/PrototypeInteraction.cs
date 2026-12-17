@@ -16,7 +16,7 @@ namespace RogueLikeGame.UI
             "tuto.04.preview", "tuto.05.ready", "tuto.06.timeline", "tuto.07.result" };
 
         private bool NoBudget => Current == Step.Buy &&
-            !Player.Offers.Any(id => !string.IsNullOrEmpty(id) && _session.Run.Engine.GetCost(id) <= Player.Lueurs);
+            !Player.Offers.Any(id => !string.IsNullOrEmpty(id) && PurchaseError(id, _session.Run.Engine.UnitPrice(State, Player, id)) == CommandError.None);
 
         private void Observe(bool ally)
         {
@@ -41,10 +41,16 @@ namespace RogueLikeGame.UI
             var copy = Box(line, "grow");
             string message = T(_retry && _lesson == Lesson.Buy ? "tuto.retry" : Lessons[(int)_lesson]);
             if (_lesson == Lesson.Buy && NoBudget) message = T("ui.no_budget");
-            else if (_mobile && _lesson == Lesson.Buy) message = "Touche une carte, puis Acheter.";
-            if (_mobile && _lesson == Lesson.Ready) message = "Prêt ? Tes lueurs restantes sont conservées.";
-            if (_lesson == Lesson.Ranks) message += " " + T("ui.inspect");
-            if (_lesson == Lesson.Preview) message += " " + T("ui.preview");
+            else if (_mobile)
+                message = _lesson switch
+                {
+                    Lesson.Buy => T("tuto.touch.buy"),
+                    Lesson.Place => T("tuto.touch.place"),
+                    Lesson.Preview => T("tuto.touch.preview"),
+                    _ => message
+                };
+            if (_lesson == Lesson.Place && _session.Selected?.OnBench != true) message = T("tuto.place.select");
+            if (_lesson == Lesson.Timeline && _options.ShowOrder) message = T("tuto.06.open");
             Text(copy, "Peikko · " + message, "detail");
             Click(line, T("ui.skip"), () =>
             {

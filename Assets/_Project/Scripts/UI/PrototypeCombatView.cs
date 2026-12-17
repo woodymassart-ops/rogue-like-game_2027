@@ -387,6 +387,7 @@ namespace RogueLikeGame.UI
             var counters = State.Counters;
             int count = counters.Length > 0 ? (_mobile ? 3 : 4) : 6;
             while (_forecast.childCount > 1) _forecast.RemoveAt(_forecast.childCount - 1);
+            _forecast.EnableInClassList("orderClosed", !_options.ShowOrder && counters.Length == 0);
             if (!_options.ShowOrder && counters.Length == 0) return;
             var turns = _options.ShowOrder ? _session.Run.Forecast(count, move) : null;
             bool ghost = move != null && turns != null && turns.Count > 0;
