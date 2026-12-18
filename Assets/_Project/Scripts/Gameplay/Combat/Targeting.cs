@@ -75,7 +75,10 @@ namespace RogueLikeGame.Gameplay.Combat
 
                 case TargetRule.EnemyTwoColumns:
                 case TargetRule.EnemyColumn:
-                    primary = NearestAnyRow(units, caster, foes);
+                case TargetRule.EnemyRangedColumn:
+                    primary = rule == TargetRule.EnemyRangedColumn
+                        ? SingleFoe(TargetRule.EnemyRanged, caster, units, enemy, now)
+                        : NearestAnyRow(units, caster, foes);
                     if (primary != null)
                     {
                         int secondColumn = -1;

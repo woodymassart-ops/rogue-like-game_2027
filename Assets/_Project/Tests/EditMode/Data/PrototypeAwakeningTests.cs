@@ -203,6 +203,46 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         [TestCase(1)]
         [TestCase(2)]
+        public void BowingToTheDukeOpensOnlyTheMirrorsPage(int choice)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22,
+                new RivalSettings(id => ((UnitData)_database.FindById(id)).ToDefinition()));
+            var state = Enumerable.Range(1, 256).Select(seed => engine.Create((ulong)seed))
+                .First(s => s.Roster.Contains("enversiere"));
+            state.Events.Pending = 6;
+            state.Players[0].Lueurs = 4;
+            Assert.IsFalse(engine.ShopPool(state).Contains("enversiere"));
+            Assert.IsTrue(engine.Apply(state, Command.Mystery(1, choice)).Success);
+            Assert.AreEqual(choice == 2, engine.ShopPool(state).Contains("enversiere"));
+            Assert.IsFalse(engine.ShopPool(state).Contains("simplepaul"));
+        }
+
+        [TestCase(OathGoal.Ultimates)]
+        [TestCase(OathGoal.Eclipse)]
+        public void OneMarkedTargetCompletesThePortraitAndOnlyTheDrawnUltimateGoal(OathGoal goal)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22, hero: 2);
+            var state = Enumerable.Range(1, 512).Select(seed => engine.Create((ulong)seed))
+                .First(s => s.Roster.Contains("enversiere") && s.Oaths.Any(o => o.Id == "sourdent" && o.Goal == goal));
+            var portrait = state.Oaths.Single(o => o.Id == "enversiere");
+            var jaws = state.Oaths.Single(o => o.Id == "sourdent");
+            Assert.IsFalse(portrait.Affinity || jaws.Affinity);
+            portrait.Progress = 39;
+            if (goal == OathGoal.Ultimates) jaws.Progress = 11;
+            Assert.IsFalse(portrait.Open || jaws.Open);
+            state.Events.Mana[0] = 70;
+            var target = new UnitDefinition("cible", "Cible", Race.None, Element.None, 35, 1, 1);
+            var wave = new[] { new RunEnemy(new UnitPlacement(target, CombatSide.Enemy, BoardRow.Front, 0), 1) };
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, state.Round)).Success);
+            var result = CombatSimulator.Run(engine.BuildCombatSetup(state, wave));
+            Assert.IsFalse(portrait.Open || jaws.Open);
+            Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+            Assert.IsTrue(engine.ShopPool(state).Contains("enversiere"));
+            Assert.AreEqual(goal == OathGoal.Ultimates, engine.ShopPool(state).Contains("sourdent"));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
         public void QueenSacrificeOpensOnlyTheWatchersPage(int choice)
         {
             var engine = PrototypeManor.CreateEngine(_database, 22,

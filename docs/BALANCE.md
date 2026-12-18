@@ -1390,3 +1390,35 @@ Chaque colonne compte des expéditions. « Acte III » indique une page déjà o
 | M3 duo | Mèchambre | 894 | 557 | 716 | 10 | 10 | 2 |
 
 Les quatre modes respectent ±2 points. Les 5 à 10 déploiements par recrue en duo ne suffisent pas à classer les trois unités. Surveiller en particulier le placement de Virecric derrière un allié dont la jauge peut encore absorber 30 mana.
+
+## #187 · Sourdent et L’Enversière
+
+18 décembre 2026 · Codex. [Fiches L3 et L6](design/roster-legendaires-epiques.md). Les deux recrues coûtent 5. Les neuf légendaires partagent la rotation de #186, qui vise quatre places, Paul compris, sous réserve des garanties de familles. Les traits personnels Dernier cran et Double reflet comptent pour les Prismatiques. Les paliers de Néant et de Reflets restent inchangés.
+
+Le banc #180 compare la 1.06.0 et #187 sur les mêmes graines 2001 à 4000 incluses, soit 2 000 parties par mode et 8 000 par version. Campagne de 22 rounds, bot Raisonnable, Rival 1, E0R3, Aurun seul ou avec Dagslys, sans Découverte ni retenue manuelle.
+
+| Mode | Victoires 1.06.0 | Victoires #187 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 716 (35,80 %) | 706 (35,30 %) | −0,50 |
+| M0 duo | 654 (32,70 %) | 648 (32,40 %) | −0,30 |
+| M3 solo | 362 (18,10 %) | 379 (18,95 %) | +0,85 |
+| M3 duo | 324 (16,20 %) | 325 (16,25 %) | +0,05 |
+
+Les quatre écarts restent dans la tolérance de ±2 points. Les valeurs des deux fiches sont conservées. Aucun ajustement des ennemis, du joueur ou des règles de boutique.
+
+### Présence et recrutement
+
+Chaque nombre compte des expéditions. « Acte III » indique une page déjà ouverte à la première préparation de cet acte. « Ouverte » couvre aussi les ouvertures ultérieures et les parties écourtées. Les victoires concernent les parties avec déploiement.
+
+| Mode | Recrue | Rotation | Acte III | Ouverte | Achat | Déploiement | Victoires |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M0 solo | Sourdent | 640 | 377 | 513 | 26 | 26 | 18 |
+| M0 solo | L’Enversière | 678 | 322 | 564 | 27 | 27 | 6 |
+| M0 duo | Sourdent | 676 | 465 | 566 | 3 | 3 | 2 |
+| M0 duo | L’Enversière | 710 | 618 | 710 | 5 | 5 | 1 |
+| M3 solo | Sourdent | 640 | 277 | 498 | 16 | 16 | 5 |
+| M3 solo | L’Enversière | 678 | 258 | 501 | 17 | 17 | 3 |
+| M3 duo | Sourdent | 676 | 356 | 565 | 2 | 2 | 2 |
+| M3 duo | L’Enversière | 710 | 469 | 710 | 4 | 4 | 2 |
+
+Le banc mesure l’effet global de la rotation. Avec seulement 2 à 5 déploiements par recrue et par mode en duo, il ne permet pas de classer les deux unités. En playtest, relever la jauge avant la frappe de Sourdent et le nombre de colonnes encore pleines au tir de L’Enversière.

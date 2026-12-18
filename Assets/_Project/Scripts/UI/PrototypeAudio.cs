@@ -1030,8 +1030,18 @@ namespace RogueLikeGame.UI
 
             if (_area && impact != None) _impacted = true;
             if (impact != None && _gate.AllowSound(impact, speed, now, out float impactGain))
-                Play(impact, speed, impact == CmbHitShield ? .87f : 1f,
-                    impactGain + (impact == CmbHitLight ? -4f : 0f), pan: impactPan);
+            {
+                float pitch = impact == CmbHitShield ? .87f : 1f;
+                if (impact == UltImpact && _caster >= 0)
+                {
+                    switch (combat.Units[_caster].Definition.Id)
+                    {
+                        case "sourdent": impact = CmbHitHeavy; pitch = 1.35f; break;
+                        case "enversiere": impact = CmbHitShield; pitch = 1.48f; break;
+                    }
+                }
+                Play(impact, speed, pitch, impactGain + (impact == CmbHitLight ? -4f : 0f), pan: impactPan);
+            }
         }
 
         private static bool Hit(Sound s) => (s >= CmbHitLight && s <= CmbHitSilence) || s == UltImpact;

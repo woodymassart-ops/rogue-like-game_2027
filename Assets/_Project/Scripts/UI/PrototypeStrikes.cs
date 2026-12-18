@@ -271,7 +271,10 @@ namespace RogueLikeGame.UI
                 }
                 if (_strike.UnitId is "mechambre" or "virecric" or "mere-braisiere")
                     color = PaintSecondLegends(paint, from, glow);
+                bool lastLegend = _strike.UnitId is "sourdent" or "enversiere";
+                if (lastLegend && _strike.Targets.Length > 0) PaintLastLegends(paint, glow);
                 foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
+                if (lastLegend) return;
                 float unit = BoardScale / _pixels;
                 if (!_reduced && _strikeAge < UltRelease)
                     for (int i = 0; i < 7; i++)
@@ -304,6 +307,49 @@ namespace RogueLikeGame.UI
                 if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
                     Projectile(paint, _strike.Kind, from, to, flight, color);
             }
+        }
+
+        private void PaintLastLegends(Painter2D paint, float glow)
+        {
+            if (glow <= 0) return;
+            float scale = BoardScale / _pixels;
+            float close = _reduced ? 1 : Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge);
+            int target = _strike.Targets[0];
+            var center = Chest(target);
+            if (_strike.UnitId == "sourdent")
+            {
+                var cell = SlotOf(target)?.Cell;
+                var gauge = cell?.Q(className: "thin") ?? cell?.Q(className: "overhead");
+                if (gauge != null && gauge.worldBound.width > 0) center = _fx.WorldToLocal(gauge.worldBound.center);
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    var jaw = center + Vector2.up * (sign * (4 + 16 * (1 - close)) * scale);
+                    var edge = Vector2.right * (19 * scale);
+                    Segment(paint, jaw - edge, jaw + edge, 7 * scale, Fade(new Color32(17, 7, 24, 255), glow));
+                    for (int tooth = -1; tooth <= 1; tooth++)
+                    {
+                        var root = jaw + edge * (.72f * tooth + sign * .15f);
+                        Segment(paint, root, root - Vector2.up * (sign * 6 * scale), 3 * scale,
+                            Fade(new Color32(255, 232, 183, 255), glow));
+                    }
+                }
+                return;
+            }
+
+            var end = Chest(_strike.Targets[_strike.Targets.Length - 1]);
+            var axis = end == center ? Vector2.up : (end - center).normalized;
+            var across = new Vector2(-axis.y, axis.x);
+            var first = center - axis * (22 * scale);
+            var last = end + axis * (22 * scale);
+            var ice = Fade(new Color32(127, 224, 255, 255), glow);
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                var offset = across * (sign * 18 * (1 - close) * scale);
+                var edge = (center + end) / 2 + offset + across * (sign * 20 * scale);
+                Segment(paint, first + offset, edge, 4 * scale, ice);
+                Segment(paint, edge, last + offset, 4 * scale, ice);
+            }
+            if (close > .65f) Segment(paint, first, last, 2 * scale, Fade(Color.white, glow));
         }
 
         private Color32 PaintSecondLegends(Painter2D paint, Vector2 from, float glow)

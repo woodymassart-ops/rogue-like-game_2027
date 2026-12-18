@@ -152,7 +152,8 @@ namespace RogueLikeGame.Gameplay.Combat
         /// </summary>
         EnemyTwoColumns = 20,
         EnemyBehindShieldedFront = 21,
-        EnemyFrontOnly = 22
+        EnemyFrontOnly = 22,
+        EnemyRangedColumn = 23
     }
 
     /// <summary>Le petit ensemble d'effets dont sont faites toutes les compétences.</summary>
@@ -262,7 +263,8 @@ namespace RogueLikeGame.Gameplay.Combat
         SelfAndNeighbours = 10,
         FallenAllies = 11,
         DirectFront = 12,
-        OtherFront = 13
+        OtherFront = 13,
+        HalfMana = 14
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

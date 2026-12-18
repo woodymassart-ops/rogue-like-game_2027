@@ -177,6 +177,19 @@ namespace RogueLikeGame.EditorTools
                     new Effect(EffectKind.Shield, 18, scope: EffectScope.DirectFront),
                     new Effect(EffectKind.ManaGain, 10, scope: EffectScope.OtherFront)),
                 5, Race.Gnome, Element.Gravity);
+            Unit("sourdent", "Sourdent", Front, 82, 9, 1, 5, 85, "Morsure",
+                Defense("sourdent", "Fourreau creux", 20, Shield(16)),
+                Ult("sourdent", "Le dernier cran", EnemyHighestAttack,
+                    new Effect(EffectKind.Damage, 24, scope: EffectScope.HalfMana),
+                    "À mi-jauge ou moins, dégâts doublés et Mutisme pendant une action.",
+                    new Effect(EffectKind.Mute, 1, count: 1, scope: EffectScope.HalfMana)),
+                5, Race.Human, Element.Void);
+            Unit("enversiere", "L’Enversière", Back, 46, 8, 0, 5, 80, "Flèche de verre",
+                Defense("enversiere", "Tain d’argent", 15, Shield(12)),
+                Ult("enversiere", "L’autre côté", EnemyRangedColumn, Damage(18),
+                    "Si les deux rangs sont occupés, 28 dégâts à chacun.",
+                    new Effect(EffectKind.Mark, 25, count: 2)),
+                5, Race.None, Element.Crystallization);
             Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
                 Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(52), "Lent à se réveiller, puis frappe tout le monde."),
@@ -460,6 +473,14 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(1, "L’allié devant Virecric reçoit 30 mana et 18 de bouclier au lieu de 10 mana.")
             }, new[] { "virecric" });
+            Entry<SynergyData>("cran").Configure("cran", "Dernier cran", new[]
+            {
+                new Tier(1, "À mi-jauge ou moins, Sourdent inflige 48 dégâts et impose Mutisme pour une action.")
+            }, new[] { "sourdent" });
+            Entry<SynergyData>("tain").Configure("tain", "Double reflet", new[]
+            {
+                new Tier(1, "L’Enversière inflige 28 dégâts à chacun des deux ennemis d’une colonne pleine.")
+            }, new[] { "enversiere" });
             Entry<SynergyData>("dormeur").Configure("dormeur", "Le Dormeur", new[]
             {
                 new Tier(1, "Départ · 4 bouclier à tous. Premier Réveil de Paul · soigne le groupe de 12 PV.")

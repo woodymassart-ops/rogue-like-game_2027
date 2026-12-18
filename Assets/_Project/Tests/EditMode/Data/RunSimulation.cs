@@ -59,10 +59,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _audit = new Audit();
             try
             {
-                // #182 · Cette rotation atteint le rechargement de R15.
-                var run = Play(db, 1210, Bot.Adaptive, first, rival: rival, challengeMode: 2);
+                // #187 · Cette rotation atteint le rechargement de R15.
+                var run = Play(db, 1211, Bot.Adaptive, first, rival: rival, challengeMode: 2);
                 Assert.GreaterOrEqual(run.Round, 15);
-                Play(db, 1210, Bot.Adaptive, replay, true, rival, challengeMode: 2);
+                Play(db, 1211, Bot.Adaptive, replay, true, rival, challengeMode: 2);
                 CollectionAssert.AreEqual(first, replay);
             }
             finally

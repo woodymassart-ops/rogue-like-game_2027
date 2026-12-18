@@ -9,7 +9,7 @@ namespace RogueLikeGame.Gameplay.Run
     public enum OathGoal
     {
         Victory, Kills, Actions, Recruit, Shields, Debuffs, Eclipse, Held, Families,
-        Comeback, Endurance, Speed, Healing, Ultimates, Secret, Peaks, Queen
+        Comeback, Endurance, Speed, Healing, Ultimates, Secret, Peaks, Queen, Portrait
     }
 
     [Serializable]
@@ -23,7 +23,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int Target => Goal switch
         {
             OathGoal.Kills => 4, OathGoal.Actions => 24, OathGoal.Shields => 100,
-            OathGoal.Debuffs => 40, OathGoal.Held => 2, OathGoal.Families => 3,
+            OathGoal.Debuffs or OathGoal.Portrait => 40, OathGoal.Held => 2, OathGoal.Families => 3,
             OathGoal.Endurance => 301, OathGoal.Healing => 100,
             OathGoal.Ultimates => 12, OathGoal.Queen => 7, OathGoal.Peaks => 8, OathGoal.Secret => 6, _ => 1
         };
@@ -64,6 +64,8 @@ namespace RogueLikeGame.Gameplay.Run
             Add("mechambre", "", OathGoal.Queen);
             Add("mere-braisiere", "", OathGoal.Healing);
             Add("virecric", "", OathGoal.Endurance, OathGoal.Families);
+            Add("sourdent", "", OathGoal.Eclipse, OathGoal.Ultimates);
+            Add("enversiere", "", OathGoal.Portrait);
             Add("simplepaul", "", OathGoal.Secret);
             return book.ToArray();
         }
@@ -80,7 +82,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         // Seulement sur les commandes acceptées et le résultat définitif, jamais sur une prévision.
-        private void AdvanceOaths(RunState state, CombatResult fight = null)
+        private void AdvanceOaths(RunState state, CombatResult fight = null, bool bowed = false)
         {
             var book = state.Oaths;
             if (!(book?.Length > 0)) return;
@@ -97,6 +99,7 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
 
+            if (bowed) Credit(OathGoal.Portrait, 40);
             if (state.Events.Chess == 2) Credit(OathGoal.Queen, 7);
             if (state.Events.Promise == 1) Credit(OathGoal.Secret, 6);
             if (book.Any(o => !o.Open && o.Goal == OathGoal.Recruit) &&
@@ -163,7 +166,10 @@ namespace RogueLikeGame.Gameplay.Run
                     e.Type == CombatEventType.StatusApplied && e.Status == CombatStatus.Charm ||
                     e.Type == CombatEventType.EffectApplied && e.Effect is EffectKind.Burn or EffectKind.Poison
                         or EffectKind.Bleed or EffectKind.Freeze or EffectKind.Slow or EffectKind.Mark or EffectKind.Mute or EffectKind.Corruption))
+                {
                     Credit(OathGoal.Debuffs);
+                    Credit(OathGoal.Portrait);
+                }
             }
         }
     }

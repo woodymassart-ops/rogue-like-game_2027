@@ -168,6 +168,38 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual(level, replay.Level);
         }
 
+        [TestCase("sourdent", 50, 45, 1)]
+        [TestCase("sourdent", 51, 21, 0)]
+        [TestCase("enversiere", 0, 15, 1)]
+        [TestCase("enversiere", 1, 25, 2)]
+        [TestCase("enversiere", 2, 25, 1)]
+        public void LastLegendsResolveBeforeHitManaAndMarkOnlySurvivors(string id, int variant, int damage, int effects)
+        {
+            bool bite = id == "sourdent";
+            var caster = ((UnitData)_db.FindById(id)).ToDefinition();
+            Assert.AreEqual(5, _engine.GetCost(id));
+            var row = bite ? BoardRow.Front : BoardRow.Back;
+            var cells = new List<UnitPlacement> { new UnitPlacement(caster, CombatSide.Player, row, 2) };
+            void Enemy(int col, BoardRow line, int attack, int hp = 150) =>
+                cells.Add(new UnitPlacement(new UnitDefinition("cible" + cells.Count, "Cible", Race.None,
+                    Element.None, hp, attack, 1, armor: 3, maxMana: 100, startingMana: bite ? variant : 0,
+                    manaPerHitTaken: 10), CombatSide.Enemy, line, col));
+            Enemy(2, BoardRow.Front, 1);
+            Enemy(0, BoardRow.Front, 9);
+            if (!bite && variant > 0) Enemy(2, BoardRow.Back, 2, variant == 2 ? 10 : 150);
+            var start = new CombatStartModifier(CombatSide.Player, row, 2, mana: caster.MaxMana);
+            var result = CombatSimulator.Run(new CombatSetup(cells, 187, CombatSettings.Default, new[] { start }));
+            var cast = result.Events.First(e => e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate);
+            var events = result.Events.Where(e => e.ActionIndex == cast.ActionIndex && e.Actor == cast.Actor);
+            var hits = events.Where(e => e.Type == CombatEventType.Damage).ToArray();
+            Assert.AreEqual(!bite && variant > 0 ? 2 : 1, hits.Length);
+            Assert.IsTrue(hits.All(e => result.Units[e.Target].StartColumn == (bite ? 0 : 2)));
+            Assert.AreEqual(damage, hits[0].Amount);
+            if (!bite && variant == 1) Assert.AreEqual(damage, hits[1].Amount);
+            Assert.AreEqual(effects, events.Count(e => e.Type == CombatEventType.EffectApplied &&
+                e.Effect == (bite ? EffectKind.Mute : EffectKind.Mark) && e.Value2 == (bite ? 1 : 2)));
+        }
+
         [TestCase("mere-braisiere", 0)]
         [TestCase("mere-braisiere", 3)]
         [TestCase("mechambre", 0)]

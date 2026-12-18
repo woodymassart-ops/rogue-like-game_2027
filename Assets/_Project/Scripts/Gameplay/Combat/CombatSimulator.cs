@@ -520,6 +520,8 @@ namespace RogueLikeGame.Gameplay.Combat
             var (second, secondPartner) = combo != UltimateCombo.None && Has(caster, ExpeditionRelic.SplitMirror)
                 ? FindCombo(caster, announcement + 1, partner.Id) : (UltimateCombo.None, null);
             int assistance = second != UltimateCombo.None ? 75 : combo != UltimateCombo.None ? 50 : 0;
+            // Figer la jauge avant les dégâts et le gain de mana du coup reçu.
+            bool halfMana = targets.Count == 1 && targets[0].Mana <= targets[0].Definition.MaxMana / 2;
             int healedNeighbours = 0;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
@@ -611,6 +613,14 @@ namespace RogueLikeGame.Gameplay.Combat
                 }
 
                 var resolved = effect;
+                if (effect.Scope == EffectScope.HalfMana)
+                {
+                    if (effect.Kind == EffectKind.Mute && !halfMana) continue;
+                    if (effect.Kind == EffectKind.Damage && halfMana)
+                        resolved = SkillEffect.Damage(effect.Percent, effect.Flat * 2);
+                }
+                if (skill.Targeting == TargetRule.EnemyRangedColumn && targets.Count == 2 && effect.Kind == EffectKind.Damage)
+                    resolved = SkillEffect.Damage(effect.Percent, effect.Flat + 10);
                 if (effect.Scope == EffectScope.FallenAllies)
                 {
                     int fallen = 0;

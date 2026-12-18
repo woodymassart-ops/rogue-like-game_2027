@@ -741,6 +741,10 @@ namespace RogueLikeGame.UI
                 else if (effect.Scope == EffectScope.FallenAllies) part += " à tous (+5 par allié tombé, hors invocations, deux maximum)";
                 else if (effect.Scope == EffectScope.DirectFront) part += " à l’allié juste devant";
                 else if (effect.Scope == EffectScope.OtherFront) part += " au reste du rang avant allié";
+                else if (effect.Scope == EffectScope.HalfMana)
+                    part = effect.Kind == EffectKind.Damage ? part + " au plus fort ennemi (×2 à mi-jauge ou moins)" : "Mutisme 1 action si les dégâts sont doublés";
+                else if (skill.Targeting == TargetRule.EnemyRangedColumn && effect.Kind == EffectKind.Damage)
+                    part += " sur cible isolée, 28 par ennemi si la colonne est pleine";
                 else if (skill.Targeting == TargetRule.EnemyFrontOnly && effect.Kind == EffectKind.Damage)
                     part += " à l’avant ennemi (+6 par voisin soigné, trois maximum)";
                 else if (effect.Scope == EffectScope.AlliedFront) part += " au rang avant allié";
@@ -760,6 +764,7 @@ namespace RogueLikeGame.UI
                 TargetRule.EnemyBackRowFirst => "au rang arrière ennemi",
                 TargetRule.EnemyLowestHealth => "à l’ennemi le plus faible",
                 TargetRule.EnemyFrontRow => "à tout le rang avant ennemi",
+                TargetRule.EnemyRangedColumn => "sur la colonne de la cible à distance",
                 TargetRule.EnemyColumn => "à une colonne ennemie",
                 TargetRule.EnemySplash => "à la cible et ses voisins",
                 TargetRule.EnemyBehindShieldedFront => "au premier ennemi en face de chaque avant déjà protégé",

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: enversiere
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: enversiere
+  <DisplayName>k__BackingField: L’Enversière
+  <Race>k__BackingField: 0
+  <Element>k__BackingField: 5
+  <Cost>k__BackingField: 5
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 46
+  <Attack>k__BackingField: 8
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 80
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: eb6a96fe6edb40789913586fca9c9dac, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 95df707043d141b192a7f49db595e27c, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: b42d12ee308341fa9994ffb6a501047f, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

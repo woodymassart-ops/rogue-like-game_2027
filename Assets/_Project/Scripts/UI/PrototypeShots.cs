@@ -1246,7 +1246,7 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
+                    if (name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
                         name.StartsWith("183-", StringComparison.Ordinal) || name.StartsWith("184-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
@@ -1278,7 +1278,8 @@ namespace RogueLikeGame.UI
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
             yield return LegendaryShots(Capture);
-            yield return SecondLegendaryShots(Capture);
+            yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
+            yield return LegendaryPlateau(Capture, "187-", "sourdent", "enversiere");
             yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);
@@ -2323,20 +2324,19 @@ namespace RogueLikeGame.UI
             Title();
         }
 
-        private IEnumerator SecondLegendaryShots(Func<string, IEnumerator> capture)
+        private IEnumerator LegendaryPlateau(Func<string, IEnumerator> capture, string prefix, params string[] ids)
         {
-            string[] ids = { "mere-braisiere", "virecric", "mechambre" };
             for (ulong seed = 1; seed <= 512; seed++)
             {
                 CreateRun(seed, forceDiscovery: false);
                 if (ids.All(id => State.Roster.Contains(id))) break;
             }
-            if (!ids.All(id => State.Roster.Contains(id))) throw new InvalidOperationException("Rotation #186 absente");
+            if (!ids.All(id => State.Roster.Contains(id))) throw new InvalidOperationException("Rotation absente · " + prefix);
             _lesson = Lesson.Off;
             Player.Rank = 6;
             GiveUnit(ids[0], false, BoardRow.Front, 2);
             GiveUnit(ids[1], false, BoardRow.Back, 2);
-            GiveUnit(ids[2], false, BoardRow.Back, 1);
+            if (ids.Length > 2) GiveUnit(ids[2], false, BoardRow.Back, 1);
             foreach (var oath in State.Oaths.Where(o => ids.Contains(o.Id))) oath.Progress = oath.Target;
             _session.Run.Engine.AdvanceRival(State, 8);
             State.Round = 7;
@@ -2345,12 +2345,12 @@ namespace RogueLikeGame.UI
             PrepareAt(ManorScenes.SceneFor(State.Round, 22));
             _ultimateNotice?.RemoveFromHierarchy();
             _ultimateNotice = null;
-            yield return capture("186-plateau");
+            yield return capture(prefix + "plateau");
             State.Events.Mana[0] = 90;
             _speed = 1;
             Send(Command.Ready(0, State.Round));
             yield return null;
-            yield return LegendaryCasts(capture, ids, "186-");
+            yield return LegendaryCasts(capture, ids, prefix);
             Title();
         }
 

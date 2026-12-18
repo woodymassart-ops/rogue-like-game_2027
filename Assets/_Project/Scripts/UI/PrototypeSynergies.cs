@@ -139,6 +139,8 @@ namespace RogueLikeGame.UI
             "dormeur" => "Veil",
             "veille" => "Nature",
             "flambee" => "Flame",
+            "cran" => "PlanCombat",
+            "tain" => "Rare",
             "sonnerie" => "PlanRest",
             "claveau" => "PlanVigil",
             "pitons" => "Abyssal",

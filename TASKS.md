@@ -1,3 +1,11 @@
+> #187 · Codex · relu par Claude · Fait (1.07.0)
+>
+> Branche codex/187-legendaires3 · [L3 et L6](docs/design/roster-legendaires-epiques.md). Sourdent et L’Enversière au coût 5. Générateur, dix assets et métadonnées, Gameplay, Serments, UI et tests. Néant et Reflets existants, deux traits personnels, quatre Éveils proposés. Portraits fournis, repli Nox et Idole.
+>
+> [Banc #180 contre 1.06.0](docs/BALANCE.md) · 8 000 parties par version. M0 solo −0,50 pt, duo −0,30 pt. M3 solo +0,85 pt, duo +0,05 pt. Ennemis inchangés. Peu de déploiements en duo.
+>
+> 771/771 tests EditMode hors Unity. Compilation Roslyn complète et démo réussie. Relecture adaptative sur 1211 car 1210 s’arrête au round 14. Douze JPEG 187-plateau, 187-sourdent et 187-enversiere dans Builds/verify187/new* sur copie du lecteur local, données en mémoire, portraits et animations fournis lus sur disque. Les deux Ultimes utilisent bien leurs clips. 720p et 1080p avec les deux HUD. 20 icônes Manor distinctes sur disque. À vérifier dans Unity après import, notamment EveryFamilyHasADistinctManorIcon, les animations, le son et la coop réelle avec la même version du catalogue.
+
 > #186 · Codex · relu par Claude · Fait (1.06.0)
 >
 > Branche codex/186-legendaires2 · [L2, L4 et L5](docs/design/roster-legendaires-epiques.md). Mèchambre, Mère Braisière et Virecric au coût 5. Générateur, 15 assets et métadonnées, Gameplay, Serments, UI, tests. Échiquier existant, choix 2 ou sept victoires pour Mèchambre. Six Éveils proposés et trois traits personnels, aucune nouvelle famille collective.

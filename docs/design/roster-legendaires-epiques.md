@@ -1,9 +1,9 @@
 # Dernier Rempart · Dix-sept recrues de haut rang
 
-**#181, #182 et #186 · Codex · 18 décembre 2026**
+**#181, #182, #186 et #187 · Codex · 18 décembre 2026**
 **Woody valide les noms et les apparences avant tout dessin.** Les chiffres sont des valeurs de départ à tester. Les effets conditionnels et les nouvelles pages sont des propositions de conception.
 
-Woody conserve les six propositions et ajoute deux personnages de son JDR. Le premier lot intégré comprend **Dalleva, Le Maître des brumes et Don Gabriel**. Le deuxième lot (#186) ajoute **Mèchambre, Mère Braisière et Virecric**. Avec Simple Paul, sept légendaires sont jouables. Une fois les dix-sept fiches intégrées, le catalogue comptera neuf légendaires et douze épiques, soit 55 profils avant le choix des héros, 54 recrues possibles en solo et 53 en duo.
+Woody conserve les six propositions et ajoute deux personnages de son JDR. Le premier lot intégré comprend **Dalleva, Le Maître des brumes et Don Gabriel**. Le deuxième lot (#186) ajoute **Mèchambre, Mère Braisière et Virecric**. Le troisième (#187) ajoute **Sourdent et L’Enversière**. Avec Simple Paul, les neuf légendaires sont jouables. Une fois les dix-sept fiches intégrées, le catalogue comptera neuf légendaires et douze épiques, soit 55 profils avant le choix des héros, 54 recrues possibles en solo et 53 en duo.
 
 ## Comment lire les fiches
 
@@ -55,6 +55,8 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 
 **Le dernier cran.** Frappe l’ennemi à la plus forte attaque pour 24 dégâts. Si sa jauge est à moitié pleine ou moins juste avant le coup, la frappe passe à 48 et applique Mutisme pour une action. Un seul calcul d’armure. Deux mâchoires noires se referment sur la jauge de la cible avec un claquement sec.
 
+**Éveils proposés · #187.** Au premier Offensif, **Dent creuse** retire 12 mana à chaque ennemi ou **Garde d’os** donne 10 de bouclier à chaque allié. Le trait personnel **Dernier cran** décrit la frappe conditionnelle. Sourdent rejoint le Néant.
+
 **Construire autour de lui.** Associer Nox et la Bibliothécaire pour assécher le principal attaquant. Les drains qui partent sur un autre adversaire ne préparent rien. Face à un seul gardien, le calendrier des drains devient prévisible.
 
 **Retenue.** Avec Dorchadas, attendre que l’attaquant prioritaire ait aussi le plus de mana, puis vider sa jauge avant Sourdent. Laisser partir le drain si cet adversaire s’apprête déjà à lancer.
@@ -103,6 +105,8 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 46 / 8 / 0 / 5 / 80 · Défense **Tain d’argent**, 12 pour 15.
 
 **L’autre côté.** Choisit l’ennemi à distance selon le ciblage ordinaire. Si les deux rangs de sa colonne sont occupés, chacun reçoit 28 dégâts. Sinon la cible reçoit 18 dégâts. Les survivants touchés portent une Marque de 25 % pendant deux de leurs actions. Deux moitiés de miroir se superposent dans la colonne puis se fendent d’un seul trait.
+
+**Éveils proposés · #187.** Au premier Offensif, **Éclats de verre** applique Saignement (5 × 2) à chaque ennemi ou **Reflet vif** accélère les alliés de 18 % pendant trois actions. Le trait personnel **Double reflet** décrit le bonus de colonne. L’Enversière rejoint les Reflets.
 
 **Construire autour d’elle.** Préserver les paires adverses jusqu’au tir, puis faire suivre le Canon ou Toltaak sur la colonne marquée. Une cible isolée coûte dix dégâts et supprime le second impact. Une autre Marque remplace la première.
 
@@ -254,11 +258,11 @@ Comptage par identifiant de recrue, avant retrait des titulaires. Avant #182, le
 |---|---|---|
 | 1 · #182 | Dalleva, Le Maître des brumes, Don Gabriel | Boucliers préexistants, drain de zone, charge et soins de colonne. |
 | 2 · #186 | Mère Braisière, Virecric, Mèchambre | Voisins indemnes, case avant vide, écho d’Esprit, sacrifice de la Dame et sept victoires. |
-| Suite | Sourdent, L’Enversière | Tester la demi-jauge exacte et la colonne solitaire. |
+| 3 · #187 | Sourdent, L’Enversière | Demi-jauge exacte, colonne solitaire, Marque sur les survivants. |
 | 3 · Épiques | Drapine, Suiflot, Videplume | Rejouer le retour à 1 PV et vérifier qu’un Mutisme ne vide pas la jauge. |
 | 4 · Épiques | Ormelette, Grèsille, Tirelie | Vérifier les durées sur la frise, la limite de réduction d’armure et la croix au bord du plateau. |
 | 5 · Épiques | Clavette, Grignèche, Gondine | Vérifier le ciblage après déplacement et l’accès à une épique sans affinité. |
 
-Résultats des lots #182 et #186 dans [BALANCE](../BALANCE.md). Pour #186, les trois traits sont personnels. Les six Éveils proposés se déclenchent au premier Offensif. La rotation vise au plus quatre légendaires, Paul compris, sous réserve des garanties de familles. La comparaison porte sur la 1.05. Pour les lots suivants, reprendre le banc #180 sur les graines 2001 à 4000 en solo et duo, M0 et M3. Comparer les taux de victoire à la référence #180 (tolérance de ±2 points), puis relever pour chaque recrue sa présence en rotation, son ouverture avant le premier achat possible et ses achats. Vérifier séparément la retenue manuelle, absente de ce banc, et les silhouettes à taille réelle. Ces contrôles restent à faire après réalisation.
+Résultats des lots #182, #186 et #187 dans [BALANCE](../BALANCE.md). Pour #186, les trois traits sont personnels. Les six Éveils proposés se déclenchent au premier Offensif. La rotation vise au plus quatre légendaires, Paul compris, sous réserve des garanties de familles. Le lot #186 est comparé à la 1.05. Pour #187, les écarts face à la 1.06 vont de −0,50 à +0,85 point, sans ajustement. Pour les lots suivants, reprendre le banc #180 sur les graines 2001 à 4000 en solo et duo, M0 et M3. Comparer les taux de victoire à la référence #180 (tolérance de ±2 points), puis relever pour chaque recrue sa présence en rotation, son ouverture avant le premier achat possible et ses achats. Vérifier séparément la retenue manuelle, absente de ce banc, et les silhouettes à taille réelle. Ces contrôles restent à faire après réalisation.
 
 **Références internes** · [GDD §5.3 et Codex](../GDD.md) · [BALANCE §1, #121, #179 et #180](../BALANCE.md) · [Noms et ton](../NARRATIVE.md) · [Sprites](../ART.md) · [Hiérarchie #177](../AUDIO.md) · [Familles](../../Assets/_Project/Scripts/Gameplay/Combat/Race.cs) · [Unités](../../Assets/_Project/Editor/PrototypeGenerator.cs) · [Catalogue](../../Assets/_Project/Scripts/Data/PrototypeManor.cs) · [Serments](../../Assets/_Project/Scripts/Gameplay/Run/Serments.cs)

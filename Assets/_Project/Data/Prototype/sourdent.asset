@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: sourdent
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: sourdent
+  <DisplayName>k__BackingField: Sourdent
+  <Race>k__BackingField: 1
+  <Element>k__BackingField: 2
+  <Cost>k__BackingField: 5
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 82
+  <Attack>k__BackingField: 9
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 85
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: c178a150cb8a491a8fe1014b8fa09db8, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 6d291dcb8fce42a0be5aa341fed089ce, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: a18bda635423405abdaec1a32613ac2b, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

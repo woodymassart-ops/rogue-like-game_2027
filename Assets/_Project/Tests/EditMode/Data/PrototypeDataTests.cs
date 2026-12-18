@@ -154,7 +154,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
                 units.Add(unit.Id, definition);
             }
-            Assert.That(units.Count, Is.EqualTo(77)); // #186 · Trois légendaires de plus.
+            Assert.That(units.Count, Is.EqualTo(79)); // #187 · Deux légendaires de plus.
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));

@@ -8,9 +8,9 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | #180 Codex des Serments | À relire | 18/12 | codex/180-serments |
+| 🤖 **Codex** | #187 Sourdent et L’Enversière | À relire | 18/12 | codex/187-legendaires3 |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.06.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.07.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,7 +56,10 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 18/12 | Codex | #187 · Sourdent et L’Enversière, banc #180, tests et autoshots terminés. À relire par Claude. |
+| 18/12 | Codex | #187 · Prise en charge du dernier lot de légendaires sur codex/187-legendaires3. |
 | 18/12 | Codex | #180 · Codex des Serments, tests et équilibrage terminés sur codex/180-serments. À relire par Claude. |
+| 18/12 | Codex + Claude | **1.07.0 livrée** : derniers légendaires animés : Sourdent (tenailles, Mutisme) et L'Enversière (tir de cristal) ; les 8 légendaires sont au complet |
 | 18/12 | Codex + Claude | **1.06.0 livrée** : légendaires paquet 2 animés : Mère Braisière (rideau de feu), Virecric (cloche, mana), Mèchambre (soin, page secrète de l'échiquier) ; 4 légendaires max par rotation |
 | 18/12 | Codex + Claude | **1.05.0 livrée** : plus aucun anneau ni socle sous les unités (demande de Woody) : seul le terrain reste ; sélection sur le contour, repères de dépôt pendant le glisser seulement |
 | 18/12 | Codex + Claude | **1.04.0 livrée** : chevauchement des grands légendaires corrigé (ordre de dessin, décalage) sans réduire l'échelle du plateau ; autoshots silhouette masquée et hauteur d'Aurun |
