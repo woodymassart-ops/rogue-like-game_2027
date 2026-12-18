@@ -435,7 +435,7 @@ namespace RogueLikeGame.UI
             _banner.EnableInClassList("lessonPlate", _lesson != Lesson.Off && _banner.ClassListContains("roundPlate"));
             if (_mobile)
             {
-                _forecast.style.display = _lesson == Lesson.Off || _replay != null ? DisplayStyle.Flex : DisplayStyle.None;
+                _forecast.style.display = (_lesson == Lesson.Off || _replay != null) && (_replay == null || _bossId < 0) ? DisplayStyle.Flex : DisplayStyle.None;
                 _banner.EnableInClassList("combatLesson", _replay != null && _lesson != Lesson.Off);
             }
             if (_lesson != Lesson.Off) Bubble(_banner);

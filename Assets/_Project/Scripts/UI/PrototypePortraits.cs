@@ -191,8 +191,6 @@ namespace RogueLikeGame.UI
                 System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
                     !unit.OnBench && unit.Id is "don-gabriel" or "maitre-brumes"));
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
-            var gauges = piece == null ? null : parent.Q(className: "overhead");
-            var effects = gauges?.parent.Q(className: "flankEffects");
             float bodyScale = BodyScale(id);
             float radius = 1, above = 1, below = 0;
             if (onboard)
@@ -495,27 +493,15 @@ namespace RogueLikeGame.UI
 #endif
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
                 SetBase(image, left / _pixels, bottom / _pixels);
-                if (actor != null)
+                if (piece != null && _actors.TryGetValue(piece.Id, out var owner) && owner.Content == parent)
                 {
                     var opaque = Silhouette(texture);
                     float px = fit * scale / _pixels;
                     float pivot = clips == null ? texture.width * .5f : data.anchor[0];
                     var stretch = image.style.scale.value.value;
                     float x = (facing > 0 ? opaque.xMin - pivot : pivot - opaque.xMax) * Mathf.Abs(stretch.x);
-                    actor.Shape = new Rect(x * px, -((opaque.yMax - feet) * stretch.y + (float)lift / scale) * px,
+                    owner.Shape = new Rect(x * px, -((opaque.yMax - feet) * stretch.y + (float)lift / scale) * px,
                         opaque.width * Mathf.Abs(stretch.x) * px, opaque.height * stretch.y * px);
-                }
-                if (gauges != null && boardSlot != null && !dying)
-                {
-                    var r = Silhouette(texture);
-                    float px = fit * scale / _pixels;
-                    float stretchY = actor == null ? 1 : image.style.scale.value.value.y;
-                    float top = boardSlot.LocalFeet.y - ((r.yMax - feet) * stretchY + lift / (float)scale) * px;
-                    gauges.style.top = top - 4;
-                    float pivot = clips == null ? texture.width * .5f : data.anchor[0];
-                    float edge = enemy == (facing > 0) ? r.xMax - pivot : pivot - r.xMin;
-                    effects.style.left = boardSlot.LocalFeet.x + (enemy ? 1 : -1) * (edge * px + 6);
-                    effects.style.top = top + r.height * px * .5f;
                 }
                 image.style.opacity = 1 - fall;
                 if (ghosts != null)

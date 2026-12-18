@@ -30,6 +30,7 @@ namespace RogueLikeGame.UI
             _traceBoot = true;
             _shooting = true;
             _options.ShowOrder = false;
+            _options.HealthNumbers = false;
             AudioListener.volume = 0f; // captures automatiques : aucun son, Woody joue sur ce PC
             StartCoroutine(Shots(_shotFolder));
         }
@@ -151,7 +152,7 @@ namespace RogueLikeGame.UI
                 _speeds.Q<Button>(className: "battleSkip")?.text != UiText.T("ui.combat.skip"))
                 throw new InvalidOperationException("Résumé ou commandes de lecture incorrects.");
             foreach (var bar in _stage.Query(className: "overhead").ToList())
-                if (bar.Q(className: "chargeFill") == null) throw new InvalidOperationException("Charge absente");
+                if (!((CombatReplay.Piece)bar.userData).Dead && bar.Q(className: "chargeFill") == null) throw new InvalidOperationException("Charge absente");
         }
 
         private void CheckReadability(string name)
@@ -172,16 +173,15 @@ namespace RogueLikeGame.UI
             foreach (var bar in bars)
             {
                 var piece = (CombatReplay.Piece)bar.userData;
-                var tracks = bar.Query(className: "pip").ToList();
-                CheckZones(tracks.ToArray());
-                var effects = bar.parent.Q(className: "flankEffects");
-                var labels = bar.Query<Label>().ToList().Concat(effects.Query<Label>().ToList()).ToList();
-                CheckZones(labels.ToArray());
-                if (labels.Any(l => l.isElided)) throw new InvalidOperationException("Compteur tronqué · " + piece.Unit.Name);
-                if (tracks.Count != 1 + (piece.Unit.MaxMana > 0 ? 1 : 0) ||
-                    (piece.Shield > 0) != (effects.Q(className: "shieldChip")?.Q<Image>() != null) ||
-                    tracks[0].worldBound.height < 7 || effects.Query(className: "effectChip").ToList().Count > 2)
-                    throw new InvalidOperationException($"Jauges ou effets invalides · {piece.Unit.Name} · {tracks.Count} pistes, hauteur {tracks[0].worldBound.height}, bouclier {piece.Shield}");
+                var hp = bar.Q(className: "hpTrack");
+                var mana = bar.Q(className: "manaTrack");
+                bool mini = _actors[piece.Id].Mini;
+                if (mana != null) CheckZones(hp, mana);
+                if ((mana != null) != (!mini && piece.Unit.MaxMana > 0) ||
+                    (piece.Shield > 0) != (bar.Q(className: "shieldFill") != null) ||
+                    hp.worldBound.height < (mini ? 3 : 7) || bar.Query(className: "effectChip").ToList().Count > 3 ||
+                    bar.Query<Label>().ToList().Any(l => l.isElided))
+                    throw new InvalidOperationException($"Jauges ou effets invalides · {piece.Unit.Name}");
             }
             if (name == "174-inspection")
             {
@@ -200,10 +200,11 @@ namespace RogueLikeGame.UI
             if (name == "174-application" && !_replay.JournalMessage.Contains("applique") ||
                 name == "174-declenchement" && !_replay.JournalMessage.Contains("perd"))
                 throw new InvalidOperationException("Application et déclenchement ambigus dans le journal");
-            if (name == "174-mana-statuts" && (_stage.Q(className: "manaFull") == null ||
-                _stage.Q(className: "manaBlocked")?.parent.Q<Label>(className: "moreEffects")?.text != "+1" ||
-                _stage.Q<Label>(className: "shieldCount")?.text != "15" || _stage.Q(className: "criticalHp") == null ||
-                !_stage.Query<Label>(className: "effectCount").ToList().Any(l => l.text == "3 ch.")))
+            if (name == "174-mana-statuts" && (_session.Page.Q(className: "manaFull") == null ||
+                _session.Page.Q(className: "manaBlocked") == null ||
+                _stage.Q<Label>(className: "moreEffects")?.text != "+1" ||
+                _stage.Q(className: "shieldFill") == null || _stage.Q(className: "criticalHp") == null ||
+                !_stage.Query<Label>(className: "effectCount").ToList().Any(l => l.text == "3")))
                 throw new InvalidOperationException("Mana, bouclier ou compteurs absents");
         }
 
@@ -214,25 +215,6 @@ namespace RogueLikeGame.UI
             var r = Silhouette(texture);
             float x = image.contentRect.width / texture.width, y = image.contentRect.height / texture.height;
             return image.LocalToWorld(new Rect(r.x * x, (texture.height - r.yMax) * y, r.width * x, r.height * y));
-        }
-
-        private void CheckHeadAndFlank(VisualElement bar, VisualElement effects, CombatReplay.Piece piece,
-            VisualElement[] bars, bool resting)
-        {
-            var rect = VisibleSprite(bar.parent.Q<Image>(className: "unitSprite"));
-            var gauge = bar.worldBound;
-            if (gauge.width <= 0 || gauge.height <= 0 || gauge.yMax > rect.yMin + 1 || rect.yMin - gauge.yMax > 12 ||
-                gauge.xMax < rect.xMin || gauge.xMin > rect.xMax)
-                throw new InvalidOperationException($"Jauge hors tête · {piece.Unit.Id} {gauge} {rect}");
-            if (resting && bars.FirstOrDefault(b => b != bar && b.worldBound.Overlaps(rect)) is VisualElement other)
-                throw new InvalidOperationException($"Jauge {other.worldBound} sur le rang précédent · {piece.Unit.Id} {rect}");
-            foreach (var chip in effects.Children())
-            {
-                var r = chip.worldBound;
-                float gap = piece.Side == CombatSide.Enemy ? r.xMin - rect.xMax : rect.xMin - r.xMax;
-                if (r.width <= 0 || r.height <= 0 || gap < -1 || gap > 20 || r.center.y < rect.yMin || r.center.y > rect.yMax || gauge.Overlaps(r))
-                    throw new InvalidOperationException($"Effet hors flanc · {piece.Unit.Id} {r} {rect}");
-            }
         }
 
         private void CheckRestingUnits(bool duo = false)
@@ -320,7 +302,7 @@ namespace RogueLikeGame.UI
             {
                 if (element == _foreground || element == _terrainIcons || element.ClassListContains("terrainBand") ||
                     element.ClassListContains("unitSprite") || element.ClassListContains("unitOutline") ||
-                    element.ClassListContains("overhead") || element.ClassListContains("flankEffects") ||
+                    element.ClassListContains("overhead") ||
                     element.ClassListContains("enemyRestIcons")) return;
                 var style = element.resolvedStyle;
                 if (style.display == DisplayStyle.None || style.opacity <= 0) return;
@@ -347,14 +329,26 @@ namespace RogueLikeGame.UI
             if (!_preparingBoard)
             {
                 var bars = _stage.Query(className: "overhead").ToList();
-                if (bars.Count != sprites.Count) throw new InvalidOperationException($"{shot} · Jauge manquante");
-                bool resting = shot is "174-solo" or "174-duo" or "175-duo" or "175-solo" or "183-combat" or "184-combat-duo";
-                var visible = bars.Where(b => b.resolvedStyle.display != DisplayStyle.None).ToArray();
-                foreach (var bar in bars)
+                if (bars.Count + _bossHud.childCount != sprites.Count)
+                    throw new InvalidOperationException($"{shot} · Jauge manquante");
+                if (!transit)
                 {
-                    var piece = (CombatReplay.Piece)bar.userData;
-                    if (piece.Dead || transit) continue;
-                    CheckHeadAndFlank(bar, bar.parent.Q(className: "flankEffects"), piece, visible, resting);
+                    var visible = bars.Where(b => b.resolvedStyle.display != DisplayStyle.None).ToArray();
+                    CheckZones(visible);
+                    if (shot.StartsWith("200-"))
+                    {
+                        CheckZones(visible.Concat(_bossId >= 0 ? new[] { _actorHud, _bossHud } : new[] { _actorHud }).ToArray());
+                        if (shot != "200-survol" && _platesLayer.Q(className: "hpValue") != null)
+                            throw new InvalidOperationException("PV numériques actifs par défaut");
+                    }
+                    foreach (var bar in visible)
+                    {
+                        var actor = _actors[((CombatReplay.Piece)bar.userData).Id];
+                        var rect = VisibleSprite(actor.Content.Q<Image>(className: "unitSprite"));
+                        float gap = rect.yMin - bar.worldBound.yMax;
+                        if (bar.worldBound.width <= 0 || bar.worldBound.height <= 0 || gap < -2 || gap > 25)
+                            throw new InvalidOperationException($"{shot} · Jauge hors tête · {actor.Piece.Unit.Id} {bar.worldBound} {rect}");
+                    }
                 }
             }
 
@@ -1109,9 +1103,9 @@ namespace RogueLikeGame.UI
                     if (name.StartsWith("169-3-ui-lot3-combat-dense"))
                     {
                         var bars = _stage.Query(className: "overhead").ToList();
-                        if (bars.Count < 6 || bars.Any(b => b.Q(className: "pip").worldBound.height < 7))
+                        if (bars.Count < 6 || bars.Any(b => b.Q(className: "hpTrack").worldBound.height < 7))
                             throw new InvalidOperationException("Jauges absentes ou trop fines.");
-                        CheckZones(bars.Select(b => b.Q(className: "pip")).ToArray());
+                        CheckZones(bars.Select(b => b.Q(className: "hpTrack")).ToArray());
                     }
                     if (name.EndsWith("combat-ultime") && (_stage.Q(className: "castSource") == null ||
                         _stage.Q(className: "castTarget") == null))
@@ -1440,6 +1434,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return PlateShots(Capture);
             yield return HexTerrainShots(Capture);
             yield return LivingShots(Capture);
             yield return DuelShots(Capture);
@@ -2134,6 +2129,63 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private IEnumerator PlateShots(Func<string, IEnumerator> capture)
+        {
+            foreach (int players in new[] { 1, 2 })
+            {
+                CreateRun(ReferenceSeed, players);
+                var engine = Data.PrototypeManor.CreateEngine(_database, 22, hero: 0, partner: players == 2 ? 1 : null);
+                string[] ids = { "thierry", "elise", "brok", "fee", "tavernier" };
+                _session.Run = new SoloRun(engine, ReferenceSeed, _ => Enumerable.Range(0, 10).Select(i =>
+                    new RunEnemy(new UnitPlacement(DataFor(ids[i % 5]).ToDefinition(), CombatSide.Enemy,
+                        players == 1 && i >= 5 ? BoardRow.Back : BoardRow.Front, i % (5 * players)), 1)), players);
+                _lesson = Lesson.Off;
+                for (int seat = 0; seat < players; seat++)
+                {
+                    var player = State.Players[seat];
+                    player.Rank = 5;
+                    var hero = player.Units.First(u => u.Hero);
+                    hero.Row = BoardRow.Front;
+                    hero.Column = seat * 5;
+                    for (int i = 1; i < 10 / players; i++)
+                        player.Units.Add(new RunUnit { Id = ids[i % 5], Row = i >= 5 ? BoardRow.Back : BoardRow.Front,
+                            Column = seat * 5 + i % 5, InstanceId = State.NextUnitId++ });
+                }
+                Prepare();
+                if (players == 2) _session.Run.Send(Command.Ready(0, State.Round));
+                _livingShot = true;
+                Send(Command.Ready(players - 1, State.Round));
+                _livingShot = false;
+                if (_living.Count != 20) throw new InvalidOperationException($"10v10 incomplet · {_living.Count}");
+                yield return null;
+                yield return capture(players == 1 ? "200-plaques-solo" : "200-plaques-duo");
+                if (players == 1)
+                {
+                    _options.HealthNumbers = true;
+                    DrawFrame();
+                    PreviewPlate(_living.First(a => _replay.IsHero(a.Piece.Id)).Root);
+                    yield return capture("200-survol");
+                    _options.HealthNumbers = false;
+                    if (_plateHint.resolvedStyle.display == DisplayStyle.None || _plateHint.isElided ||
+                        _platesLayer.Query<Label>(className: "hpValue").ToList().Count != 20)
+                        throw new InvalidOperationException("Étiquette de survol absente ou tronquée");
+                    var inspected = _actors[_previewId];
+                    if (!HandleUnitRightClick(inspected.Gauge.worldBound.center) || _activeBubble?.ActorId != inspected.Piece.Id)
+                        throw new InvalidOperationException("Clic droit sur la mauvaise plaque");
+                    HideUnitBubble();
+                }
+                _previewId = -1;
+                for (int i = 0; i < 180 && !TickCombat(1f / 60); i++)
+                {
+                    if (i % 15 != 0) continue;
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    CheckZones(_living.Select(a => a.Gauge).ToArray());
+                }
+                Title();
+            }
+        }
+
         private IEnumerator HexTerrainShots(Func<string, IEnumerator> capture)
         {
             for (ulong seed = 1; seed <= 30; seed++)
@@ -2460,6 +2512,7 @@ namespace RogueLikeGame.UI
             yield return capture("175-duo");
             _continuous = true;
             _actors.Clear();
+            _platesLayer.Clear();
             foreach (var slot in _slots) slot.Actor = null;
             DrawFrame();
             MoveActors(0);
@@ -2517,6 +2570,7 @@ namespace RogueLikeGame.UI
             blocked.Counters[(int)EffectKind.Mute] = 2;
             blocked.Counters[(int)EffectKind.Poison] = 3;
             blocked.Counters[(int)EffectKind.Regeneration] = 1;
+            blocked.Counters[(int)EffectKind.Haste] = 1;
             blocked.Revision++;
             DrawFrame();
             yield return capture("174-mana-statuts");
@@ -2575,6 +2629,23 @@ namespace RogueLikeGame.UI
                 yield return capture("169-3-ui-lot3-combat-dense-1080");
             if (!_mobile && Screen.width == 1280 && Screen.height == 720)
                 yield return capture("169-3-ui-lot3-combat-dense-720");
+            var boss = _replay.Pieces.Single(p => p.Id == _bossId);
+            var original = (boss.Health, boss.Shield);
+            var counters = (int[])boss.Counters.Clone();
+            boss.Health = boss.Maximum * 3 / 4;
+            boss.Shield = 60;
+            foreach (var effect in new[] { EffectKind.Poison, EffectKind.Bleed, EffectKind.Burn,
+                EffectKind.Slow, EffectKind.Mark, EffectKind.Regeneration }) boss.Counters[(int)effect] = 2;
+            DrawFrame();
+            yield return null;
+            yield return capture("200-boss");
+            if (_bossHud.Q(className: "phaseNotch") == null || _bossHud.Q(className: "shieldFill") == null ||
+                _bossHud.Query(className: "effectChip").ToList().Count != 6 ||
+                _bossHud.Query<Label>().ToList().Any(l => l.isElided))
+                throw new InvalidOperationException("Plaque de boss incomplète");
+            (boss.Health, boss.Shield) = original;
+            counters.CopyTo(boss.Counters, 0);
+            DrawFrame();
             yield return capture("174-solo");
             yield return capture("175-solo");
             yield return ReadabilityShots(capture);

@@ -396,8 +396,7 @@ namespace RogueLikeGame.UI
             var center = Chest(target);
             if (_strike.UnitId == "sourdent")
             {
-                var cell = SlotOf(target)?.Cell;
-                var gauge = cell?.Q(className: "thin") ?? cell?.Q(className: "overhead");
+                var gauge = SlotOf(target)?.Actor?.Gauge?.Q(className: "thin");
                 if (gauge != null && gauge.worldBound.width > 0) center = _fx.WorldToLocal(gauge.worldBound.center);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {

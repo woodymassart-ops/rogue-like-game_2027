@@ -4,6 +4,13 @@ namespace RogueLikeGame.UI
 {
     public static class PresentationMath
     {
+        public static (float life, float shield, int step) HealthTrack(int health, int maximum, int shield, int width)
+        {
+            float capacity = Math.Max(1L, Math.Max(maximum, (long)health + shield));
+            float pixel = width / capacity;
+            return (health * pixel, shield * pixel, capacity > 250 ? 50 : 25);
+        }
+
         public static int Scale(int width, int height, int availableWidth, int availableHeight) =>
             Math.Max(1, Math.Min(availableWidth / Math.Max(1, width), availableHeight / Math.Max(1, height)));
 

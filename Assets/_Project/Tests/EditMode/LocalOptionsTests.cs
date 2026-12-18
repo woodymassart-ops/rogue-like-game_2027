@@ -53,7 +53,7 @@ namespace RogueLikeGame.Tests.EditMode
             {
                 ["MasterVol"] = 80, ["MusicVol"] = 80, ["SfxVol"] = 80, ["UiVol"] = 80,
                 ["Confirm"] = 1, ["Numbers"] = 1, ["Details"] = 1, ["Shake"] = 1,
-                ["ShowOrder"] = 0, ["Mute"] = 0, ["Reduced"] = 0, ["Contrast"] = 0, ["VSync"] = 0,
+                ["HealthNumbers"] = 0, ["ShowOrder"] = 0, ["Mute"] = 0, ["Reduced"] = 0, ["Contrast"] = 0, ["VSync"] = 0,
                 ["Mode"] = -1, ["Width"] = 0, ["Height"] = 0, ["Limit"] = -1,
                 ["Scale"] = 100, ["Speed"] = 1, ["Font"] = 100, ["Duration"] = 0,
                 ["StarsVariant"] = 0, ["RetryVariant"] = 3
@@ -64,7 +64,7 @@ namespace RogueLikeGame.Tests.EditMode
         private static LocalOptions Custom() => new LocalOptions
         {
             Volumes = new[] { 0, 12, 87, 100 }, Confirm = false, Numbers = false, Details = false,
-            ShowOrder = true, Shake = false, Mute = true, Reduced = true, Contrast = true, VSync = true, Mode = 2,
+            HealthNumbers = true, ShowOrder = true, Shake = false, Mute = true, Reduced = true, Contrast = true, VSync = true, Mode = 2,
             Width = 1920, Height = 1080, Limit = 144, Scale = 125, Speed = 4, Font = 110, Duration = 5, StarsVariant = 2, RetryVariant = 1
         };
 

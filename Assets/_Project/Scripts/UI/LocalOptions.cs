@@ -13,7 +13,7 @@ namespace RogueLikeGame.UI
         public static readonly int[] Speeds = { 1, 2, 4 };
         public static readonly int[] Durations = { 0, 3, 5, 10 };
         public int[] Volumes = { 80, 80, 80, 80 };
-        public bool Mute, VSync, Reduced, Contrast, ShowOrder;
+        public bool Mute, VSync, Reduced, Contrast, ShowOrder, HealthNumbers;
         public bool Confirm = true, Numbers = true, Details = true, Shake = true;
         public int StarsVariant, RetryVariant = 3;
         public int Mode = -1, Width, Height, Limit = -1, Scale = 100, Speed = 1, Font = 100, Duration;
@@ -29,7 +29,7 @@ namespace RogueLikeGame.UI
         public bool SameSettings(LocalOptions other) =>
             Volumes.AsSpan().SequenceEqual(other.Volumes) &&
             Mute == other.Mute && VSync == other.VSync && Reduced == other.Reduced &&
-            Contrast == other.Contrast && ShowOrder == other.ShowOrder && Confirm == other.Confirm &&
+            Contrast == other.Contrast && ShowOrder == other.ShowOrder && HealthNumbers == other.HealthNumbers && Confirm == other.Confirm &&
             Numbers == other.Numbers && Details == other.Details && Shake == other.Shake &&
             StarsVariant == other.StarsVariant && RetryVariant == other.RetryVariant &&
             Mode == other.Mode && Width == other.Width && Height == other.Height &&
@@ -60,6 +60,7 @@ namespace RogueLikeGame.UI
                 Volumes[i] = Number(PrototypeAudio.Parameters[i], Volumes[i], 0, 100);
             StarsVariant = Number(nameof(StarsVariant), StarsVariant, 0, 3);
             RetryVariant = Number(nameof(RetryVariant), RetryVariant, 0, 3);
+            HealthNumbers = Flag(nameof(HealthNumbers), HealthNumbers);
             ShowOrder = Flag(nameof(ShowOrder), ShowOrder);
             Mute = Flag(nameof(Mute), Mute);
             Mode = Number(nameof(Mode), Mode, -1, 2);

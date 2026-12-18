@@ -379,6 +379,7 @@ namespace RogueLikeGame.UI
                         Pick(T("ui.options.font"), new[] { 100, 110, 125 }, draft.Font, v => v + " %", PreviewFont);
                         sample = Text(body, T("ui.options.sample"), "detail wrap fontSample");
                         PreviewFont(draft.Font);
+                        Toggle("Afficher les PV en chiffres sur les barres", draft.HealthNumbers, v => draft.HealthNumbers = v);
                         Toggle(T("ui.options.contrast"), draft.Contrast, v => draft.Contrast = v);
                         Pick(T("ui.options.duration"), LocalOptions.Durations, draft.Duration,
                             v => v == 0 ? T("ui.options.forever") : v + " s", v => draft.Duration = v);

@@ -830,3 +830,9 @@ Suite #198 · PrototypeCombatTests complète désormais la base sérialisée ave
 Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. Contrôles #196 et #197 verts, 28 contacts sans chevauchement. Captures 199-tutoriel-rangs et 199-tutoriel-apercu dans Builds/verify199/lot3-{1280,1920}[-mobileHud].
 
 #199 · Codex · relu par Claude · Fait (1.17.0)
+
+18/12 · codex/200-barres · Lot 4, Maquette 1, Q6–Q8. Scripts/UI et Tests/EditMode. Plaques tactiques, PV et bouclier, mana et action, altérations, inspection, boss épinglé, placement après contact #197 et option locale des PV désactivée par défaut. Simulation inchangée.
+
+862/862 EditMode hors éditeur, base .asset par GUID puis WithLongEntries. Compilation UI et EditMode avec références Unity réussie. Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. 900 captures dont les 884 précédentes et 16 nouvelles dans Builds/verify200/lot4-{1280,1920}[-mobileHud]. Aucun chevauchement stationnaire de plaques mesuré en solo et duo 10v10 ni face au boss. 200-boss utilise six effets et un bouclier sur la projection du journal. 200-survol active les chiffres. À confirmer dans Unity et sur écran tactile physique.
+
+#200 · Codex · relu par Claude · Fait (1.18.0)

@@ -110,11 +110,11 @@ namespace RogueLikeGame.UI
                 ui._recentUltimate = null;
                 ui._threat = Text(ui._session.Page, "", "combatThreat center");
                 ui._threat.style.position = Position.Absolute;
-                ui._threat.style.top = ui._mobile ? 56 : 80;
+                ui._threat.style.top = 2;
                 ui._threat.style.width = ui._mobile ? 254 : 460;
                 ui._threat.style.left = Length.Percent(50);
                 ui._threat.style.marginLeft = ui._mobile ? -127 : -230;
-                ui._threat.style.height = ui._mobile ? 46 : 36;
+                ui._threat.style.height = ui._mobile ? 40 : 36;
                 ui._threat.style.fontSize = ui._mobile ? 15 : 18;
                 ui._threat.style.whiteSpace = WhiteSpace.Normal;
                 ui._threat.style.backgroundColor = (Color)new Color32(44, 21, 37, 248);
@@ -134,9 +134,11 @@ namespace RogueLikeGame.UI
                         foreach (var rank in Ranks)
                         {
                             var cell = ui.Tile(ui._allyCamp, side == CombatSide.Enemy, rank, i, "duel");
-                            ui.BindInspection(cell, () => ui.OpenUnitBubbleFor(cell));
+                            ui.BindInspection(cell, () => ui.OpenUnitBubbleFor(cell), () => ui.PreviewPlate(cell));
+                            ui.BindPlateHover(cell, () => ui.PreviewPlate(cell));
                             ui._slots.Add(new CombatSlot(cell, side, rank, i));
                         }
+                ui.CreatePlates(board);
                 ui.PrepareStrikes(board);
                 ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
@@ -145,6 +147,7 @@ namespace RogueLikeGame.UI
                 var combat = ui._session.Run.Combat;
                 ui._replay = new CombatReplay(combat, room is RoomKind.MiniBoss or RoomKind.FinalBoss,
                     ui.State.Players.Select(player => RunEngine.CombatHero(player, combat)?.Id ?? -1).ToArray());
+                ui.SelectBoss(room is RoomKind.MiniBoss or RoomKind.FinalBoss);
                 ui.BuildHoldControls();
                 ui.BuildPlaybackControls();
 
@@ -187,6 +190,7 @@ namespace RogueLikeGame.UI
             else if (_replay == null) _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
             if (_continuous) PlaceMelee();
+            if (_replay != null && _platesLayer?.panel != null) PlacePlates();
             UpdateUnitBubble();
         }
 
@@ -525,6 +529,7 @@ namespace RogueLikeGame.UI
         private void BuildHoldControls()
         {
             _actorHud.style.flexDirection = FlexDirection.Row;
+            if (_mobile) _actorHud.style.height = 52;
             for (int i = 0; i < State.Players.Length; i++)
             {
                 int seat = i;
@@ -540,7 +545,7 @@ namespace RogueLikeGame.UI
                 button.style.flexGrow = 1;
                 button.style.flexBasis = 0;
                 button.style.minWidth = button.style.minHeight = 0;
-                button.style.height = 54;
+                button.style.height = _mobile ? 44 : 54;
                 button.style.marginLeft = button.style.marginRight = button.style.marginTop = button.style.marginBottom = 0;
                 button.style.paddingTop = button.style.paddingBottom = button.style.paddingRight = 0;
                 button.style.paddingLeft = stacked ? 0 : width + 3;
@@ -552,7 +557,7 @@ namespace RogueLikeGame.UI
                     portrait.pickingMode = PickingMode.Ignore;
                     portrait.style.position = Position.Absolute;
                     portrait.style.left = stacked ? 6 : 2;
-                    portrait.style.top = 5;
+                    portrait.style.top = _mobile ? 1 : 5;
                     portrait.style.width = width;
                     portrait.style.height = stacked ? 20 : 40;
                 }
@@ -621,68 +626,6 @@ namespace RogueLikeGame.UI
                 _replay.Headline;
         }
 
-        private void DrawGauges(VisualElement content, RuneSlot cell, CombatReplay.Piece p)
-        {
-            var overhead = content.Q(className: "overhead") ?? Box(content, "overhead");
-            var effects = content.Q(className: "flankEffects") ?? Box(content, "flankEffects");
-            overhead.Clear();
-            effects.Clear();
-            effects.style.position = Position.Absolute;
-            effects.style.translate = new Translate(Length.Percent(p.Side == CombatSide.Enemy ? 0 : -100), Length.Percent(-50));
-            effects.style.backgroundColor = (Color)new Color32(16, 13, 28, 230);
-            overhead.userData = p;
-            if (p.Dead) overhead.style.display = effects.style.display = DisplayStyle.None;
-            overhead.style.right = StyleKeyword.Auto;
-            overhead.style.width = 56;
-            int depth = p.Column % 5;
-            float stagger = _duo && !_mobile ? 0 : (depth % 2 == 0 ? 14 : -14) * (p.Side == CombatSide.Enemy ? -1 : 1);
-            overhead.style.left = cell.LocalFeet.x - 28 + stagger;
-            overhead.style.translate = new Translate(0, Length.Percent(-100));
-            overhead.style.backgroundColor = (Color)new Color32(16, 13, 28, 245);
-            var life = Box(overhead, "track pip");
-            life.style.width = 56;
-            life.style.height = _mobile ? 15 : 11;
-            Fill(life, p.Health, p.Maximum, "health");
-            if (p.Health * 4L <= p.Maximum)
-            {
-                life.Q(className: "health").style.backgroundColor = (Color)new Color32(255, 99, 86, 255);
-                var danger = CombatLabel(overhead, "!", "criticalHp");
-                danger.style.position = Position.Absolute;
-                danger.style.left = 21;
-                danger.style.top = -6;
-            }
-            if (p.Shield > 0)
-            {
-                var ward = Box(effects, "row shieldChip");
-                Icon(ward, "Shield");
-                if (ward.Q<Image>() is Image icon) icon.style.width = icon.style.height = 16;
-                CombatLabel(ward, p.Shield.ToString(), "shieldCount").style.fontSize = 12;
-            }
-            if (p.Unit.MaxMana > 0)
-            {
-                var mana = Box(overhead, "track pip thin");
-                mana.style.width = 48;
-                mana.style.height = 7;
-                Fill(mana, p.Mana, p.Unit.MaxMana, "mana");
-                if (p.Mana >= p.Unit.MaxMana && p.CurrentUltimate != null)
-                {
-                    bool blocked = p.UltimateBlock(_replay.Time) != null;
-                    CombatLabel(effects, blocked ? "Bloquée" : "Mana plein", blocked ? "manaBlocked" : "manaFull");
-                }
-            }
-            var charge = Box(overhead, "chargeTrack");
-            charge.style.width = 52;
-            charge.style.height = 2;
-            var fill = Box(charge, "chargeFill");
-            fill.style.height = 2;
-            fill.style.backgroundColor = (Color)new Color32(255, 207, 100, 255);
-            DrawEffects(effects, p);
-            effects.pickingMode = PickingMode.Ignore;
-            foreach (var item in effects.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
-            foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
-            overhead.pickingMode = PickingMode.Position;
-        }
-
         private static Color EffectColor(EffectKind kind) => kind switch
         {
             EffectKind.Poison => new Color32(135, 235, 88, 255),
@@ -743,45 +686,12 @@ namespace RogueLikeGame.UI
             return label;
         }
 
-        private static readonly string[] ControlStatuses = { "ui.status.stunned", "ui.status.charm" };
         private static readonly EffectKind[] EffectPriority =
         {
             EffectKind.Freeze, EffectKind.Mute, EffectKind.Burn, EffectKind.Poison, EffectKind.Bleed,
             EffectKind.Corruption, EffectKind.Mark, EffectKind.Slow, EffectKind.SoulLink,
             EffectKind.Regeneration, EffectKind.Haste, EffectKind.FrostWard
         };
-
-        private void DrawEffects(VisualElement effects, CombatReplay.Piece piece)
-        {
-            effects.style.alignItems = piece.Side == CombatSide.Enemy ? Align.FlexStart : Align.FlexEnd;
-            int visible = 0;
-            int total = piece.Until.Count(s => s.Value > _replay.Time);
-            foreach (var key in ControlStatuses)
-                if (piece.Active(key, _replay.Time))
-                {
-                    CombatLabel(effects, T(key), "controlStatus");
-                    visible++;
-                }
-            VisualElement lastChip = null;
-            foreach (var kind in EffectPriority)
-            {
-                int count = piece.Counters[(int)kind];
-                if (count <= 0) continue;
-                total++;
-                if (visible >= 2) continue;
-                var chip = lastChip = Box(effects, "row effectChip");
-                chip.style.height = 16;
-                chip.style.justifyContent = Justify.FlexStart;
-                EffectIconElement(chip, kind, 16);
-                var badge = CombatLabel(chip, CombatReplay.Counter(kind, count, true), "effectCount");
-                badge.style.fontSize = 12;
-                visible++;
-            }
-            if (total > visible)
-            {
-                CombatLabel(lastChip ?? effects, "+" + (total - visible), "moreEffects").style.fontSize = 12;
-            }
-        }
 
         private void ShowAssistant(VisualElement cell, Vector2 anchor, string id)
         {

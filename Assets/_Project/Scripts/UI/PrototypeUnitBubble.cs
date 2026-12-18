@@ -77,7 +77,7 @@ namespace RogueLikeGame.UI
         }
 
         // Le contenu animé est renouvelé à chaque impact. Écouter la case stable.
-        private void BindInspection(VisualElement source, Action inspect)
+        private void BindInspection(VisualElement source, Action inspect, Action tap = null)
         {
             source.focusable = true;
             IVisualElementScheduledItem hold = null;
@@ -101,6 +101,7 @@ namespace RogueLikeGame.UI
                 hold = source.schedule.Execute(() =>
                 {
                     if (_held != null || source.panel == null) return;
+                    hold = null;
                     inspect();
                     if (UnitBubbleOpen || _tipPinned) _longPress = source;
                 }).StartingIn(450);
@@ -109,7 +110,11 @@ namespace RogueLikeGame.UI
             {
                 if (((Vector2)e.position - start).sqrMagnitude >= 64) Cancel();
             }, TrickleDown.TrickleDown);
-            source.RegisterCallback<PointerUpEvent>(_ => Cancel(), TrickleDown.TrickleDown);
+            source.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (hold != null && e.isPrimary && ((Vector2)e.position - start).sqrMagnitude < 64) tap?.Invoke();
+                Cancel();
+            }, TrickleDown.TrickleDown);
             source.RegisterCallback<PointerCancelEvent>(_ => Cancel());
             source.RegisterCallback<PointerLeaveEvent>(_ => Cancel());
             source.RegisterCallback<DetachFromPanelEvent>(_ => Cancel());
@@ -126,6 +131,9 @@ namespace RogueLikeGame.UI
                 HideUnitBubble();
                 return false;
             }
+            if (_replay != null)
+                foreach (var actor in _living)
+                    if (actor.Gauge.worldBound.Contains(position)) return OpenUnitBubbleForActor(actor.Piece.Id);
             PruneUnitBubbles();
             for (int i = _unitBubbles.Count - 1; i >= 0; i--)
             {
@@ -354,7 +362,7 @@ namespace RogueLikeGame.UI
                 Vector2 headWorld = anchor.LocalToWorld(new Vector2(slot.LocalFeet.x, slot.LocalFeet.y - spriteHeight));
                 centerX = headWorld.x;
                 headTopY = headWorld.y;
-                var overhead = slot.Q(className: "overhead");
+                var overhead = SlotOf(_activeBubble.ActorId)?.Actor?.Gauge;
                 if (overhead != null && overhead.worldBound.height > 0)
                     headTopY = Mathf.Min(headTopY, overhead.worldBound.yMin);
                 feetBottomY = Mathf.Max(feetWorld.y + 8f, slot.worldBound.yMax);

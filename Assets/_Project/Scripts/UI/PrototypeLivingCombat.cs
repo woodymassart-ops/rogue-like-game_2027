@@ -13,7 +13,11 @@ namespace RogueLikeGame.UI
             public CombatReplay.Piece Piece;
             public CombatActor Target;
             public RuneSlot Root;
-            public VisualElement Content, Charge, Gauge;
+            public VisualElement Content, Charge, Gauge, Trail, Control;
+            public Rect Plate;
+            public Vector2 Head;
+            public float TrailStart, TrailWidth;
+            public bool Mini, Boss, ShowHp;
             public Vector2 Home, Pos, Goal;
             public bool Melee, Walking, Flash;
             public float HitAge = 10, DeathAge = 10, Force, NextFlash, StepTime;
@@ -182,6 +186,8 @@ namespace RogueLikeGame.UI
         {
             if (!_continuous)
             {
+                _platesLayer.Clear();
+                _bossHud.Clear();
                 _animate = null;
                 _actors.Clear();
                 _bodies.Clear();
@@ -203,6 +209,7 @@ namespace RogueLikeGame.UI
                 }
                 if (!_continuous || slot.Actor?.Piece != p)
                 {
+                    slot.Actor?.Gauge?.RemoveFromHierarchy();
                     cell.Clear();
                     slot.Actor = null;
                     cell.Offset = default;
@@ -223,25 +230,15 @@ namespace RogueLikeGame.UI
                     var bearer = Bearer(info);
                     var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                     Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy, unitBubble: true);
-                    DrawGauges(content, cell, p);
                     Badge(content, p.Unit, p, bearer?.InstanceId ?? ~p.Id);
                     if (enemy.Ghost) RivalDots(content, enemy);
-                    if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
-                    {
-                        var marks = Box(content, "unitMarks");
-                        marks.pickingMode = PickingMode.Ignore;
-                        if (p.Unit.Stars > 1) StarRow(marks, p.Unit.Stars, 2);
-                        if (p.Unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2, "glyph awake");
-                    }
                     Dots(content, bearer);
                 }
                 var hud = (p.Health, p.Maximum, p.Shield, p.Mana, p.Revision, p.Status(_replay.Time), p.Dead);
-                if (actor.Charge == null || !actor.Hud.Equals(hud))
+                if (actor.Charge == null || actor.ShowHp != _options.HealthNumbers || !actor.Hud.Equals(hud))
                 {
-                    if (actor.Charge != null) DrawGauges(actor.Content, cell, p);
+                    DrawPlate(actor);
                     actor.Hud = hud;
-                    actor.Charge = actor.Content.Q(className: "chargeFill");
-                    actor.Gauge = actor.Content.Q(className: "overhead");
                 }
                 if (!p.Dead) _living.Add(actor);
                 if (p.Dying) actor.DeathAge = 0;
@@ -326,6 +323,7 @@ namespace RogueLikeGame.UI
                 {
                     if (a.DeathAge >= (AnimationsFor(a.Piece.Unit.Id)?.animations.death?.Duration ?? .34f) + .2f)
                     {
+                        a.Gauge.RemoveFromHierarchy();
                         a.Content.RemoveFromHierarchy();
                         slot.Actor = null;
                         _bodies.Remove(a.Piece.Id);
@@ -425,26 +423,6 @@ namespace RogueLikeGame.UI
                 depthChanged |= a.Root.Offset.y != offset.y;
                 a.Root.Offset = offset;
                 a.Root.style.translate = new Translate(offset.x, offset.y);
-            }
-            foreach (var a in _living)
-            {
-                // Une jauge au-dessus d'un assaillant en contrebas peut masquer
-                // sa cible. La glisser sur le côté en gardant son propre ancrage.
-                var body = a.Bounds;
-                float center = a.Home.x + a.Root.Offset.x - a.Root.LocalFeet.x + a.Gauge.style.left.value.value + 28;
-                float left = center, right = center;
-                foreach (var b in _living)
-                {
-                    if (a == b) continue;
-                    var other = b.Bounds;
-                    if (other.yMax < body.yMin - 30 || other.yMin >= body.yMin - 4) continue;
-                    if (other.xMin >= center + 28 || other.xMax <= center - 28) continue;
-                    left = Mathf.Min(left, other.xMin - 30);
-                    right = Mathf.Max(right, other.xMax + 30);
-                }
-                float x = center - left < right - center ? left : right;
-                x = Mathf.Clamp(x, body.xMin - 20, body.xMax + 20);
-                a.Gauge.style.translate = new Translate(x - center, Length.Percent(-100));
             }
             if (depthChanged) _allyCamp.Sort(Depth);
             _fx.MarkDirtyRepaint();

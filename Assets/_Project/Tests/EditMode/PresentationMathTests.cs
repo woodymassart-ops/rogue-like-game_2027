@@ -5,6 +5,19 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class PresentationMathTests
     {
+        [TestCase(50, 100, 25, 50, 25, 25)]
+        [TestCase(75, 100, 50, 60, 40, 25)]
+        [TestCase(250, 250, 0, 100, 0, 25)]
+        [TestCase(250, 250, 250, 50, 50, 50)]
+        [TestCase(0, 520, 0, 0, 0, 50)]
+        public void HealthAndShieldShareOneScale(int health, int maximum, int shield, int lifePixels, int shieldPixels, int tick)
+        {
+            var bar = PresentationMath.HealthTrack(health, maximum, shield, 100);
+            Assert.AreEqual(lifePixels, bar.life, .001f);
+            Assert.AreEqual(shieldPixels, bar.shield, .001f);
+            Assert.AreEqual(tick, bar.step);
+        }
+
         [Test]
         public void ContactSamplesReleaseThenRecovery()
         {
