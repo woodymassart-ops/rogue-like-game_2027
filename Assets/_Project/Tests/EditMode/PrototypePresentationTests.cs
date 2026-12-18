@@ -19,7 +19,7 @@ namespace RogueLikeGame.Tests.EditMode
                 var database = PrototypeGenerator.GenerateInMemory(assets);
                 // #195 · Les apparitions et les pas hexagonaux entrent dans le journal.
                 var fingerprints = new[] { "1E0ABBF29DAC6A47", "73D21B817FE4E291", "37B8355F2EFC6602",
-                    "8A1C21400BBE5DCD", "EDC619FB9409D004", "97245FCA70629400", "58C0BCA37D4A8DAB" };
+                    "8A1C21400BBE5DCD", "AF8E866B6AB8DFB0", "A2F28628DD5636E5", "1A836BAAAC6E7CF4" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

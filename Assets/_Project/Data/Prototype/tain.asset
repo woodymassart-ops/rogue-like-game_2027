@@ -18,6 +18,6 @@ MonoBehaviour:
   _races:
   _tiers:
   - <Count>k__BackingField: 1
-    <Description>k__BackingField: L’Enversière inflige 28 dégâts à chacun des deux ennemis d’une colonne pleine.
+    <Description>k__BackingField: L’Enversière inflige 28 dégâts à chaque ennemi d’une ligne qui en compte au moins deux.
   _units:
   - enversiere

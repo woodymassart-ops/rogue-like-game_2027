@@ -605,42 +605,23 @@ namespace RogueLikeGame.UI
         private void Zone(Painter2D paint, Rect rect, Color32 color, float t)
         {
             if (rect.width <= 0) return;
-            void Frame(Rect r, float width, Color32 c)
-            {
-                paint.lineWidth = width;
-                paint.strokeColor = c;
-                paint.BeginPath();
-                paint.MoveTo(new Vector2(r.xMin, r.yMin));
-                paint.LineTo(new Vector2(r.xMax, r.yMin));
-                paint.LineTo(new Vector2(r.xMax, r.yMax));
-                paint.LineTo(new Vector2(r.xMin, r.yMax));
-                paint.ClosePath();
-                paint.Stroke();
-            }
-            void Fill(Rect r, Color32 c)
-            {
-                paint.fillColor = c;
-                paint.BeginPath();
-                paint.MoveTo(new Vector2(r.xMin, r.yMin));
-                paint.LineTo(new Vector2(r.xMax, r.yMin));
-                paint.LineTo(new Vector2(r.xMax, r.yMax));
-                paint.LineTo(new Vector2(r.xMin, r.yMax));
-                paint.ClosePath();
-                paint.Fill();
-            }
+            // Deux chevrons latéraux laissent visibles le sprite, le sol et le déplacement.
             float blast = PresentationMath.Blast(t);
-            if (t < PresentationMath.Wind)
+            bool warning = t < PresentationMath.Wind;
+            if (!warning && blast < 0) return;
+            float pulse = _reduced ? .6f : .45f + .35f * Mathf.Sin(t * 22);
+            float spread = warning || _reduced ? 0 : 18 * Mathf.Sqrt(blast);
+            paint.lineWidth = warning ? 3 : 4;
+            paint.strokeColor = Fade(color, warning ? pulse : 1 - blast);
+            for (int side = -1; side <= 1; side += 2)
             {
-                float pulse = _reduced ? .6f : .45f + .35f * Mathf.Sin(t * 22);
-                Fill(rect, Fade(color, .2f * pulse));
-                Frame(rect, 3, Fade(color, pulse));
-            }
-            else if (blast >= 0)
-            {
-                float grow = 18 * Mathf.Sqrt(blast);
-                Fill(rect, Fade(color, .5f * (1 - blast)));
-                Frame(new Rect(rect.x - grow, rect.y - grow * .5f, rect.width + grow * 2, rect.height + grow), 4, Fade(color, 1 - blast));
-                Frame(rect, 2, Fade(new Color32(255, 255, 255, 255), 1 - blast));
+                float x = rect.center.x + side * (rect.width * .5f + spread);
+                float y = rect.center.y;
+                paint.BeginPath();
+                paint.MoveTo(new Vector2(x, y - 10));
+                paint.LineTo(new Vector2(x - side * 8, y));
+                paint.LineTo(new Vector2(x, y + 10));
+                paint.Stroke();
             }
         }
 

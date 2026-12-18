@@ -12,9 +12,11 @@ namespace RogueLikeGame.Gameplay.Combat
         public readonly BoardRow Row;
         public readonly int Column;
         public readonly TerrainKind Kind;
+        public readonly HexCoord? Hex;
 
-        public TerrainCell(CombatSide side, BoardRow row, int column, TerrainKind kind)
+        public TerrainCell(CombatSide side, BoardRow row, int column, TerrainKind kind, HexCoord? hex = null)
         {
+            Hex = hex;
             Side = side;
             Row = row;
             Column = column;

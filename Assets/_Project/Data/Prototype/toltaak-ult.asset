@@ -19,7 +19,7 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: Frappe toute une colonne ennemie.
+  <Limitations>k__BackingField: Frappe toute une ligne ennemie.
   _effects:
   - <Kind>k__BackingField: 0
     <Scope>k__BackingField: 0

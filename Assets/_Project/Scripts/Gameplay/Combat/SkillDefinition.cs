@@ -87,8 +87,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public bool IsReaction => IsReactionTrigger(Trigger);
 
         /// <summary>
-        /// Voisines orthogonales de la première cible ajoutées après le ciblage (même camp qu'elle, vivantes, non
-        /// charmées) : même rang d'abord, colonne la plus à gauche, puis l'autre rang (Éveil « rebond »).
+        /// Voisines hexagonales de la première cible ajoutées après le ciblage (même camp qu'elle, vivantes, non
+        /// charmées) : même rang physique d'abord puis identifiant (Éveil « rebond »).
         /// </summary>
         public int ExtraTargets { get; }
 

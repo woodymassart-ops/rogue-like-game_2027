@@ -1176,7 +1176,7 @@ namespace RogueLikeGame.UI
                     {
                         var bands = _floors.Query<VisualElement>(className: "terrainBand").ToList();
                         CheckZones(bands.ToArray());
-                        if (bands.Count < 2 || bands.Count > 3 ||
+                        if (bands.Count < 2 || bands.Count != _terrain.Count ||
                             bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
                             bands.Any(b => b.worldBound.width <= 0) || _terrainIcons.childCount != bands.Count ||
                             _terrainIcons.Children().Any(m => m.Q<Image>()?.image == null) ||
@@ -1434,6 +1434,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return HexTerrainShots(Capture);
             yield return LivingShots(Capture);
             yield return DuelShots(Capture);
             yield return CoopEncounterShots(Capture);
@@ -1681,15 +1682,14 @@ namespace RogueLikeGame.UI
                 yield return Capture("03c-bulle-ennemi");
                 HideUnitBubble();
             }
+            _livingShot = true;
             Send(Command.Ready(0, State.Round));
+            _livingShot = false;
             if (_replay == null) { Application.Quit(1); yield break; }
             int halfway = _session.Run.Combat.Events.Count / 2;
-            for (int step = 0; step < halfway && _replay.Cursor < halfway; step++)
-                if (!_replay.Step()) break;
+            yield return null;
+            while (_replay.Cursor < halfway && !TickCombat(1f / 60)) { }
             if (_replay.Cursor < halfway) { Fail("replay bloqué avant la mi-combat"); yield break; }
-            _age = _elapsed = .15f;
-            DrawFrame();
-            _animate?.Invoke();
             yield return Capture("04-combat");
             yield return Capture("156-combat-terrain");
             PreparationMenu();
@@ -1745,7 +1745,7 @@ namespace RogueLikeGame.UI
                 PrepareAt(CurrentScene);
                 yield return Capture("31a-frise-contres");
                 var marked = _terrain.First(t => t.Side == CombatSide.Enemy);
-                Tooltip(_enemyTiles[(marked.Row, marked.Column)], false, false, () => Text(_tip, "Effet sur l’occupant au départ.", "detail"))();
+                Tooltip(_enemyTiles[(marked.Row, marked.Column)], false, false, () => Text(_tip, "Effet actif tant que l’unité occupe la case.", "detail"))();
                 yield return Capture("31b-terrain");
                 HideTip();
                 ShowCounters(State.Counters, State.Round, false);
@@ -2118,6 +2118,57 @@ namespace RogueLikeGame.UI
                 var size = Vector2.Max(Vector2.zero, Vector2.Min(a.max, b.max) - Vector2.Max(a.min, b.min));
                 return size.x * size.y / Mathf.Min(a.width * a.height, b.width * b.height);
             }
+        }
+
+        private IEnumerator HexTerrainShots(Func<string, IEnumerator> capture)
+        {
+            for (ulong seed = 1; seed <= 30; seed++)
+            {
+                CreateRun(seed);
+                _lesson = Lesson.Off;
+                Player.Rank = 2;
+                GiveUnit("nalthevos", false, BoardRow.Front, 1);
+                State.Events.Mana[0] = 90;
+                Prepare();
+                _livingShot = true;
+                Send(Command.Ready(0, State.Round));
+                _livingShot = false;
+                SetPlaybackSpeed(1);
+                var fight = _session.Run.Combat;
+                var center = fight.Terrain.First(t => t.Column == -1).Hex.Value;
+                var push = fight.Events.FirstOrDefault(e => e.Type == CombatEventType.PositionChanged &&
+                    fight.Units[e.Actor].Definition.Id == "nalthevos");
+                if (push.Type == CombatEventType.PositionChanged && fight.Events.Any(e =>
+                    e.Type == CombatEventType.UnitMoved && e.Hex.Distance(center) == 0))
+                {
+                    int index = fight.Events.ToList().IndexOf(push);
+                    bool claimed = false, pushed = false;
+                    yield return null;
+                    while (!TickCombat(1f / 60))
+                    {
+                        if (!claimed && _living.Any(a => a.Piece.Hex.Distance(center) == 0 &&
+                            Vector2.Distance(a.Pos, HexFeet(center)) < 22))
+                        {
+                            claimed = true;
+                            yield return capture("198-conquete");
+                        }
+                        if (!pushed && _replay.Cursor > index)
+                        {
+                            pushed = true;
+                            for (int i = 0; i < 8; i++) TickCombat(1f / 60);
+                            yield return capture("198-poussee");
+                        }
+                        if (claimed && pushed) break;
+                    }
+                    if (!claimed || !pushed) throw new InvalidOperationException("Terrain ou poussée absent");
+                    ClearMotion();
+                    Title();
+                    yield break;
+                }
+                ClearMotion();
+                Title();
+            }
+            throw new InvalidOperationException("Rencontre sans poussée ou conquête");
         }
 
         private IEnumerator DuelShots(Func<string, IEnumerator> capture)

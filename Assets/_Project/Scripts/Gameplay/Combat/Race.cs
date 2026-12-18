@@ -58,7 +58,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Remontage : mana donnée à l'allié placé devant un membre de l'Atelier.</summary>
         public const int RemontageMana = 25;
 
-        /// <summary>Tournée : soin des voisins orthogonaux.</summary>
+        /// <summary>Tournée : soin des voisins hexagonaux.</summary>
         public const int TourneeHeal = 9;
 
         // Les recrues homonymes conservent leurs listes du catalogue.

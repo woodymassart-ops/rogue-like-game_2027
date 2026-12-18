@@ -32,6 +32,81 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             }
         }
 
+        [Test]
+        public void RingAndArcIncludeBothDiagonalBoundaries()
+        {
+            var h = HexCoord.At(2, 2);
+            var cells = Enumerable.Range(0, 5).SelectMany(x =>
+                Enumerable.Range(0, 5).Select(r => HexCoord.At(x, r))).ToArray();
+            Assert.AreEqual(6, cells.Count(p => h.InRing(p)));
+            Assert.AreEqual(12, cells.Count(p => h.InRing(p, 2)));
+            foreach (var side in new[] { CombatSide.Player, CombatSide.Enemy })
+            {
+                var arc = cells.Where(p => h.InRing(p) && h.InArc(p, side)).ToArray();
+                Assert.AreEqual(3, arc.Length);
+                Assert.AreEqual(h.PushPull(side, true), arc.Single(p => h.SameLine(p)));
+                Assert.AreEqual(h, h.PushPull(side, true).PushPull(side, false));
+                Assert.IsFalse(h.InArc(h.PushPull(side, false), side));
+            }
+        }
+
+        [TestCase(TerrainKind.Mist)]
+        [TestCase(TerrainKind.Frost)]
+        [TestCase(TerrainKind.Thorns)]
+        [TestCase(TerrainKind.Spring)]
+        [TestCase(TerrainKind.Altar)]
+        [TestCase(TerrainKind.Embers)]
+        [TestCase(TerrainKind.Rune)]
+        public void CrossingCenterReleasesTileBeforeNextAttack(TerrainKind kind)
+        {
+            var runner = new UnitDefinition("haraald", "A", Race.Human, Element.Earth, 200, 10, 6, range: 1);
+            var units = new[] {
+                Place(runner, CombatSide.Player, BoardRow.Front, 0),
+                Place(Unit("foe", 300, 10, speed: 2), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            var center = new TerrainCell(CombatSide.Player, BoardRow.Front, -1, kind, HexCoord.At(2, 0));
+            var setup = new CombatSetup(units, new RogueLikeGame.Gameplay.Random.Pcg32(Seed, 0),
+                Rules(85), null, null, center);
+            var fight = CombatSimulator.Run(setup);
+            var steps = fight.Events.Where(e => e.Type == CombatEventType.UnitMoved).ToArray();
+            Assert.AreEqual(2, steps.Length);
+            Assert.AreEqual(center.Hex.Value, steps[0].Hex);
+            Assert.AreEqual(HexCoord.At(3, 0), steps[1].Hex);
+            Assert.AreEqual(kind == TerrainKind.Frost ? 33 : 30, steps[1].Time);
+            Assert.AreEqual(10, fight.Events.First(e => e.Actor == 0 && e.Type == CombatEventType.Damage).Amount);
+            Assert.AreEqual(10, fight.Events.First(e => e.Actor == 1 && e.Type == CombatEventType.Damage).Amount);
+            Assert.AreEqual(kind == TerrainKind.Thorns ? 1 : 0,
+                fight.Events.Count(e => e.Type == CombatEventType.Damage && e.Actor == -1));
+            Assert.AreEqual(kind == TerrainKind.Spring ? 1 : 0,
+                fight.Events.Count(e => e.Type == CombatEventType.EffectTick && e.Effect == EffectKind.Regeneration));
+            Assert.IsFalse(fight.Events.Any(e => e.Type == CombatEventType.EffectApplied && e.Effect == EffectKind.Burn));
+            Assert.IsFalse(fight.PlayerTriggers.Releve);
+        }
+
+        [TestCase(TerrainKind.Mist)]
+        [TestCase(TerrainKind.Embers)]
+        [TestCase(TerrainKind.Altar)]
+        [TestCase(TerrainKind.Rune)]
+        public void OccupantGainsCenterBonusOnArrival(TerrainKind kind)
+        {
+            var runner = new UnitDefinition("haraald", "A", Race.Human, Element.Earth, 200, 10, 6, range: 2);
+            var units = new[] {
+                Place(runner, CombatSide.Player, BoardRow.Front, 0),
+                Place(Unit("foe", 300, 10, speed: 4), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            var center = new TerrainCell(CombatSide.Player, BoardRow.Front, -1, kind, HexCoord.At(2, 0));
+            var setup = new CombatSetup(units, new RogueLikeGame.Gameplay.Random.Pcg32(Seed, 0),
+                Rules(55), null, null, center);
+            var fight = CombatSimulator.Run(setup);
+            Assert.AreEqual(kind == TerrainKind.Altar ? 12 : 10,
+                fight.Events.First(e => e.Actor == 0 && e.Type == CombatEventType.Damage).Amount);
+            Assert.AreEqual(kind == TerrainKind.Mist, fight.Events.Any(e =>
+                e.Actor == 1 && e.Type == CombatEventType.EffectNegated && e.Status == CombatStatus.HitNegation));
+            Assert.AreEqual(kind == TerrainKind.Embers, fight.Events.Any(e =>
+                e.Type == CombatEventType.EffectApplied && e.Effect == EffectKind.Burn));
+            Assert.AreEqual(kind == TerrainKind.Rune, fight.PlayerTriggers.Releve);
+        }
+
         private static CombatResult Fight(TerrainKind kind, CombatSide side = CombatSide.Player)
         {
             var board = new[]

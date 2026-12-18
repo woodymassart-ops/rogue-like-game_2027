@@ -18,6 +18,6 @@ MonoBehaviour:
   _races:
   _tiers:
   - <Count>k__BackingField: 1
-    <Description>k__BackingField: La charge soigne les alliés de la colonne de Gabriel de 18 PV.
+    <Description>k__BackingField: La charge soigne les alliés de la ligne de Gabriel de 18 PV.
   _units:
   - don-gabriel

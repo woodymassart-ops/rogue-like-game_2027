@@ -157,7 +157,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     if (echo)
                     {
                         var extraAlly = Allies().FirstOrDefault(u => u != wounded && !u.IsCharmed(_time) &&
-                            Targeting.AreOrthogonalNeighbours(wounded, u));
+                            Targeting.AreNeighbours(wounded, u));
                         if (extraAlly != null)
                             ApplyEffect(caster, extraAlly, SkillEffect.Heal(0, damage / 2), SkillSlot.Ultimate);
                     }
@@ -176,7 +176,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 var hit = new List<CombatUnit>();
                 foreach (var unit in _units)
                     if (unit.IsAlive && unit.Side == target.Side && warded?.Contains(unit) != true &&
-                        (unit == target || Targeting.AreOrthogonalNeighbours(target, unit)))
+                        (unit == target || Targeting.AreNeighbours(target, unit)))
                     {
                         ApplyLasting(caster, unit, area);
                         hit.Add(unit);
@@ -185,7 +185,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     var extra = _units.FirstOrDefault(u => u.IsAlive && u.Side == target.Side &&
                         warded?.Contains(u) != true && !hit.Contains(u) &&
-                        hit.Any(h => Targeting.AreOrthogonalNeighbours(h, u)));
+                        hit.Any(h => Targeting.AreNeighbours(h, u)));
                     if (extra != null) ApplyLasting(caster, extra, area);
                 }
                 return;
@@ -198,7 +198,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     foreach (var neighbour in _units)
                     {
                         if (!neighbour.IsAlive || neighbour.Side != target.Side || warded?.Contains(neighbour) == true ||
-                            !Targeting.AreOrthogonalNeighbours(target, neighbour)) continue;
+                            !Targeting.AreNeighbours(target, neighbour)) continue;
                         DealDamage(caster, neighbour, splash, true);
                         if (--maxSplash == 0) break;
                     }
@@ -208,7 +208,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (echo)
             {
                 var neighbour = _units.FirstOrDefault(u => u.IsAlive && u != target && u.Side == target.Side &&
-                    warded?.Contains(u) != true && Targeting.AreOrthogonalNeighbours(target, u));
+                    warded?.Contains(u) != true && Targeting.AreNeighbours(target, u));
                 if (neighbour != null) ApplySingleCombo(combo, caster, neighbour);
             }
         }

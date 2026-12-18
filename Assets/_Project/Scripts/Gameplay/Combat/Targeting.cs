@@ -84,6 +84,7 @@ namespace RogueLikeGame.Gameplay.Combat
                         : NearestAnyRow(units, caster, foes);
                     if (primary != null)
                     {
+                        result.Add(primary);
                         int secondColumn = -1;
                         if (rule == TargetRule.EnemyTwoColumns)
                             foreach (var other in units)
@@ -93,12 +94,12 @@ namespace RogueLikeGame.Gameplay.Combat
                                     secondColumn = other.Line;
                         foreach (CombatUnit unit in units)
                         {
-                            if (foes.Accepts(unit) && (unit.Line == primary.Line ||
+                            if (unit != primary && foes.Accepts(unit) && (primary.Hex.SameLine(unit.Hex) ||
                                 (rule == TargetRule.EnemyTwoColumns && unit.Line == secondColumn)))
                                 result.Add(unit);
                         }
 
-                        SortByPosition(result, 0);
+                        SortByPosition(result, 1);
                     }
                     break;
 
@@ -109,7 +110,7 @@ namespace RogueLikeGame.Gameplay.Combat
                         result.Add(primary);
                         foreach (CombatUnit unit in units)
                         {
-                            if (unit != primary && foes.Accepts(unit) && AreOrthogonalNeighbours(unit, primary))
+                            if (unit != primary && foes.Accepts(unit) && AreNeighbours(unit, primary))
                                 result.Add(unit);
                         }
 
@@ -121,11 +122,11 @@ namespace RogueLikeGame.Gameplay.Combat
                     // Photographier les colonnes avant le don de bouclier de Dalleva.
                     foreach (var guard in units)
                     {
-                        if (!allies.Accepts(guard) || guard.Row != BoardRow.Front || guard.Shield <= 0) continue;
+                        if (!allies.Accepts(guard) || guard.Rank != BoardRow.Front || guard.Shield <= 0) continue;
                         CombatUnit first = null;
                         foreach (var foe in units)
-                            if (foes.Accepts(foe) && foe.Line == guard.Line &&
-                                (first == null || foe.Row == BoardRow.Front)) first = foe;
+                            if (foes.Accepts(foe) && guard.Hex.SameLine(foe.Hex) && guard.Hex.InArc(foe.Hex, guard.Side) &&
+                                (first == null || IsCloser(foe, first, guard))) first = foe;
                         if (first != null && !result.Contains(first)) result.Add(first);
                     }
                     SortByPosition(result, 0);
@@ -151,7 +152,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     result.Add(caster);
                     foreach (CombatUnit unit in units)
                     {
-                        if (unit != caster && allies.Accepts(unit) && AreOrthogonalNeighbours(unit, caster))
+                        if (unit != caster && allies.Accepts(unit) && AreNeighbours(unit, caster))
                             result.Add(unit);
                     }
 
@@ -196,11 +197,11 @@ namespace RogueLikeGame.Gameplay.Combat
             var extra = new List<CombatUnit>();
             foreach (CombatUnit unit in units)
             {
-                if (side.Accepts(unit) && AreOrthogonalNeighbours(unit, primary) && !result.Contains(unit))
+                if (side.Accepts(unit) && AreNeighbours(unit, primary) && !result.Contains(unit))
                     extra.Add(unit);
             }
 
-            extra.Sort((a, b) => a.Row != b.Row ? (a.Row == primary.Row ? -1 : 1) : a.Id.CompareTo(b.Id));
+            extra.Sort((a, b) => a.Rank != b.Rank ? (a.Rank == primary.Rank ? -1 : 1) : a.Id.CompareTo(b.Id));
             for (int i = 0; i < extra.Count && i < count; i++)
                 result.Add(extra[i]);
         }
@@ -308,9 +309,9 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         /// <summary>Six cases adjacentes.</summary>
-        internal static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
+        internal static bool AreNeighbours(CombatUnit a, CombatUnit b)
         {
-            return a.Hex.Distance(b.Hex) == 1;
+            return a.Hex.InRing(b.Hex);
         }
 
         /// <summary>Aucun allié vivant et non charmé de son camp sur une case voisine.</summary>
@@ -319,7 +320,7 @@ namespace RogueLikeGame.Gameplay.Combat
             foreach (CombatUnit other in units)
             {
                 if (other != unit && other.IsAlive && other.Side == unit.Side && !other.IsCharmed(now)
-                    && AreOrthogonalNeighbours(other, unit))
+                    && AreNeighbours(other, unit))
                     return false;
             }
 
@@ -340,7 +341,7 @@ namespace RogueLikeGame.Gameplay.Combat
             CombatUnit best = null;
             foreach (CombatUnit unit in units)
             {
-                if (filter.Accepts(unit) && unit.Row == row && (best == null || IsCloser(unit, best, caster)))
+                if (filter.Accepts(unit) && unit.Rank == row && (best == null || IsCloser(unit, best, caster)))
                     best = unit;
             }
 
@@ -365,7 +366,7 @@ namespace RogueLikeGame.Gameplay.Combat
             CombatUnit best = null;
             foreach (CombatUnit unit in units)
             {
-                if (!filter.Accepts(unit) || (row.HasValue && unit.Row != row.Value)
+                if (!filter.Accepts(unit) || (row.HasValue && unit.Rank != row.Value)
                     || (isolatedOnly && !IsIsolated(unit, units, filter.Now)))
                     continue;
                 // Égalité (BALANCE §2.2, Nox) : colonne la plus à gauche, puis rang avant, puis identifiant.
@@ -381,8 +382,8 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             if (a.Line != b.Line)
                 return a.Line < b.Line;
-            if (a.Row != b.Row)
-                return a.Row < b.Row;
+            if (a.Rank != b.Rank)
+                return a.Rank < b.Rank;
             return a.Id < b.Id;
         }
 
@@ -432,7 +433,7 @@ namespace RogueLikeGame.Gameplay.Combat
             CombatUnit best = null;
             foreach (CombatUnit unit in units)
             {
-                if (!filter.Accepts(unit) || !AreOrthogonalNeighbours(unit, caster)) continue;
+                if (!filter.Accepts(unit) || !AreNeighbours(unit, caster)) continue;
                 int lost = unit.MaxHealth - unit.Health;
                 int bestLost = best == null ? 0 : best.MaxHealth - best.Health;
                 if (best == null || lost > bestLost || (lost == bestLost && unit.Id < best.Id))
@@ -447,7 +448,7 @@ namespace RogueLikeGame.Gameplay.Combat
             int start = result.Count;
             foreach (CombatUnit unit in units)
             {
-                if (filter.Accepts(unit) && unit.Row == row)
+                if (filter.Accepts(unit) && unit.Rank == row)
                     result.Add(unit);
             }
 
@@ -488,8 +489,8 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private static int ComparePosition(CombatUnit a, CombatUnit b)
         {
-            if (a.Row != b.Row)
-                return a.Row < b.Row ? -1 : 1;
+            if (a.Rank != b.Rank)
+                return a.Rank < b.Rank ? -1 : 1;
             if (a.Line != b.Line)
                 return a.Line < b.Line ? -1 : 1;
             return a.Id.CompareTo(b.Id);

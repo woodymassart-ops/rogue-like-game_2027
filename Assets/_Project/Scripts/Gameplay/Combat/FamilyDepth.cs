@@ -16,12 +16,26 @@ namespace RogueLikeGame.Gameplay.Combat
             public readonly int Spirits;
             private bool _first = true, _sleeping;
 
-            public FamilyDepth(CombatSide side, List<CombatUnit> units, UnitDefinition[] extras)
+            public FamilyDepth(CombatSide side, CombatRun run, FamilyDepth previous = null)
             {
-                var team = units.Where(x => x.Side == side && !x.IsSummon).ToArray();
+                var team = run._units.Where(x => x.Side == side && !x.IsSummon).ToArray();
                 _members = team.Select(x => x.Definition).GroupBy(x => x.Id).Select(x => x.First()).ToList();
-                var stones = team.Where(x => x.Terrain == TerrainKind.Rune).Select(x => x.Definition).ToArray();
-                _members.AddRange(side == CombatSide.Player && extras != null ? extras : stones);
+                var stones = new List<UnitDefinition>();
+                foreach (var member in team)
+                {
+                    UnitDefinition borrowed = null;
+                    if (side == CombatSide.Player && run._rules.FamilyExtras != null &&
+                        run._rules.FamilyExtras.TryGetValue((member.StartRow, member.StartColumn), out borrowed))
+                        _members.Add(borrowed);
+                    if (member.Terrain != TerrainKind.Rune) continue;
+                    int count = run.Has(member, Run.ExpeditionRelic.SurveyorCompass) ? 2 : 1;
+                    for (int i = 0; i < count; i++)
+                    {
+                        stones.Add(member.Definition);
+                        if (borrowed != null) stones.Add(borrowed);
+                    }
+                }
+                _members.AddRange(stones);
                 int Total(Func<UnitDefinition, bool> matches) =>
                     side == CombatSide.Enemy && !stones.Any(matches) ? 0 : _members.Count(matches);
                 _earth = Total(x => x.Element == Element.Earth);
@@ -29,7 +43,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 _halo = Total(CombatFamilies.HaloMember);
                 _goblins = Total(x => x.Race is Race.Goblin or Race.Hobgoblin or Race.GoblinSpirit);
                 Spirits = _members.Count(CombatFamilies.SpiritMember);
-                _sleeping = Count(CombatFamilies.Dormeur) > 0;
+                _first = previous?._first ?? true;
+                _sleeping = previous?._sleeping ?? (Count(CombatFamilies.Dormeur) > 0);
                 _prisms = Count(CombatFamilies.Prismatiques);
                 if (_prisms >= 2)
                     _colors = Math.Min(6, team.Select(x => x.Definition.Id).Distinct()
@@ -44,7 +59,7 @@ namespace RogueLikeGame.Gameplay.Combat
             private static void Pulse(CombatRun run, CombatUnit actor, SkillEffect effect, BoardRow? row = null, bool enemy = false)
             {
                 foreach (var target in run._units)
-                    if (target.IsAlive && (target.Side != actor.Side) == enemy && (!row.HasValue || target.Row == row))
+                    if (target.IsAlive && (target.Side != actor.Side) == enemy && (!row.HasValue || target.Rank == row))
                         run.ApplyEffect(actor, target, effect, SkillSlot.Ultimate);
             }
 

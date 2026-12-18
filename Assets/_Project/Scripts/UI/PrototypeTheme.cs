@@ -723,7 +723,7 @@ namespace RogueLikeGame.UI
                     EffectKind.ManaGain => "+" + effect.Flat + " mana",
                     EffectKind.ManaDrain => effect.Flat == int.MaxValue ? "vide la jauge de mana" : "retire " + effect.Flat + " mana",
                     EffectKind.ManaSteal => "vole " + effect.Flat + " mana",
-                    EffectKind.SwapRows => "échange ses rangs",
+                    EffectKind.SwapRows => "repousse l’avant ou attire l’arrière d’une case",
                     EffectKind.Summon => "invoque " + (effect.Count > 1 ? effect.Count + " × " : "") + (effect.SummonUnit?.Name ?? "un allié"),
                     EffectKind.AttackBuff => signed(effect.StatAmount) + " Attaque" + (effect.Flat > 0 ? " (" + effect.Flat + " instants)" : ""),
                     EffectKind.ArmorBuff => signed(effect.StatAmount) + " Armure" + (effect.Flat > 0 ? " (" + effect.Flat + " instants)" : ""),
@@ -739,7 +739,7 @@ namespace RogueLikeGame.UI
                 {
                     if (effect.Kind != EffectKind.Summon) part += " sur soi";
                 }
-                else if (effect.Scope == EffectScope.SelfAndNeighbours) part += " sur soi et ses voisins orthogonaux";
+                else if (effect.Scope == EffectScope.SelfAndNeighbours) part += " sur soi et ses six voisins";
                 else if (effect.Scope == EffectScope.FallenAllies) part += " à tous (+5 par allié tombé, hors invocations, deux maximum)";
                 else if (effect.Scope == EffectScope.DirectFront) part += " à l’allié juste devant";
                 else if (effect.Scope == EffectScope.OtherFront) part += " au reste du rang avant allié";
@@ -747,11 +747,11 @@ namespace RogueLikeGame.UI
                 else if (effect.Scope == EffectScope.HalfMana)
                     part = effect.Kind == EffectKind.Damage ? part + " au plus fort ennemi (×2 à mi-jauge ou moins)" : "Mutisme 1 action si les dégâts sont doublés";
                 else if (skill.Targeting == TargetRule.EnemyRangedColumn && effect.Kind == EffectKind.Damage)
-                    part += " sur cible isolée, 28 par ennemi si la colonne est pleine";
+                    part += " sur cible isolée, 28 par ennemi dès deux ennemis alignés";
                 else if (skill.Targeting == TargetRule.EnemyFrontOnly && effect.Kind == EffectKind.Damage)
                     part += " à l’avant ennemi (+6 par voisin soigné, trois maximum)";
                 else if (effect.Scope == EffectScope.AlliedFront) part += " au rang avant allié";
-                else if (effect.Scope == EffectScope.AlliedColumn) part += " aux alliés de sa colonne";
+                else if (effect.Scope == EffectScope.AlliedColumn) part += " aux alliés de sa ligne";
                 else if (effect.Scope == EffectScope.AdjacentAllies) part += " aux alliés voisins";
                 else if (effect.Scope == EffectScope.MeleeEnemy) part += " sur l’ennemi à portée de mêlée";
                 else if (effect.Scope == EffectScope.PrimaryTarget) part += " à la cible principale";
@@ -762,13 +762,13 @@ namespace RogueLikeGame.UI
             string target = skill.Targeting switch
             {
                 TargetRule.Self => "sur soi",
-                TargetRule.EnemyMelee => "à l’ennemi en face",
+                TargetRule.EnemyMelee => "à l’ennemi le plus proche",
                 TargetRule.EnemyRanged => "à l’ennemi le plus proche",
                 TargetRule.EnemyBackRowFirst => "au rang arrière ennemi",
                 TargetRule.EnemyLowestHealth => "à l’ennemi le plus faible",
                 TargetRule.EnemyFrontRow => "à tout le rang avant ennemi",
-                TargetRule.EnemyRangedColumn => "sur la colonne de la cible à distance",
-                TargetRule.EnemyColumn => "à une colonne ennemie",
+                TargetRule.EnemyRangedColumn => "sur la ligne de la cible à distance",
+                TargetRule.EnemyColumn => "à une ligne ennemie",
                 TargetRule.EnemySplash => "à la cible et ses voisins",
                 TargetRule.EnemyBehindShieldedFront => "au premier ennemi en face de chaque avant déjà protégé",
                 TargetRule.EnemyAll => "à tous les ennemis",

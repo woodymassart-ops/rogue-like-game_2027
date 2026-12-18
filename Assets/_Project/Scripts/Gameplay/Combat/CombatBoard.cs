@@ -13,6 +13,20 @@ namespace RogueLikeGame.Gameplay.Combat
             return (System.Math.Abs(q) + System.Math.Abs(r) + System.Math.Abs(q + r)) / 2;
         }
 
+        public bool InRing(HexCoord other, int radius = 1) => Distance(other) == radius;
+        public bool SameLine(HexCoord other) => R == other.R;
+
+        // Cône de 120° orienté vers le camp opposé, bords inclus.
+        public bool InArc(HexCoord other, CombatSide side)
+        {
+            int advance = 2 * (other.Q - Q) + other.R - R;
+            if (side == CombatSide.Enemy) advance = -advance;
+            return advance > 0 && advance >= System.Math.Abs(other.R - R);
+        }
+
+        public HexCoord PushPull(CombatSide side, bool pull) =>
+            new HexCoord(Q + ((side == CombatSide.Player) == pull ? 1 : -1), R);
+
         internal int Packed => (Q << 16) | R;
     }
 
@@ -32,16 +46,50 @@ namespace RogueLikeGame.Gameplay.Combat
         private int Width => _arena.GetLength(0);
         private int Height => _arena.GetLength(1);
 
-        private bool Free(HexCoord h) => h.R >= 0 && h.R < Height && h.X >= 0 && h.X < Width &&
-            _arena[h.X, h.R] == null;
+        private bool Free(HexCoord h) => Contains(h) && At(h) == null;
+
+        public bool Contains(HexCoord h) => h.R >= 0 && h.R < Height && h.X >= 0 && h.X < Width;
+        public CombatUnit At(HexCoord h) => _arena[h.X, h.R];
+
+        // Distance d'abord, puis arc demandé. Départage stable par x et ligne.
+        public HexCoord NearestFree(HexCoord origin, CombatSide side, bool forward,
+            System.Collections.Generic.List<TerrainCell> reserved = null)
+        {
+            int best = int.MaxValue;
+            HexCoord choice = default;
+            for (int x = 0; x < Width; x++)
+                for (int r = 0; r < Height; r++)
+                {
+                    var h = HexCoord.At(x, r);
+                    if (!Free(h) || (reserved != null && reserved.Exists(t => t.Hex.Value.Distance(h) == 0))) continue;
+                    int score = 2 * origin.Distance(h) + (origin.InArc(h, side) == forward ? 0 : 1);
+                    if (score < best) { choice = h; best = score; }
+                }
+            if (best == int.MaxValue) throw new System.InvalidOperationException("Arena full");
+            return choice;
+        }
+
+        public HexCoord FirstFreeFront(CombatSide side, HexCoord fallback)
+        {
+            for (int line = 0; line < Height; line++)
+            {
+                var cell = HexCoord.At(side == CombatSide.Player ? 1 : Width - 2, line);
+                if (Free(cell)) return cell;
+            }
+            return NearestFree(fallback, side, true);
+        }
+
+        public HexCoord Home(CombatSide side, BoardRow row, int column)
+        {
+            int x = row == BoardRow.Front ? 1 : 0;
+            if (side == CombatSide.Enemy) x = Width - 1 - x;
+            return HexCoord.At(x, Columns == 10 ? column / 5 * 3 + column % 5 / 2 : column);
+        }
 
         private HexCoord Deployment(CombatUnit unit)
         {
-            int x = unit.Row == BoardRow.Front ? 1 : 0;
-            if (unit.Side == CombatSide.Enemy) x = Width - 1 - x;
-            int start = Columns == 10 ? unit.Column / 5 * 3 : 0;
-            int line = Columns == 10 ? start + unit.Column % 5 / 2 : unit.Column;
-            var preferred = HexCoord.At(x, line);
+            var preferred = Home(unit.Side, unit.Row, unit.Column);
+            int x = preferred.X, start = preferred.R;
             if (Free(preferred)) return preferred;
 
             // Conserver le siège puis le rang. Les renforts débordent au plus près si le camp est plein.
@@ -94,6 +142,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private void Occupy(CombatUnit unit, HexCoord h)
         {
             unit.Hex = h;
+            unit.Rank = h.X == (unit.Side == CombatSide.Player ? 0 : Width - 1) ? BoardRow.Back : BoardRow.Front;
             _arena[h.X, h.R] = unit;
         }
 

@@ -1315,7 +1315,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    1471734497268450455UL, 9972538695343638732UL, 16605240063069865589UL,
+                    1471734497268450455UL, 969869239921087221UL, 710672238870721812UL,
                     6076349789165845253UL, 5515338412367629296UL, 6253833692934547083UL,
                     rounds == 7 ? 13948756389210418397UL : 13908231866745774595UL // #176 : seul le mini-boss du parcours long change.
                 };

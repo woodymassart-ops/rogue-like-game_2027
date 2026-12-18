@@ -231,8 +231,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
                 Assert.That(moves.Count, Is.EqualTo(active ? 1 : 0), second);
                 if (!active) continue;
                 Assert.That(moves[0].Target, Is.EqualTo(hits[0].Target));
-                Assert.That(moves[0].Row, Is.EqualTo(BoardRow.Front));
-                Assert.That(moves[0].Column, Is.EqualTo(1));
+                Assert.That(moves[0].Hex, Is.EqualTo(HexCoord.At(0, 0)));
                 Assert.That(hits[1].Target, Is.EqualTo(hits[0].Target));
             }
         }

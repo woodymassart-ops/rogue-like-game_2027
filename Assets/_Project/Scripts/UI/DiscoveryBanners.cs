@@ -41,7 +41,7 @@ namespace RogueLikeGame.UI
                 topic,
                 TagLabel,
                 "Case de terrain",
-                "Les cases marquées au sol donnent leur effet à l’unité qui commence dessus ; l’effet la suit tout le combat."),
+                "Une case marquée agit sur son occupant. Au centre, les deux camps peuvent la conquérir."),
             DiscoveryTopic.LastingEffect => new DiscoveryBanner(
                 topic,
                 TagLabel,

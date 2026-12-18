@@ -19,7 +19,7 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: "Pousse l\u2019avant ennemi d\u2019un rang."
+  <Limitations>k__BackingField: "Pousse l\u2019avant ennemi d\u2019une case."
   _effects:
   - <Kind>k__BackingField: 0
     <Scope>k__BackingField: 0

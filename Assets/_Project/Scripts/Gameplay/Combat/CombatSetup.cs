@@ -14,7 +14,8 @@ namespace RogueLikeGame.Gameplay.Combat
         public IReadOnlyList<TerrainCell> Terrain { get; }
         public Run.ExpeditionRelic[][] Relics { get; set; } = Array.Empty<Run.ExpeditionRelic[]>();
         public bool BossRound { get; set; }
-        internal UnitDefinition[] FamilyExtras;
+        internal Dictionary<(BoardRow, int), UnitDefinition> FamilyExtras;
+        public TerrainCell? Center { get; internal set; }
         internal readonly Dictionary<(BoardRow, int), int> Holds = new Dictionary<(BoardRow, int), int>();
         internal Run.Pact[][] Pacts = Array.Empty<Run.Pact[]>();
         /// <summary>Crée la source d'aléatoire avec new Pcg32(seed, 0).</summary>
@@ -41,7 +42,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>Avec des modificateurs de départ (voir CombatStartModifier) ; null = aucun.</summary>
         public CombatSetup(IEnumerable<UnitPlacement> placements, Pcg32 random, CombatSettings settings,
-            IEnumerable<CombatStartModifier> startModifiers, IEnumerable<TerrainCell> terrain = null)
+            IEnumerable<CombatStartModifier> startModifiers, IEnumerable<TerrainCell> terrain = null, TerrainCell? center = null)
         {
             if (placements == null)
                 throw new ArgumentNullException(nameof(placements));
@@ -49,6 +50,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 throw new ArgumentNullException(nameof(random));
 
             Settings = settings ?? CombatSettings.Default;
+            if (center.HasValue && (!(center.Value.Hex is HexCoord h) || h.X < 2 ||
+                h.X >= (Settings.Columns == 10 ? 6 : 4) || (uint)h.R >= (Settings.Columns == 10 ? 6 : 5) ||
+                center.Value.Kind <= TerrainKind.None || center.Value.Kind > TerrainKind.Rune))
+                throw new ArgumentException("Terrain central invalide.", nameof(center));
+            Center = center;
             RandomState = random.GetState();
             var cells = new List<TerrainCell>();
             if (terrain != null)

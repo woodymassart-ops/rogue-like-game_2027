@@ -47,25 +47,22 @@ namespace RogueLikeGame.Gameplay.Combat
         private CombatSide _lastActingSide = CombatSide.Enemy;
         private int _silenceWaves;
         private bool _isOver;
-        private readonly bool[] _vexation = new bool[2];
-
-        /// <summary>Tournée (Chope salée, 2 membres) : au premier Offensif d'un membre, ses voisins boivent un coup.</summary>
-        private readonly bool[] _tournee = new bool[2];
+        private readonly bool[] _vexationUsed = new bool[2];
 
         /// <summary>Bis (Reflets, 2 membres) : une fois par combat, après un Ultime allié, un autre Reflet gagne la moitié de sa jauge.</summary>
-        private readonly bool[] _bis = new bool[2];
+        private readonly bool[] _bisUsed = new bool[2];
 
         /// <summary>Relève (Ordre, 2 membres) : une fois par combat, le premier membre frappé abrite ses voisins.</summary>
-        private readonly bool[] _releve = new bool[2];
+        private readonly bool[] _releveUsed = new bool[2];
 
         /// <summary>Détour : le premier coup mortel du camp laisse sa cible à 1 PV.</summary>
-        private readonly bool[] _detour = new bool[2];
+        private readonly bool[] _detourUsed = new bool[2];
         private (bool Detour, bool Bis, bool Releve) _playerTriggers;
 
         private void ShieldNeighbours(CombatUnit source, int amount)
         {
             foreach (var ally in new List<CombatUnit>(_units))
-                if (ally.Side == source.Side && ally.IsAlive && Targeting.AreOrthogonalNeighbours(ally, source))
+                if (ally.Side == source.Side && ally.IsAlive && Targeting.AreNeighbours(ally, source))
                     ApplyEffect(source, ally, SkillEffect.Shield(0, amount), SkillSlot.Defensive);
         }
 
@@ -211,18 +208,13 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             foreach (CombatSide side in new[] { CombatSide.Player, CombatSide.Enemy })
             {
-                var depth = _depth[(int)side] = new FamilyDepth(side, _units, _rules.FamilyExtras);
-                _vexation[(int)side] = depth.Spirits >= 2;
+                var depth = _depth[(int)side] = new FamilyDepth(side, this);
                 depth.Open(this, side);
-                _tournee[(int)side] = FamilyActive(CombatFamilies.Chope, side);
-                _detour[(int)side] = FamilyActive(CombatFamilies.Labyrinthe, side);
-                _bis[(int)side] = FamilyActive(CombatFamilies.Reflets, side);
-                _releve[(int)side] = FamilyActive(CombatFamilies.Ordre, side);
                 if (!FamilyActive(CombatFamilies.Atelier, side)) continue;
                 foreach (var back in _units)
                     if (back.Side == side && back.Row == BoardRow.Back && !back.IsSummon && CombatFamilies.Has(CombatFamilies.Atelier, back.Definition))
                     {
-                        CombatUnit front = _units.Find(u => u.Side == side && u.Row == BoardRow.Front && u.Line == back.Line);
+                        CombatUnit front = _units.Find(u => u.Side == side && u.Row == BoardRow.Front && u.Hex.SameLine(back.Hex));
                         if (front != null && front.IsAlive) ChangeMana(back, front, CombatFamilies.RemontageMana);
                     }
             }
@@ -315,12 +307,12 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         private CombatUnit AddUnit(UnitDefinition definition, CombatSide side, BoardRow row, int column,
-            bool isSummon, int summonerId, bool countsForVictory)
+            bool isSummon, int summonerId, bool countsForVictory, HexCoord? position = null)
         {
             var unit = new CombatUnit(_units.Count, definition, side, row, column, isSummon, summonerId, countsForVictory);
             unit.NextActionTime = _time + Delay(unit, _settings.BasicActionCost, definition.Speed);
             _units.Add(unit);
-            _board.Place(unit, row, column);
+            _board.Place(unit, row, column, position);
             return unit;
         }
 
@@ -396,8 +388,10 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (actor.IsAlive && actor.HasRule(ItemRule.OverdriveGear))
                 {
                     ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
-                    BoardRow otherRow = actor.Row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
-                    CombatUnit mate = _units.Find(u => u.IsAlive && u.Side == actor.Side && u.Row == otherRow && u.Line == actor.Line);
+                    CombatUnit mate = null;
+                    foreach (var u in _units)
+                        if (u != actor && u.IsAlive && u.Side == actor.Side && u.Hex.SameLine(actor.Hex) &&
+                            (mate == null || u.Hex.Distance(actor.Hex) < mate.Hex.Distance(actor.Hex))) mate = u;
                     if (mate != null && mate.IsAlive)
                     {
                         long floor = Math.Max(_time, mate.StunnedUntil) + Floor(mate);
@@ -406,13 +400,13 @@ namespace RogueLikeGame.Gameplay.Combat
                     }
                 }
                 bool mirror = Has(actor, ExpeditionRelic.SplitMirror);
-                if (actor.IsAlive && (mirror ? _echoes < 4 && FamilyActive(CombatFamilies.Reflets, actor.Side) : _bis[(int)actor.Side]))
+                if (actor.IsAlive && (mirror ? _echoes < 4 && FamilyActive(CombatFamilies.Reflets, actor.Side) : !_bisUsed[(int)actor.Side] && FamilyActive(CombatFamilies.Reflets, actor.Side)))
                     foreach (var echo in _units)
                         if ((!mirror || Owner(echo) == Owner(actor)) && echo != actor && echo.Side == actor.Side && echo.IsAlive && !echo.IsSummon &&
                             CombatFamilies.Has(CombatFamilies.Reflets, echo.Definition))
                         {
                             if (mirror) _echoes++;
-                            _bis[(int)actor.Side] = false;
+                            _bisUsed[(int)actor.Side] = true;
                             if (actor.Side == CombatSide.Player) _playerTriggers.Bis = true;
                             ChangeMana(actor, echo, echo.Definition.MaxMana / (mirror ? 4 : 2));
                             break;
@@ -443,18 +437,19 @@ namespace RogueLikeGame.Gameplay.Combat
                     if (_board.Step(actor, targets[0]))
                     {
                         Emit(CombatEventType.UnitMoved, actor.Id, targets[0].Id, actor.Hex.Q, actor.Hex.R, cost);
+                        EnterTile(actor);
                         OnUnitMoved();
                     }
                     return;
                 }
                 if (skill != actor.Offensive) actor.Passage = false;
                 CastSkill(actor, skill, SkillSlot.Offensive, targets);
-                if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
+                if (actor.IsAlive && !actor.TourneeServed && FamilyActive(CombatFamilies.Chope, actor.Side) && !actor.IsSummon &&
                     CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
                 {
                     actor.TourneeServed = true;
                     foreach (var ally in new List<CombatUnit>(_units))
-                        if (ally.Side == actor.Side && ally.IsAlive && Targeting.AreOrthogonalNeighbours(ally, actor))
+                        if (ally.Side == actor.Side && ally.IsAlive && Targeting.AreNeighbours(ally, actor))
                             ApplyEffect(actor, ally, SkillEffect.Heal(0, CombatFamilies.TourneeHeal), SkillSlot.Offensive);
                 }
                 if (actor.IsAlive && actor.OffensiveMana > 0)
@@ -601,7 +596,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     foreach (var ally in _units)
                     {
                         if (!ally.IsAlive || ally.Side != caster.Side || ally.IsCharmed(_time) ||
-                            ally != caster && !Targeting.AreOrthogonalNeighbours(ally, caster)) continue;
+                            ally != caster && !Targeting.AreNeighbours(ally, caster)) continue;
                         int before = ally.Health;
                         ApplyEffect(caster, ally, effect, slot);
                         if (ally != caster && ally.Health > before) healedNeighbours++;
@@ -614,7 +609,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     bool inverted = caster.IsCharmed(_time);
                     foreach (var ally in _units)
                         if (ally.IsAlive && !ally.IsCharmed(_time) && (ally.Side == caster.Side) != inverted &&
-                            (effect.Scope == EffectScope.AlliedFront ? ally.Row == BoardRow.Front : ally.Line == caster.Line))
+                            (effect.Scope == EffectScope.AlliedFront ? ally.Rank == BoardRow.Front : ally.Hex.SameLine(caster.Hex)))
                             ApplyEffect(caster, ally, effect, slot);
                     continue;
                 }
@@ -626,7 +621,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     {
                         CombatUnit unit = _units[i];
                         if (unit != caster && unit.IsAlive && unit.Side == caster.Side && !unit.IsCharmed(_time)
-                            && Targeting.AreOrthogonalNeighbours(unit, caster))
+                            && Targeting.AreNeighbours(unit, caster))
                             ApplyEffect(caster, unit, effect, slot);
                     }
 
@@ -662,7 +657,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     CombatUnit target = targets[i];
                     if (effect.Scope is EffectScope.DirectFront or EffectScope.OtherFront)
                     {
-                        bool direct = caster.Row == BoardRow.Back && target.Line == caster.Line;
+                        bool direct = caster.Hex.SameLine(target.Hex) && caster.Hex.InRing(target.Hex) && caster.Hex.InArc(target.Hex, caster.Side);
                         if (direct != (effect.Scope == EffectScope.DirectFront)) continue;
                     }
                     if (target.IsAlive && (warded == null || !warded.Contains(target)))
@@ -744,7 +739,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private int AttackOf(CombatUnit unit, SkillSlot slot)
         {
             BoardRow? preferred = unit.Definition.PreferredRow;
-            bool offRow = slot == SkillSlot.Offensive && preferred.HasValue && unit.Row != preferred.Value;
+            bool offRow = slot == SkillSlot.Offensive && preferred.HasValue && unit.Rank != preferred.Value;
             return unit.GetAttack(_time, offRow ? -_settings.OffRowAttackPenalty : 0);
         }
 
@@ -914,6 +909,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (target.HitNegations > 0)
             {
                 target.HitNegations--;
+                if (target.MistCharges > 0) target.MistCharges--;
                 Emit(CombatEventType.EffectNegated, source.Id, target.Id, (int)CombatStatus.HitNegation, 0, target.HitNegations);
                 return 0;
             }
@@ -927,9 +923,9 @@ namespace RogueLikeGame.Gameplay.Combat
             if (target.IsAlive && target.Terrain == TerrainKind.Embers)
                 ApplyEffect(source, target, SkillEffect.Lasting(EffectKind.Burn,
                     Has(target, ExpeditionRelic.SurveyorCompass) ? 2 : 1, 2), SkillSlot.Offensive);
-            if (_releve[(int)target.Side] && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
+            if (!_releveUsed[(int)target.Side] && FamilyActive(CombatFamilies.Ordre, target.Side) && !target.IsSummon && CombatFamilies.Has(CombatFamilies.Ordre, target.Definition))
             {
-                _releve[(int)target.Side] = false;
+                _releveUsed[(int)target.Side] = true;
                 if (target.Side == CombatSide.Player) _playerTriggers.Releve = true;
                 ShieldNeighbours(target, CombatFamilies.ReleveShield);
                 _depth[(int)target.Side].Relief(this, target);
@@ -941,20 +937,8 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private void Detour(CombatUnit unit)
         {
-            if (!_board.TryFindFreeCell(unit.Side, unit.Row, unit.Column, out var row, out int column)) return;
-
-            // La recherche privilégie le rang actuel. Comparer aussi la distance en passant à l’autre rang.
-            BoardRow other = unit.Row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
-            if (row == unit.Row && _board.TryFindFreeCell(unit.Side, other, unit.Column, out var alternative, out int next)
-                && alternative == other && 1 + Math.Abs(next - unit.Column) < Math.Abs(column - unit.Column))
-            {
-                row = other;
-                column = next;
-            }
-            _board.Remove(unit);
-            _board.Place(unit, row, column);
-            Emit(CombatEventType.PositionChanged, unit.Id, unit.Id, (int)unit.Side, (int)row, column);
-            OnUnitMoved();
+            var next = _board.NearestFree(unit.Hex, unit.Side, false);
+            Shift(unit, unit, next);
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
@@ -985,10 +969,11 @@ namespace RogueLikeGame.Gameplay.Combat
             int absorbed = shieldAbsorbs ? Math.Min(target.Shield, damage) : 0;
             target.Shield -= absorbed;
             int lost = Math.Min(target.Health, damage - absorbed);
-            bool detour = sourceId >= 0 && !target.IsSummon && _detour[(int)target.Side] && lost == target.Health;
+            bool detour = sourceId >= 0 && !target.IsSummon && lost == target.Health && !_detourUsed[(int)target.Side] &&
+                FamilyActive(CombatFamilies.Labyrinthe, target.Side);
             if (detour)
             {
-                _detour[(int)target.Side] = false;
+                _detourUsed[(int)target.Side] = true;
                 if (target.Side == CombatSide.Player) _playerTriggers.Detour = true;
                 lost--;
             }
@@ -1008,8 +993,10 @@ namespace RogueLikeGame.Gameplay.Combat
             }
             if (detour)
             {
+                // Le palier est acquis au coup mortel, avant la sortie éventuelle de la rune.
+                var depth = _depth[(int)target.Side];
                 Detour(target);
-                _depth[(int)target.Side].Escape(this, target);
+                depth.Escape(this, target);
             }
             if (target.IsAlive && target.LowHealthMana > 0 && 2L * target.Health < target.MaxHealth)
             {
@@ -1034,11 +1021,12 @@ namespace RogueLikeGame.Gameplay.Combat
             if (!target.IsAlive)
             {
                 // Le corps réserve sa case jusqu'au choix canonique parmi les morts simultanées.
-                bool reserve = Spirit(target) && _vexation[(int)target.Side];
+                bool reserve = Spirit(target) && !_vexationUsed[(int)target.Side] && _depth[(int)target.Side].Spirits >= 2;
                 target.Shield = 0;
                 if (_rules.Relics.Length > 0) RememberDeath(target, sourceId);
                 while (target.Effects.Count > 0) EndEffect(target, target.Effects[0]);
                 if (!reserve) _board.Remove(target);
+                if (!reserve && target.Terrain == TerrainKind.Rune) LeaveRune(target);
                 Emit(CombatEventType.UnitDied, sourceId, target.Id, 0, 0, 0);
                 if (target.Killer != null || target.DyingBurn != null || target.DyingPoison != null ||
                     AnyReboundBell(target.Side) || reserve || target.DeathSkills.Count > 0 || _rules.Pacts.Length > 0)
@@ -1055,20 +1043,20 @@ namespace RogueLikeGame.Gameplay.Combat
             for (int i = 0; i < _pendingDeaths.Count; i++)
             {
                 CombatUnit dead = _pendingDeaths[i];
-                bool returnHere = Spirit(dead) && _vexation[(int)dead.Side];
+                bool returnHere = Spirit(dead) && !_vexationUsed[(int)dead.Side] && _depth[(int)dead.Side].Spirits >= 2;
                 if (returnHere)
                 {
                     for (int j = i + 1; j < _pendingDeaths.Count; j++)
                     {
                         var other = _pendingDeaths[j];
                         if (other.Side != dead.Side || !Spirit(other)) continue;
-                        if (other.Column < dead.Column || (other.Column == dead.Column && other.Row < dead.Row))
+                        if (other.Line < dead.Line || (other.Line == dead.Line && other.Id < dead.Id))
                         {
                             _pendingDeaths[j] = dead;
                             dead = _pendingDeaths[i] = other;
                         }
                     }
-                    _vexation[(int)dead.Side] = false;
+                    _vexationUsed[(int)dead.Side] = true;
                     for (int j = i + 1; j < _pendingDeaths.Count; j++)
                         if (_pendingDeaths[j].Side == dead.Side && Spirit(_pendingDeaths[j]))
                             _board.Remove(_pendingDeaths[j]);
@@ -1079,6 +1067,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (returnHere)
                 {
                     _board.Remove(dead);
+                    if (dead.Terrain == TerrainKind.Rune) LeaveRune(dead);
                     var echo = new UnitDefinition("bouderie-" + dead.Definition.Id,
                         dead.Definition.Id == "fee" ? "Luciole vexée" : dead.Definition.Name + " boude",
                         Race.None, Element.None, 1, Math.Max(1, dead.Definition.Attack / 2), dead.Definition.Speed);
@@ -1134,16 +1123,21 @@ namespace RogueLikeGame.Gameplay.Combat
                 if (!found)
                     return;
 
-                Spawn(caster, effect.SummonUnit, row, column, effect.CountsForVictory);
+                Spawn(caster, effect.SummonUnit, row, column, effect.CountsForVictory, effect.Placement);
             }
         }
 
-        private void Spawn(CombatUnit caster, UnitDefinition definition, BoardRow row, int column, bool victory)
+        private void Spawn(CombatUnit caster, UnitDefinition definition, BoardRow row, int column, bool victory,
+            SummonPlacement placement = SummonPlacement.NearCaster)
         {
-                CombatUnit summoned = AddUnit(definition, caster.Side, row, column, true, caster.Id, victory);
-                Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
-                if (definition.Id == "bouderie-invite")
-                    ApplyEffect(summoned, summoned, SkillEffect.Taunt(_settings.TimeLimit), SkillSlot.Offensive);
+            var position = placement == SummonPlacement.LeftmostFrontRow ? _board.FirstFreeFront(caster.Side, caster.Hex) :
+                !caster.IsAlive && _board.At(caster.Hex) == null ? caster.Hex :
+                _board.NearestFree(caster.Hex, caster.Side, definition.PreferredRow != BoardRow.Back);
+            CombatUnit summoned = AddUnit(definition, caster.Side, row, column, true, caster.Id, victory, position);
+            Emit(CombatEventType.Summoned, caster.Id, summoned.Id, (int)summoned.Side, (int)row, column);
+            EnterTile(summoned);
+            if (definition.Id == "bouderie-invite")
+                ApplyEffect(summoned, summoned, SkillEffect.Taunt(_settings.TimeLimit), SkillSlot.Offensive);
         }
 
         /// <summary>Le lanceur vivant échange sa case avec la première cible vivante de son camp (Roque, BALANCE §6.4).</summary>
@@ -1168,44 +1162,48 @@ namespace RogueLikeGame.Gameplay.Combat
                 _board.Place(target, casterRow, casterColumn, old);
                 Emit(CombatEventType.PositionChanged, caster.Id, caster.Id, (int)caster.Side, (int)targetRow, targetColumn);
                 Emit(CombatEventType.PositionChanged, caster.Id, target.Id, (int)target.Side, (int)casterRow, casterColumn);
+                EnterTile(caster);
+                EnterTile(target);
                 OnUnitMoved();
                 OnUnitMoved();
                 return;
             }
         }
 
-        /// <summary>
-        /// Chaque cible passe dans l'autre rang de sa colonne, en échangeant sa place avec l'occupant éventuel.
-        /// Une colonne n'est échangée qu'une fois par effet (sinon deux cibles de la même colonne s'annuleraient).
-        /// </summary>
+        private void Shift(CombatUnit source, CombatUnit unit, HexCoord destination)
+        {
+            _board.Remove(unit);
+            _board.Place(unit, unit.Row, unit.Column, destination);
+            Emit(CombatEventType.PositionChanged, source.Id, unit.Id, (int)unit.Side, (int)unit.Row, unit.Column);
+            EnterTile(unit);
+            OnUnitMoved();
+        }
+
         private void SwapRows(CombatUnit source, List<CombatUnit> targets)
         {
-            var swappedColumns = new bool[2, _board.Columns];
-            foreach (CombatUnit target in targets)
+            var moved = new HashSet<int>();
+            foreach (var target in targets)
             {
-                if (!target.IsAlive || swappedColumns[(int)target.Side, target.Column])
-                    continue;
-
-                int column = target.Column;
-                swappedColumns[(int)target.Side, column] = true;
-                BoardRow from = target.Row;
-                BoardRow to = from == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
-                CombatUnit other = _board.Get(target.Side, to, column);
-
-                var destination = other?.Hex;
-                _board.Remove(target);
+                if (!target.IsAlive || moved.Contains(target.Id)) continue;
+                var destination = target.Hex.PushPull(target.Side, target.Rank == BoardRow.Back);
+                if (!_board.Contains(destination)) continue;
+                var other = _board.At(destination);
+                if (other != null && (other.Side != target.Side || moved.Contains(other.Id))) continue;
+                var old = target.Hex;
                 if (other != null)
                 {
+                    if (!other.IsAlive) continue;
+                    // Les deux adresses du lecteur restent uniques, même loin des cases initiales.
+                    _board.Remove(target);
                     _board.Remove(other);
-                    _board.Place(other, from, column, target.Hex);
+                    (target.Row, other.Row) = (other.Row, target.Row);
+                    (target.Column, other.Column) = (other.Column, target.Column);
                 }
-
-                _board.Place(target, to, column, destination);
-                Emit(CombatEventType.PositionChanged, source.Id, target.Id, (int)target.Side, (int)to, column);
-                if (other != null)
-                    Emit(CombatEventType.PositionChanged, source.Id, other.Id, (int)other.Side, (int)from, column);
-                OnUnitMoved();
-                if (other != null) OnUnitMoved();
+                Shift(source, target, destination);
+                moved.Add(target.Id);
+                if (other == null) continue;
+                Shift(source, other, old);
+                moved.Add(other.Id);
             }
         }
 
@@ -1292,7 +1290,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 case SkillTrigger.AdjacentAllyHealthAtOrBelow:
                     foreach (CombatUnit ally in _units)
                     {
-                        if (ally != unit && ally.IsAlive && ally.Side == unit.Side && Targeting.AreOrthogonalNeighbours(ally, unit)
+                        if (ally != unit && ally.IsAlive && ally.Side == unit.Side && Targeting.AreNeighbours(ally, unit)
                             && IsAtOrBelow(ally, skill))
                             return true;
                     }
@@ -1369,7 +1367,7 @@ namespace RogueLikeGame.Gameplay.Combat
             }
 
             return new CombatResult(_outcome, _endReason, _actionIndex, _time,
-                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos), _playerTriggers, _rules.Terrain);
+                new ReadOnlyCollection<CombatEvent>(_events), new ReadOnlyCollection<CombatUnitInfo>(infos), _playerTriggers, _tiles.AsReadOnly());
         }
     }
 }

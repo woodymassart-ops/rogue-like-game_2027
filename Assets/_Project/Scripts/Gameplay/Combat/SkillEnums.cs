@@ -174,7 +174,7 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Retire Flat points de mana (plancher à 0).</summary>
         ManaDrain = 5,
 
-        /// <summary>Fait passer la cible dans l'autre rang de sa colonne (échange avec l'occupant s'il y en a un).</summary>
+        /// <summary>Repousse l’avant ou attire l’arrière d’un hexagone, avec échange entre alliés.</summary>
         SwapRows = 6,
 
         /// <summary>Invoque SummonUnit sur une case libre du camp du lanceur.</summary>
@@ -246,8 +246,7 @@ namespace RogueLikeGame.Gameplay.Combat
         SecondaryTargets = 3,
 
         /// <summary>
-        /// Aux alliés vivants et non charmés orthogonalement adjacents au lanceur (même rang ±1 colonne, autre rang même
-        /// colonne), lanceur exclu, quel que soit le ciblage (Éveil « bouclier au voisin »).
+        /// Aux alliés vivants et non charmés sur les six cases adjacentes, lanceur exclu, quel que soit le ciblage (Éveil « bouclier au voisin »).
         /// </summary>
         AdjacentAllies = 4,
 
@@ -286,10 +285,10 @@ namespace RogueLikeGame.Gameplay.Combat
     /// <summary>Où une invocation apparaît.</summary>
     public enum SummonPlacement
     {
-        /// <summary>Case libre la plus proche de la colonne du lanceur, dans son rang puis dans l'autre (comportement d'origine).</summary>
+        /// <summary>Hexagone libre le plus proche du lanceur, arc avant ou arrière selon le rang conseillé.</summary>
         NearCaster = 0,
 
-        /// <summary>Case libre la plus à gauche du rang avant, sinon la plus à gauche du rang arrière.</summary>
+        /// <summary>Case libre la plus à gauche du rang avant, sinon au plus près du lanceur.</summary>
         LeftmostFrontRow = 1
     }
 }

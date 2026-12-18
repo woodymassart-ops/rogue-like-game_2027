@@ -1,5 +1,22 @@
 # BALANCE — Chiffrage du prototype
 
+## #198 · Terrains dynamiques · 18 décembre 2026 · Codex
+
+12 000 parties de 22 manches avec `RunSimulation.Play` hors Unity. Pour chaque ligne et chaque mode, les graines 10 001 à 11 000 donnent 1 000 observations. Même protocole que #195, bot raisonnable, Rival 1, E0R3, hors Découverte, domaine 7 et quatre talents option 1, Aurun seul ou avec Dagslys, réserve de 3 ou 10 reliques. Le test explicite `HexArenaWinRates` contrôle les quatre intervalles documentés.
+
+| Menace | Solo | Duo | Intervalles de victoire |
+|---|---:|---:|---|
+| M0 | 491 (49,1 %) | 469 (46,9 %) | Solo 48–60 %, duo 45–60 % |
+| M1 | 457 (45,7 %) | 462 (46,2 %) | — |
+| M2 | 389 (38,9 %) | 385 (38,5 %) | — |
+| M3 | 310 (31,0 %) | 330 (33,0 %) | — |
+| M4 | 218 (21,8 %) | 231 (23,1 %) | Solo 18–30 % |
+| M5 | 184 (18,4 %) | 170 (17,0 %) | Solo 12–22 % |
+
+Le premier essai du lot 2 donnait 479 et 437 victoires en M0. Les ajustements suivants incluent aussi la mise à jour des familles à l’entrée et à la sortie des runes. Sur une revanche R22, les alliés reçoivent désormais 34 % de leurs PV et de leur attaque de base en solo, 7 % en duo, arrondis par défaut. En solo le bonus reste de 6 % de R8 jusqu’au premier R22. La Détermination s’ajoute selon la variante. Les ennemis gardent leur renfort R22 à chaque tentative (+20 %, +25 % en duo M4–M5).
+
+Le duo M0 et M1 ne diffère que de sept victoires. La progression entre ces deux menaces reste à surveiller avec d’autres graines. Ce panel de profil complet ne mesure ni le démarrage ni les taux individuels par relique.
+
 ## #195 · Première courbe hexagonale · 18 décembre 2026 · Codex
 
 Chaque cellule donne les victoires sur 1 000 parties de 22 manches, graines 10 001 à 11 000 incluses. RunSimulation.Play hors Unity, bot raisonnable, Rival 1, E0R3, hors Découverte, profil complet (quatre talents option 1, domaine 7), Aurun seul ou avec Dagslys, réserve de 3 ou 10 reliques. Même panel avant et après réglage. Le cas explicite RunSimulation.HexArenaWinRates reproduit le panel final. Le premier essai hexagonal utilisait encore l’ancien bonus ennemi limité au premier R22 et la Botte réservée aux échanges.

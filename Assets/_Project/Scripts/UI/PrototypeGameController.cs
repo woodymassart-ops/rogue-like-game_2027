@@ -712,7 +712,7 @@ namespace RogueLikeGame.UI
         private void EmptyTerrainTip(VisualElement cell)
         {
             if (cell is RuneSlot tile && tile.Terrain != TerrainKind.None)
-                Tooltip(cell, false, false, () => Text(_tip, "Effet sur l’occupant au départ.", "detail"));
+                Tooltip(cell, false, false, () => Text(_tip, "Effet actif tant que l’unité occupe la case.", "detail"));
         }
 
         private void FocusPreparation()

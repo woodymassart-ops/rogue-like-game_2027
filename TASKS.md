@@ -814,3 +814,11 @@ Pour l’intégration, inclure docs/design/combat-phase-2.md dans le commit. Le 
 799/799 EditMode hors Unity. Quatre parcours complets sur copie du lecteur Windows hors écran, sorties 0. Dans Builds/verify197/shots{1280,1920}[-mobileHud], voir 197-duel, 197-encerclement, 197-mort, 197-duo et 197-contact.txt. Sur les 28 mesures attaquant/cible, écart maximal 3,27 px, aucun chevauchement. Contrôle séparé des attaquants entre eux à 25 %. À revoir en mêlée dense à 4×. HUD mobile simulé, aucun appareil physique ni Relay distant testé.
 
 #197 · Codex · relu par Claude · Fait (1.15.0)
+
+18/12 · codex/198-hex-competences · [Lot 2 hex](docs/design/combat-phase-2.md) et [équilibrage](docs/BALANCE.md). Gameplay, données, générateur, UI, EditMode et docs. Rangs physiques, six voisins, ligne, arc, mouvements forcés, invocations et terrain contesté. À relire en particulier les échanges en duo et les paliers de rune. Protocole 17 inchangé, utiliser la même révision des deux côtés.
+
+853/853 EditMode hors Unity. Panel de 12 000 parties M0–M5 reproduit à l’identique, quatre bornes respectées. Renfort allié sur la revanche R22, ennemis inchangés. Quatre parcours Windows hors écran réussis dans Builds/verify198/lot2-{1280,1920}[-mobileHud], dont 198-conquete et 198-poussee. HUD mobile simulé, aucun appareil physique ni Relay distant testé.
+
+Suite #198 · PrototypeCombatTests complète désormais la base sérialisée avec PrototypeManor.WithLongEntries comme le jeu, puis libère les objets temporaires. Assertions inchangées. L’exécuteur local (Builds/stub159.cs, ignoré par Git) suit les GUID de GameDatabase.asset via les .meta pour sélectionner les entrées initiales. Il génère encore les définitions en mémoire. Les trois échecs Unity ont été reproduits avant correction (850/853), puis 853/853 réussis. Compilation de la classe avec les assemblies Unity réussie. EditMode à revalider dans Unity, arrêt avant les tests faute de connexion au serveur UPM local (Builds/verify198/EditMode.log).
+
+#198 · Codex · relu par Claude · Fait (1.16.0)

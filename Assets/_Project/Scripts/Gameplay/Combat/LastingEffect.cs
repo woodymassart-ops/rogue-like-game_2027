@@ -6,6 +6,7 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         public CombatUnit Source, Partner;
         public EffectKind Kind;
+        public bool FromTile;
         public int Power, Remaining, Stolen, BurnStacks;
         public bool ArmorPierce;
         public bool Stacks => Kind == EffectKind.Poison || Kind == EffectKind.Bleed;
@@ -15,12 +16,13 @@ namespace RogueLikeGame.Gameplay.Combat
     {
         private static long SpeedPercent(CombatUnit unit)
         {
+            int slow = 0;
             foreach (var effect in unit.Effects)
             {
                 if (effect.Kind == EffectKind.Haste) return 100L + effect.Power;
-                if (effect.Kind == EffectKind.Slow) return Math.Max(50, 100 - effect.Power);
+                if (effect.Kind == EffectKind.Slow) slow = Math.Max(slow, effect.Power);
             }
-            return 100;
+            return Math.Max(50, 100 - slow);
         }
 
         // Ne change que le travail restant, hors étourdissement. Une action déjà prête le reste.
@@ -100,7 +102,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 return;
             }
 
-            var active = unit.Effects.Find(e => e.Kind == kind &&
+            var active = unit.Effects.Find(e => !e.FromTile && e.Kind == kind &&
                 (kind != EffectKind.Corruption || e.Source == source));
             if (active == null)
             {

@@ -41,27 +41,75 @@ namespace RogueLikeGame.Gameplay.Combat
             }
         }
 
+        private readonly List<TerrainCell> _tiles = new List<TerrainCell>();
+
         private void ApplyTerrain()
         {
+            if (_rules.Center.HasValue) _tiles.Add(_rules.Center.Value);
             foreach (var cell in _rules.Terrain)
             {
                 var unit = _board.Get(cell.Side, cell.Row, cell.Column);
-                if (unit == null) continue;
-                unit.Terrain = cell.Kind;
-                ApplyStartingTerrain(unit, cell.Kind);
+                var hex = unit?.Hex ?? _board.Home(cell.Side, cell.Row, cell.Column);
+                if (unit == null && (_board.At(hex) != null || _tiles.Exists(t => t.Hex.Value.Distance(hex) == 0)))
+                    hex = _board.NearestFree(hex, cell.Side, false, _tiles);
+                _tiles.Add(new TerrainCell(cell.Side, cell.Row, cell.Column, cell.Kind, hex));
+                if (unit != null) EnterTile(unit);
             }
         }
 
-        private void ApplyStartingTerrain(CombatUnit unit, TerrainKind kind)
+        private void LeaveRune(CombatUnit unit)
         {
+            unit.Terrain = TerrainKind.None;
+            RefreshFamilies(unit.Side);
+        }
+
+        private void RefreshFamilies(CombatSide side)
+        {
+            var previous = _depth[(int)side];
+            if (previous != null) _depth[(int)side] = new FamilyDepth(side, this, previous);
+        }
+
+        private void EnterTile(CombatUnit unit)
+        {
+            if (unit.MistCharges > 0)
+            {
+                unit.HitNegations -= unit.MistCharges;
+                unit.MistCharges = 0;
+                Emit(CombatEventType.EffectNegated, unit.Id, unit.Id, (int)CombatStatus.HitNegation, 0, unit.HitNegations);
+            }
+            var frost = unit.Effects.Find(e => e.FromTile);
+            if (frost != null)
+            {
+                long before = SpeedPercent(unit);
+                EndEffect(unit, frost);
+                Reschedule(unit, before);
+            }
+            bool wasRune = unit.Terrain == TerrainKind.Rune;
+            unit.Terrain = TerrainKind.None;
+            foreach (var tile in _tiles)
+                if (tile.Hex.Value.Distance(unit.Hex) == 0)
+                {
+                    unit.Terrain = tile.Kind;
+                    break;
+                }
+            var kind = unit.Terrain;
+            if (wasRune || kind == TerrainKind.Rune) RefreshFamilies(unit.Side);
             if (kind == TerrainKind.None) return;
             bool doubled = Has(unit, ExpeditionRelic.SurveyorCompass);
-            if (kind == TerrainKind.Rune && Spirit(unit))
-                _vexation[(int)unit.Side] = true;
             if (kind == TerrainKind.Mist)
-                ApplyEffect(unit, unit, SkillEffect.NegateNextHit(doubled ? 2 : 1), SkillSlot.Offensive);
+            {
+                unit.MistCharges = doubled ? 2 : 1;
+                ApplyEffect(unit, unit, SkillEffect.NegateNextHit(unit.MistCharges), SkillSlot.Offensive);
+            }
             if (kind == TerrainKind.Frost)
-                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Slow, doubled ? 50 : 25, 3), SkillSlot.Offensive);
+            {
+                long before = SpeedPercent(unit);
+                var effect = new LastingEffect { Kind = EffectKind.Slow, Remaining = 3, Source = unit,
+                    Power = doubled ? 50 : 25, FromTile = true };
+                InsertEffect(unit, effect);
+                NotifyEffect(CombatEventType.EffectApplied, unit, effect);
+                Reschedule(unit, before);
+            }
         }
 
         private void Transfer(CombatUnit dead)

@@ -128,7 +128,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (dead.DyingBurn is LastingEffect burn && _fires++ < MaxReactions)
             {
                 foreach (var n in _units)
-                    if (n.IsAlive && n.Side == dead.Side && Targeting.AreOrthogonalNeighbours(dead, n))
+                    if (n.IsAlive && n.Side == dead.Side && Targeting.AreNeighbours(dead, n))
                         ApplyLasting(burn.Source, n, SkillEffect.Lasting(EffectKind.Burn, Math.Min(15, burn.Power + 2), 2));
                 if (burn.Source.IsAlive) ChangeMana(burn.Source, burn.Source, 25);
             }
@@ -148,7 +148,7 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 foreach (var enemy in _units)
                     if (enemy.Side != dead.Side && enemy.IsAlive && dead.Killer.Side == enemy.Side &&
-                        (enemy == dead.Killer || Targeting.AreOrthogonalNeighbours(dead.Killer, enemy)))
+                        (enemy == dead.Killer || Targeting.AreNeighbours(dead.Killer, enemy)))
                         ApplyDamage(dead.Id, enemy, 10, true, CombatEventFlags.None);
                 var gift = _units.Where(u => u.Side == dead.Side).SelectMany(u => u.DeathSkills)
                     .FirstOrDefault(s => s.Name == "Peuple gobelin");

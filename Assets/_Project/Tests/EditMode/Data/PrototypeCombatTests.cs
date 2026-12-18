@@ -12,6 +12,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
     public sealed class PrototypeCombatTests
     {
         private GameDatabase _database;
+        private readonly List<UnityEngine.ScriptableObject> _temporaryData = new List<UnityEngine.ScriptableObject>();
 
         [SetUp]
         public void LoadPrototype()
@@ -19,6 +20,14 @@ namespace RogueLikeGame.Tests.EditMode.Data
             _database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/_Project/Data/Prototype/GameDatabase.asset");
             Assert.That(_database, Is.Not.Null);
             Assert.That(_database.Validate(), Is.Empty);
+            _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
+        }
+
+        [TearDown]
+        public void ReleasePrototype()
+        {
+            foreach (var asset in _temporaryData) UnityEngine.Object.DestroyImmediate(asset);
+            _temporaryData.Clear();
         }
 
         [TestCase(0, "celeste,ordre")]
@@ -203,6 +212,126 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }
         }
 
+        // Deux fronts adverses, dont un doublé sur sa ligne, et un allié juste devant le lanceur.
+        [TestCase("brok", 2)]
+        [TestCase("thierry", 2)]
+        [TestCase("ignaf", 2)]
+        [TestCase("haraald", 1)]
+        [TestCase("ryujin", 2)]
+        [TestCase("eldrichter", 1)]
+        [TestCase("gileon", 2)]
+        [TestCase("dalleva", 1)]
+        [TestCase("don-gabriel", 2)]
+        [TestCase("mere-braisiere", 2)]
+        [TestCase("virecric", 1)]
+        [TestCase("enversiere", 2)]
+        [TestCase("elena", 1)]
+        [TestCase("rayat", 1)]
+        [TestCase("toltaak", 2)]
+        [TestCase("harpie", 2)]
+        [TestCase("canon", 2)]
+        [TestCase("herdoick", 1)]
+        [TestCase("peikko", 3)]
+        [TestCase("nalthevos", 2)]
+        [TestCase("tavernier", 3)]
+        [TestCase("ricksack", 1)]
+        [TestCase("fab", 1)]
+        [TestCase("yunnah", 1)]
+        [TestCase("crocs", 3)]
+        [TestCase("chandelier", 2)]
+        [TestCase("chevalier-noir", 2)]
+        [TestCase("chandelier-mere", 2)]
+        [TestCase("spectre", 2)]
+        public void HexUltimateFootprint(string id, int expected)
+        {
+            var events = Formation(Unit(id));
+            var cast = events.First(e => e.Type == CombatEventType.SkillUsed && e.Actor == 1 && e.Slot == SkillSlot.Ultimate);
+            Assert.AreEqual(expected, cast.TargetCount, id);
+            if (id == "rayat") Assert.AreEqual(4, cast.Target);
+            if (id == "yunnah" || id == "nalthevos")
+            {
+                var move = events.First(e => e.Type == CombatEventType.PositionChanged && e.Actor == 1);
+                var from = events.Single(e => e.Type == CombatEventType.UnitPlaced && e.Actor == move.Target);
+                Assert.AreEqual(from.Hex.PushPull(CombatSide.Enemy, false), move.Hex);
+            }
+        }
+
+        private IReadOnlyList<CombatEvent> Formation(UnitDefinition caster)
+        {
+            var dummy = new UnitDefinition("dummy", "Cible", Race.Human, Element.None, 1000, 1, 1, range: 12);
+            var units = new[] {
+                new UnitPlacement(dummy, CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(caster, CombatSide.Player, BoardRow.Back, 0),
+                new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Front, 0),
+                new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Front, 1),
+                new UnitPlacement(dummy, CombatSide.Enemy, BoardRow.Back, 0)
+            };
+            var mods = new[] {
+                new CombatStartModifier(CombatSide.Player, BoardRow.Front, 0, shield: 50),
+                new CombatStartModifier(CombatSide.Player, BoardRow.Back, 0, mana: caster.MaxMana)
+            };
+            return CombatSimulator.Run(new CombatSetup(units, 198UL, _database.Settings.ToDefinition(), mods)).Events;
+        }
+
+        [TestCase("fou")]
+        [TestCase("orsolf-ombre")]
+        public void RearHuntersKeepTheirTargetWhenAdvancing(string id)
+        {
+            var attack = Formation(Unit(id)).First(e => e.Actor == 1 &&
+                (e.Type == CombatEventType.UnitMoved || e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Offensive));
+            Assert.AreEqual(4, attack.Target);
+        }
+
+        [Test]
+        public void OrsolfSlabHitsBothFrontUnits()
+        {
+            var slab = Formation(Unit("orsolf")).First(e => e.Actor == 1 && e.Type == CombatEventType.SkillUsed &&
+                e.Slot == SkillSlot.Periodic);
+            Assert.AreEqual(2, slab.TargetCount);
+        }
+
+        [TestCase(0, 1, 2)]
+        [TestCase(1, 2, 2)]
+        [TestCase(2, 2, 3)]
+        [TestCase(3, 1, 1)]
+        [TestCase(4, 1, 1)]
+        [TestCase(5, 2, 1)]
+        [TestCase(6, 1, 2)]
+        public void HeroTreeUsesCurrentFormation(int index, int choice, int count)
+        {
+            var tree = HeroTree.WithChoices(4, 2, 2, 1, choice);
+            tree.Hero = index;
+            var def = RunEngine.HeroDefinition(Unit(Heroes.Id(index)), tree);
+            var events = Formation(def);
+            var cast = events.First(e => e.Type == CombatEventType.SkillUsed && e.Actor == 1 && e.Slot == SkillSlot.Ultimate);
+            Assert.AreEqual(count, cast.TargetCount);
+            if (index == 3)
+                Assert.AreEqual(4, events.First(e => e.Actor == 1 && e.Type == CombatEventType.UnitMoved).Target);
+            if (index == 6)
+            {
+                Assert.AreEqual(2, events.Count(e => e.ActionIndex == cast.ActionIndex && e.Type == CombatEventType.PositionChanged));
+                var summon = events.First(e => e.Type == CombatEventType.Summoned);
+                Assert.IsTrue(HexCoord.At(0, 0).InRing(summon.Hex));
+            }
+        }
+
+        [Test]
+        public void OrelieSummonsBooksInFirstFreeFrontHexes()
+        {
+            var attacker = new UnitDefinition("a", "A", Race.Human, Element.None, 1000, 65, 5, range: 12);
+            var fight = Run(new[] {
+                new UnitPlacement(Unit("orelie"), CombatSide.Player, BoardRow.Back, 0),
+                new UnitPlacement(attacker, CombatSide.Enemy, BoardRow.Front, 0)
+            });
+            var before = fight.Events.TakeWhile(e => e.Type != CombatEventType.Summoned);
+            var position = before.Last(e => e.Actor == 0 &&
+                (e.Type == CombatEventType.UnitPlaced || e.Type == CombatEventType.UnitMoved)).Hex;
+            var free = Enumerable.Range(0, 5).Select(r => HexCoord.At(1, r))
+                .Where(h => h.Distance(position) != 0).Take(2).ToArray();
+            var books = fight.Events.Where(e => e.Type == CombatEventType.Summoned).Select(e => e.Hex);
+            CollectionAssert.AreEqual(free, books);
+        }
+
         private UnitDefinition Unit(string id)
         {
             var data = _database.FindById(id) as UnitData;
@@ -338,9 +467,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [TestCase(2, CombatOutcome.Victory, 156, "DDA9DC2EBAC21D93")]
         [TestCase(3, CombatOutcome.Victory, 150, "D3E6FF0B8F2DEFFC")]
         [TestCase(4, CombatOutcome.Victory, 165, "00D2A2396E2EB6A5")]
-        [TestCase(5, CombatOutcome.Victory, 250, "FE5C21294CF2CCB4")]
+        [TestCase(5, CombatOutcome.Victory, 250, "A74E3EEB3C922352")]
         [TestCase(6, CombatOutcome.Victory, 210, "1F6CA77D489C7A0A")]
-        [TestCase(7, CombatOutcome.Defeat, 360, "FF0993AACEC88436")]
+        [TestCase(7, CombatOutcome.Defeat, 348, "1741E3BD1FC6232D")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);

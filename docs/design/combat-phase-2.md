@@ -1,5 +1,33 @@
 # Combat dynamique — Phase 2 : plateau, animations et interface
 
+## Lot 2 · #198 · 18 décembre 2026 · Woody et Codex
+
+Q3 B validé par Woody. Cette section remplace les adaptations provisoires du lot 1. Les tableaux de l’étude initiale décrivent le moteur antérieur.
+
+### Géométrie et déclenchements
+
+- Les six voisins sont à distance 1. Une ligne de tir suit l’axe vers le camp adverse, à r constant. Le premier ennemi choisi reste la cible principale, même si une autre victime de la ligne a un Id inférieur. Les zones de voisinage, isolement, rebonds, soins, réactions, combos et reliques lisent la position au déclenchement. Dalleva cherche le premier adversaire devant chaque garde déjà protégé. Le Rouage avance le plus proche allié aligné.
+- L’arrière est la colonne du bord d’origine (0 ou 5 en solo, 0 ou 7 en duo). L’avant inclut la zone neutre. Ce rang physique pilote les filtres de compétence, les effets de famille en combat et le malus hors rang. Les adresses de préparation restent distinctes pour le lecteur, les propriétaires, la retenue et les effets initiaux, dont Remontage, Terre, Cachet, Masque et Passage. Souffle et Héritage départagent les bénéficiaires du même siège par distance puis Id.
+- Pleine vapeur repousse d’un hexagone vers le bord d’origine de la victime. Flux et reflux attire les arrières et repousse les avants. Échange avec un allié de la victime, blocage contre l’autre camp ou le bord. Un déplacement maximum par unité et par effet. Le Roque échange les deux positions. Détour choisit une case libre au plus près, avec préférence pour le retrait. Une invocation proche privilégie à distance égale le cône de 120° selon le rang conseillé, puis x et r croissants. Les livres d’Orélie utilisent les premières cases libres du front initial.
+
+### Terrains disputés
+
+La simulation et le lecteur utilisent les mêmes hexagones. Une dalle de préparation vide en duo cherche une case libre si sa projection est déjà prise. Chaque rencontre ajoute une dalle neutre en x 2 ou 3 (solo), 3 ou 4 (duo), hors lignes extrêmes. Le flux PCG `center/manche/porte` reprend un terrain de la rencontre, avec Autel à la place d’une rune au centre. Les deux camps peuvent l’occuper. Le tirage survit à la revanche.
+
+Pas, échange, Détour, poussée et invocation mettent à jour l’occupant. La Brume perd les charges non utilisées au départ. Le Givre recalcule le délai restant. Les Ronces et la Source agissent au début de l’action. Autel et Braises se lisent au coup, une brûlure déjà infligée va à son terme. La Pierre runique actualise les seuils en combat sans rejouer les bonus du tic 0 ni réarmer les effets consommés. Le palier de Détour est celui du coup mortel.
+
+### Références et suite
+
+Le format des commandes et du journal reste identique, protocole 17 et sauvegarde 15. Les règles ont changé, utiliser la même révision sur les deux sièges. MixedPlacements, graine 1234, finit au tic 360 après 60 actions et 261 événements, empreinte `01A8523DE9F0274D`. Les préréglages 2, 4 à 10 et 14 de `BalanceToolTests` changent, ainsi que les manches 2 et 3 de la reprise historique de `RivalTests`. Les quatre premières manches des deux séries du lot 1 restent identiques.
+
+| Manche | Fin Manoir | Manoir | Replay à 1×, 2× et 4× |
+|---|---:|---|---|
+| 5 | 250 | A74E3EEB3C922352 | AF8E866B6AB8DFB0 |
+| 6 | 210 | 1F6CA77D489C7A0A | A2F28628DD5636E5 |
+| 7 | 348 | 1741E3BD1FC6232D | 1A836BAAAC6E7CF4 |
+
+Voir [les résultats M0–M5](../BALANCE.md). Les autoshots `198-conquete` et `198-poussee` complètent les contrôles de grille invisible et de contact. Les zones sont signalées par deux chevrons, sans masquer les combattants. Restent les animations et jauges des lots suivants, l’essai sur appareil mobile et une partie réseau réelle. La flèche de préparation estime toujours la première cible avant mouvement. Les projectiles ne sont pas bloqués par les unités intermédiaires.
+
 ## Lot 1 · #195 · 18 décembre 2026 · Woody et Codex
 
 Woody a retenu B1 et Q2 C. Pour ce lot, Q3 suit la consigne spécifique de terrain figé. Les sections 1 à 5 ci-dessous conservent l’étude initiale d’Antigravity et les options des lots suivants.

@@ -182,7 +182,7 @@ namespace RogueLikeGame.Gameplay.Run
                 new HeroTreeOption(2, "Élan tactique", "Démarre chaque combat à +15 mana, mais son Spécial tombe à 10 bouclier.")),
             new HeroTreeTier(
                 4, "Ultime", "Essence partagée",
-                new HeroTreeOption(1, "Jugement en ligne", "Ultime sur une colonne : 14 dégâts et Marque (2 actions), sans soin."),
+                new HeroTreeOption(1, "Jugement en ligne", "Ultime en ligne, 14 dégâts et Marque (2 actions), sans soin."),
                 new HeroTreeOption(2, "Lien d’essence", "Ultime : 6 dégâts en mêlée et invoque un Objet animé (18 PV, 4 ATQ)."))
         };
 
@@ -197,7 +197,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Tier(1, "Lumière", "Marque 10 %", "Œil solaire", "Marque 25 % pendant 2 actions.", "Rayon vital", "Chaque trait rend 2 PV à Dagslys."),
                 Tier(2, "Chasse", "À distance", "Arc tendu", "Chaque trait retire 3 mana et frappe à +1 ATQ.", "Traque", "Vise le plus fragile à l’arrière."),
                 Tier(3, "Prière", "Soin ciblé", "Secours", "À chaque trait, soigne les voisins de 1 PV.", "Ferveur", "Chaque trait rend 5 mana à Dagslys."),
-                Tier(4, "Aube", "Soin collectif", "Aube radieuse", "Rend 14 PV à chaque allié.", "Chasse solaire", "16 dégâts en colonne et 12 PV pour Dagslys.")
+                Tier(4, "Aube", "Soin collectif", "Aube radieuse", "Rend 14 PV à chaque allié.", "Chasse solaire", "16 dégâts en ligne et 12 PV pour Dagslys.")
             },
             new[]
             {
@@ -232,7 +232,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Tier(1, "Eau", "Écume", "Lame", "Chaque coup vole 2 mana.", "Brume", "Chaque coup protège les voisins (2 bouclier)."),
                 Tier(2, "Courant", "À distance", "Sillage", "Ralentit de 15 % pendant 2 actions.", "Ressac", "Vise en priorité le rang arrière."),
                 Tier(3, "Port", "Brume saline", "Ancre", "Sa Brume lui rend aussi 10 PV.", "Vent", "Brume saline protège aussi les voisins."),
-                Tier(4, "Marée", "Un esprit", "Déferlante", "Inverse les rangs d’une colonne et invoque un esprit.", "Jumelles", "Déplace une cible et invoque deux esprits.")
+                Tier(4, "Marée", "Un esprit", "Déferlante", "Déplace les ennemis d’une ligne d’une case et invoque un esprit.", "Jumelles", "Déplace une cible et invoque deux esprits.")
             }
         };
 

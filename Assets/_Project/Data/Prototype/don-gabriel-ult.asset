@@ -19,7 +19,7 @@ MonoBehaviour:
   <ManaCost>k__BackingField: 0
   <ThresholdNumerator>k__BackingField: 0
   <ThresholdDenominator>k__BackingField: 0
-  <Limitations>k__BackingField: Soigne sa colonne de 18 PV.
+  <Limitations>k__BackingField: Soigne sa ligne de 18 PV.
   _effects:
   - <Kind>k__BackingField: 0
     <Scope>k__BackingField: 0

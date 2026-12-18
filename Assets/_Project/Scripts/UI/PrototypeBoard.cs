@@ -314,20 +314,8 @@ namespace RogueLikeGame.UI
         private void DrawTerrain(TerrainCell cell)
         {
             bool enemy = cell.Side == CombatSide.Enemy;
-            var feet = CaseFeet(enemy, cell.Row, cell.Column);
-            if (!_preparingBoard)
-            {
-                var spawn = _session.Run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.UnitPlaced &&
-                    e.Side == cell.Side && e.Row == cell.Row && e.Column == cell.Column);
-                if (spawn.Type == CombatEventType.UnitPlaced)
-                    feet = Vector2Int.RoundToInt(HexFeet(spawn.Hex) / Logical);
-                else if (_duo) return; // Une adresse vide de préparation n'a pas d'hexagone réservé.
-                else
-                {
-                    int x = cell.Row == BoardRow.Front ? 1 : 0;
-                    feet = Vector2Int.RoundToInt(HexFeet(HexCoord.At(enemy ? 5 - x : x, cell.Column)) / Logical);
-                }
-            }
+            var feet = cell.Hex.HasValue ? Vector2Int.RoundToInt(HexFeet(cell.Hex.Value) / Logical)
+                : CaseFeet(enemy, cell.Row, cell.Column);
             var (glyph, color, _) = TerrainStyle(cell.Kind);
             int half = _duo ? 42 : 60;
             var band = Box(_floors, "terrainBand");

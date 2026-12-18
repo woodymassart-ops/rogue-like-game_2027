@@ -56,7 +56,7 @@ namespace RogueLikeGame.Gameplay.Run
             var current = BuildCombatSetup(copy);
             return CombatSimulator.Run(new CombatSetup(current.Placements, 0UL, current.Settings, current.StartModifiers, current.Terrain)
             {
-                FamilyExtras = current.FamilyExtras, Pacts = current.Pacts, Relics = current.Relics, BossRound = current.BossRound
+                Center = current.Center, FamilyExtras = current.FamilyExtras, Pacts = current.Pacts, Relics = current.Relics, BossRound = current.BossRound
             });
         }
         private void ResolveRevenant(RunState state, bool won)
@@ -333,10 +333,11 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeList.ToArray(), borrowedList, state.Determination);
-            // #195 : Orsolf conserve ses statistiques à chaque tentative.
-            if (state.Round >= 8 && state.Players.Length == 1)
+            // #198 · Le renfort de revanche ne touche que les alliés.
+            bool finalRetry = state.Round == 22 && state.Attempt > 0;
+            if (finalRetry || state.Round >= 8 && state.Players.Length == 1)
             {
-                int boost = state.Round == 22 && state.Attempt > 0 ? 30 : 6;
+                int boost = state.Players.Length == 2 ? 7 : finalRetry ? 34 : 6;
                 foreach (var ally in placements)
                     modifiers.Add(new CombatStartModifier(ally.Side, ally.Row, ally.Column,
                         maxHealth: ally.Definition.MaxHealth * boost / 100, attack: ally.Definition.Attack * boost / 100));
@@ -384,13 +385,23 @@ namespace RogueLikeGame.Gameplay.Run
                 line.SettingsFor(state.Players.Length), modifiers, terrain);
             for (int i = 0; i < borrowedList.Length; i++)
                 if (borrowedList[i] != Element.None)
-                    runeList.Add(WithElement(placements[i].Definition, borrowedList[i]));
+                {
+                    setup.FamilyExtras ??= new Dictionary<(BoardRow, int), UnitDefinition>();
+                    setup.FamilyExtras[(placements[i].Row, placements[i].Column)] =
+                        WithElement(placements[i].Definition, borrowedList[i]);
+                }
             foreach (var player in state.Players)
                 if (player.HoldFrom > 0)
                     foreach (var hero in player.Units)
                         if (hero.Hero && !hero.OnBench)
                             setup.Holds[(hero.Row, hero.Column)] = player.HoldFrom;
-            setup.FamilyExtras = runeList.ToArray();
+            // Flux isolé, sans modifier le tirage des cases de préparation.
+            var center = new RogueLikeGame.Gameplay.Random.Pcg32(state.Seed, 0)
+                .Fork(FormattableString.Invariant($"center/{state.Round}/{state.CurrentRoom}"));
+            int x = state.Players.Length + 1 + center.NextInt(2);
+            var theme = terrain[center.NextInt(terrain.Length)].Kind;
+            setup.Center = new TerrainCell(CombatSide.Player, BoardRow.Front, -1,
+                theme == TerrainKind.Rune ? TerrainKind.Altar : theme, HexCoord.At(x, 1 + center.NextInt(state.Players.Length + 2)));
             if (state.RelicPool > 0)
             {
                 setup.Relics = state.Players.Select(p => p.ExpeditionRelics.ToArray()).ToArray();

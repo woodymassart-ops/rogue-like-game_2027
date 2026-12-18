@@ -32,6 +32,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     if (state.Phase == RunPhase.Won) wins++;
                 }
                 Console.WriteLine($"M{threat} · {players} J · {wins}/1000");
+                if (threat == 0) Assert.That(wins, Is.InRange(players == 1 ? 480 : 450, 600));
+                if (players == 1 && threat == 4) Assert.That(wins, Is.InRange(180, 300));
+                if (players == 1 && threat == 5) Assert.That(wins, Is.InRange(120, 220));
             }
         }
 
@@ -156,6 +159,31 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.IsEmpty(old.Players[0].Pacts);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void CenterDrawIsIndependentOfRetryAndDoesNotOverlapDeployment(int seats)
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var engine = PrototypeManor.CreateEngine(db, 22, null);
+            var seen = new HashSet<(int, int)>();
+            for (ulong seed = 1; seed <= 32; seed++)
+            {
+                var state = engine.Create(seed, seats);
+                var wave = PrototypeManor.Enemies(db, 1, seats).ToArray();
+                var first = engine.BuildCombatSetup(state, wave);
+                var center = first.Center.Value;
+                var h = center.Hex.Value;
+                Assert.That(h.X, Is.InRange(seats + 1, seats + 2));
+                seen.Add((h.X, h.R));
+                state.Attempt++;
+                Assert.AreEqual(center, engine.BuildCombatSetup(state, wave).Center.Value);
+                var tiles = CombatSimulator.Run(first).Terrain;
+                Assert.AreEqual(first.Terrain.Count + 1, tiles.Count);
+                Assert.AreEqual(tiles.Count, tiles.Select(t => (t.Hex.Value.X, t.Hex.Value.R)).Distinct().Count());
+            }
+            Assert.Greater(seen.Count, 1);
+        }
+
         [Test]
         public void AllCountersProduceOnlyTheVisibleTerrain()
         {
@@ -169,7 +197,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 CollectionAssert.AreEqual(engine.TerrainFor(state), setup.Terrain);
                 Assert.AreEqual(TerrainCell.Convert(counter), setup.Terrain[0].Kind);
                 var visible = new CombatSetup(setup.Placements, new RogueLikeGame.Gameplay.Random.Pcg32(setup.RandomState),
-                    setup.Settings, setup.StartModifiers, setup.Terrain);
+                    setup.Settings, setup.StartModifiers, setup.Terrain, setup.Center);
                 CollectionAssert.AreEqual(CombatSimulator.Run(visible).Events, CombatSimulator.Run(setup).Events, counter.ToString());
             }
         }

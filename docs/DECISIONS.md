@@ -160,3 +160,5 @@ Le protocole 16 ajoute la commande `VoteMystery`. Chaque joueur envoie son choix
 Les deux pairs comparent aussi l’empreinte des rencontres. L’invité vérifie la graine annoncée avec celle du journal. Les journaux coop du protocole 15 ne se chargent plus. Terminer les parties en ligne avant la mise à jour des deux postes.
 
 - 2026-12-18 — #195 · Woody choisit B1 et Q2 C pour le combat. Codex garde les adresses de préparation et sépare les positions physiques hexagonales pour préserver la propriété en duo, les terrains de départ et les commandes de retenue. Protocole 17 et sauvegarde 15. [Détails du lot 1](design/combat-phase-2.md).
+
+- 2026-12-18 — #198 · Woody valide Q3 B. Les terrains suivent l’occupation réelle de chaque hexagone. Codex ajoute une dalle disputée par rencontre, conserve les déclenchements de départ et renforce les alliés lors de la revanche finale. [Règles du lot 2](design/combat-phase-2.md) et [mesures](BALANCE.md).

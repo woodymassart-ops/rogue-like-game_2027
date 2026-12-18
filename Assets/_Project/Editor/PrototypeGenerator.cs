@@ -186,7 +186,7 @@ namespace RogueLikeGame.EditorTools
             Unit("don-gabriel", "Don Gabriel", Front, 84, 9, 2, 5, 80, "Estoc",
                 Defense("don-gabriel", "Parade", 15, Shield(16)),
                 Ult("don-gabriel", "Charge céleste", EnemyFrontRow, Damage(32),
-                    "Soigne sa colonne de 18 PV.", new Effect(EffectKind.Heal, 18, scope: EffectScope.AlliedColumn)),
+                    "Soigne sa ligne de 18 PV.", new Effect(EffectKind.Heal, 18, scope: EffectScope.AlliedColumn)),
                 5, Race.Human, Element.Celestial);
             Unit("mechambre", "Mèchambre", Back, 52, 5, 0, 4, 80, "Mèche vive",
                 Defense("mechambre", "Cire froide", 15, Shield(14)),
@@ -233,7 +233,7 @@ namespace RogueLikeGame.EditorTools
                 target: EnemyBackRowFirst);
             Unit("toltaak", "Toltaak", Front, 85, 9, 1, 4, 80, "Griffe dorée",
                 Defense("toltaak", "Écailles d’or", 20, Shield(16)),
-                Ult("toltaak", "Voix ennemie", EnemyColumn, Damage(20), "Frappe toute une colonne ennemie."),
+                Ult("toltaak", "Voix ennemie", EnemyColumn, Damage(20), "Frappe toute une ligne ennemie."),
                 4, Race.Dragon, Element.Destruction);
             // #105 · Gardiens du Labyrinthe.
             Unit("porte", "Porte parlante", Front, 78, 3, 3, 3, 60, "Coup de battant",
@@ -285,7 +285,7 @@ namespace RogueLikeGame.EditorTools
                 3, Race.Gnome, Element.Crystallization);
             Unit("nalthevos", "Le Nalthevos", Front, 95, 7, 3, 3, 80, "Coup de piston",
                 Defense("nalthevos", "Soupape", 20, Shield(20)),
-                Ult("nalthevos", "Pleine vapeur", EnemyFrontRow, Damage(10), "Pousse l’avant ennemi d’un rang.", new Effect(EffectKind.SwapRows)),
+                Ult("nalthevos", "Pleine vapeur", EnemyFrontRow, Damage(10), "Pousse l’avant ennemi d’une case.", new Effect(EffectKind.SwapRows)),
                 3, Race.None, Element.Gravity);
             Unit("tavernier", "Tavernier", Front, 50, 4, 1, 4, 60, "Coup de louche",
                 Defense("tavernier", "Tablier épais", 15, Shield(10)),
@@ -488,7 +488,7 @@ namespace RogueLikeGame.EditorTools
             }, new[] { "maitre-brumes" });
             Entry<SynergyData>("pegase").Configure("pegase", "Pégase de lumière", new[]
             {
-                new Tier(1, "La charge soigne les alliés de la colonne de Gabriel de 18 PV.")
+                new Tier(1, "La charge soigne les alliés de la ligne de Gabriel de 18 PV.")
             }, new[] { "don-gabriel" });
             Entry<SynergyData>("veille").Configure("veille", "Veillée", new[]
             {
@@ -508,7 +508,7 @@ namespace RogueLikeGame.EditorTools
             }, new[] { "sourdent" });
             Entry<SynergyData>("tain").Configure("tain", "Double reflet", new[]
             {
-                new Tier(1, "L’Enversière inflige 28 dégâts à chacun des deux ennemis d’une colonne pleine.")
+                new Tier(1, "L’Enversière inflige 28 dégâts à chaque ennemi d’une ligne qui en compte au moins deux.")
             }, new[] { "enversiere" });
             Entry<SynergyData>("dormeur").Configure("dormeur", "Le Dormeur", new[]
             {

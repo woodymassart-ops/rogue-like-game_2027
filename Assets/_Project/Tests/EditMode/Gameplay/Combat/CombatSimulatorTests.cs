@@ -14,7 +14,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         private const ulong Seed = 1234;
 
         /// <summary>Empreinte de référence du scénario ReferenceScenario (voir ce test).</summary>
-        private const ulong ReferenceFingerprint = 0x57b53888f0cbc800UL; // #195 : initiative par Id et positions hexagonales
+        private const ulong ReferenceFingerprint = 0x01a8523de9f0274dUL; // #198 : rangs physiques et invocations
 
         // --- Résolution simple et frise ---
 
@@ -534,7 +534,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 
         /// <summary>
         /// Empreinte figée : MixedPlacements(false), graine 1234 (new Pcg32(1234, 0)), CombatSettings.Default.
-        /// #195 · 18 décembre 2026 · portées réelles, fin au tic 270, 55 actions et 224 événements.
+        /// #198 · 18 décembre 2026 · fin au tic 360, 60 actions et 261 événements.
         /// Si elle change, une règle du moteur, l'ordre ou le contenu des événements, ou Pcg32 a changé :
         /// vérifier que c'est voulu, puis mettre à jour la constante (et le noter dans la PR).
         /// </summary>
@@ -544,9 +544,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             CombatResult result = CombatSimulator.Run(new CombatSetup(MixedPlacements(false), Seed));
 
             Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Defeat));
-            Assert.That(result.EndTime, Is.EqualTo(270));
-            Assert.That(result.ActionCount, Is.EqualTo(55));
-            Assert.That(result.Events.Count, Is.EqualTo(224));
+            Assert.That(result.EndTime, Is.EqualTo(360));
+            Assert.That(result.ActionCount, Is.EqualTo(60));
+            Assert.That(result.Events.Count, Is.EqualTo(261));
             Assert.That(result.Fingerprint, Is.EqualTo(ReferenceFingerprint), $"Fingerprint is 0x{result.Fingerprint:x16}.");
         }
 
