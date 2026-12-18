@@ -405,7 +405,7 @@ namespace RogueLikeGame.UI
                 var socket = Box(cell, "socket dot" + type);
                 socket.userData = type;
                 var item = At(type);
-                bool compact = cell.ClassListContains("turn") && cell.parent != _timeline;
+                bool compact = cell.ClassListContains("turn");
                 if (item != null)
                 {
                     if (_mobile)

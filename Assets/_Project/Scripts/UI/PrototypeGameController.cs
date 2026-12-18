@@ -212,9 +212,8 @@ namespace RogueLikeGame.UI
             _retry = false;
             ResetDiscoveryQueue();
             _announcedOaths.Clear();
-            CloseCutIn();
-            _strike = null;
-            _animate = null;
+
+            ClearMotion();
             _session.Selected = null;
             _replay = null;
             _synergyReached.Clear();

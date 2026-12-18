@@ -7,13 +7,15 @@ using static RogueLikeGame.UI.UiText;
 
 namespace RogueLikeGame.UI
 {
-    // Voir les attaques (#045) : l'attaquant s'illumine et prend son élan, un trait montre la cible, les projectiles
-    // voyagent, l'impact flashe ; une Ultime ouvre un cut-in puis souffle sur les cases touchées. Tout est lu dans
-    // CombatReplay (Caster, CastTargets) : aucune règle n'est recalculée ici.
+    // Chaque geste a son propre âge. Le peintre échantillonne les gestes actifs
+    // et recalcule les extrémités à partir des pieds mobiles.
     public sealed partial class PrototypeGameController
     {
         private sealed class Strike
         {
+            public int EventIndex;
+            public float Age;
+            public float Wind => Slot == SkillSlot.Ultimate ? UltImpactTime : PresentationMath.Wind;
             public int Caster;
             public string UnitId;
             public Motion Clip;
@@ -24,7 +26,8 @@ namespace RogueLikeGame.UI
             public int[] Targets;
         }
 
-        private VisualElement _fx, _allyCamp, _enemyCamp, _cutIn, _lunging;
+        private VisualElement _fx, _allyCamp;
+        private readonly List<Strike> _strikes = new();
         private readonly Dictionary<int, VisualElement> _bodies = new Dictionary<int, VisualElement>();
         private Strike _strike;
         private float _strikeAge;
@@ -110,7 +113,7 @@ namespace RogueLikeGame.UI
         {
             _bodies.Clear();
             _strike = null;
-            _lunging = null;
+            _strikes.Clear();
             _strikeAge = 0;
             _fx = Box(board, "aim fx");
             _fx.pickingMode = PickingMode.Ignore;
@@ -126,9 +129,10 @@ namespace RogueLikeGame.UI
         // Milieu du corps : la silhouette se tient au centre de la case et déborde vers le haut.
         private Vector2 Chest(int id)
         {
+            if (_continuous && _actors.TryGetValue(id, out var actor)) return Chest(actor.Root) + actor.Root.Offset;
             var slot = SlotOf(id);
             if (slot == null || _fx == null) return Vector2.zero;
-            return Chest(slot.Cell);
+            return Chest(slot.Cell) + slot.Cell.Offset;
         }
 
         // La couche FX et les camps partagent la même origine sur le plateau.
@@ -137,88 +141,69 @@ namespace RogueLikeGame.UI
         private Rect TileRect(int id)
         {
             var cell = SlotOf(id)?.Cell;
-            return cell == null ? default : new Rect(cell.BoardFeet - cell.LocalFeet, cell.LocalFeet * 2);
+            return cell == null ? default : new Rect(cell.BoardFeet + cell.Offset - cell.LocalFeet, cell.LocalFeet * 2);
         }
 
-        /// <summary>Après chaque étape : une nouvelle action commence l'élan (et le cut-in d'une Ultime).</summary>
+        private Strike CreateStrike(int index, int casterId, SkillSlot slot, int[] targets)
+        {
+            var caster = _session.Run.Combat.Units[casterId];
+            var unit = caster.Definition;
+            var clips = AnimationsFor(unit.Id)?.animations;
+            var clip = slot == SkillSlot.Ultimate ? clips?.ultimate : clips?.attack;
+            return new Strike
+            {
+                EventIndex = index, UnitId = unit.Id, Caster = casterId, Slot = slot, Side = caster.Side,
+                Element = unit.Element, Clip = clip, Kind = StrikeStyle.Of(unit, slot, clip != null), Targets = targets
+            };
+        }
+
+        // Les captures historiques peuvent aussi se placer directement sur une pose.
         private void BeginStrike()
         {
-            if (_replay.Casting)
-            {
-                var caster = _session.Run.Combat.Units[_replay.Caster];
-                var clips = AnimationsFor(caster.Definition.Id)?.animations;
-                var clip = _replay.CastSlot == SkillSlot.Ultimate ? clips?.ultimate :
-                    _replay.CastSlot == SkillSlot.Offensive ? clips?.attack : null;
-                _strike = new Strike
-                {
-                    UnitId = caster.Definition.Id, Caster = _replay.Caster, Slot = _replay.CastSlot, Side = caster.Side,
-                    Element = caster.Definition.Element, Clip = clip,
-                    Kind = StrikeStyle.Of(caster.Definition, _replay.CastSlot, clip != null),
-                    Targets = _replay.CastTargets.ToArray()
-                };
-                _strikeAge = 0;
-                // Le camp qui agit passe devant, pour que la ruée ne passe pas sous les silhouettes d'en face.
-                (caster.Side == CombatSide.Enemy ? _enemyCamp : _allyCamp)?.BringToFront();
-                _highlights.BringToFront();
-                if (_foreground.parent == _stage) _foreground.BringToFront();
-                _fx?.BringToFront();
-                CloseCutIn();
-                if (_strike.Slot == SkillSlot.Ultimate)
-                {
-                    _ultimateNotice?.RemoveFromHierarchy();
-                    _ultimateNotice = null;
-                    if (caster.Side == CombatSide.Player) Announce(_replay.CastUltimate?.Name ?? T("ui.combat.turn_ult"), _replay.AssistanceText);
-                    if (PresentationMath.CutInSeconds(_speed, _reduced) > 0) OpenCutIn(caster.Definition);
-                }
-            }
-            else if (_replay.Caster < 0 && _strike != null)
-            {
-                _strike = null;
-                _allyCamp?.BringToFront();
-                _highlights.BringToFront();
-                if (_foreground.parent == _stage) _foreground.BringToFront();
-                _fx?.BringToFront();
-            }
+            if (!_replay.Casting) return;
+            _strike = CreateStrike(_replay.Cursor - 1, _replay.Caster, _replay.CastSlot, _replay.CastTargets.ToArray());
+            _strikeAge = 0;
+            if (_strike.Slot == SkillSlot.Ultimate && _strike.Side == CombatSide.Player)
+                Announce(_replay.CastUltimate?.Name ?? T("ui.combat.turn_ult"), _replay.AssistanceText);
         }
 
-        /// <summary>À chaque trame : ruée de l'attaquant (translation de son contenu) et repeinte de la couche d'effets.</summary>
+        private Vector2 StrikeOffset(Strike strike, float age)
+        {
+            if (strike == null || strike.Kind == StrikeKind.Support || strike.Targets.Length == 0) return default;
+            bool melee = strike.Kind == StrikeKind.Melee;
+            float phase = PresentationMath.Lunge(age * PresentationMath.Wind / strike.Wind, melee);
+            var path = Chest(strike.Targets[0]) - Chest(strike.Caster);
+            return path.normalized * (phase * (melee ? 30 : 130) * (_reduced ? .2f : 1));
+        }
+
         private void UpdateStrike()
         {
-            VisualElement body = null;
-            Vector2 offset = Vector2.zero;
-            if (_cutIn != null)
+            if (!_continuous && _strike != null && _bodies.TryGetValue(_strike.Caster, out var body))
             {
-                if (_reduced || _strikeAge >= UltRelease) CloseCutIn();
-                else DrawCutIn(_strikeAge / UltRelease);
+                var offset = StrikeOffset(_strike, _strikeAge);
+                body.style.translate = new Translate(offset.x, offset.y);
             }
-            if (_strike?.Slot == SkillSlot.Ultimate)
-            {
-                if (_bodies.TryGetValue(_strike.Caster, out body)) offset = UltimateOffset();
-            }
-            else if (_strike != null && _strike.Clip == null && _strike.Targets.Length > 0 && _bodies.TryGetValue(_strike.Caster, out body) &&
-                _strike.Kind != StrikeKind.Support)
-            {
-                Vector2 from = Chest(_strike.Caster), to = Chest(_strike.Targets[0]);
-                Vector2 path = to - from;
-                bool melee = _strike.Kind == StrikeKind.Melee;
-                float phase = PresentationMath.Lunge(_strikeAge, melee);
-                if (melee && phase > 0)
-                {
-                    path.x -= Mathf.Sign(path.x) * 76 / _pixels;
-                    offset = path * (2 * phase);
-                }
-                else if (phase < 0)
-                    offset.x = Mathf.Sign(path.x) * phase / (melee ? .08f : .05f) * 3 * BoardScale / _pixels;
-                else offset.x = Mathf.Clamp(path.x, -200, 200) * phase;
-                if (_reduced) offset *= .25f;
-            }
-            if (_lunging != null && _lunging != body) _lunging.style.translate = new Translate(0, 0, 0);
-            _lunging = body;
-            if (body != null) body.style.translate = new Translate(Mathf.Round(offset.x), Mathf.Round(offset.y), 0);
             _fx?.MarkDirtyRepaint();
         }
 
         private void PaintStrike(MeshGenerationContext context)
+        {
+            if (!_continuous) { PaintOne(context); return; }
+            var saved = _strike;
+            float age = _strikeAge;
+            foreach (var strike in _strikes)
+            {
+                if (strike.Age < 0) continue;
+                _strike = strike;
+                _strikeAge = strike.Age;
+                PaintOne(context);
+            }
+            _strike = saved;
+            _strikeAge = age;
+            PaintDust(context.painter2D);
+        }
+
+        private void PaintOne(MeshGenerationContext context)
         {
             if (_strike == null) return;
             var paint = context.painter2D;
@@ -230,20 +215,7 @@ namespace RogueLikeGame.UI
             {
                 if (!_reduced && _strikeAge < UltRelease)
                 {
-                    // Voile limité au plateau, avec une ouverture autour du lanceur.
-                    Rect r = _fx.contentRect;
-                    paint.fillColor = new Color(.03f, .02f, .09f, .25f * UltCharge * (1 - UltJump));
-                    paint.BeginPath();
-                    paint.MoveTo(r.min);
-                    paint.LineTo(new Vector2(r.xMax, r.yMin));
-                    paint.LineTo(r.max);
-                    paint.LineTo(new Vector2(r.xMin, r.yMax));
-                    paint.ClosePath();
-                    float radius = 39 * BoardScale / _pixels;
-                    paint.MoveTo(from + Vector2.right * radius);
-                    paint.Arc(from, radius, Angle.Degrees(0), Angle.Degrees(360));
-                    paint.ClosePath();
-                    paint.Fill(FillRule.OddEven);
+                    Disc(paint, from, 36 * UltCharge, Fade(color, .18f));
                 }
                 float glow = UltHit * (1 - UltReturn);
                 if (_strike.UnitId == "maitre-brumes")
@@ -291,7 +263,7 @@ namespace RogueLikeGame.UI
                         Disc(paint, from + new Vector2(x, 26 - 34 * u) * unit, unit * .85f,
                             Fade(ElementColor(_strike.Element), 4 * u * (1 - u)));
                     }
-                if (_strike.Clip == null) from += UltimateOffset() + Vector2.down * (6 * unit * UltJump * (1 - UltReturn) * (_reduced ? .3f : 1));
+                if (!_continuous && _strike.Clip == null) from += UltimateOffset() + Vector2.down * (6 * unit * UltJump * (1 - UltReturn) * (_reduced ? .3f : 1));
                 if (friendly && _strikeAge >= UltRelease && _strikeAge < UltEnd)
                 {
                     float wave = (_strikeAge - UltRelease) / .5f;
@@ -309,7 +281,29 @@ namespace RogueLikeGame.UI
             {
                 if (target == _strike.Caster) continue;
                 Vector2 to = Chest(target);
-                if (aim > 0 && !friendly)
+                if (!_reduced && _strike.Kind == StrikeKind.Melee && t >= PresentationMath.Wind && t < PresentationMath.Wind + .18f)
+                {
+                    float progress = (t - PresentationMath.Wind) / .18f;
+                    var contact = Vector2.Lerp(from, to, .73f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float angle = i * Mathf.PI / 3 + .3f;
+                        var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        Segment(paint, contact + ray * (4 + 19 * progress), contact + ray * (15 + 15 * progress),
+                            3, Fade(new Color32(255, 222, 125, 255), 1 - progress));
+                    }
+                }
+                if (!_reduced && _strike.Kind == StrikeKind.Melee && t > .48f && t < .73f)
+                {
+                    float u = (t - .48f) / .25f;
+                    Vector2 path = to - from;
+                    Vector2 cross = new Vector2(-path.y, path.x).normalized;
+                    Vector2 tip = from + path * Mathf.Lerp(.32f, .82f, Mathf.Min(1, u * 2));
+                    var gold = Fade(color, Mathf.Sin(Mathf.PI * u) * .8f);
+                    Segment(paint, tip - path * .24f - cross * 16, tip, 4, gold);
+                    Segment(paint, tip, tip + cross * 12 - path * .04f, 2, gold);
+                }
+                if (aim > 0 && !friendly && _strike.Kind != StrikeKind.Melee)
                     AimLine(paint, from, to, _strike.Side == CombatSide.Enemy ? FoeAim : AllyAim, aim);
                 if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
                     Projectile(paint, _strike.Kind, from, to, flight, color);
@@ -661,55 +655,6 @@ namespace RogueLikeGame.UI
                     if (_ultimateNotice == notice) _ultimateNotice = null;
                 }
             }).Every(32);
-        }
-
-        private void OpenCutIn(UnitDefinition unit)
-        {
-            CloseCutIn();
-            bool enemy = _strike?.Side == CombatSide.Enemy;
-            if (_ultimateNotice != null) _ultimateNotice.style.visibility = Visibility.Hidden;
-            _cutIn = Box(_session.Page, "cutIn");
-            _cutIn.pickingMode = PickingMode.Ignore;
-            var band = Box(_cutIn, enemy ? "row cutBand foe" : "row cutBand");
-            band.style.top = 0;
-            band.pickingMode = PickingMode.Ignore;
-            var art = Box(band, "cutArt");
-            var sprite = StrikePose(unit.Id, true) ?? Frames(unit.Id)[3];
-            if (sprite != null)
-            {
-                var image = Add(art, new Image { image = sprite.texture, scaleMode = ScaleMode.StretchToFill,
-                    pickingMode = PickingMode.Ignore }, "cutSprite");
-                const int k = 2;
-                image.style.width = sprite.texture.width * k / _pixels;
-                image.style.height = sprite.texture.height * k / _pixels;
-                if (enemy != FacingLeft.Contains(unit.Id.Replace("-elite", "")))
-                    image.style.scale = new Scale(new Vector3(-1, 1, 1));
-            }
-            var words = Box(band, "cutWords");
-            Text(words, T("ui.combat.cutin"), "muted cutTag");
-            Text(words, _replay.CastUltimate?.Name ?? "", "title cutName");
-            Text(words, _replay.Assistant == null ? unit.Name : _replay.AssistanceText, "gold cutUnit wrap");
-            DrawCutIn(0);
-        }
-
-        /// <summary>Progression 0 → 1 : le bandeau glisse, tient, puis s'efface.</summary>
-        private void DrawCutIn(float progress)
-        {
-            if (_cutIn == null) return;
-            var band = _cutIn.Q(className: "cutBand");
-            float enter = Mathf.Clamp01(progress / .2f);
-            float leave = Mathf.Clamp01((progress - .8f) / .2f);
-            float slide = (1 - enter) * (1 - enter);
-            bool enemy = band.ClassListContains("foe");
-            band.style.translate = new Translate(Mathf.Round((enemy ? 1 : -1) * 1256 * slide), 0, 0);
-            band.style.opacity = 1 - leave;
-        }
-
-        private void CloseCutIn()
-        {
-            if (_cutIn != null && _ultimateNotice != null) _ultimateNotice.style.visibility = Visibility.Visible;
-            _cutIn?.RemoveFromHierarchy();
-            _cutIn = null;
         }
 
         // --- Poses dessinées optionnelles : Resources/PrototypeUnits/{id}_attack et {id}_ultimate ---

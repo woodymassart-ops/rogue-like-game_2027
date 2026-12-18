@@ -185,6 +185,7 @@ namespace RogueLikeGame.UI
                 parent.ClassListContains("foe");
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
+            var walk = piece == null ? null : clips?.walk ?? StandaloneWalk(id, frames[0].texture);
             bool sharedScale = id is "auron" or "dalleva" or "don-gabriel" or "maitre-brumes";
             bool crowded = onboard && piece == null && sharedScale && _mobile && !_duo &&
                 System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
@@ -224,6 +225,7 @@ namespace RogueLikeGame.UI
                 parent.RegisterCallback<PointerEnterEvent>(e => hover = e.pointerType == UnityEngine.UIElements.PointerType.mouse);
                 parent.RegisterCallback<PointerLeaveEvent>(_ => hover = false);
             }
+            var actor = piece != null && _continuous && _actors.TryGetValue(piece.Id, out var live) ? live : null;
             bool ultimate = onboard && piece != null && _replay != null && _replay.Caster == piece.Id &&
                 _replay.CastSlot == Gameplay.Combat.SkillSlot.Ultimate;
             int flashFrame = Time.frameCount;
@@ -291,9 +293,29 @@ namespace RogueLikeGame.UI
 
             void Draw()
             {
-                bool castingUlt = ultimate && _strike?.Caster == piece.Id && _strike.Slot == Gameplay.Combat.SkillSlot.Ultimate &&
-                    _strikeAge < UltEnd && !dying;
-                float age = piece == null ? 1 : _age;
+                var gesture = actor == null ? _strike : actor.Attack;
+                float gestureAge = actor == null ? _strikeAge : gesture?.Age ?? 0;
+                if (actor != null)
+                {
+                    dying = piece.Dead;
+                    hit = actor.HitAge < (clips?.hit?.Duration ?? .22f);
+                    attack = gesture != null;
+                    ultimate = attack && gesture.Slot == Gameplay.Combat.SkillSlot.Ultimate;
+                    flash = actor.Flash && actor.HitAge < .06f;
+                    if (clips == null && attack) special = StrikePose(id, ultimate);
+                    bool lookLeft = actor.Walking && _ending >= PresentationMath.Settle ?
+                        actor.Home.x < actor.Pos.x : actor.Target != null ? actor.Target.Pos.x < actor.Pos.x : enemy;
+                    facing = lookLeft != leftFacing ? -1 : 1;
+                    if (clips != null) image.style.scale = new Scale(new Vector3(facing, 1, 1));
+                }
+                bool castingUlt = ultimate && gesture?.Caster == piece.Id && gesture.Slot == Gameplay.Combat.SkillSlot.Ultimate &&
+                    gestureAge < (gesture.Clip?.Duration ?? UltEnd) && !dying;
+                float age = actor != null ? dying ? actor.DeathAge : hit ? actor.HitAge : gestureAge : piece == null ? 1 : _age;
+                float release = gesture?.Clip?.events?.burst is > 0 and < 750 ? gesture.Clip.events.burst / 1000f : .45f;
+                float charge = Mathf.SmoothStep(0, 1, gestureAge / .25f);
+                float jump = Mathf.SmoothStep(0, 1, (gestureAge - .25f) / .2f);
+                float strikeHit = Mathf.SmoothStep(0, 1, (gestureAge - release) / .18f);
+                float recover = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(UltImpactTime, UltEnd, gestureAge));
                 float now = piece == null ? Time.unscaledTime : _portraitTime;
                 int tick = Mathf.FloorToInt(now * 8 + phase);
                 float sale = _saleTime - now;
@@ -301,20 +323,24 @@ namespace RogueLikeGame.UI
                     image.style.translate = new Translate(sale > 0 && sale < .24f ?
                         Mathf.Round(Mathf.Sin(sale * 85) * (_reduced ? 1 : 4)) / _pixels : 0, 0, 0);
                 // Élan : anticipation (pose de repos ou pose dessinée), puis frappe (pose 3) à partir de 0,3 s.
-                int pose = dying || (hit && age < .12f) ? 4 : (castingUlt ? _strikeAge >= UltRelease : attack && age >= .3f) ? 3 : IdleCycle[tick % IdleCycle.Length];
+                int pose = dying || (hit && age < .12f) ? 4 : (castingUlt ? gestureAge >= release : attack && age >= .3f) ? 3 : IdleCycle[tick % IdleCycle.Length];
                 var texture = attack && special != null && pose != 4 ? special.texture : frames[pose].texture;
                 if (clips != null)
                 {
                     float idleTime = now + (seed >> 16) / 65536f * clips.idle.Duration;
-                    texture = dying ? clips.death.Sample(age) :
-                        hit && age < clips.hit.Duration ? clips.hit.Sample(age) :
-                        castingUlt ? clips.ultimate.Sample(_strikeAge) :
-                        piece != null && _strike?.Caster == piece.Id &&
-                        _strike.Slot == Gameplay.Combat.SkillSlot.Offensive && _strikeAge < clips.attack.Duration
-                            ? clips.attack.Sample(_strikeAge) : clips.idle.Sample(idleTime);
+                    var motion = gesture != null && gesture.Caster == piece?.Id ? gesture.Clip : null;
+                    // Une riposte simultanée conserve son impact. Le recul reste indépendant.
+                    bool striking = motion != null && gestureAge < motion.Duration;
+                    texture = dying && clips.death != null ? clips.death.Sample(age) :
+                        hit && clips.hit != null && age < clips.hit.Duration && (!striking || gestureAge > gesture.Wind + .06f)
+                            ? clips.hit.Sample(age) :
+                        striking ? motion.Sample(gestureAge) :
+                        actor?.Walking == true && walk != null ? walk.Sample(now) : clips.idle.Sample(idleTime);
                 }
-                else if (castingUlt && _strike.Kind == StrikeKind.Support)
-                    texture = RaiseArms(texture, Mathf.RoundToInt((_reduced ? 1 : 3) * UltHit * (1 - UltReturn)));
+                else if (castingUlt && gesture.Kind == StrikeKind.Support)
+                    texture = RaiseArms(texture, Mathf.RoundToInt((_reduced ? 1 : 3) * strikeHit * (1 - recover)));
+                if (clips == null && actor?.Walking == true && walk != null && !attack && !hit && !dying)
+                    texture = walk.Sample(now);
                 int feet = clips == null ? Feet(texture) : texture.height - data.anchor[1];
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
@@ -396,7 +422,7 @@ namespace RogueLikeGame.UI
                 if (clips != null)
                 {
                     recoil = 0;
-                    fall = dying ? Mathf.Clamp01((age - clips.death.Duration) / .2f) : 0;
+                    if (clips.death != null) fall = dying ? Mathf.Clamp01((age - clips.death.Duration) / .2f) : 0;
                 }
                 else if (onboard)
                 {
@@ -409,12 +435,12 @@ namespace RogueLikeGame.UI
                     float sway = _reduced || dying ? 0 : .006f * Mathf.Cos(wave);
                     if (castingUlt)
                     {
-                        float land = 4 * UltReturn * (1 - UltReturn);
-                        squash += strength * (.22f * (UltCharge - UltJump) - .18f * (UltJump - UltHit)
+                        float land = 4 * recover * (1 - recover);
+                        squash += strength * (.22f * (charge - jump) - .18f * (jump - strikeHit)
                             + .08f * land);
-                        float lean = _strike.Kind == StrikeKind.Melee ? .23f :
-                            _strike.Kind == StrikeKind.Support ? 0 : -.18f;
-                        sway += (enemy ? -1 : 1) * lean * UltHit * (1 - UltReturn) * strength;
+                        float lean = gesture.Kind == StrikeKind.Melee ? .23f :
+                            gesture.Kind == StrikeKind.Support ? 0 : -.18f;
+                        sway += (enemy ? -1 : 1) * lean * strikeHit * (1 - recover) * strength;
                     }
                     var stretch = new Scale(new Vector3(facing * (1 + zoom + squash * .4f),
                         1 + zoom + .016f * strength * breath - squash, 1));
@@ -424,8 +450,8 @@ namespace RogueLikeGame.UI
                     image.style.rotate = new Rotate(Angle.Radians(sway));
                     float rise = floating ? 1.5f + .5f * breath : 0;
                     if (castingUlt)
-                        rise += 6 * UltJump * (1 - Mathf.SmoothStep(0, 1, UltReturn * 2))
-                            + 1.5f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(2 * UltReturn - 1));
+                        rise += 6 * jump * (1 - Mathf.SmoothStep(0, 1, recover * 2))
+                            + 1.5f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(2 * recover - 1));
                     lift = Mathf.RoundToInt(rise * scale * strength * (1 - fall));
                     if (dust != null)
                         for (int i = 0; i < dust.Length; i++)
@@ -439,7 +465,16 @@ namespace RogueLikeGame.UI
                 }
                 else if (single && pose < 3 && height - feet * scale < h && !_reduced)
                     lift = (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale;
-                bool flare = castingUlt && !_reduced && _strikeAge >= .33f && _strikeAge < .40f;
+                if (actor != null)
+                {
+                    bool walking = actor.Walking && walk == null && !dying && !attack;
+                    float bob = walking ? PresentationMath.WalkLift(_clock + phase, _reduced) : 0;
+                    lift += Mathf.RoundToInt(bob * _pixels);
+                    box.style.rotate = new Rotate(Angle.Degrees(actor.Direction *
+                        (dying && clips?.death == null && !_reduced ? 70 * fall : bob)));
+                    recoil = 0;
+                }
+                bool flare = castingUlt && !_reduced && gestureAge >= .33f && gestureAge < .40f;
                 image.image = flare || flash && (Time.frameCount == flashFrame || age < .06f) ? Mask(texture) : texture;
                 SetSize(image, width / _pixels, height / _pixels);
                 int left = (onboard ? (w - width) / 2 : Mathf.Clamp((w - width) / 2, 0, w - width)) + recoil;
@@ -461,7 +496,8 @@ namespace RogueLikeGame.UI
                 {
                     var r = Silhouette(texture);
                     float px = fit * scale / _pixels;
-                    float top = boardSlot.LocalFeet.y - (r.yMax - feet + lift / (float)scale) * px;
+                    float stretchY = actor == null ? 1 : image.style.scale.value.value.y;
+                    float top = boardSlot.LocalFeet.y - ((r.yMax - feet) * stretchY + lift / (float)scale) * px;
                     gauges.style.top = top - 4;
                     float pivot = clips == null ? texture.width * .5f : data.anchor[0];
                     float edge = enemy == (facing > 0) ? r.xMax - pivot : pivot - r.xMin;
@@ -471,7 +507,7 @@ namespace RogueLikeGame.UI
                 image.style.opacity = 1 - fall;
                 if (ghosts != null)
                 {
-                    float trail = castingUlt && !_reduced ? UltHit * Mathf.Clamp01((UltImpactTime - _strikeAge) / .12f) : 0;
+                    float trail = castingUlt && !_reduced ? strikeHit * Mathf.Clamp01((UltImpactTime - gestureAge) / .12f) : 0;
                     Vector2 delta = trail > 0 ? UltimateOffset() : Vector2.zero;
                     for (int i = 0; i < ghosts.Length; i++)
                     {
@@ -479,7 +515,7 @@ namespace RogueLikeGame.UI
                         ghost.style.opacity = trail * (.48f - .12f * i);
                         if (trail <= 0) continue;
                         ghost.image = texture;
-                        ghost.tintColor = ElementColor(_strike.Element);
+                        ghost.tintColor = ElementColor(gesture.Element);
                         ghost.style.scale = image.style.scale;
                         ghost.style.rotate = image.style.rotate;
                         ghost.style.transformOrigin = image.style.transformOrigin;
@@ -488,7 +524,7 @@ namespace RogueLikeGame.UI
                         SetBase(ghost, left / _pixels - lag.x, bottom / _pixels + lag.y);
                     }
                 }
-                bool lit = onboard && (castingUlt || attack && age < PresentationMath.Wind + .1f ||
+                bool lit = onboard && (castingUlt || attack && (actor == null ? age : gestureAge) < PresentationMath.Wind + .1f ||
                     boardSlot?.HighlightUnit == true);
                 if (onboard && (lit || _options.Contrast) && glow.Count == 0) CreateGlow();
                 for (int i = 0; i < glow.Count; i++)
@@ -503,8 +539,8 @@ namespace RogueLikeGame.UI
                     ring.style.rotate = image.style.rotate;
                     float pulse = _reduced ? .55f : piece == null ? 1 :
                         .75f + .25f * Mathf.Sin(age * 30);
-                    ring.tintColor = !lit ? Color.white : castingUlt ? (Color)Fade(ElementColor(_strike.Element),
-                        UltCharge * (1 - UltReturn) * (_reduced ? .55f : .9f)) : new Color(1f, .86f, .45f, pulse);
+                    ring.tintColor = !lit ? Color.white : castingUlt ? (Color)Fade(ElementColor(gesture.Element),
+                        charge * (1 - recover) * (_reduced ? .55f : .9f)) : new Color(1f, .86f, .45f, pulse);
                     SetSize(ring, width / _pixels, height / _pixels);
                     SetBase(ring, (left + dx * scale) / _pixels, (bottom + dy * scale) / _pixels);
                 }

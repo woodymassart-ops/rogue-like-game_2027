@@ -34,11 +34,17 @@ namespace RogueLikeGame.UI
             return name.StartsWith("Ally") || name.StartsWith("Self");
         }
 
+        public static bool IsMeleeFighter(UnitDefinition unit) =>
+            unit != null && unit.PreferredRow != BoardRow.Back &&
+            (unit.PreferredRow == BoardRow.Front || unit.Id == "orsolf-ombre" ||
+                unit.Offensive?.Targeting is TargetRule.EnemyMelee or TargetRule.EnemyFrontRow);
+
         public static StrikeKind Of(UnitDefinition unit, SkillSlot slot, bool animatedThrow = false)
         {
             var rule = Skill(unit, slot)?.Targeting ?? TargetRule.EnemyMelee;
             if (Friendly(rule)) return StrikeKind.Support;
-            bool front = unit.PreferredRow != BoardRow.Back;
+            bool front = IsMeleeFighter(unit);
+            if (slot == SkillSlot.Offensive && front) return StrikeKind.Melee;
             if (animatedThrow && Thrown.TryGetValue(unit.Id.Replace("-elite", ""), out var projectile)) return projectile;
             if (front && (rule == TargetRule.EnemyMelee || rule == TargetRule.EnemyFrontRow)) return StrikeKind.Melee;
             if (Thrown.TryGetValue(unit.Id.Replace("-elite", ""), out var kind)) return kind;

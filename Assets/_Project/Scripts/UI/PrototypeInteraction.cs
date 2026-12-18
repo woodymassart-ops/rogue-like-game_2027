@@ -50,7 +50,7 @@ namespace RogueLikeGame.UI
                     _ => message
                 };
             if (_lesson == Lesson.Place && _session.Selected?.OnBench != true) message = T("tuto.place.select");
-            if (_lesson == Lesson.Timeline && _options.ShowOrder) message = T("tuto.06.open");
+            if (_lesson == Lesson.Timeline) message = "La barre dorée se remplit avant chaque action. Tu peux retenir une Ultime.";
             Text(copy, "Peikko · " + message, "detail");
             Click(line, T("ui.skip"), () =>
             {
@@ -58,7 +58,7 @@ namespace RogueLikeGame.UI
                 CompleteTutorial();
                 line.RemoveFromHierarchy();
                 if (preparing) RefreshPreparation(false);
-                else if (_replay != null) { _timeline.parent.RemoveFromClassList("target"); _stage.RemoveFromClassList("dim"); Banner(); }
+                else if (_replay != null) { _stage.RemoveFromClassList("dim"); Banner(); }
             }, "skip");
         }
 

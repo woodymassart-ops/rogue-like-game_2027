@@ -59,7 +59,7 @@ namespace RogueLikeGame.UI
             CloseAwakening();
             CloseFusion();
             CloseRelic();
-            CloseCutIn();
+
             _session.Selected = null;
             _menuBack = null;
             _mapMoving = _mapBeforePreparation = false;
@@ -68,8 +68,7 @@ namespace RogueLikeGame.UI
             foreach (var veil in _session.Page.parent.Query(className: "veil").ToList())
                 if (veil.parent == _session.Page.parent) veil.RemoveFromHierarchy();
             _replay = null;
-            _strike = null;
-            _animate = null;
+            ClearMotion();
             _session.Page.SetEnabled(true);
             ClearPage();
         }

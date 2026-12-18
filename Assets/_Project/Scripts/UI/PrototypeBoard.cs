@@ -180,7 +180,7 @@ namespace RogueLikeGame.UI
         {
             float t = Time.unscaledTime;
             if (_reduced) _angle = 0;
-            else if (_cutIn == null) _angle = _look;
+            else _angle = _look;
             _far.style.translate = new Translate(2 * Mathf.Round(_angle), 0);
             _wall.style.translate = new Translate(2 * Mathf.Round(2 * _angle), 0);
             _foreground.style.translate = new Translate(-2 * Mathf.Round(6 * _angle), 0);
@@ -188,7 +188,7 @@ namespace RogueLikeGame.UI
             bool combat = playing && !_preparingBoard;
             _moon.style.opacity = _reduced ? 0 : .03f * (1 + Mathf.Sin(t * 6.283f / 7));
             float pulse = _pulseBase + _pulseAmplitude * Mathf.Sin(Mathf.PI * t);
-            if (combat && _strike != null && _cutIn == null && _strike.Kind != StrikeKind.Support)
+            if (combat && _strike != null && _strike.Kind != StrikeKind.Support)
                 pulse += .45f * Mathf.Clamp01(1 - Mathf.Abs(EffectAge - .38f) / .12f);
             _thread.style.opacity = combat && !_reduced ? pulse : 0;
             for (int i = 0; i < _flames.Length; i++)
@@ -386,7 +386,7 @@ namespace RogueLikeGame.UI
             public Texture2D Hover, Valid;
             public bool Edge;
             public Rect CombatZone;
-            public Vector2 BoardFeet, LocalFeet;
+            public Vector2 BoardFeet, LocalFeet, Offset;
             public VisualElement PortraitBox, TerrainBand, RestIcons;
 #if UNITY_ASSERTIONS
             public Image UnitImage;
@@ -540,15 +540,15 @@ namespace RogueLikeGame.UI
             {
                 if (tile.panel == null || !(tile.layout.width > 0)) return;
                 Vector2 center = camp.parent.WorldToLocal(tile.LocalToWorld(tile.contentRect.center));
-                Debug.Assert(Vector2.Distance(center, tile.BoardFeet) <= 1, $"Case {enemy}/{row}/{column} décalée");
+                Debug.Assert(Vector2.Distance(center, tile.BoardFeet + tile.Offset) <= 1, $"Case {enemy}/{row}/{column} décalée");
                 if (!_preparingBoard && _fx?.panel != null)
                 {
-                    Vector2 aim = camp.parent.WorldToLocal(_fx.LocalToWorld(Chest(tile) + Vector2.up * (28 * BoardScale / _pixels)));
+                    Vector2 aim = camp.parent.WorldToLocal(_fx.LocalToWorld(Chest(tile) + tile.Offset + Vector2.up * (28 * BoardScale / _pixels)));
                     Debug.Assert(Vector2.Distance(aim, center) <= 1, $"Cible combat {enemy}/{row}/{column} hors case");
                 }
                 var sprite = tile.UnitImage;
                 if (sprite?.panel == null || sprite.layout.width <= 0 || tile.Moving ||
-                    (sprite.parent.parent == _lunging && _lunging.style.translate.value != new Translate(0, 0, 0)) || !(sprite.image is Texture2D texture)) return;
+                    tile.Offset != Vector2.zero || !(sprite.image is Texture2D texture)) return;
                 var rect = sprite.contentRect;
                 var feet = tile.FrameAnchor ?? new Vector2(rect.center.x, rect.yMax - rect.height * Feet(texture) / texture.height);
                 Vector2 rendered = camp.parent.WorldToLocal(sprite.LocalToWorld(feet));

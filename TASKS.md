@@ -1,3 +1,9 @@
+> #193 · Codex · relu par Claude · Fait (1.12.0)
+>
+> 18/12 · codex/193-combat-vivant · [Combat vivant](docs/design/combat-vivant.md) · Scripts/UI et Tests/EditMode. Horloge continue, gestes simultanés, marche, contact, retour, jauges et retenue d’Ultime. Simulation, protocole, équilibrage et assets graphiques inchangés. Inventaire des 17 kits et 87 cycles de marche manquants dans le plan.
+>
+> 790/790 EditMode hors Unity, sept empreintes de référence inchangées à 1×/2×/4×. Compilation UI Roslyn avec UNITY_ASSERTIONS réussie. Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. Builds/verify193/final1280 et final1920, puis variantes -mobileHud · 255/245/242/242 captures. R1 à 1× · 31,60 s contre 40,14 s de temporisations historiques hors hit-stop. Revoir en particulier les engagements denses et la retenue en duo. Appareil mobile et Relay réel non testés.
+
 > #194 · Codex · relu par Claude · Fait (1.11.0)
 >
 > 18/12 · codex/192-194 · Gameplay, Network, UI, EditMode, [décision](docs/DECISIONS.md) et [plan QA](docs/QA/plans/194-rencontres-coop.md). L’écran invité des Mystères et de la taverne ne proposait que le retour au menu. Chaque siège envoie désormais son vote. Repli « Continuer » sans offre, nouveau vote si désaccord invalide, reprise du premier vote après coupure. Protocole 16 · même version requise, journaux coop 15 incompatibles.

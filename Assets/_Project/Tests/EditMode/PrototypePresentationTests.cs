@@ -27,6 +27,35 @@ namespace RogueLikeGame.Tests.EditMode
                     var enemies = PrototypeManor.Enemies(database, round).Select(e => e.Placement);
                     var result = CombatSimulator.Run(new CombatSetup(players.Concat(enemies), 22UL, database.Settings.ToDefinition()));
                     actual[round - 1] = result.Fingerprint.ToString("X16");
+                    foreach (int speed in new[] { 1, 2, 4 })
+                    {
+                        var live = new CombatReplay(result);
+                        float before = live.SequentialSeconds();
+                        live.Calibrate(before);
+                        double elapsed = -PresentationMath.Opening;
+                        int cursor = 0, frames = 0;
+                        while (live.NextEventTime != long.MaxValue && frames++ < 60000)
+                        {
+                            elapsed += speed / 60.0;
+                            double now = live.InstantAt(elapsed);
+                            live.AdvanceTo(now, first =>
+                            {
+                                Assert.That(first, Is.EqualTo(cursor));
+                                while (cursor < live.Cursor)
+                                    Assert.That(result.Events[cursor++].Time, Is.LessThanOrEqualTo(now));
+                            });
+                            Assert.That((double)live.NextEventTime, Is.GreaterThan(now));
+                        }
+                        Assert.That(cursor, Is.EqualTo(result.Events.Count));
+                        double seconds = frames * speed / 60.0 + PresentationMath.Settle + PresentationMath.Return;
+                        Assert.That(seconds / before, Is.InRange(.7, 1.15));
+                        foreach (var p in live.Pieces)
+                        {
+                            Assert.That(p.Health, Is.EqualTo(result.Units[p.Id].FinalHealth));
+                            Assert.That(p.Dead, Is.EqualTo(!result.Units[p.Id].IsAlive));
+                        }
+                        Assert.That(result.Fingerprint.ToString("X16"), Is.EqualTo(fingerprints[round - 1]));
+                    }
                     var replay = new CombatReplay(result);
                     while (replay.Step())
                     {
@@ -54,6 +83,42 @@ namespace RogueLikeGame.Tests.EditMode
                 }
                 Assert.That(solo.State.Phase, Is.EqualTo(RunPhase.Lost));
                 Assert.That(solo.State.Veil, Is.Zero);
+            }
+            finally
+            {
+                foreach (var asset in assets) UnityEngine.Object.DestroyImmediate(asset);
+            }
+        }
+
+        [Test]
+        public void MovementAndOverlapRespectReducedMotionAndTransitLimits()
+        {
+            Assert.That(PresentationMath.WalkLift(.1f, false), Is.InRange(3f, 4f));
+            Assert.That(PresentationMath.WalkLift(.1f, true), Is.Zero);
+            Assert.That(PresentationMath.Knockback(0, 7, false), Is.EqualTo(16));
+            Assert.That(PresentationMath.Knockback(.22f, 7, false), Is.Zero);
+            Assert.That(PresentationMath.Knockback(0, 7, true), Is.Zero);
+            Assert.IsFalse(PresentationMath.ExcessOverlap(.25f, 1));
+            Assert.IsFalse(PresentationMath.ExcessOverlap(.26f, .3f));
+            Assert.IsTrue(PresentationMath.ExcessOverlap(.26f, .31f));
+        }
+
+        [Test]
+        public void AnimatedFrontLineAttacksStillLunge()
+        {
+            var assets = new System.Collections.Generic.List<UnityEngine.ScriptableObject>();
+            try
+            {
+                PrototypeGenerator.GenerateInMemory(assets);
+                var units = assets.OfType<UnitData>().ToArray();
+                Assert.That(units.Select(unit => unit.Id), Does.Contain("auron").And.Contain("thierry"));
+                foreach (var data in units)
+                {
+                    var unit = data.ToDefinition();
+                    bool melee = data.RecommendedRow == BoardRow.Front;
+                    Assert.AreEqual(melee, StrikeStyle.IsMeleeFighter(unit), unit.Id);
+                    Assert.AreEqual(melee, StrikeStyle.Of(unit, SkillSlot.Offensive, true) == StrikeKind.Melee, unit.Id);
+                }
             }
             finally
             {

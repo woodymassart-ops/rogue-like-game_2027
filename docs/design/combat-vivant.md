@@ -1,10 +1,24 @@
 # Combat vivant — Conception et plan d'implémentation (Tâche #193, phase 1)
 
-> **Statut** : Document de préparation pour la tâche `#193`.  
+> **Statut** : Plan d’Antigravity complété pour #193, 18/12 · Codex.
+
+**Application au code** — Le journal donne le même instant à la compétence et à ses dégâts. La préparation visuelle du geste et le vol sont donc anticipés, sans consommer le journal. À l’échéance, toutes les sous-étapes sont appliquées dans l’ordre sans pause entre elles, y compris les morts. Les jauges indiquent la prochaine action. Une retenue invalide les gestes anticipés concernés. Le rythme est calibré par combat sur la durée de l’ancien lecteur, les estimations du tableau ne constituent pas des mesures. Les dalles sont déjà dessinées séparément des RuneSlot. On déplace ces conteneurs sur un calque commun pour garder inspection et jauges solidaires du corps. Les positions restent purement visuelles. Les collisions tactiques relèvent de la phase 2.
+
 > **Portée (phase 1)** : **Présentation uniquement**. `CombatSimulator`, les cases logiques, le déterminisme (`CombatFingerprint`), l'équilibrage et le protocole coopératif (`LockstepPeer`, protocole 16) ne changent pas.  
 > **Note sur les sources** : `docs/design/combat-interaction-et-lisibilite.md` est absent de la branche courante ; les invariants livrés par `#174`, `#175`, `#177`, `#184`, `#189` et `#192` ont été vérifiés directement dans le code actuel (`PrototypeCombatView.cs`, `CombatReplay.cs`, `PrototypeStrikes.cs`, `PrototypePortraits.cs`, `PrototypeBoard.cs`, `PrototypeShots.cs`).
 
 ---
+
+## Livraison du 18 décembre · Codex
+
+Le plan préparatoire est conservé ci-dessous. Les choix suivants précisent la version livrée.
+
+- **Horloge.** `CombatReplay` indexe les tours et calcule les échéances. Les intervalles au-delà de 14 instants comptent pour 45 % sur leur partie excédentaire. Le facteur initial de 0,085 s est ajusté une seule fois pour viser 78 à 98 % du temps séquentiel du journal, ouverture de 0,45 s, fin des impacts de 0,80 s et retour de 0,55 s compris. Les arrêts sur image de 35 à 65 ms s’ajoutent à ce temps. La vitesse multiplie le temps de lecture. En coop, la synchronisation suspend cette horloge.
+- **Rendu.** `PrototypeLivingCombat.cs` regroupe le pilotage des acteurs et la séparation. Les attaques, les réactions et les morts ont des chronomètres indépendants. En cas de riposte au même instant, le recul et le flash sont immédiats, la frappe garde sa pose d’impact avant la réaction et la mort est prioritaire. Les jauges suivent les conteneurs inspectables. La frise de préparation reste disponible. La retenue reste accessible par les boutons et U/O.
+- **Réutilisation.** Les groupes de `Step()` alimentent le son et le journal dans l’ordre au sein d’une même trame. Le lecteur ne fait aucune pause entre les groupes. Les effets et styles de jauges sont construits dans le code UI Toolkit. Le son, la bulle d’inspection et la feuille USS existants suffisent.
+- **Planches.** Les 87 identifiants de la section 3 ont été comparés aux dossiers locaux. Les 70 dossiers contiennent chacun cinq planches. Les 17 kits manquants figurent en P1 et P4. Pour la marche, déposer une bande horizontale lisible `Anim/<id>/<id>_walk_sheet.png` au format du canevas du manifeste ou de la pose statique en son absence. Sans minutage, compter 120 ms par image. Aucun dessin ajouté.
+- **Vérification.** 790 tests EditMode hors Unity réussis. Sur les sept journaux de référence, contrôle de l’ordre, des PV, des morts, des empreintes et de la durée aux trois vitesses. Sur le R1 capturé avec Aurun, Thierry et Dagslys, le lecteur Windows à pas de 1/60 s donne **31,60 s** avec les impacts, contre **40,14 s** calculées avec les anciennes temporisations hors arrêts sur image, soit **78,7 %**.
+- **Limites des mesures.** Contrôle des pixels masqués toutes les 0,1 s sur cette manche et durant l’ouverture dense en duo. Les captures fixes conservent le seuil de 25 %. Les quatre parcours PC et HUD mobile simulé ont abouti en 720p et 1080p sur copie du lecteur Windows, sans test de téléphone physique ni de Relay distant. Dans `Builds/verify193/final{1280,1920}[-mobileHud]`, les 13 images numérotées couvrent la manche à intervalles réguliers, complétées par avance, contact, retour et duo.
 
 ## Principes directeurs (phase 1)
 
@@ -61,7 +75,7 @@ L'impression de tour par tour provient intégralement de la couche de lecture UI
   2. **`Fighting`** : `_simTime` progresse continûment (`dt * _speed / SecondsPerInstant`, suspendu pendant un micro hit-stop). Tous les événements `e.Time <= _simTime` sont dépêchés **dans leur ordre exact** (`ActionIndex`, puis index dans `combat.Events`).
   3. **`Returning`** (`0,55 s` à `1×`, divisé par `_speed` ; coupé instantanément par « Passer ») : après `CombatEnded`, les survivants reviennent en marchant à leur case d'origine avant `FinishReplay()`.
 
-**Vérification sur les 7 combats de référence (`docs/BALANCE.md` #157)** :
+**Estimations préparatoires sur les 7 combats de référence (`docs/BALANCE.md` #157)** :
 
 | Manche | Instants simulés | Durée séquentielle actuelle estimée (`1×`) | Durée continue cible (`1×` : ouverture + combat + retour) | Ratio |
 |---|---:|---:|---:|---:|
@@ -73,7 +87,7 @@ L'impression de tour par tour provient intégralement de la couche de lecture UI
 | R6 | 168 | ~20,5 s | `0,45 + 14,28 + 0,55 = 15,28 s` | **75 %** |
 | R7 (boss) | 380 | ~36,0 s | `0,45 + 32,30 + 0,55 = 33,30 s` | **93 %** |
 
-Toutes les durées restent dans la fenêtre cible (**70 % à 115 %** de la durée actuelle à `1×`, jamais > +15 %). En duo (6v6), le parallélisme supprime même l'allongement excessif du mode séquentiel.
+Les durées estimées ont été remplacées pour le calibrage par le calcul sur le journal réel décrit dans la note de livraison.
 
 ---
 

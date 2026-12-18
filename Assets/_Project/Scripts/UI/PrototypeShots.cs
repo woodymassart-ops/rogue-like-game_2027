@@ -12,7 +12,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private bool _shooting;
+        private bool _shooting, _livingShot;
         private Action _showOffer, _previewOffer;
 
         private static string _shotFolder;
@@ -150,16 +150,8 @@ namespace RogueLikeGame.UI
                 _speeds.Query<Button>(className: "current").ToList().Count != 1 ||
                 _speeds.Q<Button>(className: "battleSkip")?.text != UiText.T("ui.combat.skip"))
                 throw new InvalidOperationException("Résumé ou commandes de lecture incorrects.");
-            var turns = CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, TurnCount).ToArray();
-            if (_timeline.childCount != turns.Length) throw new InvalidOperationException("Frise incomplète");
-            CheckZones(_timeline.Children().Append(_orderToggle).ToArray());
-            for (int i = 0; i < turns.Length; i++)
-            {
-                var tile = _timeline[i];
-                if ((int)tile.userData != turns[i].actor || tile.ClassListContains("ultimate") !=
-                    (turns[i].slot == SkillSlot.Ultimate) || tile.Q<Label>(className: "turnMark").isElided)
-                    throw new InvalidOperationException("Ordre ou marque d’Ultime incorrect");
-            }
+            foreach (var bar in _stage.Query(className: "overhead").ToList())
+                if (bar.Q(className: "chargeFill") == null) throw new InvalidOperationException("Charge absente");
         }
 
         private void CheckReadability(string name)
@@ -201,11 +193,10 @@ namespace RogueLikeGame.UI
                     if (!details.Any(l => !l.isElided && l.text.Contains(expected)))
                         throw new InvalidOperationException("Effet absent ou tronqué · " + expected);
             }
-            if (name == "174-ultime-heros-x2" && !_timeline.Children().Any(t => t.ClassListContains("ultimate") &&
-                _session.Run.Combat.Units[(int)t.userData].Definition.Id == "auron"))
-                throw new InvalidOperationException("Ultime du héros absente de la frise");
-            if (name == "174-menace-x4" && (!_threat.text.Contains("Ultime imminente") || _threat.isElided ||
-                _timeline.Q(className: "ultimate") == null)) throw new InvalidOperationException("Menace absente");
+            if (name == "174-ultime-heros-x2" && !_imminent[0])
+                throw new InvalidOperationException("Ultime du héros non annoncée");
+            if (name == "174-menace-x4" && (!_threat.text.Contains("Ultime imminente") || _threat.isElided))
+                throw new InvalidOperationException("Menace absente");
             if (name == "174-application" && !_replay.JournalMessage.Contains("applique") ||
                 name == "174-declenchement" && !_replay.JournalMessage.Contains("perd"))
                 throw new InvalidOperationException("Application et déclenchement ambigus dans le journal");
@@ -341,14 +332,15 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void CheckUnitVisibility(string shot)
+        private readonly System.Collections.Generic.Dictionary<Image, float> _overlapSince = new();
+        private void CheckUnitVisibility(string shot, bool transit = false)
         {
             var camp = _preparingBoard ? _allies : _allyCamp;
             if (camp?.panel == null) return;
             var sprites = camp.parent.Query<Image>(className: "unitSprite").ToList();
             int expected = _preparingBoard
                 ? State.Players.Sum(p => p.Units.Count(u => !u.OnBench)) + _currentEnemies.Length
-                : _replay.Pieces.Where(p => !p.Dead || p.Dying).Select(p => (p.Side, p.Row, p.Column)).Distinct().Count();
+                : _continuous ? _slots.Count(s => s.Actor != null) : _replay.Pieces.Where(p => !p.Dead || p.Dying).Select(p => (p.Side, p.Row, p.Column)).Distinct().Count();
             if (sprites.Count != expected)
                 throw new InvalidOperationException($"{shot} · {sprites.Count}/{expected} unités");
 
@@ -361,7 +353,7 @@ namespace RogueLikeGame.UI
                 foreach (var bar in bars)
                 {
                     var piece = (CombatReplay.Piece)bar.userData;
-                    if (piece.Dying) continue;
+                    if (piece.Dead || transit) continue;
                     CheckHeadAndFlank(bar, bar.parent.Q(className: "flankEffects"), piece, visible, resting);
                 }
             }
@@ -399,6 +391,15 @@ namespace RogueLikeGame.UI
                     }
                 }
                 // Une tête volumineuse peut diluer le masquage des jambes sur le plateau.
+                if (transit && total > 0)
+                {
+                    float ratio = Mathf.Max((float)hidden / total, (float)lowerHidden / Mathf.Max(1, lower));
+                    if (ratio <= .25f) _overlapSince.Remove(image);
+                    else if (!_overlapSince.ContainsKey(image)) _overlapSince[image] = _clock;
+                    else if (PresentationMath.ExcessOverlap(ratio, _clock - _overlapSince[image]))
+                        throw new InvalidOperationException($"{shot} · {image.userData} masqué à {ratio:P1} depuis {_overlapSince[image]:F2} s");
+                    continue;
+                }
                 if (total == 0 || hidden * 4 > total || lowerHidden * 4 > lower)
                     throw new InvalidOperationException($"{shot} · unité {i} ({image.userData}) · {hidden}/{total} pixels masqués, dont {lowerHidden}/{lower} en bas");
             }
@@ -889,7 +890,7 @@ namespace RogueLikeGame.UI
                 var timeout = StartCoroutine(FrameTimeout(name));
                 yield return null;
                 Boot($"{name} / reprise de trame");
-                if (_replay != null) { UpdateStrike(); _animate?.Invoke(); }
+                if (_replay != null && !_continuous) { UpdateStrike(); _animate?.Invoke(); }
                 Boot($"{name} / attente de fin de trame");
                 yield return new WaitForEndOfFrame();
                 StopCoroutine(timeout);
@@ -1395,7 +1396,7 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name == "192-corps" || name.StartsWith("190-", StringComparison.Ordinal) || name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
+                    if (name.StartsWith("193-", StringComparison.Ordinal) || name == "192-corps" || name.StartsWith("190-", StringComparison.Ordinal) || name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
                         name.StartsWith("183-", StringComparison.Ordinal) || name.StartsWith("184-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
@@ -1426,6 +1427,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return LivingShots(Capture);
             yield return CoopEncounterShots(Capture);
             yield return LegendaryShots(Capture);
             yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
@@ -1681,9 +1683,7 @@ namespace RogueLikeGame.UI
             DrawFrame();
             _animate?.Invoke();
             yield return Capture("04-combat");
-            ToggleOrder();
             yield return Capture("156-combat-terrain");
-            ToggleOrder();
             PreparationMenu();
             yield return Capture("17-menu");
             CloseRelic();
@@ -2042,6 +2042,72 @@ namespace RogueLikeGame.UI
             _session.Page.SetEnabled(true);
         }
 
+        private IEnumerator LivingShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Player.Rank = 2;
+            GiveUnit("thierry", false, BoardRow.Front, 1);
+            GiveUnit("dagslys", false, BoardRow.Back, 3);
+            Prepare();
+            _livingShot = true;
+            Send(Command.Ready(0, State.Round));
+            _livingShot = false;
+            SetPlaybackSpeed(1);
+            bool advance = false, contact = false, returning = false;
+            float elapsed = 0, next = 0;
+            int frame = 0, tick = 0;
+            _overlapSince.Clear();
+            while (!TickCombat(1f / 60))
+            {
+                elapsed += 1f / 60;
+                if (++tick % 6 == 0)
+                {
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    try { CheckUnitVisibility("193-trajet", true); }
+                    catch (Exception error) { Fail(error.Message); yield break; }
+                    yield return null;
+                }
+                if (!advance && _clock >= .24f)
+                {
+                    if (!_living.Any(a => a.Melee && a.Direction > 0 && a.Root.Offset.x > 15) ||
+                        !_living.Any(a => a.Melee && a.Direction < 0 && a.Root.Offset.x < -15))
+                        throw new InvalidOperationException("Marche absente");
+                    yield return capture("193-avance");
+                    advance = true;
+                }
+                if (!contact && _strikes.Count(s => s.Age >= 0 && s.Age < s.Wind + .18f) >= 2 &&
+                    _living.Any(a => a.Melee && a.Attack != null && a.Attack.Age >= a.Attack.Wind + .07f && a.Attack.Age < a.Attack.Wind + .15f))
+                {
+                    if (!_living.Any(a => a.Melee && a.Target != null && (a.Target.Pos.x - a.Pos.x) * a.Direction > 0 &&
+                        Vector2.Distance(a.Pos, a.Target.Pos) < 1.5f * Spacing) ||
+                        _living.Any(a => !a.Melee && Vector2.Distance(a.Pos, a.Home) > 30))
+                        throw new InvalidOperationException("Distance de contact ou de tir incorrecte");
+                    yield return capture("193-contact");
+                    contact = true;
+                }
+                if (!returning && _ending >= PresentationMath.Settle + .25f)
+                {
+                    if (!_living.Any(a => a.Melee && a.Walking && a.Root.Offset.magnitude > 15))
+                        throw new InvalidOperationException("Retour absent");
+                    yield return capture("193-retour");
+                    returning = true;
+                }
+                if (elapsed >= next)
+                {
+                    yield return capture($"193-serie-{frame++:00}");
+                    next += _previousSeconds / 16;
+                }
+            }
+            if (!advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
+                _living.Any(a => a.Root.Offset.magnitude > 1))
+                throw new InvalidOperationException($"Combat vivant · avance {advance}, contact {contact}, retour {returning}, {elapsed}/{_previousSeconds}");
+            File.WriteAllText(Path.Combine(_shotFolder, "193-duree.txt"), $"R1 x1 · {elapsed:F2} s / {_previousSeconds:F2} s");
+            ClearMotion();
+            Title();
+        }
+
         /// <summary>
         /// Attaques visibles : un projectile en vol (04c), la concentration (04e), la frappe (04b) puis son souffle sur les cases
         /// touchées (04d). Combat réel du round 1 avec une lanceuse de bombes et une lanceuse de sorts à l'arrière.
@@ -2131,7 +2197,7 @@ namespace RogueLikeGame.UI
             yield return capture("169-3-ui-lot3-combat-ultime"); // pendant la concentration : repères lanceur/cible actifs
             _strikeAge = _age = .65f;
             UpdateStrike();
-            if (_cutIn != null || _strike?.Slot != SkillSlot.Ultimate || UltHit < .99f ||
+            if (_strike?.Slot != SkillSlot.Ultimate || UltHit < .99f ||
                 !_bodies.ContainsKey(_strike.Caster) || PresentationMath.Flight(EffectAge) < 0)
             {
                 Fail("pose de frappe de l’Ultime absente");
@@ -2150,7 +2216,7 @@ namespace RogueLikeGame.UI
                 throw new InvalidOperationException("Ultime absente");
             _ultimateNotice?.RemoveFromHierarchy();
             _ultimateNotice = null;
-            CloseCutIn();
+
             _strike = null;
             DrawFrame();
             yield return capture("175-imminente-x2");
@@ -2208,6 +2274,21 @@ namespace RogueLikeGame.UI
             if (State.Players[1].HoldFrom == 0 || State.Players[0].HoldFrom != 0)
                 throw new InvalidOperationException("Retenue J2 incorrecte");
             yield return capture("175-duo");
+            _continuous = true;
+            foreach (var slot in _slots) slot.Actor = null;
+            DrawFrame();
+            _overlapSince.Clear();
+            for (int i = 0; i < 120; i++)
+            {
+                TickCombat(1f / 60);
+                if (i % 6 != 5) continue;
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                try { CheckUnitVisibility("193-duo-trajet", true); }
+                catch (Exception error) { Fail(error.Message); yield break; }
+                yield return null;
+            }
+            yield return capture("193-duo");
             FinishReplay();
         }
 
@@ -2233,7 +2314,6 @@ namespace RogueLikeGame.UI
             UpdateUnitBubble();
             yield return capture("174-inspection");
             HideUnitBubble();
-            ToggleOrder();
             bool reduced = _reduced;
             _reduced = true;
             SetPlaybackSpeed(4);
@@ -2258,7 +2338,6 @@ namespace RogueLikeGame.UI
             }
             SetPlaybackSpeed(1);
             _reduced = reduced;
-            ToggleOrder();
             if (!threat || !application || !tick)
                 throw new InvalidOperationException($"Scénarios incomplets · menace {threat}, application {application}, effet {tick}");
         }

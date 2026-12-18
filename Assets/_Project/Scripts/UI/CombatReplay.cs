@@ -116,7 +116,110 @@ namespace RogueLikeGame.UI
         public int NextAction => Cursor == 0 ? 1 : _result.Events[Cursor - 1].ActionIndex + 1;
 
         // Le moteur a vérifié le préfixe, y compris les impacts restant dans l’action courante.
-        public void ReplaceFuture(CombatResult revised) => _result = revised;
+        public void ReplaceFuture(CombatResult revised)
+        {
+            _result = revised;
+            IndexActions();
+            if (_deadlines != null) BuildClock();
+        }
+
+        // Les intervalles vides au-delà de 14 instants comptent pour 45 %.
+        // On garde une pente constante dans chaque intervalle, y compris à 4×.
+        private double[] _deadlines;
+        private double _pace;
+
+        public void Calibrate(float previousSeconds)
+        {
+            _pace = 1;
+            BuildClock();
+            _pace = PresentationMath.SecondsPerInstant(_deadlines[_deadlines.Length - 1], previousSeconds);
+            for (int i = 0; i < _deadlines.Length; i++) _deadlines[i] *= _pace;
+        }
+
+        private void BuildClock()
+        {
+            _deadlines = new double[_result.Events.Count];
+            double weighted = 0;
+            long last = 0;
+            for (int i = 0; i < _deadlines.Length; i++)
+            {
+                long time = _result.Events[i].Time;
+                long gap = time - last;
+                weighted += System.Math.Min(14, gap) + .45 * System.Math.Max(0, gap - 14);
+                _deadlines[i] = weighted * _pace;
+                last = time;
+            }
+        }
+
+        public double Deadline(int index) => _deadlines[index];
+
+        public double InstantAt(double seconds)
+        {
+            if (seconds < 0) return seconds / _pace;
+            int index = System.Array.BinarySearch(_deadlines, seconds);
+            if (index >= 0) return _result.Events[index].Time;
+            index = ~index;
+            if (index == _deadlines.Length) return _result.Events[index - 1].Time;
+            double start = index > 0 ? _deadlines[index - 1] : 0;
+            long previous = index > 0 ? _result.Events[index - 1].Time : 0;
+            return previous + (_result.Events[index].Time - previous) * ((seconds - start) / (_deadlines[index] - start));
+        }
+
+        public long NextEventTime => Cursor < _result.Events.Count ? _result.Events[Cursor].Time : long.MaxValue;
+
+        // Step conserve les frontières utiles au son, au journal et aux réactions.
+        // Aucune attente entre deux groupes, même si plusieurs acteurs partagent un instant.
+        public void AdvanceTo(double instant, System.Action<int> present)
+        {
+            while (NextEventTime <= instant && Cursor < _result.Events.Count)
+            {
+                int first = Cursor;
+                Step();
+                present?.Invoke(first);
+            }
+        }
+
+        private readonly Dictionary<int, List<int>> _turns = new();
+        private void IndexActions()
+        {
+            _turns.Clear();
+            for (int i = 0; i < _result.Events.Count; i++)
+            {
+                var e = _result.Events[i];
+                if (e.Type != TurnStarted) continue;
+                if (!_turns.TryGetValue(e.Actor, out var turns)) _turns[e.Actor] = turns = new List<int>();
+                turns.Add(i);
+            }
+        }
+
+        public float ActionCharge(int id, double time)
+        {
+            if (!_turns.TryGetValue(id, out var turns)) return 0;
+            int index = turns.BinarySearch(Cursor);
+            if (index < 0) index = ~index;
+            if (index >= turns.Count) return 0;
+            long last = index == 0 ? 0 : _result.Events[turns[index - 1]].Time;
+            long next = _result.Events[turns[index]].Time;
+            return (float)System.Math.Max(0, System.Math.Min(1, (time - last) / System.Math.Max(1, next - last)));
+        }
+
+        public Piece TargetFor(Piece actor)
+        {
+            for (int i = Cursor; i < _result.Events.Count; i++)
+            {
+                var e = _result.Events[i];
+                if (e.Actor == actor.Id && e.Type == SkillUsed && _pieces.TryGetValue(e.Target, out var target)
+                    && !target.Dead && target.Side != actor.Side) return target;
+            }
+            Piece closest = null;
+            int best = int.MaxValue;
+            foreach (var other in Pieces)
+            {
+                int distance = System.Math.Abs(other.Column - actor.Column) * 2 + (other.Row == BoardRow.Front ? 0 : 1);
+                if (!other.Dead && other.Side != actor.Side && distance < best) { closest = other; best = distance; }
+            }
+            return closest;
+        }
         private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
         public IEnumerable<Piece> Pieces => _pieces.Values;
         public bool PhaseChangedThisStep { get; private set; }
@@ -167,6 +270,27 @@ namespace RogueLikeGame.UI
             _result = result;
             _guardian = guardian;
             _heroes = heroes;
+            IndexActions();
+        }
+
+        // Mesure du lecteur historique sur le journal réel (hors hit-stop).
+        public float SequentialSeconds(System.Func<string, float> deathTime = null)
+        {
+            var replay = new CombatReplay(_result, _guardian, _heroes);
+            float seconds = 2.5f;
+            replay.Step();
+            while (replay.Step())
+            {
+                bool ultimate = replay.Caster >= 0 && replay.CastSlot == SkillSlot.Ultimate;
+                bool impact = replay.Pieces.Any(p => p.Hit || p.Impact != null || p.ShieldDelta != 0);
+                float step = ultimate && replay.Casting ? .75f : PresentationMath.StepSeconds(replay.Casting, impact, ultimate);
+                if (replay.Level == 4) step = System.Math.Max(step, 1.35f);
+                else if (replay.Announcement != null) step = System.Math.Max(step, .75f);
+                foreach (var piece in replay.Pieces)
+                    if (piece.Dying) step = System.Math.Max(step, deathTime?.Invoke(piece.Unit.Id) ?? 0);
+                seconds += step;
+            }
+            return seconds;
         }
 
         internal bool IsHero(int id) => id >= 0 && System.Array.IndexOf(_heroes, id) >= 0;
@@ -290,7 +414,13 @@ namespace RogueLikeGame.UI
             Caster = cast.Actor;
             CastSlot = cast.Slot;
             _castTargets.Clear();
-            for (int i = Cursor; i < _result.Events.Count; i++)
+            CollectTargets(cast, Cursor, _castTargets);
+            _volley = _castTargets.Count > 1;
+        }
+
+        internal void CollectTargets(CombatEvent cast, int start, List<int> targets)
+        {
+            for (int i = start; i < _result.Events.Count; i++)
             {
                 var e = _result.Events[i];
                 if (e.Type == TurnStarted || e.Type == SilenceTick || e.Type == SkillUsed || e.ActionIndex != cast.ActionIndex) break;
@@ -298,13 +428,12 @@ namespace RogueLikeGame.UI
                     e.Type == StatusApplied || e.Type == StatChanged || e.Type == EffectNegated;
                 if (cast.Slot == SkillSlot.Ultimate && e.Actor == cast.Actor)
                 {
-                    if (_pieces[cast.Actor].Unit.Id == "virecric" && e.Type == ManaChanged && e.Amount > 0) touch = true;
-                    if (_pieces[cast.Actor].Unit.Id == "mere-braisiere" && e.Type == Heal && e.Amount == 0) touch = false;
+                    if (_result.Units[cast.Actor].Definition.Id == "virecric" && e.Type == ManaChanged && e.Amount > 0) touch = true;
+                    if (_result.Units[cast.Actor].Definition.Id == "mere-braisiere" && e.Type == Heal && e.Amount == 0) touch = false;
                 }
-                if (touch && e.Actor == cast.Actor && e.Target >= 0 && !_castTargets.Contains(e.Target)) _castTargets.Add(e.Target);
+                if (touch && e.Actor == cast.Actor && e.Target >= 0 && !targets.Contains(e.Target)) targets.Add(e.Target);
             }
-            if (_castTargets.Count == 0 && cast.Target >= 0) _castTargets.Add(cast.Target);
-            _volley = _castTargets.Count > 1;
+            if (targets.Count == 0 && cast.Target >= 0) targets.Add(cast.Target);
         }
 
         private void Apply(CombatEvent e, List<string> messages)

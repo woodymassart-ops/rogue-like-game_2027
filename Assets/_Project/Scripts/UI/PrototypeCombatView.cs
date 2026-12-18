@@ -73,19 +73,14 @@ namespace RogueLikeGame.UI
                 segment.EnableInClassList("current", (int)segment.userData == speed);
         }
 
-        private float _remaining;
-        private VisualElement _timeline, _actorHud;
+        private VisualElement _actorHud;
         private System.Action _animate;
         private float _age, _elapsed;
         private float _freeze;
-        private bool _ultimateStopped;
         private float _portraitTime;
         private float _shakeForce;
-        private float _nextFlash;
         private bool _flash;
         private int _nextTurn;
-        private bool _expandedTurns;
-        private int TurnCount => _mobile ? (_expandedTurns ? 4 : 2) : (_expandedTurns ? 6 : 3);
         private Label _threat;
         private float _threatUntil;
         private string _recentUltimate;
@@ -111,8 +106,7 @@ namespace RogueLikeGame.UI
                 ui._audio.Theme(theme);
                 ui.Header();
                 ui._actorHud = Box(ui._session.Page, "actorHud actorPlate");
-                ui._timeline = Box(ui._forecast, "row combatTurns");
-                ui._nextTurn = -1;
+
                 ui._recentUltimate = null;
                 ui._threat = Text(ui._session.Page, "", "combatThreat center");
                 ui._threat.style.position = Position.Absolute;
@@ -134,20 +128,15 @@ namespace RogueLikeGame.UI
                 var start = ui._session.Run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.CombatStarted);
                 int columns = start.Type == CombatEventType.CombatStarted && start.Value > 0 ? start.Value : ui.Columns;
                 var board = ui.Plateau(ui._field, columns);
+                ui._allyCamp = ui.Camp(board, "arena");
                 foreach (var side in new[] { CombatSide.Enemy, CombatSide.Player })
-                {
-                    bool enemy = side == CombatSide.Enemy;
-                    var camp = ui.Camp(board, "arena");
-                    if (enemy) ui._enemyCamp = camp;
-                    else ui._allyCamp = camp;
                     foreach (int i in DepthOrder(columns))
                         foreach (var rank in Ranks)
                         {
-                            var cell = ui.Tile(camp, enemy, rank, i, "duel");
+                            var cell = ui.Tile(ui._allyCamp, side == CombatSide.Enemy, rank, i, "duel");
                             ui.BindInspection(cell, () => ui.OpenUnitBubbleFor(cell));
                             ui._slots.Add(new CombatSlot(cell, side, rank, i));
                         }
-                }
                 ui.PrepareStrikes(board);
                 ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
@@ -158,23 +147,17 @@ namespace RogueLikeGame.UI
                     ui.State.Players.Select(player => RunEngine.CombatHero(player, combat)?.Id ?? -1).ToArray());
                 ui.BuildHoldControls();
                 ui.BuildPlaybackControls();
-                ui.CloseCutIn();
+
                 if (ui._peer?.ResumeAction > 1)
                 {
                     while (ui._replay.NextAction < ui._peer.ResumeAction && ui._replay.Step()) { }
                 }
                 else if (cursor == 0) ui.AdvanceReplay();
                 else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
+                ui.StartClock(cursor != 0 || ui._peer?.ResumeAction > 1);
                 ui.DrawFrame();
-                ui.BeginStrike();
                 ui.CheckCombatDiscovery();
-                ui._remaining = 2.5f;
                 ui._lesson = Preparation.CombatLesson(ui._lesson);
-                if (ui._lesson == Lesson.Timeline)
-                {
-                    ui._timeline.parent.AddToClassList("target");
-                    ui._stage.AddToClassList("dim");
-                }
                 ui.Banner();
                 ui.FocusFirst();
             }
@@ -212,61 +195,7 @@ namespace RogueLikeGame.UI
             if (keys?.uKey.wasPressedThisFrame == true) RequestHold(_session.Run.Remote ? Me : 0);
             if (keys?.oKey.wasPressedThisFrame == true && _duo && !_session.Run.Remote) RequestHold(1);
             if (_peer?.Synchronizing == true) return;
-            float dt = Time.unscaledDeltaTime;
-            float paused = _reduced ? 0 : Mathf.Min(dt, _freeze);
-            _freeze = _reduced ? 0 : _freeze - paused;
-            dt -= paused;
-            _portraitTime += dt * _speed;
-            _elapsed += dt;
-            if (dt <= 0) return;
-            float step = dt * _speed;
-            if (_reduced && _strike?.Clip == null && _strike?.Slot == SkillSlot.Ultimate && _strikeAge < UltEnd)
-                step += Mathf.Min(step * .8f, UltEnd - _strikeAge);
-            _remaining -= step;
-            _age += step;
-            _strikeAge += step;
-            if (_remaining <= 0)
-            {
-                if (!AdvanceReplay()) { FinishReplay(); return; }
-                NextFrame();
-            }
-            UpdateStrike();
-            float force = _options.Shake && !_reduced
-                ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * _shakeForce : 0;
-            _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
-                Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
-            _animate?.Invoke();
-        }
-
-        /// <summary>Après une étape : durée de l'étape, arrêt sur image, secousse, flash, dessin et nouvelle action.</summary>
-        private void NextFrame()
-        {
-            bool impact = _replay.Pieces.Any(p => p.Hit || p.Impact != null || p.ShieldDelta != 0);
-            bool ultimate = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
-            _remaining = PresentationMath.StepSeconds(_replay.Casting, impact, ultimate);
-            if (ultimate && _replay.Casting) _remaining = UltImpactTime;
-            if (_replay.Level == 4) _remaining = Mathf.Max(_remaining, 1.35f, .65f * _speed);
-            else if (_replay.Announcement != null) _remaining = Mathf.Max(_remaining, .75f);
-            foreach (var piece in _replay.Pieces)
-                if (piece.Dying && AnimationsFor(piece.Unit.Id)?.animations.death is Motion death)
-                    _remaining = Mathf.Max(_remaining, death.Duration + .2f);
-            _age = _elapsed = 0;
-            if (_replay.Casting) _ultimateStopped = false;
-            bool ultimateImpact = ultimate && !_replay.Casting && !_ultimateStopped && impact;
-            _ultimateStopped |= ultimateImpact;
-            _freeze = PresentationMath.HitStop(_reduced, ultimateImpact, _replay.Pieces.Any(p => p.Critical),
-                _replay.Pieces.Any(p => p.Dying), _speed);
-            _shakeForce = ultimateImpact ? 7 : 0;
-            foreach (var piece in _replay.Pieces)
-                _shakeForce = Mathf.Max(_shakeForce, PresentationMath.ImpactForce(piece.DamageTaken,
-                    piece.Maximum, piece.Critical, piece.Dying));
-            if (_replay.Level == 1 && !ultimateImpact) _shakeForce = 0;
-            _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit && p.ShieldDelta >= 0);
-            if (_flash) _nextFlash = Time.unscaledTime + .34f;
-            DrawFrame();
-            BeginStrike();
-            CheckCombatDiscovery();
-            if (_replay.Announcement != null) Announce(_replay.Announcement);
+            if (TickCombat(Time.unscaledDeltaTime)) FinishReplay();
         }
 
         private VisualElement _forecast;
@@ -274,24 +203,16 @@ namespace RogueLikeGame.UI
 
         private void SetupOrder(bool preparing)
         {
-            _expandedTurns = false;
             _forecast = Box(_session.Page, "row forecast");
             _forecast.EnableInClassList("planning", preparing);
-            _orderToggle = Click(_forecast, preparing ? OrderCaption() : "+ Ordre", ToggleOrder, "orderToggle");
+            if (preparing) _orderToggle = Click(_forecast, OrderCaption(), ToggleOrder, "orderToggle");
+            else Text(_forecast, "Charge avant l’action", "hint");
         }
 
         private string OrderCaption() => _options.ShowOrder ? "− Ordre" : "+ Ordre";
 
         private void ToggleOrder()
         {
-            if (!_forecast.ClassListContains("planning"))
-            {
-                _expandedTurns = !_expandedTurns;
-                _orderToggle.text = _expandedTurns ? "− Ordre" : "+ Ordre";
-                _nextTurn = -1;
-                Timeline();
-                return;
-            }
             _options.ShowOrder = !_options.ShowOrder;
             _orderToggle.text = OrderCaption();
             if (!_shooting)
@@ -527,39 +448,12 @@ namespace RogueLikeGame.UI
             delay.Add(HudControls.Number(distance.ToString(), _mobile ? "hudValue" : "hudBody"));
         }
 
-        private void Timeline()
+        private void FindNextTurn()
         {
             var combat = _session.Run.Combat;
             int next = _replay.Cursor;
             while (next < combat.Events.Count && combat.Events[next].Type != CombatEventType.TurnStarted) next++;
-            if (_nextTurn == next) return;
             _nextTurn = next;
-            _timeline.Clear();
-            foreach (var (actor, distance, slot) in Preparation.Queue(combat.Events, next, TurnCount))
-            {
-                var info = combat.Units[actor];
-                var tile = TurnTile(_timeline, info.Definition, info.Side);
-                tile.userData = actor;
-                tile.style.width = _mobile ? 46 : _expandedTurns ? 55 : 64;
-                tile.style.translate = new Translate(0, 0, 0);
-                var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
-                Inspect(tile, info.Definition, bearer: Bearer(info), enemy: enemy);
-                tile.EnableInClassList("firstTurn", distance == 1);
-                tile.EnableInClassList("ultimate", slot == SkillSlot.Ultimate);
-                string mark = slot switch
-                {
-                    SkillSlot.Ultimate => _mobile ? "Ult." : "Ultime",
-                    SkillSlot.Periodic => "Sp.",
-                    null => "—",
-                    _ => distance.ToString()
-                };
-                var label = Text(tile, mark, "turnMark");
-                label.style.left = 0;
-                label.style.top = StyleKeyword.Auto;
-                label.style.bottom = 0;
-                label.style.width = Length.Percent(100);
-                label.style.fontSize = _mobile || _expandedTurns ? 14 : 16;
-            }
         }
 
         private void ShowThreat()
@@ -613,27 +507,13 @@ namespace RogueLikeGame.UI
             public readonly CombatSide Side;
             public readonly BoardRow Row;
             public readonly int Column;
-            private (CombatReplay.Piece, int, int, int, int, bool, string, int) _last;
-            private bool _animated;
-
+            public CombatActor Actor;
             public CombatSlot(RuneSlot cell, CombatSide side, BoardRow row, int column)
             {
                 Cell = cell;
                 Side = side;
                 Row = row;
                 Column = column;
-            }
-
-            public bool Changed(CombatReplay.Piece piece, string status)
-            {
-                var state = (piece, piece?.Health ?? 0, piece?.Maximum ?? 0, piece?.Mana ?? 0,
-                    piece?.Shield ?? 0, piece?.Dead == true, status, piece?.Revision ?? 0);
-                bool animated = piece != null && (piece.Acting || piece.Hit || piece.Dying ||
-                    piece.Impact != null || piece.ShieldDelta != 0);
-                bool changed = animated || _animated || !_last.Equals(state);
-                _animated = animated;
-                _last = state;
-                return changed;
             }
         }
 
@@ -689,8 +569,8 @@ namespace RogueLikeGame.UI
         private void RefreshHold(Command order)
         {
             _replay.ReplaceFuture(_session.Run.Combat);
-            _nextTurn = -1;
-            Timeline();
+            ResetPreview();
+            FindNextTurn();
             ShowThreat();
             UpdateHoldControls();
             _audio.Play(order.CancelHold ? Sound.UiClick : Sound.RunReady, pitch: 1.12f);
@@ -731,58 +611,25 @@ namespace RogueLikeGame.UI
             _audio.Danger = _replay.Cursor < _session.Run.Combat.Events.Count &&
                 (LowVeil ||
                  _replay.Pieces.Any(p => p.Side == CombatSide.Enemy && p.InPhaseTwo && !p.Dead));
-            _animate = null;
-            Timeline();
+            FindNextTurn();
             ShowThreat();
             UpdateHoldControls();
-            bool highlight = _replay.Casting &&
-                _replay.CastSlot is SkillSlot.Ultimate or SkillSlot.Periodic;
-            foreach (var slot in _slots)
-            {
-                var p = _replay.Pieces.Where(x => x.Side == slot.Side && x.Row == slot.Row && x.Column == slot.Column)
-                    .OrderBy(x => x.Dead).FirstOrDefault();
-                var cell = slot.Cell;
-                cell.focusable = p != null && !p.Dead;
-                cell.EnableInClassList("acting", p != null && p.Id == _replay.Actor);
-                cell.EnableInClassList("castSource", highlight && p?.Id == _replay.Caster);
-                cell.EnableInClassList("castTarget", highlight && p != null && _replay.CastTargets.Contains(p.Id));
-                string status = p?.Status(_replay.Time);
-                if (!slot.Changed(p, status)) continue;
-                cell.Clear();
-                if (p == null) continue;
-                if (p.Dead && !p.Dying) continue;
-                var content = Box(cell, "fighterContent onboard");
-                _bodies[p.Id] = content;
-                var info = _session.Run.Combat.Units[p.Id];
-                var bearer = Bearer(info);
-                var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
-                Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy, unitBubble: true);
-                DrawGauges(content, cell, p);
-                Badge(content, p.Unit, p, bearer?.InstanceId ?? ~p.Id);
-                if (enemy.Ghost) RivalDots(content, enemy);
-                if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
-                {
-                    var marks = Box(content, "unitMarks");
-                    marks.pickingMode = PickingMode.Ignore;
-                    if (p.Unit.Stars > 1) StarRow(marks, p.Unit.Stars, 2);
-                    if (p.Unit.Awakening != null) Glyph(marks, PrototypeGlyphs.Awakening, 2, "glyph awake");
-                }
-                Dots(content, bearer);
-                Impact(content, p, cell.LocalFeet);
-            }
+            SyncActors();
             _log.text = _replay.ReleaseThisStep ? "Ultime libérée · " + _session.Run.Combat.Units[_replay.Caster].Definition.Name :
                 _replay.Headline;
         }
 
         private void DrawGauges(VisualElement content, RuneSlot cell, CombatReplay.Piece p)
         {
-            var overhead = Box(content, "overhead");
-            var effects = Box(content, "flankEffects");
+            var overhead = content.Q(className: "overhead") ?? Box(content, "overhead");
+            var effects = content.Q(className: "flankEffects") ?? Box(content, "flankEffects");
+            overhead.Clear();
+            effects.Clear();
             effects.style.position = Position.Absolute;
             effects.style.translate = new Translate(Length.Percent(p.Side == CombatSide.Enemy ? 0 : -100), Length.Percent(-50));
             effects.style.backgroundColor = (Color)new Color32(16, 13, 28, 230);
             overhead.userData = p;
-            if (p.Dying) overhead.style.display = effects.style.display = DisplayStyle.None;
+            if (p.Dead) overhead.style.display = effects.style.display = DisplayStyle.None;
             overhead.style.right = StyleKeyword.Auto;
             overhead.style.width = 56;
             int depth = p.Column % 5;
@@ -821,6 +668,12 @@ namespace RogueLikeGame.UI
                     CombatLabel(effects, blocked ? "Bloquée" : "Mana plein", blocked ? "manaBlocked" : "manaFull");
                 }
             }
+            var charge = Box(overhead, "chargeTrack");
+            charge.style.width = 52;
+            charge.style.height = 2;
+            var fill = Box(charge, "chargeFill");
+            fill.style.height = 2;
+            fill.style.backgroundColor = (Color)new Color32(255, 207, 100, 255);
             DrawEffects(effects, p);
             effects.pickingMode = PickingMode.Ignore;
             foreach (var item in effects.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
@@ -968,6 +821,13 @@ namespace RogueLikeGame.UI
                     number.style.left = number.style.right = -80;
                 }
                 if (offset == 0 && p.Tick.HasValue) number.style.color = EffectColor(p.Tick.Value);
+                // Décaler les nombres sur le flanc extérieur pour dégager la tête du voisin.
+                if (_continuous)
+                {
+                    float sign = p.Side == CombatSide.Enemy ? 1 : -1;
+                    number.style.translate = new Translate(sign * (_duo ? 44 : 84), 0);
+                    if (kind == "ward") number.style.fontSize = 19;
+                }
                 number.pickingMode = PickingMode.Ignore;
                 _animate += () =>
                 {
@@ -1034,9 +894,7 @@ namespace RogueLikeGame.UI
             var result = _session.Run.Finish();
             if (result.Success) SaveOnline();
             _audio.Result(_session.Run.Combat.Outcome, _session.Run.VeilLost, _session.Run.Income, State.Phase);
-            CloseCutIn();
-            _strike = null;
-            _animate = null;
+            ClearMotion();
             ClearPage();
             var panel = KitWindow(_session.Page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }

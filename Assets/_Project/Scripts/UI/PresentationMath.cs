@@ -95,6 +95,26 @@ namespace RogueLikeGame.UI
 
         /// <summary>Durée de l'élan : anticipation (0 à 0,3 s) puis frappe ou vol du projectile (jusqu'à 0,6 s).</summary>
         public const float Wind = .6f;
+        public const float Opening = .45f, Return = .55f, Settle = .8f;
+
+        // Calage unique à l'ouverture. Une retenue ne remonte jamais l'horloge.
+        public static double SecondsPerInstant(double end, float previousSeconds)
+        {
+            double fixedTime = Opening + Settle + Return;
+            double seconds = Math.Max(previousSeconds * .78, Math.Min(previousSeconds * .98, end * .085 + fixedTime));
+            return Math.Max(.01, (seconds - fixedTime) / Math.Max(1, end));
+        }
+
+        public static float WalkLift(float time, bool reduced) =>
+            reduced ? 0 : 4 * (float)Math.Abs(Math.Sin(time * 16));
+
+        public static float Knockback(float age, float force, bool reduced)
+        {
+            float t = Math.Max(0, 1 - age / .22f);
+            return reduced ? 0 : (6 + Math.Min(10, force * 2)) * t * t;
+        }
+
+        public static bool ExcessOverlap(float ratio, float duration) => ratio > .25f && duration > .3f;
 
         /// <summary>Durée d'une étape du replay : élan, impact (plus long pour une Ultime) ou simple mise à jour.</summary>
         public static float StepSeconds(bool casting, bool impact, bool ultimate) =>

@@ -133,6 +133,21 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 e.ActionIndex >= held.ActionIndex && e.Slot != SkillSlot.Defensive).ToArray();
             Assert.AreEqual(SkillSlot.Offensive, skills[0].Slot);
             Assert.AreEqual(SkillSlot.Ultimate, skills[1].Slot);
+            var live = new CombatReplay(original);
+            live.Calibrate(live.SequentialSeconds());
+            live.AdvanceTo(cast.Time - .1, null);
+            int prefix = live.Cursor;
+            Assert.LessOrEqual(live.NextAction, held.ActionIndex);
+            double before = live.Deadline(prefix - 1);
+            live.ReplaceFuture(revised);
+            Assert.AreEqual(before, live.Deadline(prefix - 1));
+            live.AdvanceTo(live.InstantAt(live.Deadline(revised.Events.Count - 1)), first =>
+            {
+                Assert.AreEqual(prefix, first);
+                prefix = live.Cursor;
+            });
+            Assert.AreEqual(revised.Events.Count, prefix);
+            Assert.IsTrue(live.Pieces.Single(p => p.Id == hero.Id).Released);
             replay.ReplaceFuture(revised);
             while (!replay.Pieces.Any(p => p.Reserved)) Assert.IsTrue(replay.Step());
             Assert.AreEqual(hero.Definition.MaxMana, replay.Pieces.Single(p => p.Id == hero.Id).Mana);
