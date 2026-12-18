@@ -496,10 +496,10 @@ namespace RogueLikeGame.Tests.EditMode.Data
 
         // #133 : PV après application du coefficient de vague, avant le bonus du boss duo.
         [TestCase(6, 48)] // #163
-        [TestCase(7, 88)]
+        [TestCase(7, 131)]
         [TestCase(8, 41)]
-        [TestCase(14, 48)]
-        [TestCase(15, 50)]
+        [TestCase(14, 55)]
+        [TestCase(15, 39)]
         [TestCase(22, 65)]
         public void DuoHealthAndAttackByRound(int round, int expectedHealth)
         {
@@ -797,6 +797,30 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 StringAssert.Contains("1 relance", run.DefeatNextStep());
                 StringAssert.Contains("+8 %", run.DefeatNextStep());
             }
+        }
+
+        [TestCase(1, 5)]
+        [TestCase(2, 6)]
+        public void DukeReinforcementsExpireAfterFirstFight(int players, int divisor)
+        {
+            var state = _engine.Create(42, players, retryVariant: 3);
+            state.Round = 22;
+            for (int seat = 0; seat < players; seat++)
+                Assert.IsTrue(_engine.Apply(state, Command.Ready(seat, 22)).Success);
+            var wave = PrototypeManor.Enemies(_db, 22, players);
+            var first = _engine.BuildCombatSetup(state, wave);
+            foreach (var enemy in first.Placements.Where(p => p.Side == CombatSide.Enemy))
+            {
+                var bonus = first.StartModifiers.Single(m => m.Side == enemy.Side &&
+                    m.Row == enemy.Row && m.Column == enemy.Column);
+                Assert.AreEqual(enemy.Definition.MaxHealth / divisor, bonus.MaxHealth);
+                Assert.AreEqual(enemy.Definition.Attack / divisor, bonus.Attack);
+            }
+            state.Attempt = 1;
+            var retry = _engine.BuildCombatSetup(state, wave);
+            Assert.IsFalse(retry.StartModifiers.Any(m => m.Side == CombatSide.Enemy));
+            Assert.AreEqual(8, state.Determination);
+            Assert.IsTrue(state.Compensation);
         }
 
         [Test]

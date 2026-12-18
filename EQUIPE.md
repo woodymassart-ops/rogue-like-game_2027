@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.96.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.97.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 18/12 | Codex + Claude | **0.97.0 livrée** : difficulté mesurée round par round (docs/QA/difficulte-par-round.md) ; pics R7, R13–14, R20–22 renforcés, respirations R8 et R15 ; Voile restant des gagnants 21→15 (solo), 22→17 (duo) |
 | 18/12 | Codex + Claude | **0.96.0 livrée** : option B : retenir l'Ultime du héros (1 fois par combat, portrait ou U/O, coop en ligne protocole 14) ; jauges rapprochées des unités, panneau FRISE vide remplacé par les commandes de héros |
 | 17/12 | Codex + Claude | **0.95.0 livrée** : lisibilité du combat lot 1 (zones fixes, jauges séparées, frise visible, menaces et Ultimes imminentes, statuts +N, journal application/déclenchement) ; Yunnah en famille Reflets (+ Chope au palier 3) ; Codex outillé (rôles dans AGENTS.md, 29 skills) |
 | 18/12 | Codex + Claude | **0.94.0 livrée** : alchimiste, archer, chandelier, goule, slime, spectre animés ; petites créatures à leur vraie taille (araignée, slime, gargouille, porte, canon, Ipapip) ; sols de terrain sur un calque à eux, jamais devant les unités ; note de reprise docs/REPRISE-CODEX.md |

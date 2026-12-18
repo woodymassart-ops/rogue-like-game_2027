@@ -341,6 +341,12 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var cell = enemy.Placement ?? throw new ArgumentException("Ennemi absent.", nameof(enemies));
                 placements.Add(cell);
+                if (state.Round == 22 && state.Attempt == 0)
+                {
+                    int divisor = state.Players.Length == 1 ? 5 : 6;
+                    modifiers.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column,
+                        maxHealth: cell.Definition.MaxHealth / divisor, attack: cell.Definition.Attack / divisor));
+                }
                 if (state.Threat >= 2)
                 {
                     bool boss = state.Threat == 5 && Plan[state.Round].Hand;

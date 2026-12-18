@@ -1232,3 +1232,22 @@ Comparaison .NET hors Unity, base générée en mémoire, `RunSimulation.Play`, 
 - Duo, 174 → 159 victoires (−1,5 point). R6 et R14 passent de 393/826 à 317/841 défaites (47,6 → 37,7 %). Le report est partiel, avec 187 → 204 arrivées au duc et une hausse au R17. R14 reste le principal obstacle en duo.
 
 **Contrôle Claude.** Relancer BalanceReport sur 1 000 graines. Viser 406 à 446 victoires solo, vérifier la baisse aux R6 et R14, la hausse aux R7 et R22 et l’absence de pic au R15. Rejouer le duo #126 séparément et surveiller surtout R14, R17, les arrivées au duc et les victoires.
+
+## #176 · Pics de difficulté sur 22 rounds · 18 décembre 2026 · Codex
+
+[Rapport par round et essais isolés](QA/difficulte-par-round.md). Le bot raisonnable de #175 gagne à M0 dans 34,20 % des solos et 32,95 % des duos. Le Voile moyen des gagnants passe de 21,09 à 15,32 et de 21,59 à 16,95. Le profil Archétype reste plus efficace en duo (49,15 % contre 37,05 % en solo).
+
+Bases de PV et d’attaque de RoundPlan avant les coefficients de reliques, de Découverte et de duo. Les valeurs sont des pourcentages appliqués après les étoiles.
+
+| Round | Solo avant → après | Duo avant → après | Motif |
+|---|---:|---:|---|
+| 7, mini-boss | 145 → 185 | 145 → 215 | Première épreuve avant la Halte. Le boss du parcours court reste à 145. |
+| 13 | 125 → 135 | 125 → 135 | Faire monter la pression dès la rencontre qui précède le gardien. |
+| 14 | 106 → 110 | 106 → 122 | Seulement 7,9 % d’échecs au premier essai en duo auparavant. |
+| 15 | 152 → 118 | 152 → 118 | Rétablir la respiration après la deuxième Halte. |
+| 16–19 | 162 à 174, inchangé | 162–174 → 126–138 | Progression de 4 par round. Éviter les éliminations en série avant la dernière élite en duo. |
+| 20 | 178 → 188 | 178 → 174 | Dépasser R19 en solo et garder le pic duo après le répit. |
+
+R21 reste une Veillée. À R22, la première tentative ajoute à chaque ennemi un cinquième de ses PV et de son attaque en solo, un sixième en duo, arrondis vers le bas. Le bonus de départ s’ajoute à celui de Menace et disparaît dès la première défaite. Le coefficient de base reste 127. Aucun changement de revenu, de soin, de Compensation ou de Détermination.
+
+Les trois empreintes de simulation du mini-boss R7 ont été recalculées hors Unity après la hausse de PV et d’attaque. L’équipe de référence perd toujours, à 360 tics au lieu de 400 (417155941FC97C41). Le journal de présentation donne D02BDEFB687ABE06 et la relecture du parcours long hérité donne 9950425420702071066. Les empreintes R1–6 et celle du boss final du parcours court restent identiques.

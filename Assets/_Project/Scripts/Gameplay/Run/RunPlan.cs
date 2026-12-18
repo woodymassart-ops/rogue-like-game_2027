@@ -27,19 +27,23 @@ namespace RogueLikeGame.Gameplay.Run
                 timeLimit: IsOrsolfDuo(players) ? 680 : TimeLimit);
         public bool Hand => Boss;
         // PV et ATQ après les étoiles, pour les vagues fixes et celles du Rival.
-        private int BasePercent => Round switch
+        private int BasePercent(int players) => Round switch
         {
             6 => 79,
+            7 when Halt => players == 1 ? 185 : 215,
             7 => 145,
-            14 => 106,
-            15 => 152,
-            >= 16 and <= 21 => 158 + (Round - 15) * 4,
+            13 => 135,
+            14 => players == 1 ? 110 : 122,
+            15 => 118,
+            >= 16 and <= 19 => (players == 1 ? 162 : 126) + (Round - 16) * 4,
+            20 => players == 1 ? 188 : 174,
+            21 => 182,
             22 => 127,
             <= 5 => 116,
             _ => 125
         };
 
-        public int EnemyPercent => BasePercent * 72 / 100;
+        public int EnemyPercent => BasePercent(1) * 72 / 100;
 
         // #133 : dès R8, ajuster aussi les attaques en duo et lisser le deuxième gardien.
         public int PercentFor(int players, int relicPool = 0, bool discovery = false)
@@ -48,12 +52,12 @@ namespace RogueLikeGame.Gameplay.Run
             // La rotation restreinte de Découverte limite fortement les combinaisons du bot.
             if (players == 1)
             {
-                if (discovery) return BasePercent * 55 / 100;
+                if (discovery) return BasePercent(1) * 55 / 100;
                 if (relicPool == 0) return EnemyPercent;
                 int rate = relicPool <= 3 ? 69 : relicPool >= 8 ? 74 : 72;
-                return BasePercent * rate / 100;
+                return BasePercent(1) * rate / 100;
             }
-            int duo = BasePercent * (relicPool > 0 ? 66 : 61) / 100;
+            int duo = BasePercent(2) * (relicPool > 0 ? 66 : 61) / 100;
             if (Round < 8) return duo;
             return duo * (Round == 14 ? 75 : 85) / 100;
         }

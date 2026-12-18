@@ -1,3 +1,9 @@
+> #176 · Codex · relu par Claude · Fait (0.97.0)
+>
+> [Mesures par round](docs/QA/difficulte-par-round.md) et réglage documenté dans docs/BALANCE.md. Référence #175, 2 000 graines par série. M0 solo 34,20 %, duo 32,95 %, Voile moyen des gagnants 15,32 et 16,95. M3 solo 17,15 %, duo 16,40 %. Le duo Archétype dépasse encore le solo de 12,10 points à M0. Vérifier les affinités de recrutement et le ressenti du premier essai contre le duc.
+>
+> Gameplay/Run et Tests/EditMode. Empreintes R7 du parcours long actualisées. 731 tests réussis hors Unity. R1–5, économie et aides après défaite inchangés. R21 reste une Veillée.
+
 > #175 · Codex · relu par Claude · Fait (0.96.0)
 >
 > Option B choisie par Woody. En combat, toucher le portrait ou appuyer sur U (J2 local sur O) programme une attaque ordinaire à la place de la prochaine Ultime éligible. Annulation possible avant consommation. La jauge reste soumise aux pertes de mana et aux contrôles. Assistance recalculée au lancement. Le mode automatique reste le défaut.

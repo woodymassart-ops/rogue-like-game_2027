@@ -255,6 +255,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
         private sealed class Sample
         {
             public int Interest;
+            public int Before, After, Damage, Fallen, Actions, Ultimates, Gold;
+            public double Power, EnemyPower;
             public int Round, Act, Attempt, Loss, Income, Spent, Two, Three;
             public double Rank;
             public bool Death, Timeout;
@@ -907,6 +909,77 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(lengths.Average(), Is.InRange(12.0, 18.0));
         }
 
+        private List<Sample> _difficulty;
+
+        private void ObserveDifficulty(Sample sample, RunState state, CombatResult result, int gold)
+        {
+            if (_difficulty == null) return;
+            sample.Before = state.Veil;
+            if (result.Outcome != CombatOutcome.Victory)
+            {
+                int weight = result.Units.Where(u => u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive)
+                    .Sum(u => state.EnemyWeights.Single(w => w.Column == u.StartColumn && w.Row == u.StartRow).Weight);
+                sample.Damage = Math.Min(state.Veil, RunEngine.VeilLoss(state.Round, Math.Min(10, weight), result.Outcome == CombatOutcome.Draw));
+            }
+            sample.Gold = gold;
+            sample.Actions = result.ActionCount;
+            sample.Fallen = result.Units.Count(u => u.Side == CombatSide.Player && !u.IsSummon && !u.IsAlive);
+            sample.Ultimates = result.Events.Count(e => e.Type == CombatEventType.SkillUsed &&
+                e.Slot == SkillSlot.Ultimate && result.Units[e.Actor].Side == CombatSide.Enemy);
+            double Power(CombatSide side)
+            {
+                var team = result.Units.Where(u => u.Side == side && !u.IsSummon).Select(u => u.Definition);
+                return Math.Sqrt(team.Sum(d => d.MaxHealth * (1 + .12 * d.Armor)) *
+                    team.Sum(d => (double)d.Attack * d.Speed));
+            }
+            sample.Power = Power(CombatSide.Player);
+            sample.EnemyPower = Power(CombatSide.Enemy);
+            _difficulty.Add(sample);
+        }
+
+
+        [Test, Explicit("#176 · difficulté par round, graines 2001 à 4000")]
+        public void RoundDifficulty()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (var bot in new[] { Bot.Raisonnable, Bot.Archetype })
+            foreach (int threat in new[] { 0, 3 })
+            foreach (int players in new[] { 1, 2 })
+            {
+                var runs = Enumerable.Range(2001, 2000).Select(seed =>
+                {
+                    var sim = new RunSimulation { _difficulty = new List<Sample>() };
+                    var run = sim.Play(db, (ulong)seed, bot, rival: rival, players: players, threat: threat,
+                        retryVariant: 3, relicPool: players == 1 ? 3 : 10, progress: new Progress());
+                    return (won: run.Phase == RunPhase.Won, run.Veil, rounds: sim._difficulty);
+                }).ToArray();
+                var winners = runs.Where(x => x.won).ToArray();
+                double veil = winners.Select(x => x.Veil).DefaultIfEmpty().Average();
+                Console.WriteLine(FormattableString.Invariant(
+                    $"### {bot} · M{threat} · {players}J · {winners.Length}/2000 · Voile {veil:F2} · ≥27 {winners.Count(x => x.Veil >= 27)}"));
+                foreach (var group in runs.SelectMany(x => x.rounds).GroupBy(x => x.Round).OrderBy(g => g.Key))
+                {
+                    var first = group.Where(x => x.Attempt == 0).ToArray();
+                    var wins = group.Where(x => x.Outcome == CombatOutcome.Victory).ToArray();
+                    double loss = group.Sum(x => x.Damage) / (double)first.Length;
+                    double heal = group.Sum(x => x.After + x.Damage - x.Before) / (double)first.Length;
+                    double after = group.Where(x => x.Outcome == CombatOutcome.Victory || x.Death ||
+                        !RunPlan.Long22[x.Round].Retry).Average(x => x.After);
+                    if (group.Key == 21)
+                    {
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"|21|{first.Length}|0|—|{first.Average(x => x.Before):F2}|{after:F2}|{loss:F2}|{heal:F2}|—|—|—|{first.Average(x => x.Gold):F1}|—|—|—|"));
+                        continue;
+                    }
+                    double fail = 100.0 * first.Count(x => x.Outcome != CombatOutcome.Victory) / first.Length;
+                    string actions = wins.Length == 0 ? "—" : wins.Average(x => x.Actions).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+                    Console.WriteLine(FormattableString.Invariant(
+                        $"|{group.Key}|{first.Length}|{group.Count()}|{fail:F1}|{first.Average(x => x.Before):F2}|{after:F2}|{loss:F2}|{heal:F2}|{group.Average(x => x.Fallen):F2}|{actions}|{group.Average(x => x.Ultimates):F2}|{first.Average(x => x.Gold):F1}|{first.Average(x => x.Power):F0}|{first.Average(x => x.EnemyPower):F0}|{first.Average(x => x.Three):F2}|"));
+                }
+            }
+        }
+
         [Test, Explicit("M0 · retenue systématique de la première Ultime, graines 2001 à 4000")]
         public void HeroHoldBalance()
         {
@@ -987,6 +1060,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 for (int j = 0; j < players; j++) fusions += Prepare(db, engine, state, bot, j, coordinate, disagree, progress);
                 if (state.Round != r)
                 {
+                    if (r == 21) _difficulty?.Add(new Sample { Round = r, Before = veil, After = state.Veil, Gold = Gold() });
                     ResolveEncounter(engine, state);
                     continue;
                 }
@@ -1014,7 +1088,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 hashes?.Add(result.Fingerprint);
                 before = Gold();
                 int beforeCombat = state.Veil;
+                ObserveDifficulty(sample, state, result, before);
                 var applied = engine.ApplyCombatResult(state, result);
+                sample.After = state.Veil;
                 if (progress != null) progress.VeilLost[sample.Act - 1] += Math.Max(0, beforeCombat - state.Veil);
                 if (!applied.Success) throw new InvalidOperationException(applied.Error);
                 ResolveEncounter(engine, state);
@@ -1169,7 +1245,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }
             while (p.Loot.Count > 0)
             {
-                int relicSlot = bot == Bot.Archetype ? p.Loot.FindIndex(id => RunEngine.TryParseRelicOffer(id, out _)) : -1;
+                int relicSlot = bot == Bot.Archetype ? p.Loot.FindIndex(id => RunEngine.TryParseRelicOffer(id, out var relic) &&
+                    (!RunEngine.Banner(relic) || !state.Players.Any(x => x.BoardRelicAct == engine.Plan[r].Act))) : -1;
                 if (relicSlot >= 0)
                 {
                     Send(Command.ChooseLoot(player, r, relicSlot));
@@ -1187,6 +1264,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     int bestScore = int.MinValue;
                     for (int i = 0; i < p.Loot.Count; i++)
                     {
+                        if (RunEngine.TryParseRelicOffer(p.Loot[i], out _)) continue;
                         int sc = LootScore(p.Loot[i]);
                         if (sc > bestScore) { bestScore = sc; pick = i; }
                     }

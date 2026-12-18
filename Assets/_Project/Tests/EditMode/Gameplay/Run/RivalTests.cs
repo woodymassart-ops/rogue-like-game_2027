@@ -1316,7 +1316,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 {
                     16759561562207825187UL, 7966392642392309920UL, 9511239104352253765UL,
                     6664956996422481554UL, 2699647570923291358UL, 8059415326138839594UL,
-                    rounds == 7 ? 8059957735081131721UL : 7597441253342510545UL // #134 R7 : boss final ou mini-boss, terrain différent
+                    rounds == 7 ? 8059957735081131721UL : 9950425420702071066UL // #176 : seul le mini-boss du parcours long change.
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);
