@@ -807,13 +807,13 @@ namespace RogueLikeGame.UI
                     }
                     if (name is "03-placement" or "04-combat" or "156-combat-terrain" or "31a-frise-contres")
                     {
-                        var bands = _highlights.Query<VisualElement>(className: "terrainBand").ToList();
+                        var bands = _floors.Query<VisualElement>(className: "terrainBand").ToList();
                         CheckZones(bands.ToArray());
                         if (bands.Count < 2 || bands.Count > 3 ||
                             bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
                             bands.Any(b => b.worldBound.width <= 0) || _terrainIcons.childCount != bands.Count ||
                             _terrainIcons.Children().Any(m => m.Q<Image>()?.image == null) ||
-                            _stage.IndexOf(_runeFloor) >= _stage.IndexOf(_highlights) ||
+                            _stage.IndexOf(_floors) >= _stage.IndexOf(_runeFloor) || _stage.IndexOf(_runeFloor) >= _stage.IndexOf(_highlights) ||
                             !_stage.Children().Any(c => c.ClassListContains("arena") || c.ClassListContains("allies")) ||
                             _stage.Children().Where(c => c.ClassListContains("arena") || c.ClassListContains("allies") ||
                                 c.ClassListContains("preview")).Any(c => _stage.IndexOf(c) <= _stage.IndexOf(_highlights) ||

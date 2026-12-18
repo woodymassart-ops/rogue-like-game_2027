@@ -7,7 +7,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _runeFloor, _highlights, _terrainIcons, _thread, _moon;
+        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _floors, _runeFloor, _highlights, _terrainIcons, _thread, _moon;
         private Image _wall, _far;
         private float _look, _angle;
         private int _zoom = 2;
@@ -272,6 +272,7 @@ namespace RogueLikeGame.UI
             FrameBoard();
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
+            _floors = Camp(board, "floors"); // sols de terrain : toujours sous les unités, jamais ramenés devant
             _runeFloor = Camp(board, "marks");
             _highlights = Camp(board, "lights");
             _terrainIcons = Camp(board, "terrainIcons");
@@ -323,7 +324,7 @@ namespace RogueLikeGame.UI
             var feet = CaseFeet(enemy, cell.Row, cell.Column);
             var (glyph, color, _) = TerrainStyle(cell.Kind);
             int half = _duo ? 42 : 60;
-            var band = Box(_highlights, "terrainBand");
+            var band = Box(_floors, "terrainBand");
             band.pickingMode = PickingMode.Ignore;
             SetBounds(band, feet.x * Logical - half, feet.y * Logical - 20, 2 * half, 40);
             band.style.position = Position.Absolute;
@@ -493,7 +494,7 @@ namespace RogueLikeGame.UI
                 if (tile.Terrain != TerrainKind.None)
                 {
                     tile.focusable = true;
-                    foreach (var layer in _highlights.Children())
+                    foreach (var layer in _floors.Children())
                         if (layer.userData is TerrainCell terrain && terrain.Side == CombatSide.Enemy &&
                             terrain.Row == row && terrain.Column == column)
                         {

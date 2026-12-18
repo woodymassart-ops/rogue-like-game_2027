@@ -121,7 +121,7 @@ def main(sheet, uid, out_dir):
     # Hauteur du sprite fixe d'origine (plus de détail pour les grands boss) ; 64 px à défaut.
     ref_path = os.path.join(os.path.dirname(os.path.normpath(out_dir)), f"{uid}_0.png")
     reference = Image.open(ref_path).convert("RGBA") if os.path.exists(ref_path) else None
-    target = TARGET_H if reference is None else max(TARGET_H, reference.getbbox()[3] - reference.getbbox()[1])
+    target = TARGET_H if reference is None else reference.getbbox()[3] - reference.getbbox()[1]  # petites créatures : garder leur taille
     scale = target / (idle_bbox[3] - idle_bbox[1])
     ground = max(f.getbbox()[3] for f in frames["idle"])  # ligne des pieds dans la rangée
     scaled = {}

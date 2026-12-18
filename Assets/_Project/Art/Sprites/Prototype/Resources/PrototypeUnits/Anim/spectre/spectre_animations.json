@@ -1,0 +1,289 @@
+{
+  "character": "spectre",
+  "canvas": [
+    117,
+    74
+  ],
+  "anchor": [
+    36,
+    72
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/spectre_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "spectre_idle_sheet.png",
+      "frameSize": [
+        117,
+        74
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            8,
+            70,
+            72
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            6,
+            69,
+            69
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            6,
+            70,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            8,
+            70,
+            72
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "spectre_attack_sheet.png",
+      "frameSize": [
+        117,
+        74
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            8,
+            66,
+            72
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            8,
+            82,
+            72
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            9,
+            115,
+            72
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            9,
+            85,
+            72
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            8,
+            71,
+            72
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "spectre_hit_sheet.png",
+      "frameSize": [
+        117,
+        74
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            4,
+            78,
+            66
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            11,
+            68,
+            69
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "spectre_death_sheet.png",
+      "frameSize": [
+        117,
+        74
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            5,
+            66,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            3,
+            74,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            71,
+            74
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            17,
+            57,
+            74
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "spectre_ultimate_sheet.png",
+      "frameSize": [
+        117,
+        74
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            63,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            3,
+            69,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            92,
+            74
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            1,
+            94,
+            74
+          ]
+        }
+      ]
+    }
+  }
+}
