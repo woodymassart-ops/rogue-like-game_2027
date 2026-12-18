@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: mere-braisiere
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: mere-braisiere
+  <DisplayName>k__BackingField: Mère Braisière
+  <Race>k__BackingField: 6
+  <Element>k__BackingField: 10
+  <Cost>k__BackingField: 5
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 91
+  <Attack>k__BackingField: 7
+  <Armor>k__BackingField: 2
+  <Speed>k__BackingField: 4
+  <MaxMana>k__BackingField: 85
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 90afd00aeb9d4cc986b9601bcce87b4f, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 5128108d11574e2293e6fad91b7af637, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 0772ec039bb749fc8ec9183bab05f0eb, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

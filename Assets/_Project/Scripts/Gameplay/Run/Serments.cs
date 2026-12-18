@@ -9,7 +9,7 @@ namespace RogueLikeGame.Gameplay.Run
     public enum OathGoal
     {
         Victory, Kills, Actions, Recruit, Shields, Debuffs, Eclipse, Held, Families,
-        Comeback, Endurance, Speed, Healing, Ultimates, Secret, Peaks
+        Comeback, Endurance, Speed, Healing, Ultimates, Secret, Peaks, Queen
     }
 
     [Serializable]
@@ -25,7 +25,7 @@ namespace RogueLikeGame.Gameplay.Run
             OathGoal.Kills => 4, OathGoal.Actions => 24, OathGoal.Shields => 100,
             OathGoal.Debuffs => 40, OathGoal.Held => 2, OathGoal.Families => 3,
             OathGoal.Endurance => 301, OathGoal.Healing => 100,
-            OathGoal.Ultimates => 12, OathGoal.Peaks => 8, OathGoal.Secret => 6, _ => 1
+            OathGoal.Ultimates => 12, OathGoal.Queen => 7, OathGoal.Peaks => 8, OathGoal.Secret => 6, _ => 1
         };
     }
 
@@ -61,6 +61,9 @@ namespace RogueLikeGame.Gameplay.Run
             Add("dalleva", "", OathGoal.Shields);
             Add("don-gabriel", "", OathGoal.Healing);
             Add("maitre-brumes", "", OathGoal.Peaks);
+            Add("mechambre", "", OathGoal.Queen);
+            Add("mere-braisiere", "", OathGoal.Healing);
+            Add("virecric", "", OathGoal.Endurance, OathGoal.Families);
             Add("simplepaul", "", OathGoal.Secret);
             return book.ToArray();
         }
@@ -94,6 +97,7 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
 
+            if (state.Events.Chess == 2) Credit(OathGoal.Queen, 7);
             if (state.Events.Promise == 1) Credit(OathGoal.Secret, 6);
             if (book.Any(o => !o.Open && o.Goal == OathGoal.Recruit) &&
                 state.Players.Any(p => p.Units.Any(u => u.Id == "thierry"))) Credit(OathGoal.Recruit);
@@ -103,6 +107,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (won)
             {
                 Credit(OathGoal.Victory);
+                Credit(OathGoal.Queen);
                 Credit(OathGoal.Secret);
                 Credit(OathGoal.Peaks, fight.Units.Any(u => u.Side == CombatSide.Player &&
                     !u.IsSummon && u.Definition.Id == "harpie") ? 8 : 1);

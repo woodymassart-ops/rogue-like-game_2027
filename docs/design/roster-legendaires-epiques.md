@@ -1,9 +1,9 @@
 # Dernier Rempart · Dix-sept recrues de haut rang
 
-**#181 et #182 · Codex · 18 décembre 2026**
+**#181, #182 et #186 · Codex · 18 décembre 2026**
 **Woody valide les noms et les apparences avant tout dessin.** Les chiffres sont des valeurs de départ à tester. Les effets conditionnels et les nouvelles pages sont des propositions de conception.
 
-Woody conserve les six propositions et ajoute deux personnages de son JDR. Le premier lot intégré comprend **Dalleva, Le Maître des brumes et Don Gabriel**. Avec Simple Paul, cela porte à quatre le nombre de légendaires jouables. Une fois les dix-sept fiches intégrées, le catalogue comptera neuf légendaires et douze épiques, soit 55 profils avant le choix des héros, 54 recrues possibles en solo et 53 en duo.
+Woody conserve les six propositions et ajoute deux personnages de son JDR. Le premier lot intégré comprend **Dalleva, Le Maître des brumes et Don Gabriel**. Le deuxième lot (#186) ajoute **Mèchambre, Mère Braisière et Virecric**. Avec Simple Paul, sept légendaires sont jouables. Une fois les dix-sept fiches intégrées, le catalogue comptera neuf légendaires et douze épiques, soit 55 profils avant le choix des héros, 54 recrues possibles en solo et 53 en duo.
 
 ## Comment lire les fiches
 
@@ -38,6 +38,8 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 
 **Les lits défaits.** Soigne tous les alliés de 10 PV, plus 5 par allié distinct tombé depuis le début du combat, hors invocations, maximum deux. Un Esprit revenu compte une seule fois. À 20 PV de soin, deux grandes flammes se couchent et la lumière remonte depuis les lits vides jusqu’aux survivants.
 
+**#186 · Veillée.** Le corps de l’Esprit compte, son écho est une invocation. À trois étoiles, **Veilleuse** donne 3 PV de régénération pendant trois actions à tous les alliés ou **Cocon de cire** leur donne 8 de bouclier.
+
 **Construire autour de lui.** L’Invité attire les coups et profite du retour du premier Esprit. Garder derrière lui plusieurs blessés capables de tenir jusqu’au soin. Les petites araignées d’Élise ne gonflent pas le bonus. Aucun retour supplémentaire à la vie.
 
 **Retenue.** Retarder Aube de Dagslys si le veilleur peut combler les blessures actuelles. La laisser partir sans délai si un allié risque de tomber avant le soin du veilleur.
@@ -68,6 +70,8 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 
 **La grande flambée.** Soigne la cuisinière et ses voisins orthogonaux de 16 PV. L’avant ennemi subit 10 dégâts plus 6 par voisin effectivement soigné, jusqu’à trois. Son propre soin ne compte pas. Une flamme par voisin rejoint le poêlon, puis un seul rideau de feu traverse le rang.
 
+**#186 · Flambée.** Sans avant ennemi, le soin reste actif et le feu ne touche personne. À trois étoiles, **Feu vif** brûle tous les ennemis à 5 pendant deux actions ou **Deuxième service** régénère tous les alliés de 3 PV pendant trois actions.
+
 **Construire autour d’elle.** Réserver une case centrale entre deux combattants et devant un tireur. Deux voisins blessés donnent 22 dégâts par cible. Le soin de la Tournée protège ce groupe mais peut aussi réduire la flambée.
 
 **Retenue.** Si tout le monde tient, décaler Aube après le service pour conserver les blessés qui alimentent le feu. Une perte imminente justifie de soigner tout de suite.
@@ -82,6 +86,8 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 55 / 6 / 1 / 4 / 90 · Défense **Ressort de sûreté**, 14 pour 15.
 
 **À toute volée.** L’allié directement devant lui gagne 30 mana et 18 de bouclier. Les autres alliés de l’avant gagnent 10 mana chacun. Sans partenaire direct, seul le gain collectif de 10 s’applique. Le battant d’une cloche frappe le sol et un grand arc de cuivre relie les deux cases.
+
+**#186 · Sonnerie.** À trois étoiles, **Double tour** accélère tous les alliés de 18 % pendant trois actions ou **Timbre de cuivre** leur donne 1 d’armure pendant 160 instants.
 
 **Construire autour de lui.** Placer une recrue lente et coûteuse devant le sonneur. Avec Herdoick dans une autre colonne, Remontage amorce déjà la première salve. Le sonneur prépare la suivante. Une jauge presque pleine gaspille l’excédent.
 
@@ -247,12 +253,12 @@ Comptage par identifiant de recrue, avant retrait des titulaires. Avant #182, le
 | Lot | Trois recrues | Première vérification en jeu après validation |
 |---|---|---|
 | 1 · #182 | Dalleva, Le Maître des brumes, Don Gabriel | Boucliers préexistants, drain de zone, charge et soins de colonne. |
-| Suite | Mèchambre, Sourdent | Compter un seul retour d’Esprit et tester la demi-jauge exacte. |
-| 2 · Légendaires | Mère Braisière, Virecric, L’Enversière | Tester voisins indemnes, case avant vide et colonne solitaire. Ouvrir les deux pages cachées avec et sans Mystère. |
+| 2 · #186 | Mère Braisière, Virecric, Mèchambre | Voisins indemnes, case avant vide, écho d’Esprit, sacrifice de la Dame et sept victoires. |
+| Suite | Sourdent, L’Enversière | Tester la demi-jauge exacte et la colonne solitaire. |
 | 3 · Épiques | Drapine, Suiflot, Videplume | Rejouer le retour à 1 PV et vérifier qu’un Mutisme ne vide pas la jauge. |
 | 4 · Épiques | Ormelette, Grèsille, Tirelie | Vérifier les durées sur la frise, la limite de réduction d’armure et la croix au bord du plateau. |
 | 5 · Épiques | Clavette, Grignèche, Gondine | Vérifier le ciblage après déplacement et l’accès à une épique sans affinité. |
 
-Résultats du premier lot dans [BALANCE #182](../BALANCE.md). Pour les lots suivants, reprendre le banc #180 sur les graines 2001 à 4000 en solo et duo, M0 et M3. Comparer les taux de victoire à la référence #180 (tolérance de ±2 points), puis relever pour chaque recrue sa présence en rotation, son ouverture avant le premier achat possible et ses achats. Vérifier séparément la retenue manuelle, absente de ce banc, et les silhouettes à taille réelle. Ces contrôles restent à faire après réalisation.
+Résultats des lots #182 et #186 dans [BALANCE](../BALANCE.md). Pour #186, les trois traits sont personnels. Les six Éveils proposés se déclenchent au premier Offensif. La rotation vise au plus quatre légendaires, Paul compris, sous réserve des garanties de familles. La comparaison porte sur la 1.05. Pour les lots suivants, reprendre le banc #180 sur les graines 2001 à 4000 en solo et duo, M0 et M3. Comparer les taux de victoire à la référence #180 (tolérance de ±2 points), puis relever pour chaque recrue sa présence en rotation, son ouverture avant le premier achat possible et ses achats. Vérifier séparément la retenue manuelle, absente de ce banc, et les silhouettes à taille réelle. Ces contrôles restent à faire après réalisation.
 
 **Références internes** · [GDD §5.3 et Codex](../GDD.md) · [BALANCE §1, #121, #179 et #180](../BALANCE.md) · [Noms et ton](../NARRATIVE.md) · [Sprites](../ART.md) · [Hiérarchie #177](../AUDIO.md) · [Familles](../../Assets/_Project/Scripts/Gameplay/Combat/Race.cs) · [Unités](../../Assets/_Project/Editor/PrototypeGenerator.cs) · [Catalogue](../../Assets/_Project/Scripts/Data/PrototypeManor.cs) · [Serments](../../Assets/_Project/Scripts/Gameplay/Run/Serments.cs)

@@ -159,6 +159,24 @@ namespace RogueLikeGame.EditorTools
                 Ult("don-gabriel", "Charge céleste", EnemyFrontRow, Damage(32),
                     "Soigne sa colonne de 18 PV.", new Effect(EffectKind.Heal, 18, scope: EffectScope.AlliedColumn)),
                 5, Race.Human, Element.Celestial);
+            Unit("mechambre", "Mèchambre", Back, 52, 5, 0, 4, 80, "Mèche vive",
+                Defense("mechambre", "Cire froide", 15, Shield(14)),
+                Ult("mechambre", "Les lits défaits", AllyAll, new Effect(EffectKind.Heal, 10, scope: EffectScope.FallenAllies),
+                    "+5 PV par allié distinct tombé, hors invocations (maximum deux)."),
+                5, Race.Spirit, Element.Nature);
+            Unit("mere-braisiere", "Mère Braisière", Front, 91, 7, 2, 4, 85, "Poêlon",
+                Defense("mere-braisiere", "Couvercle", 20, Shield(18)),
+                Ult("mere-braisiere", "La grande flambée", EnemyFrontOnly,
+                    new Effect(EffectKind.Heal, 16, scope: EffectScope.SelfAndNeighbours),
+                    "+6 dégâts par voisin effectivement soigné (maximum trois).", Damage(10)),
+                5, Race.Giant, Element.Flame);
+            Unit("virecric", "Virecric", Back, 55, 6, 1, 4, 90, "Battant",
+                Defense("virecric", "Ressort de sûreté", 15, Shield(14)),
+                Skill("virecric-ult", "À toute volée", ManaFull, AllyFrontRow, 0, 0, "",
+                    new Effect(EffectKind.ManaGain, 30, scope: EffectScope.DirectFront),
+                    new Effect(EffectKind.Shield, 18, scope: EffectScope.DirectFront),
+                    new Effect(EffectKind.ManaGain, 10, scope: EffectScope.OtherFront)),
+                5, Race.Gnome, Element.Gravity);
             Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
                 Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(52), "Lent à se réveiller, puis frappe tout le monde."),
@@ -430,6 +448,18 @@ namespace RogueLikeGame.EditorTools
             {
                 new Tier(1, "La charge soigne les alliés de la colonne de Gabriel de 18 PV.")
             }, new[] { "don-gabriel" });
+            Entry<SynergyData>("veille").Configure("veille", "Veillée", new[]
+            {
+                new Tier(1, "Chaque allié tombé hors invocation ajoute 5 PV au soin de Mèchambre (deux maximum).")
+            }, new[] { "mechambre" });
+            Entry<SynergyData>("flambee").Configure("flambee", "Flambée", new[]
+            {
+                new Tier(1, "Chaque voisin soigné ajoute 6 dégâts à la flambée (trois maximum).")
+            }, new[] { "mere-braisiere" });
+            Entry<SynergyData>("sonnerie").Configure("sonnerie", "Sonnerie", new[]
+            {
+                new Tier(1, "L’allié devant Virecric reçoit 30 mana et 18 de bouclier au lieu de 10 mana.")
+            }, new[] { "virecric" });
             Entry<SynergyData>("dormeur").Configure("dormeur", "Le Dormeur", new[]
             {
                 new Tier(1, "Départ · 4 bouclier à tous. Premier Réveil de Paul · soigne le groupe de 12 PV.")

@@ -1,0 +1,289 @@
+{
+  "character": "virecric",
+  "canvas": [
+    87,
+    73
+  ],
+  "anchor": [
+    31,
+    71
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/virecric_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "virecric_idle_sheet.png",
+      "frameSize": [
+        87,
+        73
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            8,
+            60,
+            71
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            6,
+            59,
+            71
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            9,
+            61,
+            71
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            8,
+            60,
+            71
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "virecric_attack_sheet.png",
+      "frameSize": [
+        87,
+        73
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            7,
+            61,
+            69
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            5,
+            65,
+            69
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            7,
+            61,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            6,
+            76,
+            69
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            6,
+            60,
+            69
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "virecric_hit_sheet.png",
+      "frameSize": [
+        87,
+        73
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            3,
+            58,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            8,
+            61,
+            66
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "virecric_death_sheet.png",
+      "frameSize": [
+        87,
+        73
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            7,
+            59,
+            58
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            8,
+            59,
+            57
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            14,
+            71,
+            56
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            25,
+            84,
+            55
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "virecric_ultimate_sheet.png",
+      "frameSize": [
+        87,
+        73
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            28,
+            59,
+            73
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            58,
+            73
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            7,
+            61,
+            72
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            9,
+            85,
+            73
+          ]
+        }
+      ]
+    }
+  }
+}

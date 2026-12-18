@@ -70,7 +70,7 @@ namespace RogueLikeGame.UI
             if (_strike.UnitId == "don-gabriel" && !_reduced && ChargePath(out var start, out var end))
                 return (Vector2.Lerp(start, end, Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge))
                     - Chest(_strike.Caster)) * UltJump * (1 - UltReturn);
-            if (_strike.Clip != null || _strike.UnitId == "dalleva") return Vector2.zero;
+            if (_strike.Clip != null || _strike.UnitId is "dalleva" or "mere-braisiere") return Vector2.zero;
             float k = BoardScale / _pixels * (_reduced ? .3f : 1);
             float direction = _strike.Side == CombatSide.Enemy ? -1 : 1;
             if (_strike.Kind == StrikeKind.Support) return Vector2.zero;
@@ -269,6 +269,8 @@ namespace RogueLikeGame.UI
                         if (target != _strike.Caster && SlotOf(target)?.Side == _strike.Side)
                             Segment(paint, from, Chest(target), 7, Fade(color, glow));
                 }
+                if (_strike.UnitId is "mechambre" or "virecric" or "mere-braisiere")
+                    color = PaintSecondLegends(paint, from, glow);
                 foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
                 float unit = BoardScale / _pixels;
                 if (!_reduced && _strikeAge < UltRelease)
@@ -290,7 +292,7 @@ namespace RogueLikeGame.UI
                     paint.Stroke();
                 }
             }
-            if (_strike.Slot == SkillSlot.Ultimate && _strike.UnitId is "don-gabriel" or "maitre-brumes" or "dalleva") return;
+            if (_strike.Slot == SkillSlot.Ultimate && _strike.UnitId is "don-gabriel" or "maitre-brumes" or "dalleva" or "mechambre" or "virecric" or "mere-braisiere") return;
             float aim = PresentationMath.AimAlpha(t);
             float flight = PresentationMath.Flight(t);
             foreach (int target in _strike.Targets)
@@ -302,6 +304,67 @@ namespace RogueLikeGame.UI
                 if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
                     Projectile(paint, _strike.Kind, from, to, flight, color);
             }
+        }
+
+        private Color32 PaintSecondLegends(Painter2D paint, Vector2 from, float glow)
+        {
+            float scale = BoardScale / _pixels;
+            float travel = _reduced ? 1 : Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge);
+            if (_strike.UnitId == "virecric")
+            {
+                var copper = new Color32(255, 164, 87, 255);
+                var source = SlotOf(_strike.Caster);
+                var bell = Vector2.Lerp(from, source.Cell.BoardFeet, travel);
+                Segment(paint, from, bell, 4 * scale, Fade(copper, glow));
+                Disc(paint, bell, 6 * scale, Fade(copper, glow));
+                foreach (int id in _strike.Targets)
+                {
+                    var front = SlotOf(id);
+                    if (source.Row != BoardRow.Back || front?.Row != BoardRow.Front || front.Column != source.Column) continue;
+                    paint.strokeColor = Fade(copper, glow);
+                    paint.lineWidth = 4 * scale;
+                    paint.BeginPath();
+                    paint.MoveTo(bell);
+                    paint.QuadraticCurveTo((bell + Chest(id)) / 2 + Vector2.down * (55 * scale), Chest(id));
+                    paint.Stroke();
+                }
+                return copper;
+            }
+            if (_strike.UnitId == "mechambre")
+            {
+                var wax = new Color32(184, 255, 103, 255);
+                int flames = 0;
+                foreach (var piece in _replay.Pieces)
+                {
+                    if (!piece.Dead || piece.Side != _strike.Side || _session.Run.Combat.Units[piece.Id].IsSummon) continue;
+                    var tip = from + new Vector2((flames == 0 ? -1 : 1) * (12 + 18 * travel), -32 + 16 * travel) * scale;
+                    Segment(paint, from, tip, 6 * scale, Fade(wax, glow));
+                    Disc(paint, tip, 5 * scale, Fade(wax, glow));
+                    foreach (int id in _strike.Targets)
+                        Segment(paint, TileRect(piece.Id).center, Chest(id), 2 * scale, Fade(wax, glow * .32f));
+                    if (++flames == 2) break;
+                }
+                return wax;
+            }
+            var fire = ElementColor(Element.Flame);
+            foreach (int id in _strike.Targets)
+                if (id != _strike.Caster && SlotOf(id)?.Side == _strike.Side)
+                    Disc(paint, Vector2.Lerp(Chest(id), from, Mathf.Min(1, travel * 2)), 5 * scale, Fade(fire, glow));
+            if (travel > .5f && ChargePath(out var start, out var end))
+            {
+                var edge = Vector2.Lerp(start, end, travel * 2 - 1);
+                Segment(paint, start, edge, 13 * scale, Fade(fire, .45f * glow));
+                int tongues = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, edge) / (7 * scale)));
+                for (int i = 0; i <= tongues; i++)
+                {
+                    var ember = Vector2.Lerp(start, edge, (float)i / tongues);
+                    var width = Vector2.right * (6 * scale);
+                    var tip = ember + new Vector2(i % 2 == 0 ? 6 : -4, -12 - i % 3 * 5) * scale;
+                    Triangle(paint, ember - width, ember + width, tip, Fade(fire, .8f * glow));
+                    Disc(paint, ember, 3 * scale, Fade(new Color32(255, 233, 128, 255), glow));
+                }
+            }
+            return fire;
         }
 
         private static Color32 Fade(Color32 color, float alpha) =>

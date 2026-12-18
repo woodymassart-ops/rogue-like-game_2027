@@ -296,6 +296,11 @@ namespace RogueLikeGame.UI
                 if (e.Type == TurnStarted || e.Type == SilenceTick || e.Type == SkillUsed || e.ActionIndex != cast.ActionIndex) break;
                 bool touch = e.Type == EffectApplied || e.Type == Damage || e.Type == Heal || e.Type == ShieldGained || e.Type == Stunned ||
                     e.Type == StatusApplied || e.Type == StatChanged || e.Type == EffectNegated;
+                if (cast.Slot == SkillSlot.Ultimate && e.Actor == cast.Actor)
+                {
+                    if (_pieces[cast.Actor].Unit.Id == "virecric" && e.Type == ManaChanged && e.Amount > 0) touch = true;
+                    if (_pieces[cast.Actor].Unit.Id == "mere-braisiere" && e.Type == Heal && e.Amount == 0) touch = false;
+                }
                 if (touch && e.Actor == cast.Actor && e.Target >= 0 && !_castTargets.Contains(e.Target)) _castTargets.Add(e.Target);
             }
             if (_castTargets.Count == 0 && cast.Target >= 0) _castTargets.Add(cast.Target);

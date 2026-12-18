@@ -520,6 +520,7 @@ namespace RogueLikeGame.Gameplay.Combat
             var (second, secondPartner) = combo != UltimateCombo.None && Has(caster, ExpeditionRelic.SplitMirror)
                 ? FindCombo(caster, announcement + 1, partner.Id) : (UltimateCombo.None, null);
             int assistance = second != UltimateCombo.None ? 75 : combo != UltimateCombo.None ? 50 : 0;
+            int healedNeighbours = 0;
             bool fromTheDead = slot == SkillSlot.OnDeath;
 
             foreach (SkillEffect effect in skill.Effects)
@@ -572,6 +573,19 @@ namespace RogueLikeGame.Gameplay.Combat
                     continue;
                 }
 
+                if (effect.Scope == EffectScope.SelfAndNeighbours)
+                {
+                    foreach (var ally in _units)
+                    {
+                        if (!ally.IsAlive || ally.Side != caster.Side || ally.IsCharmed(_time) ||
+                            ally != caster && !Targeting.AreOrthogonalNeighbours(ally, caster)) continue;
+                        int before = ally.Health;
+                        ApplyEffect(caster, ally, effect, slot);
+                        if (ally != caster && ally.Health > before) healedNeighbours++;
+                    }
+                    continue;
+                }
+
                 if (effect.Scope is EffectScope.AlliedFront or EffectScope.AlliedColumn)
                 {
                     bool inverted = caster.IsCharmed(_time);
@@ -596,14 +610,31 @@ namespace RogueLikeGame.Gameplay.Combat
                     continue;
                 }
 
+                var resolved = effect;
+                if (effect.Scope == EffectScope.FallenAllies)
+                {
+                    int fallen = 0;
+                    // Le retour d’un Esprit crée une invocation. Seul le corps initial compte.
+                    foreach (var ally in _units)
+                        if (ally.Side == caster.Side && !ally.IsSummon && !ally.IsAlive && ++fallen == 2) break;
+                    resolved = SkillEffect.Heal(effect.Percent, effect.Flat + 5 * fallen);
+                }
+                if (effect.Kind == EffectKind.Damage && effect.Scope == EffectScope.Targets && healedNeighbours > 0)
+                    resolved = SkillEffect.Damage(effect.Percent, effect.Flat + 6 * Math.Min(3, healedNeighbours));
+
                 for (int i = 0; i < targets.Count; i++)
                 {
                     if ((effect.Scope == EffectScope.PrimaryTarget && i != 0) || (effect.Scope == EffectScope.SecondaryTargets && i == 0))
                         continue;
 
                     CombatUnit target = targets[i];
+                    if (effect.Scope is EffectScope.DirectFront or EffectScope.OtherFront)
+                    {
+                        bool direct = caster.Row == BoardRow.Back && target.Column == caster.Column;
+                        if (direct != (effect.Scope == EffectScope.DirectFront)) continue;
+                    }
                     if (target.IsAlive && (warded == null || !warded.Contains(target)))
-                        damage += ApplyEffect(caster, target, effect, slot, assistance);
+                        damage += ApplyEffect(caster, target, resolved, slot, assistance);
                 }
             }
 

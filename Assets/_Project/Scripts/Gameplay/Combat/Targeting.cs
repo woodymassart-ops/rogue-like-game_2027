@@ -66,9 +66,10 @@ namespace RogueLikeGame.Gameplay.Combat
                     AddIfFound(result, SingleFoe(rule, caster, units, enemy, now));
                     break;
 
+                case TargetRule.EnemyFrontOnly:
                 case TargetRule.EnemyFrontRow:
                     AddRow(units, foes, BoardRow.Front, result);
-                    if (result.Count == 0)
+                    if (result.Count == 0 && rule == TargetRule.EnemyFrontRow)
                         AddRow(units, foes, BoardRow.Back, result);
                     break;
 

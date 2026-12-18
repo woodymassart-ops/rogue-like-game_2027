@@ -33,7 +33,8 @@ namespace RogueLikeGame.Gameplay.Combat
                 _prisms = Count(CombatFamilies.Prismatiques);
                 if (_prisms >= 2)
                     _colors = Math.Min(6, team.Select(x => x.Definition.Id).Distinct()
-                        .Count(id => id is "simplepaul" or "dalleva" or "maitre-brumes" or "don-gabriel") + new[] { _earth, _void, _halo, _goblins, Spirits,
+                        .Count(id => id is "simplepaul" or "dalleva" or "maitre-brumes" or "don-gabriel"
+                            or "mechambre" or "mere-braisiere" or "virecric") + new[] { _earth, _void, _halo, _goblins, Spirits,
                         Count(CombatFamilies.Atelier), Count(CombatFamilies.Chope), Count(CombatFamilies.Ordre),
                         Count(CombatFamilies.Reflets), Count(CombatFamilies.Labyrinthe) }.Count(n => n >= 2));
             }

@@ -65,10 +65,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         {
             var shop = Fight(CombatFamilies.Atelier);
             Assert.AreEqual(2, Events(shop, CombatEventType.ManaChanged, 12));
-            Assert.AreEqual(6, Events(shop, CombatEventType.EffectApplied, (int)EffectKind.Haste));
+            Assert.AreEqual(CombatFamilies.Atelier.Length, Events(shop, CombatEventType.EffectApplied, (int)EffectKind.Haste));
             var inn = Fight(CombatFamilies.Chope, rune: true);
             Assert.AreEqual(1, Events(inn, CombatEventType.Heal, 8));
-            Assert.AreEqual(5, Events(inn, CombatEventType.EffectApplied, (int)EffectKind.Regeneration));
+            Assert.AreEqual(CombatFamilies.Chope.Length, Events(inn, CombatEventType.EffectApplied, (int)EffectKind.Regeneration));
             var mirrors = Fight(CombatFamilies.Reflets);
             Assert.AreEqual(2, Events(mirrors, CombatEventType.ManaChanged, -10));
             Assert.Greater(Events(mirrors, CombatEventType.ManaChanged, 40), 0);

@@ -31,6 +31,7 @@ namespace RogueLikeGame.UI
         private static string OathText(Oath oath)
         {
             if (oath.Affinity) return "Affinité du héros";
+            if (oath.Goal == OathGoal.Queen) return oath.Open ? "Serment secret accompli" : UiText.T("oath.queen");
             if (oath.Goal == OathGoal.Peaks) return oath.Open ? "Serment secret accompli" : UiText.T("oath.peaks");
             if (oath.Goal == OathGoal.Secret) return oath.Open ? "Serment secret accompli" : "???   ·   Une promesse ou des victoires…";
             string goal = oath.Goal switch

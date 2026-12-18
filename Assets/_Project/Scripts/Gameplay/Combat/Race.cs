@@ -35,10 +35,10 @@ namespace RogueLikeGame.Gameplay.Combat
     public static class CombatFamilies
     {
         /// <summary>Atelier de Gromvir · Remontage.</summary>
-        public static readonly string[] Atelier = { "herdoick", "peikko", "ipapip", "nalthevos", "porte", "canon" };
+        public static readonly string[] Atelier = { "herdoick", "peikko", "ipapip", "nalthevos", "porte", "canon", "virecric" };
 
         /// <summary>La Chope salée · Tournée.</summary>
-        public static readonly string[] Chope = { "brok", "miguel", "tavernier", "ricksack", "taverniere" };
+        public static readonly string[] Chope = { "brok", "miguel", "tavernier", "ricksack", "taverniere", "mere-braisiere" };
 
         /// <summary>Reflets · Bis.</summary>
         public static readonly string[] Reflets = { "dorchadas", "dagslys", "miguel", "idole", "simplepaul", "faconneur", "yunnah" };

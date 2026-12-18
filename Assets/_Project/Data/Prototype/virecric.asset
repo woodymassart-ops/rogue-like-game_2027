@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: virecric
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: virecric
+  <DisplayName>k__BackingField: Virecric
+  <Race>k__BackingField: 21
+  <Element>k__BackingField: 7
+  <Cost>k__BackingField: 5
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 55
+  <Attack>k__BackingField: 6
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 4
+  <MaxMana>k__BackingField: 90
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: dc4d8c8ec73f4435a5904ebab67d8b97, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 2b035cafc539414c83afeaabe68bf39c, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 938fbb1c81fd4483abe9e42b14c88758, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

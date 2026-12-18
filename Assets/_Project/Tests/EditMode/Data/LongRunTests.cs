@@ -168,6 +168,76 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual(level, replay.Level);
         }
 
+        [TestCase("mere-braisiere", 0)]
+        [TestCase("mere-braisiere", 3)]
+        [TestCase("mechambre", 0)]
+        [TestCase("mechambre", 1)]
+        [TestCase("mechambre", 3)]
+        [TestCase("virecric", 0)]
+        [TestCase("virecric", 1)]
+        public void SecondLegendaryVolley(string id, int count)
+        {
+            var caster = ((UnitData)_db.FindById(id)).ToDefinition();
+            Assert.AreEqual(5, _engine.GetCost(id));
+            bool cook = id == "mere-braisiere", bell = id == "virecric";
+            var row = cook ? BoardRow.Front : BoardRow.Back;
+            var cells = new List<UnitPlacement> { new UnitPlacement(caster, CombatSide.Player, row, 2) };
+            void Friend(int column, BoardRow line, int health = 100) =>
+                cells.Add(new UnitPlacement(new UnitDefinition("ami" + column, "Ami", Race.None, Element.None,
+                    health, 1, 1, maxMana: 100), CombatSide.Player, line, column));
+            if (bell)
+            {
+                Friend(1, BoardRow.Front);
+                if (count > 0) Friend(2, BoardRow.Front);
+            }
+            else if (cook)
+            {
+                Friend(1, BoardRow.Front);
+                Friend(3, BoardRow.Front);
+                Friend(2, BoardRow.Back);
+                Friend(0, BoardRow.Back);
+            }
+            else
+            {
+                // Le premier Esprit laisse une invocation à 1 PV qui meurt avant le soin.
+                if (count > 0) cells.Add(new UnitPlacement(new UnitDefinition("esprit", "Esprit", Race.Spirit,
+                    Element.None, 1, 1, 1), CombatSide.Player, BoardRow.Front, 0));
+                for (int i = 1; i < count; i++) Friend(i, BoardRow.Front, 1);
+            }
+            var volley = new SkillDefinition("Salve", SkillTrigger.ManaFull, TargetRule.EnemyAll,
+                new[] { SkillEffect.Damage(0, cook && count == 0 ? 0 : 24) });
+            var foe = new UnitDefinition("cible", "Cible", Race.None, Element.None, 300, 1, 6,
+                maxMana: 100, startingMana: 100, ultimate: volley);
+            cells.Add(new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 0));
+            cells.Add(new UnitPlacement(new UnitDefinition("fond", "Fond", Race.None, Element.None, 100, 1, cook || bell ? 1 : 5),
+                CombatSide.Enemy, BoardRow.Back, 0));
+            var start = new CombatStartModifier(CombatSide.Player, row, 2, mana: caster.MaxMana);
+            var result = CombatSimulator.Run(new CombatSetup(cells, 186, CombatSettings.Default, new[] { start }));
+            var cast = result.Events.First(e => e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate &&
+                result.Units[e.Actor].Definition.Id == id);
+            var events = result.Events.Where(e => e.ActionIndex == cast.ActionIndex && e.Actor == cast.Actor);
+            if (cook)
+            {
+                Assert.AreEqual(10 + 6 * count, events.Single(e => e.Type == CombatEventType.Damage).Amount);
+                Assert.AreEqual(4, events.Count(e => e.Type == CombatEventType.Heal));
+            }
+            else if (bell)
+            {
+                Assert.AreEqual(count, events.Count(e => e.Type == CombatEventType.ShieldGained && e.Amount == 18));
+                Assert.AreEqual(count, events.Count(e => e.Type == CombatEventType.ManaChanged && e.Amount == 30));
+                Assert.AreEqual(1, events.Count(e => e.Type == CombatEventType.ManaChanged && e.Amount == 10));
+            }
+            else
+            {
+                if (count > 0) Assert.IsTrue(result.Events.Any(e => e.ActionIndex < cast.ActionIndex &&
+                    e.Type == CombatEventType.UnitDied && result.Units[e.Target].IsSummon));
+                Assert.AreEqual(10 + 5 * System.Math.Min(2, count), events.Single(e => e.Type == CombatEventType.Heal).Amount);
+            }
+            var replay = new UI.CombatReplay(result);
+            while (replay.Step() && !(replay.Ultimate && replay.Caster == cast.Actor)) { }
+            Assert.AreEqual(3, replay.Level);
+        }
+
         [Test]
         public void DallevaProtectsThePartnersFrontEvenWithoutARiposte()
         {

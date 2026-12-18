@@ -201,6 +201,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual(unlocked, engine.ShopPool(state).Contains("simplepaul"));
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void QueenSacrificeOpensOnlyTheWatchersPage(int choice)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22,
+                new RivalSettings(id => ((UnitData)_database.FindById(id)).ToDefinition()));
+            var state = Enumerable.Range(1, 256).Select(seed => engine.Create((ulong)seed))
+                .First(s => s.Roster.Contains("mechambre"));
+            state.Events.Pending = 4;
+            state.Players[0].Lueurs = 4;
+            Assert.IsFalse(engine.ShopPool(state).Contains("mechambre"));
+            Assert.IsTrue(engine.Apply(state, Command.Mystery(1, choice)).Success);
+            Assert.AreEqual(choice == 2, engine.ShopPool(state).Contains("mechambre"));
+            Assert.IsFalse(engine.ShopPool(state).Contains("simplepaul"));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void PeaksRequireAHarpyVictoryOrEightWins(bool harpy)
@@ -231,7 +247,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void SixVictoriesOpenLegendaryOnlyForThisExpedition()
         {
             var engine = PrototypeManor.CreateEngine(_database, 22);
-            var state = engine.Create(42);
+            var state = Enumerable.Range(1, 128).Select(seed => engine.Create((ulong)seed))
+                .First(s => s.Roster.Contains("mechambre"));
             var target = new UnitDefinition("cible", "Cible", Race.None, Element.None, 1, 1, 3);
             var enemies = new[] { new RunEnemy(new UnitPlacement(target, CombatSide.Enemy, BoardRow.Front, 0), 1) };
             for (int i = 0; i < 6; i++)
@@ -246,7 +263,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 Assert.IsTrue(engine.ValidateLoad(state).Success);
             }
             Assert.IsTrue(engine.ShopPool(state).Contains("simplepaul"));
-            Assert.IsFalse(engine.ShopPool(engine.Create(42)).Contains("simplepaul"));
+            Assert.IsFalse(engine.ShopPool(engine.Create(state.Seed)).Contains("simplepaul"));
+            Assert.IsFalse(engine.ShopPool(state).Contains("mechambre"));
+            if (state.Players[0].RelicPending)
+                Assert.IsTrue(engine.Apply(state, Command.ChooseLoot(0, state.Round, 0)).Success);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, state.Round)).Success);
+            Assert.IsTrue(engine.ApplyCombatResult(state, CombatSimulator.Run(engine.BuildCombatSetup(state, enemies))).Success);
+            Assert.IsTrue(engine.ShopPool(state).Contains("mechambre"));
         }
 
         [Test]

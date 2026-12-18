@@ -1011,6 +1011,11 @@ namespace RogueLikeGame.UI
                     continue;
 
                 float eventPitch = sound == Shift && e.Actor != e.Target ? .9f / 1.2f : 1f;
+                if (sound == UltCast)
+                    eventPitch = combat.Units[e.Actor].Definition.Id switch
+                    {
+                        "virecric" => 1.24f, "mere-braisiere" => .82f, "mechambre" => 1.09f, _ => eventPitch
+                    };
                 float pan = sound == CmbHeal ? (enemy ? .24f : -.24f) : 0f;
                 bool layeredCast = sound == UltCast && (replay.Assistant != null || replay.ReleaseThisStep);
                 Play(sound, speed, eventPitch, extraGain + (level == 1 || layeredCast ? -3f : 0f), pan: pan);

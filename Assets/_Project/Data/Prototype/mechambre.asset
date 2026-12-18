@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: mechambre
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: mechambre
+  <DisplayName>k__BackingField: Mèchambre
+  <Race>k__BackingField: 22
+  <Element>k__BackingField: 9
+  <Cost>k__BackingField: 5
+  <RecommendedRow>k__BackingField: 1
+  <MaxHealth>k__BackingField: 52
+  <Attack>k__BackingField: 5
+  <Armor>k__BackingField: 0
+  <Speed>k__BackingField: 4
+  <MaxMana>k__BackingField: 80
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: b1885b90c4c548c6b3c5085a0172877b, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: 7b5244e65e7240f8b2bc3e5028c7ae2e, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: 471a0d0ea21c4f67bdef8e8598f46d01, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

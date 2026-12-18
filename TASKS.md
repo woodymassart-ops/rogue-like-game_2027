@@ -1,3 +1,11 @@
+> #186 · Codex · relu par Claude · Fait (1.06.0)
+>
+> Branche codex/186-legendaires2 · [L2, L4 et L5](docs/design/roster-legendaires-epiques.md). Mèchambre, Mère Braisière et Virecric au coût 5. Générateur, 15 assets et métadonnées, Gameplay, Serments, UI, tests. Échiquier existant, choix 2 ou sept victoires pour Mèchambre. Six Éveils proposés et trois traits personnels, aucune nouvelle famille collective.
+>
+> [Banc #180 contre 1.05](docs/BALANCE.md) · 8 000 parties par version. M0 solo −0,30 pt, duo +1,45 pt. M3 solo +0,70 pt, duo +0,45 pt. Rotation visant quatre légendaires maximum sous réserve des garanties de familles. Aucun ennemi affaibli. Peu de déploiements en duo.
+>
+> 762/762 tests EditMode hors Unity, démo de victoire sur la graine 2002. Compilation Roslyn complète et démo réussie. 16 JPEG dans Builds/verify186/new* sur copie du lecteur local, données générées en mémoire et sprites fournis chargés sur disque, 720p et 1080p avec les deux HUD. 18 icônes Manor distinctes vérifiées sur disque. À contrôler dans Unity après import, notamment EveryFamilyHasADistinctManorIcon, puis sur appareil tactile et en coop réelle. Catalogue modifié, utiliser la même version entre partenaires.
+
 > #185 · Codex · relu par Claude · Fait (1.05.0)
 >
 > Branche codex/185-socles · Scripts/UI et Prototype.uss. Placement et combat solo/duo sans rune de repos, socle ni ombre de contact. Terrain conservé. Contour de silhouette pour sélection, survol, focus, synergies et acteur. Étoiles, jauges et alertes inchangées. Légende des couleurs J1/J2 retirée. Repères au sol pendant le déplacement ou l’équipement uniquement.

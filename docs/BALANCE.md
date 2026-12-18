@@ -1354,3 +1354,39 @@ Le bot remplace rarement une unité en duo, où chaque joueur n’a que quatre p
 | M3 duo | 165 | 149 | 146 | 155 | 158 | 153 |
 
 Dalleva perd trois combats en duo M3 dans ce remplacement sans choix de rang. En ciblant la première recrue éligible **à l’avant** dans tous les combats éligibles de l’acte III, elle passe de 295 à 304 victoires sur 415 combats en M0 duo et de 220 à 228 sur 315 en M3 duo. Gabriel atteint respectivement 326 et 249. Plusieurs combats peuvent venir de la même expédition. Les trois profils apportent donc des victoires dans certaines configurations. Aucun ne figure dans la majorité des victoires naturelles. Surveiller Gabriel en première ligne et le faible recrutement en duo lors des playtests.
+
+## #186 · Deuxième lot de légendaires
+
+18 décembre 2026 · Codex. [Fiches L2, L4 et L5](design/roster-legendaires-epiques.md). Coût 5, neuf copies avant rotation. Les trois traits personnels comptent pour les Prismatiques. Les familles collectives et leurs paliers restent inchangés.
+
+Banc #180 relancé sur la 1.05.0 et sur #186, 2 000 parties par mode et par version, graines 2001 à 4000 incluses, 22 rounds, Raisonnable, Rival 1, E0R3, Aurun seul ou avec Dagslys, sans Découverte ni retenue manuelle.
+
+| Mode | Victoires 1.05 | Victoires #186 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 722 (36,10 %) | 716 (35,80 %) | −0,30 |
+| M0 duo | 625 (31,25 %) | 654 (32,70 %) | +1,45 |
+| M3 solo | 348 (17,40 %) | 362 (18,10 %) | +0,70 |
+| M3 duo | 315 (15,75 %) | 324 (16,20 %) | +0,45 |
+
+Le premier essai sans plafond donnait 680 victoires en duo M0 (+2,75 points). Pour préserver la variété des coûts inférieurs dans les 32 places, quand il reste juste assez de retraits pour ramener le coût 5 à quatre recrues, le tirage choisit uniformément parmi les légendaires encore amovibles. Le socle de 20, dont Paul, et les garanties de familles restent prioritaires. Ni les ennemis, ni les probabilités par coût, ni les poids des doublons ne changent.
+
+### Présence et recrutement
+
+Chaque colonne compte des expéditions. « Acte III » indique une page déjà ouverte à la première préparation de cet acte, « Ouverte » inclut aussi les ouvertures plus tardives et celles des parties écourtées. Les victoires portent sur les déploiements.
+
+| Mode | Recrue | Rotation | Acte III | Ouverte | Achat | Déploiement | Victoires |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M0 solo | Mère Braisière | 819 | 580 | 795 | 46 | 46 | 23 |
+| M0 solo | Virecric | 887 | 591 | 797 | 40 | 40 | 17 |
+| M0 solo | Mèchambre | 842 | 593 | 711 | 55 | 55 | 21 |
+| M0 duo | Mère Braisière | 864 | 728 | 864 | 8 | 8 | 1 |
+| M0 duo | Virecric | 869 | 719 | 859 | 5 | 5 | 4 |
+| M0 duo | Mèchambre | 894 | 712 | 814 | 8 | 8 | 3 |
+| M3 solo | Mère Braisière | 819 | 439 | 777 | 34 | 34 | 16 |
+| M3 solo | Virecric | 887 | 439 | 764 | 32 | 32 | 7 |
+| M3 solo | Mèchambre | 842 | 427 | 585 | 33 | 32 | 9 |
+| M3 duo | Mère Braisière | 864 | 550 | 864 | 8 | 8 | 2 |
+| M3 duo | Virecric | 869 | 571 | 858 | 6 | 6 | 4 |
+| M3 duo | Mèchambre | 894 | 557 | 716 | 10 | 10 | 2 |
+
+Les quatre modes respectent ±2 points. Les 5 à 10 déploiements par recrue en duo ne suffisent pas à classer les trois unités. Surveiller en particulier le placement de Virecric derrière un allié dont la jauge peut encore absorber 30 mana.

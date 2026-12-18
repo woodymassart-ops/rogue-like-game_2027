@@ -737,6 +737,12 @@ namespace RogueLikeGame.UI
                 {
                     if (effect.Kind != EffectKind.Summon) part += " sur soi";
                 }
+                else if (effect.Scope == EffectScope.SelfAndNeighbours) part += " sur soi et ses voisins orthogonaux";
+                else if (effect.Scope == EffectScope.FallenAllies) part += " à tous (+5 par allié tombé, hors invocations, deux maximum)";
+                else if (effect.Scope == EffectScope.DirectFront) part += " à l’allié juste devant";
+                else if (effect.Scope == EffectScope.OtherFront) part += " au reste du rang avant allié";
+                else if (skill.Targeting == TargetRule.EnemyFrontOnly && effect.Kind == EffectKind.Damage)
+                    part += " à l’avant ennemi (+6 par voisin soigné, trois maximum)";
                 else if (effect.Scope == EffectScope.AlliedFront) part += " au rang avant allié";
                 else if (effect.Scope == EffectScope.AlliedColumn) part += " aux alliés de sa colonne";
                 else if (effect.Scope == EffectScope.AdjacentAllies) part += " aux alliés voisins";

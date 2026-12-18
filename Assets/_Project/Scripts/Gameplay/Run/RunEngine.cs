@@ -703,9 +703,15 @@ namespace RogueLikeGame.Gameplay.Run
                 Families.All(match => active.Count(x => match(x.Definition)) >= 4);
             while (active.Count > size && candidates.Count > 0)
             {
-                int i = rng.NextInt(candidates.Count);
-                var unit = candidates[i];
-                candidates.RemoveAt(i);
+                // Conserver des places pour les coûts inférieurs dans les rotations riches en légendaires.
+                var pool = candidates;
+                if (active.Count(x => x.Cost == 5) - 4 >= active.Count - size)
+                {
+                    var legends = candidates.FindAll(x => x.Cost == 5);
+                    if (legends.Count > 0) pool = legends;
+                }
+                var unit = pool[rng.NextInt(pool.Count)];
+                candidates.Remove(unit);
                 int index = active.IndexOf(unit);
                 active.RemoveAt(index);
                 if (!Valid()) active.Insert(index, unit);
