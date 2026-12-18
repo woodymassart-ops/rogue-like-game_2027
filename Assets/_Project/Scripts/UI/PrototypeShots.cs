@@ -663,6 +663,20 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException("Le rail ne déborde pas.");
                     if (name.StartsWith("167-") || name == "04-combat") CheckQuietBoard(name);
                     if (name.StartsWith("174-") || name.StartsWith("175-")) CheckReadability(name);
+                    if (name == "177-impact-local" && (_replay.Level != 1 ||
+                        _stage.Q<Label>(className: "damage") == null || _stage.Q(className: "spark") != null))
+                        throw new InvalidOperationException("Impact local absent ou surchargé");
+                    if (name == "177-imminente-x2" && (!_imminent[0] ||
+                        !_holdButtons[0].text.Contains("imminente") || !_holdButtons[0].ClassListContains("primary")))
+                        throw new InvalidOperationException("Signal de retenue absent");
+                    if (name == "177-liberee-x4" && (_replay.Level != 3 || !_replay.ReleaseThisStep ||
+                        !_log.text.Contains("libérée") || !_holdButtons[0].text.Contains("Libérée") ||
+                        _replay.ComboName == null || _ultimateNotice == null ||
+                        !_ultimateNotice.Query<Label>().ToList().Any(l => l.text.Contains(_replay.ComboName))))
+                        throw new InvalidOperationException("Accent de libération absent");
+                    if (name == "177-voile-bas" && (!_audio.Danger || !_reduced ||
+                        !_session.Page.Query<Label>().ToList().Any(l => l.text == "Voile bas · 1" && !l.isElided)))
+                        throw new InvalidOperationException("Alerte du Voile absente en mouvement réduit");
                     if (name == "02h-frise-prevue" && _forecast.Q(className: "turn") == null)
                         throw new InvalidOperationException("Ordre déplié sans portrait");
                     if (name == "146-plateau") CheckRestingUnits();
@@ -1789,6 +1803,12 @@ namespace RogueLikeGame.UI
             _options.Numbers = numbers;
             yield return capture("164-coup-critique");
             _flash = false;
+            if (!Seek(() => _replay.Level == 1 && _replay.Pieces.Any(p => p.DamageTaken > 0)))
+                throw new InvalidOperationException("Aucune frappe ordinaire");
+            _options.Numbers = true;
+            Pose(.42f, .04f);
+            _options.Numbers = numbers;
+            yield return capture("177-impact-local");
             if (AnimationsFor("auron") == null || !Seek(() => Aurun(SkillSlot.Offensive)))
             {
                 Fail("Animation ou attaque d’Aurun absente");
@@ -1838,6 +1858,7 @@ namespace RogueLikeGame.UI
             _strike = null;
             DrawFrame();
             yield return capture("175-imminente-x2");
+            yield return capture("177-imminente-x2");
             RequestHold(0);
             yield return capture("175-programmee");
             SetPlaybackSpeed(4);
@@ -1848,6 +1869,21 @@ namespace RogueLikeGame.UI
             if (!Seek(() => _replay.ReleaseThisStep)) throw new InvalidOperationException("Libération absente");
             Pose(.22f, .22f);
             yield return capture("175-liberee");
+            yield return capture("177-liberee-x4");
+            int veil = State.Veil;
+            bool reduced = _reduced;
+            try
+            {
+                State.Veil = 1;
+                _reduced = true;
+                CombatScreen.Show(this, _replay.Cursor);
+                yield return capture("177-voile-bas");
+            }
+            finally
+            {
+                State.Veil = veil;
+                _reduced = reduced;
+            }
             SetPlaybackSpeed(1);
             FinishReplay();
         }

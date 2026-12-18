@@ -223,7 +223,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
             bool used = false;
             while (replay.Step())
             {
-                if (replay.PhaseChangedThisStep) announcements++;
+                if (replay.PhaseChangedThisStep)
+                {
+                    Assert.AreEqual(4, replay.Level);
+                    StringAssert.Contains("phase", replay.Announcement);
+                    announcements++;
+                }
                 if (announcements > 0 && replay.Ultimate)
                 {
                     StringAssert.Contains(boss.PhaseTwo.Name, replay.Message);

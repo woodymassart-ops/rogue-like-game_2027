@@ -368,6 +368,12 @@ namespace RogueLikeGame.UI
                     T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail wrap"));
                 _forecastHelp = !_shooting && PlayerPrefs.GetInt(ForecastSeenKey) == 0;
             }
+            else if (LowVeil)
+            {
+                var warning = Box(hud, "row hudChip");
+                Icon(warning, "Veil");
+                Text(warning, $"Voile bas · {State.Veil}", "gold");
+            }
             if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
             {
                 var mapButton = Click(hud, "Carte", OpenMap, "hudButton mapToggle", quiet: true);

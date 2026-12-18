@@ -94,7 +94,8 @@ namespace RogueLikeGame.UI
             public static void Show(PrototypeGameController ui, int cursor)
             {
                 ui._audio.Act = ui.CurrentAct;
-                ui._audio.Theme(PrototypeAudio.CombatTheme(ui.State.Round, ui._session.Run.Engine.FinalRound));
+                var theme = PrototypeAudio.CombatTheme(ui.State.Round, ui._session.Run.Engine.FinalRound);
+                ui._audio.Theme(theme);
                 ui.Header();
                 ui._actorHud = Box(ui._session.Page, "actorHud actorPlate");
                 ui._timeline = Box(ui._forecast, "row combatTurns");
@@ -138,7 +139,10 @@ namespace RogueLikeGame.UI
                 ui._log = ui.Click(ui._session.Page, "", ui.LastCombat, "battleLog");
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
                 ui.RecordDiscoveries(ui._session.Run.Combat.Units.Select(u => u.Definition.Id));
-                ui._replay = new CombatReplay(ui._session.Run.Combat);
+                var room = VisitFlow.Current(ui._session.Run.Engine, ui.State);
+                var combat = ui._session.Run.Combat;
+                ui._replay = new CombatReplay(combat, room is RoomKind.MiniBoss or RoomKind.FinalBoss,
+                    ui.State.Players.Select(player => RunEngine.CombatHero(player, combat)?.Id ?? -1).ToArray());
                 ui.BuildHoldControls();
                 ui.BuildPlaybackControls();
                 ui.CloseCutIn();
@@ -167,8 +171,7 @@ namespace RogueLikeGame.UI
         {
             int from = _replay.Cursor;
             if (!_replay.Step()) return false;
-            _audio.Replay(_session.Run.Combat, from, _replay.Cursor, _speed);
-            if (_replay.ReleaseThisStep) _audio.Play(Sound.FamilyTier, pitch: 1.18f);
+            _audio.Replay(_session.Run.Combat, from, _replay, _speed);
             return true;
         }
 
@@ -229,6 +232,8 @@ namespace RogueLikeGame.UI
             bool ultimate = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
             _remaining = PresentationMath.StepSeconds(_replay.Casting, impact, ultimate);
             if (ultimate && _replay.Casting) _remaining = UltImpactTime;
+            if (_replay.Level == 4) _remaining = Mathf.Max(_remaining, 1.35f, .65f * _speed);
+            else if (_replay.Announcement != null) _remaining = Mathf.Max(_remaining, .75f);
             foreach (var piece in _replay.Pieces)
                 if (piece.Dying && AnimationsFor(piece.Unit.Id)?.animations.death is Motion death)
                     _remaining = Mathf.Max(_remaining, death.Duration + .2f);
@@ -242,12 +247,13 @@ namespace RogueLikeGame.UI
             foreach (var piece in _replay.Pieces)
                 _shakeForce = Mathf.Max(_shakeForce, PresentationMath.ImpactForce(piece.DamageTaken,
                     piece.Maximum, piece.Critical, piece.Dying));
-            _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit);
+            if (_replay.Level == 1 && !ultimateImpact) _shakeForce = 0;
+            _flash = !_reduced && Time.unscaledTime >= _nextFlash && _replay.Pieces.Any(p => p.Hit && p.ShieldDelta >= 0);
             if (_flash) _nextFlash = Time.unscaledTime + .34f;
             DrawFrame();
             BeginStrike();
             CheckCombatDiscovery();
-            if (_replay.PhaseChangedThisStep) Announce("Deuxième phase !");
+            if (_replay.Announcement != null) Announce(_replay.Announcement);
         }
 
         private VisualElement _forecast;
@@ -616,6 +622,7 @@ namespace RogueLikeGame.UI
         }
 
         private readonly Button[] _holdButtons = new Button[2];
+        private readonly bool[] _imminent = new bool[2];
 
         private void BuildHoldControls()
         {
@@ -625,6 +632,7 @@ namespace RogueLikeGame.UI
                 int seat = i;
                 var hero = RunEngine.CombatHero(State.Players[i], _session.Run.Combat);
                 _holdButtons[i] = null;
+                _imminent[i] = false;
                 if (hero == null || _session.Run.Remote && seat != Me) continue;
                 var button = Click(_actorHud, "", () => RequestHold(seat), "holdHero unitHeading", quiet: true);
                 button.tooltip = "Retenir la prochaine Ultime pour une attaque ordinaire. Une fois par combat. Appuie à nouveau pour annuler avant l’attaque.";
@@ -683,8 +691,10 @@ namespace RogueLikeGame.UI
                 var piece = _replay.Pieces.FirstOrDefault(p => p.Id == id);
                 bool spent = piece?.Reserved == true || piece?.Released == true;
                 bool active = player.HoldFrom > 0;
-                bool imminent = !active && CombatReplay.Upcoming(_session.Run.Combat.Events, _nextTurn, 3)
+                bool imminent = !active && !spent && CombatReplay.Upcoming(_session.Run.Combat.Events, _nextTurn, 3)
                     .Any(t => t.actor == id && t.slot == SkillSlot.Ultimate);
+                if (imminent && !_imminent[seat]) _audio.WarnUltimate();
+                _imminent[seat] = imminent;
                 bool compact = _duo && !_session.Run.Remote;
                 string key = _mobile ? "" : seat == 0 || !compact ? " [U]" : " [O]";
                 string title = compact ? $"J{seat + 1}" + (imminent ? " !" : "") : imminent ? "Ultime imminente" : "Ultime";
@@ -698,8 +708,13 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private bool LowVeil => State.Veil * 4 <= _session.Run.Engine.VeilLimit(State.Threat);
+
         private void DrawFrame()
         {
+            _audio.Danger = _replay.Cursor < _session.Run.Combat.Events.Count &&
+                (LowVeil ||
+                 _replay.Pieces.Any(p => p.Side == CombatSide.Enemy && p.InPhaseTwo && !p.Dead));
             _animate = null;
             Timeline();
             ShowThreat();
@@ -929,6 +944,7 @@ namespace RogueLikeGame.UI
                 var number = Text(cell, value, "impact " + kind);
                 if (critical) number.AddToClassList("critical");
                 else if (kind == "damage" && p.Heavy) number.AddToClassList("heavyHit");
+                else if (kind == "heal" && p.Heavy) number.style.fontSize = 34;
                 if (awakening)
                 {
                     number.style.fontSize = 17;
@@ -953,14 +969,15 @@ namespace RogueLikeGame.UI
             if (_replay.Assistant != null && p.Id == _replay.Caster)
             {
                 ShowAssistant(cell, anchor, _replay.Assistant.Unit.Id);
-                Pop(_replay.ComboName, "ward", -12);
+                // L’annonce alliée nomme déjà la combinaison au-dessus de la mêlée.
+                if (p.Side == CombatSide.Enemy) Pop(_replay.ComboName, "ward", -12);
             }
             if (_replay.AwakeningName != null && p.Id == _replay.Caster)
                 Pop(_replay.AwakeningName, "ward", _replay.Assistant == null ? -12 : -40, awakening: true);
             if (p.Impact != null && (!p.Hit || _options.Numbers))
                 Pop(p.Impact + (p.Critical ? " !" : ""), p.Hit ? "damage" : "heal", 0);
-            if (p.ShieldDelta != 0) Pop($"{p.ShieldDelta:+0;-0}", "ward", 28);
-            if (!p.Hit || _reduced) return;
+            if (p.ShieldDelta != 0) Pop(p.ShieldDelta < 0 ? $"Bloc −{-p.ShieldDelta}" : $"+{p.ShieldDelta}", "ward", 28);
+            if (!p.Hit || _reduced || !p.Heavy && !p.Dying) return;
             for (int i = 0; i < 6; i++)
             {
                 float angle = i * Mathf.PI / 3 + .3f;

@@ -1,3 +1,9 @@
+> #177 · Codex · relu par Claude · Fait (0.98.0)
+>
+> Scripts/UI, Tests/EditMode et [mixage](docs/AUDIO.md). Quatre niveaux dans CombatReplay, priorité aux protections et Ultimes, regroupement des impacts et atténuation des effets secondaires. Seuils proposés pour le Voile bas (≤ 25 %) et le retournement (victoire après un contre trois ou plus, hors invocations). Banque existante, simulation inchangée.
+>
+> 735/735 tests EditMode hors Unity. UI complète et démo compilées avec assertions. Sur copie du lecteur Windows recompilée, les autoshots 177-impact-local, 177-imminente-x2, 177-liberee-x4 et 177-voile-bas passent en 720p et 1080p avec et sans -mobileHud. À écouter en partie dense à ×1, ×2 et ×4, notamment sur haut-parleurs mobiles. Section 15 consultée dans la copie principale voisine.
+
 > #176 · Codex · relu par Claude · Fait (0.97.0)
 >
 > [Mesures par round](docs/QA/difficulte-par-round.md) et réglage documenté dans docs/BALANCE.md. Référence #175, 2 000 graines par série. M0 solo 34,20 %, duo 32,95 %, Voile moyen des gagnants 15,32 et 16,95. M3 solo 17,15 %, duo 16,40 %. Le duo Archétype dépasse encore le solo de 12,10 points à M0. Vérifier les affinités de recrutement et le ressenti du premier essai contre le duc.

@@ -9,6 +9,33 @@ namespace RogueLikeGame.UI
     // Projection du journal. Les valeurs finales de CombatUnitInfo ne sont jamais affichées en avance.
     public sealed class CombatReplay
     {
+        // Les événements de tenue du journal restent silencieux au niveau local.
+        public static int Intensity(CombatEvent e, int maximum = 0, bool important = false,
+            bool guardian = false, bool comeback = false) => e.Type switch
+        {
+            PhaseChanged => 4,
+            CombatEnded when e.Outcome == CombatOutcome.Victory && (guardian || comeback) => 4,
+            SkillUsed when e.Slot == SkillSlot.Ultimate => 3,
+            Combo => 3,
+            UnitDied => important ? 3 : 2,
+            Damage when e.Absorbed > 0 || (e.Flags & CombatEventFlags.Critical) != 0 => 2,
+            EffectTick when e.Value3 > 0 => 2,
+            Damage or Heal or EffectTick when maximum > 0 && System.Math.Abs((long)e.HealthChange) * 4 >= maximum => 2,
+            ShieldGained or Stunned or EffectNegated or StatusApplied or Summoned or SilenceTick or UltimateHeld => 2,
+            EffectApplied when e.Effect is EffectKind.Freeze or EffectKind.Mute => 2,
+            CombatStarted or UnitPlaced or TurnStarted or SkillUsed or Damage or Heal or ManaChanged or
+                PositionChanged or CombatEnded or DefensiveFailed or StatChanged or EffectApplied or
+                EffectUpdated or EffectTick or EffectEnded => 1,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(e))
+        };
+
+        public int Level { get; private set; }
+        internal readonly List<int> StepLevels = new List<int>();
+        public string Announcement { get; private set; }
+        private readonly bool _guardian;
+        private readonly int[] _heroes;
+        private bool _outnumbered;
+
         public static string EffectName(EffectKind kind) => kind switch
         {
             EffectKind.Poison => "Poison",
@@ -46,7 +73,7 @@ namespace RogueLikeGame.UI
             public SkillDefinition CurrentUltimate => InPhaseTwo ? Unit.PhaseTwo : Unit.Ultimate;
             public bool Dying, Critical;
             public int ShieldDelta, DamageTaken;
-            public bool Heavy => Critical || (DamageTaken > 0 && DamageTaken * 4L >= Maximum);
+            public bool Heavy { get; internal set; }
             public bool Reserved, Released;
             internal readonly int[] Counters = new int[(int)EffectKind.FrostWard + 1];
             internal bool Active(string key, long time) => Until.TryGetValue(T(key), out long end) && end > time;
@@ -135,7 +162,14 @@ namespace RogueLikeGame.UI
             return (dealt, healed, taken);
         }
 
-        public CombatReplay(CombatResult result) => _result = result;
+        public CombatReplay(CombatResult result, bool guardian = false, params int[] heroes)
+        {
+            _result = result;
+            _guardian = guardian;
+            _heroes = heroes;
+        }
+
+        internal bool IsHero(int id) => id >= 0 && System.Array.IndexOf(_heroes, id) >= 0;
 
         public static IEnumerable<(int actor, long time, SkillSlot? slot)> Upcoming(
             IReadOnlyList<CombatEvent> events, int cursor, int count = 8)
@@ -162,6 +196,9 @@ namespace RogueLikeGame.UI
         {
             if (Cursor == _result.Events.Count) return false;
             ReleaseThisStep = PhaseChangedThisStep = Ultimate = Casting = false;
+            Level = 1;
+            StepLevels.Clear();
+            Announcement = null;
             StepEffect = null;
             Assistant = null;
             ComboName = null;
@@ -171,7 +208,7 @@ namespace RogueLikeGame.UI
             {
                 piece.Impact = null;
                 piece.Tick = null;
-                piece.Dying = piece.Critical = false;
+                piece.Dying = piece.Critical = piece.Heavy = false;
                 piece.ShieldDelta = piece.DamageTaken = 0;
                 piece.Acting = piece.Hit = false;
             }
@@ -194,6 +231,13 @@ namespace RogueLikeGame.UI
                 if (next.Type == TurnStarted || next.Type == SilenceTick || next.Time != Time ||
                     (messages.Count > 0 && !volley && (next.Type == SkillUsed || next.Type == EffectTick || next.Type == Damage || next.Type == Heal))) break;
             } while (Cursor < _result.Events.Count);
+            // Un contre trois réellement visible, jamais un état intermédiaire de dégâts de zone.
+            if (!_outnumbered && Pieces.Any(p => p.Dying))
+            {
+                var alive = Pieces.Where(p => !p.Dead && !_result.Units[p.Id].IsSummon);
+                _outnumbered = alive.Count(p => p.Side == CombatSide.Player) == 1 &&
+                    alive.Count(p => p.Side == CombatSide.Enemy) >= 3;
+            }
             Headline = Summarize(start, messages);
             Message = string.Join("   /   ", messages);
             JournalMessage = AwakeningName == null ? Message : string.Join("\n", messages);
@@ -261,6 +305,23 @@ namespace RogueLikeGame.UI
         private void Apply(CombatEvent e, List<string> messages)
         {
             _pieces.TryGetValue(e.Target, out var p);
+            bool important = e.Type == UnitDied && !_result.Units[e.Target].IsSummon &&
+                (IsHero(e.Target) || p.Unit.PhaseTwo != null || (_guardian && p.Side == CombatSide.Enemy &&
+                    !Pieces.Any(other => other.Side == p.Side && !_result.Units[other.Id].IsSummon &&
+                        other.Unit.MaxHealth > p.Unit.MaxHealth)));
+            int level = Intensity(e, p?.Maximum ?? 0, important, _guardian, _outnumbered);
+            StepLevels.Add(level);
+            if (level > Level)
+            {
+                Level = level;
+                Announcement = e.Type switch
+                {
+                    PhaseChanged => "Deuxième phase !",
+                    CombatEnded when level == 4 => _guardian ? "Gardien vaincu !" : "Victoire à contre-courant !",
+                    UnitDied when important => T("ui.combat.ko", p.Unit.Name),
+                    _ => null
+                };
+            }
             switch (e.Type)
             {
                 case UltimateHeld:
@@ -343,6 +404,7 @@ namespace RogueLikeGame.UI
                     p.Health += e.Value2;
                     p.Shield -= e.Value3;
                     p.ShieldDelta -= e.Value3;
+                    p.Heavy = level >= 2 && e.Value2 != 0 && e.Value3 == 0;
                     p.Hit = e.Effect != EffectKind.Regeneration;
                     if (e.Value2 != 0) p.Impact = (p.Hit ? "−" : "+") + System.Math.Abs(e.Value2);
                     string delta = e.Value2 > 0 ? $"gagne {e.Value2}" : $"perd {-e.Value2}";
@@ -353,15 +415,17 @@ namespace RogueLikeGame.UI
                     _struck.Add(e.Target);
                     p.Hit = true;
                     p.Critical = (e.Flags & CombatEventFlags.Critical) != 0;
+                    p.Heavy = level >= 2 && e.Amount > 0 && e.Absorbed == 0;
                     p.DamageTaken = e.Amount;
                     p.ShieldDelta -= e.Absorbed;
                     p.Health = e.After;
                     p.Shield -= e.Absorbed;
-                    p.Impact = $"−{e.Amount}";
+                    p.Impact = e.Amount == 0 && e.Absorbed > 0 ? null : $"−{e.Amount}";
                     messages.Add(T("ui.combat.log.damage", p.Unit.Name, e.Amount) + (e.Absorbed > 0 ? "  " + T("ui.combat.log.shield_absorb", e.Absorbed) : ""));
                     break;
                 case Heal:
                     _struck.Add(e.Target);
+                    p.Heavy = level >= 2;
                     p.Health = e.After;
                     if (e.Amount == 0) break;
                     p.Impact = $"+{e.Amount}";

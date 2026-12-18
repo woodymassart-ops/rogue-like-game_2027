@@ -46,22 +46,54 @@ namespace RogueLikeGame.UI
     /// </summary>
     public sealed class CueGate
     {
+        private float _majorUntil, _finaleUntil, _warningUntil;
+
+        public void Accent(int level, float now)
+        {
+            if (level == 4) _finaleUntil = now + .85f;
+            if (level >= 3) _majorUntil = now + .48f;
+        }
+
+        // Temps réel, sans cumul. Les queues des voix déjà en cours suivent aussi le mix.
+        public float SecondaryDb(float now) => -Math.Max(
+            10f * Mathf.Clamp01((_finaleUntil - now) / .22f),
+            7f * Mathf.Clamp01((_majorUntil - now) / .18f));
+
+        public bool Warn(float now)
+        {
+            if (now < _warningUntil) return false;
+            _warningUntil = now + .7f;
+            _lastUltReady = now;
+            return true;
+        }
+
+        public static Sound MergeImpact(Sound current, Sound next)
+        {
+            // Une seule frappe audible par salve. Préserver le tintement même en absorption partielle.
+            if (current == None || next == CmbHitShield) return next;
+            if (current == CmbHitShield) return current;
+            return PrototypeAudio.Spec(next).Priority > PrototypeAudio.Spec(current).Priority ? next : current;
+        }
+
         private readonly HashSet<(int Target, EffectKind Effect)> _activeEffects = new HashSet<(int, EffectKind)>();
         private readonly Dictionary<int, float> _stuns = new Dictionary<int, float>();
         private readonly Queue<float> _fast = new Queue<float>();
         private readonly Queue<float> _density = new Queue<float>();
         private readonly Queue<float> _crits = new Queue<float>();
+        private readonly Dictionary<Sound, float> _nextCue = new Dictionary<Sound, float>();
         private float _death = -100f, _lastTick = -100f, _lastUltReady = -100f, _lastFastHit = -100f,
             _lastStatUp = -100f, _lastStatDown = -100f, _lastShift = -100f;
         private bool _dense, _skipLight;
 
         public void Reset()
         {
+            _majorUntil = _finaleUntil = _warningUntil = 0;
             _activeEffects.Clear();
             _stuns.Clear();
             _fast.Clear();
             _density.Clear();
             _crits.Clear();
+            _nextCue.Clear();
             _death = _lastTick = _lastUltReady = _lastFastHit = _lastStatUp = _lastStatDown = _lastShift = -100f;
             _dense = _skipLight = false;
         }
@@ -161,6 +193,11 @@ namespace RogueLikeGame.UI
             if (sound == None) return false;
 
             if (sound == CmbSwingLight && speed > 1) return false;
+            if (sound is CmbHeal or CmbShieldGain or CmbSummon or CmbStun or StsNegated or StsCharm or CmbCombo)
+            {
+                if (_nextCue.TryGetValue(sound, out float next) && now < next) return false;
+                _nextCue[sound] = now + (speed >= 4 ? .22f : speed >= 2 ? .14f : .08f);
+            }
             if (speed >= 4 && (fromTick || sound is StsAfflict or StsBoon or RegenTick or CmbShieldGain or StatUp or StatDown or Shift))
                 return false;
 
@@ -405,7 +442,7 @@ namespace RogueLikeGame.UI
         };
 
         public static Sound Cue(CombatEvent e, int health = 0, int mana = 0, bool enemy = false,
-            bool ultimate = false, bool boss = false)
+            bool ultimate = false, bool boss = false, int level = 0)
         {
             switch (e.Type)
             {
@@ -413,12 +450,12 @@ namespace RogueLikeGame.UI
                 case CombatEventType.SkillUsed: return e.Slot == SkillSlot.Ultimate ? UltCast : None; // Woody (0.7.1) : plus de son à chaque tour d’attaque
                 case CombatEventType.Damage:
                     if ((e.Flags & CombatEventFlags.Silence) != 0) return CmbHitSilence;
+                    if (e.Absorbed > 0) return CmbHitShield;
                     if (e.Actor == -1) return ThornHit;
-                    if (e.Absorbed > 0 && e.Amount == 0) return CmbHitShield;
                     if (ultimate) return UltImpact;
                     if ((e.Flags & CombatEventFlags.Critical) != 0) return CmbHitCrit;
-                    if (e.Absorbed > 0) return CmbHitShield;
-                    return health > 0 && e.Amount * 100L >= health * 15L ? CmbHitHeavy : CmbHitLight;
+                    if (level == 0) level = CombatReplay.Intensity(e, health);
+                    return level >= 2 ? CmbHitHeavy : CmbHitLight;
                 case CombatEventType.Heal: return CmbHeal;
                 case CombatEventType.ShieldGained: return CmbShieldGain;
                 case CombatEventType.ManaChanged: return mana > 0 && e.Amount > 0 && e.After == mana ? UltReady : None;
@@ -434,9 +471,9 @@ namespace RogueLikeGame.UI
                 case CombatEventType.PhaseChanged: return CmbBossPhase;
                 case CombatEventType.EffectApplied: return EffectCue(e.Effect).Sound;
                 case CombatEventType.EffectTick:
+                    if (e.Value3 > 0) return CmbHitShield;
                     if (e.Value2 < 0) return StsAfflict;
-                    if (e.Value2 > 0) return RegenTick;
-                    return e.Value3 > 0 ? CmbHitShield : None;
+                    return e.Value2 > 0 ? RegenTick : None;
                 case CombatEventType.StatChanged:
                     if (e.ActionIndex <= 0 || e.Amount == 0) return None;
                     return e.Amount > 0 ? StatUp : StatDown;
@@ -558,12 +595,19 @@ namespace RogueLikeGame.UI
         private readonly PrototypeSoundBank _bank;
         private readonly AudioSource _jingle;
         private AudioSource _music, _outgoing;
-        private Sound _currentTheme;
         private float _currentTrim, _outgoingTrim;
         private float _duckDb, _fadeIn, _fadeOut;
         private bool _result;
         private AudioLowPassFilter _filter, _outgoingFilter;
         private readonly AudioSource[] _voices = new AudioSource[16];
+        private readonly float[] _secondaryVolume = new float[16];
+        private float _dangerDb;
+        public bool Danger { get; set; }
+
+        public void WarnUltimate()
+        {
+            if (_gate.Warn(Time.unscaledTime)) Play(UltReady, pitch: 1.26f, gainDb: -3f);
+        }
         private readonly Sound[] _sounds = new Sound[16];
         private readonly float[] _started = new float[16];
         private readonly Dictionary<Sound, int> _last = new Dictionary<Sound, int>();
@@ -726,6 +770,8 @@ namespace RogueLikeGame.UI
         {
             if (!_bank) return;
             _gate.Reset();
+            Danger = false;
+            _dangerDb = 0;
             _caster = -1;
             _area = _impacted = _ended = false;
             _scheduled.Clear();
@@ -733,7 +779,6 @@ namespace RogueLikeGame.UI
             _result = false;
             _cutoff = 22000f;
             _phaseFilterUntil = 0f;
-            _currentTheme = theme;
             float trim = ThemeTrimDb(theme, Act);
             int take = theme == Sound.Preparation || theme == Sound.Combat ? Math.Max(0, Math.Min(Act, PrototypeSoundBank.Takes) - 1) : 0;
             var clip = _bank.Clip(theme, take);
@@ -765,6 +810,7 @@ namespace RogueLikeGame.UI
         {
             if (!_bank) return;
             _result = true;
+            Danger = false;
             _scheduled.Clear();
             if (phase == RunPhase.Lost) _cutoff = 800f;
             float now = Time.unscaledTime;
@@ -832,26 +878,26 @@ namespace RogueLikeGame.UI
 
             _fadeIn = Mathf.MoveTowards(_fadeIn, _result ? 0f : 1f, _result ? dt : dt / 1.5f);
             _fadeOut = Mathf.MoveTowards(_fadeOut, 0f, dt / 1.5f);
-            _music.volume = LinearDb(-10f + _currentTrim + _duckDb) * _fadeIn;
+            float secondary = LinearDb(_gate.SecondaryDb(now));
+            for (int i = 0; i < _voices.Length; i++)
+                if (_secondaryVolume[i] > 0 && _voices[i].isPlaying)
+                    _voices[i].volume = _secondaryVolume[i] * secondary;
+            _dangerDb = Mathf.MoveTowards(_dangerDb, Danger ? 2f : 0f, dt * 1.5f);
+            _music.volume = LinearDb(-10f + _currentTrim + _duckDb + _dangerDb) * _fadeIn;
             _outgoing.volume = LinearDb(-10f + _outgoingTrim + _duckDb) * _fadeOut;
             if (_fadeOut == 0f && _outgoing.isPlaying) _outgoing.Stop();
             if (_result && _fadeIn == 0f && _music.isPlaying) _music.Stop();
         }
 
-        public void Replay(CombatResult combat, int from, int to, int speed)
+        public void Replay(CombatResult combat, int from, CombatReplay replay, int speed)
         {
             if (!_bank) return;
             float now = Time.unscaledTime;
-            int maxEnemyHp = 0;
-            if (_currentTheme == Boss)
-                for (int u = 0; u < combat.Units.Count; u++)
-                {
-                    var info = combat.Units[u];
-                    if (info.Side == CombatSide.Enemy && !info.IsSummon && info.Definition.MaxHealth > maxEnemyHp)
-                        maxEnemyHp = info.Definition.MaxHealth;
-                }
-
+            int to = replay.Cursor;
+            _gate.Accent(replay.Level, now);
+            if (replay.ReleaseThisStep) Play(FamilyTier, pitch: 1.18f);
             Sound impact = None;
+            float impactPan = 0;
             Sound stepEffect = None;
             float stepEffectPitch = 1f, stepEffectGain = 0f;
             bool stepEffectCorruption = false;
@@ -860,6 +906,7 @@ namespace RogueLikeGame.UI
             for (int i = from; i < to; i++)
             {
                 var e = combat.Events[i];
+                int level = replay.StepLevels[i - from];
                 if (e.Type == CombatEventType.EffectEnded)
                 {
                     _gate.OnEffectEnded(e.Target, e.Effect);
@@ -869,10 +916,9 @@ namespace RogueLikeGame.UI
                 var target = e.Target < 0 ? null : combat.Units[e.Target];
                 var unit = target?.Definition;
                 bool enemy = target?.Side == CombatSide.Enemy;
-                bool isBoss = enemy && unit != null &&
-                    (unit.PhaseTwo != null || (_currentTheme == Boss && !target.IsSummon && unit.MaxHealth == maxEnemyHp));
+                bool isBoss = enemy && e.Type == CombatEventType.UnitDied && level == 3;
                 var sound = Cue(e, unit?.MaxHealth ?? 0, unit?.Ultimate == null ? 0 : unit.MaxMana,
-                    enemy, _caster >= 0 && _caster == e.Actor, isBoss);
+                    enemy, _caster >= 0 && _caster == e.Actor, isBoss, level);
 
                 if (e.Type == CombatEventType.SkillUsed || e.Type == CombatEventType.TurnStarted ||
                     e.Type == CombatEventType.SilenceTick)
@@ -883,13 +929,16 @@ namespace RogueLikeGame.UI
                     _impacted = false;
                 }
 
-                if (sound == None) continue;
+                // Pour le héros, seule la fenêtre de retenue donne le signal, pas le plein de mana.
+                if (sound == None || sound == UltReady && replay.IsHero(e.Target)) continue;
 
                 if (sound == CmbSilenceTick) _cutoff = Mathf.Max(1500f, _cutoff * .8f);
                 if (sound == CmbEnd)
                 {
                     _ended = true;
-                    Play(CmbEnd, speed);
+                    Danger = false;
+                    if (level == 4) Duck(-6f, .8f);
+                    Play(CmbEnd, speed, level == 4 ? 1.26f : 1f);
                     continue;
                 }
                 if (sound == CmbBossPhase)
@@ -928,7 +977,11 @@ namespace RogueLikeGame.UI
                     if (stepHasTick) continue;
                     if (!_gate.AllowEvent(e, sound, speed, now, out float tickGain)) continue;
                     stepHasTick = true;
-                    if (e.Value2 < 0)
+                    if (sound == CmbHitShield)
+                    {
+                        PlayVoice(CmbHitShield, speed, 1.3f, -15f - Spec(CmbHitShield).GainDb + tickGain, -1, true, false);
+                    }
+                    else if (e.Value2 < 0)
                     {
                         float pitch = EffectCue(e.Effect).Pitch * 1.12f;
                         PlayVoice(StsAfflict, speed, pitch, -15f - Spec(StsAfflict).GainDb + tickGain, -1, neverSteal: true, isLayer: false);
@@ -937,24 +990,30 @@ namespace RogueLikeGame.UI
                     {
                         PlayVoice(RegenTick, speed, 1f, tickGain, -1, neverSteal: true, isLayer: false);
                     }
-                    else if (e.Value3 > 0)
+                    continue;
+                }
+                if (Hit(sound) || sound == ThornHit)
+                {
+                    if (!_impacted)
                     {
-                        PlayVoice(CmbHitShield, speed, 1.3f, -15f - Spec(CmbHitShield).GainDb + tickGain, -1, neverSteal: true, isLayer: false);
+                        impactPan = impact == None ? (enemy ? .24f : -.24f) : 0f;
+                        impact = CueGate.MergeImpact(impact, sound);
                     }
                     continue;
                 }
-                if (Hit(sound))
+
+                if (sound == CmbDeathUnit && level == 3)
                 {
-                    if (!_impacted && (impact == None || Spec(sound).Priority > Spec(impact).Priority))
-                        impact = sound;
+                    Play(sound, speed, .8f);
                     continue;
                 }
-
                 if (!_gate.AllowEvent(e, sound, speed, now, out float extraGain, enemy, unit?.MaxHealth ?? 0))
                     continue;
 
                 float eventPitch = sound == Shift && e.Actor != e.Target ? .9f / 1.2f : 1f;
-                Play(sound, speed, eventPitch, extraGain);
+                float pan = sound == CmbHeal ? (enemy ? .24f : -.24f) : 0f;
+                bool layeredCast = sound == UltCast && (replay.Assistant != null || replay.ReleaseThisStep);
+                Play(sound, speed, eventPitch, extraGain + (level == 1 || layeredCast ? -3f : 0f), pan: pan);
             }
 
             if (stepEffect != None && _gate.AllowSound(stepEffect, speed, now, out float stepEffGain))
@@ -966,13 +1025,15 @@ namespace RogueLikeGame.UI
 
             if (_area && impact != None) _impacted = true;
             if (impact != None && _gate.AllowSound(impact, speed, now, out float impactGain))
-                Play(impact, speed, 1f, impactGain);
+                Play(impact, speed, impact == CmbHitShield ? .87f : 1f,
+                    impactGain + (impact == CmbHitLight ? -4f : 0f), pan: impactPan);
         }
 
         private static bool Hit(Sound s) => (s >= CmbHitLight && s <= CmbHitSilence) || s == UltImpact;
         private static bool IsEffectVoice(Sound s) => s is StsAfflict or StsBoon or StsFreeze;
 
-        public void Play(Sound s, int speed = 1, float pitch = 1f, float gainDb = 0f, int forcedTake = -1, bool neverSteal = false)
+        public void Play(Sound s, int speed = 1, float pitch = 1f, float gainDb = 0f, int forcedTake = -1, bool neverSteal = false,
+            float pan = 0f)
         {
             if (!_bank || s == None) return;
             float now = Time.unscaledTime;
@@ -983,7 +1044,7 @@ namespace RogueLikeGame.UI
                 neverSteal = true;
             }
             float basePitch = s == CmbHitCrit ? pitch * .95f : pitch;
-            PlayVoice(s, speed, basePitch, gainDb, forcedTake, neverSteal, isLayer: false);
+            PlayVoice(s, speed, basePitch, gainDb, forcedTake, neverSteal, isLayer: false, pan: pan);
 
             var layers = Layers(s);
             if (layers.Length > 0 && (s != CmbHitCrit || _gate.AllowCritLayers(now)))
@@ -1008,7 +1069,8 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void PlayVoice(Sound s, int speed, float pitch, float gainDb, int forcedTake, bool neverSteal, bool isLayer)
+        private void PlayVoice(Sound s, int speed, float pitch, float gainDb, int forcedTake, bool neverSteal, bool isLayer,
+            float pan = 0f)
         {
             if (!_bank || s == None) return;
             float now = Time.unscaledTime;
@@ -1059,12 +1121,18 @@ namespace RogueLikeGame.UI
             _started[slot] = now;
             var voice = _voices[slot];
             voice.Stop();
+            voice.panStereo = pan;
             voice.outputAudioMixerGroup = _bank.Group(spec.Bus);
             voice.clip = clip;
             float jitter = isLayer ? 0f : spec.Jitter;
             voice.pitch = variation.Pitch * pitch + (2f * Draw() - 1f) * jitter;
             float volJitterDb = (2f * Draw() - 1f) * (s == CmbCombo ? 1f : .75f);
             voice.volume = LinearDb(spec.GainDb + gainDb + volJitterDb);
+            bool secondary = s is CmbHitLight or CmbHitHeavy or CmbHitCrit or CmbHitShield or CmbHitSilence
+                or CmbShieldGain or CmbHeal or CmbStun or CmbSummon or ThornHit or RegenTick or StsAfflict
+                or StsBoon or StsFreeze or StsCharm or StsNegated or StatUp or StatDown or Shift or CmbSilenceTick;
+            _secondaryVolume[slot] = secondary ? voice.volume : 0f;
+            if (secondary) voice.volume *= LinearDb(_gate.SecondaryDb(now));
             voice.Play();
 
             if (!isLayer)

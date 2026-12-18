@@ -14,6 +14,73 @@ namespace RogueLikeGame.Tests.EditMode
     public class PrototypeAudioTests
     {
         [Test]
+        public void CombatIntensityCoversTheJournalAndReservesFinalesForVictories()
+        {
+            foreach (CombatEventType type in Enum.GetValues(typeof(CombatEventType)))
+                Assert.That(CombatReplay.Intensity(Event(type)), Is.InRange(1, 4), type.ToString());
+            Assert.AreEqual(1, CombatReplay.Intensity(Event(Heal, 10), 100));
+            Assert.AreEqual(1, CombatReplay.Intensity(Event(Damage, 24), 100));
+            Assert.AreEqual(2, CombatReplay.Intensity(Event(Damage, 25), 100));
+            Assert.AreEqual(2, CombatReplay.Intensity(Event(Damage, 0, 5)));
+            Assert.AreEqual(2, CombatReplay.Intensity(Event(EffectApplied, (int)EffectKind.Mute)));
+            Assert.AreEqual(2, CombatReplay.Intensity(Event(UnitDied)));
+            Assert.AreEqual(3, CombatReplay.Intensity(Event(UnitDied), important: true));
+            Assert.AreEqual(3, CombatReplay.Intensity(Event(SkillUsed, (int)SkillSlot.Ultimate)));
+            Assert.AreEqual(3, CombatReplay.Intensity(Event(Combo)));
+            Assert.AreEqual(4, CombatReplay.Intensity(Event(PhaseChanged)));
+            Assert.AreEqual(4, CombatReplay.Intensity(Event(CombatEnded), guardian: true));
+            Assert.AreEqual(4, CombatReplay.Intensity(Event(CombatEnded), comeback: true));
+            Assert.AreEqual(1, CombatReplay.Intensity(Event(CombatEnded, (int)CombatOutcome.Draw), guardian: true));
+        }
+
+        [Test]
+        public void VolleyKeepsOneImpactAndPartialBlocksRemainAudible()
+        {
+            Assert.AreEqual(CmbHitShield, PrototypeAudio.Cue(Event(Damage, 8, 3), ultimate: true));
+            Assert.AreEqual(CmbHitShield, PrototypeAudio.Cue(Event(EffectTick, 1, -3, after: 2)));
+            Assert.AreEqual(CmbHitCrit, CueGate.MergeImpact(CmbHitLight, CmbHitCrit));
+            foreach (var volley in new[] { new[] { CmbHitShield, UltImpact, CmbHitLight },
+                new[] { CmbHitLight, UltImpact, CmbHitShield } })
+                Assert.AreEqual(CmbHitShield, volley.Aggregate(None, CueGate.MergeImpact));
+        }
+
+        [Test]
+        public void RepeatedGroupCuesShareARealTimeBudget()
+        {
+            foreach (int speed in new[] { 1, 2, 4 })
+            {
+                var gate = new CueGate();
+                foreach (var sound in new[] { CmbHeal, CmbSummon, CmbCombo })
+                {
+                    Assert.IsTrue(gate.AllowSound(sound, speed, 1, out _));
+                    Assert.IsFalse(gate.AllowSound(sound, speed, 1.03f, out _));
+                    Assert.IsTrue(gate.AllowSound(sound, speed, 1.3f, out _));
+                }
+            }
+        }
+
+        [Test]
+        public void SecondaryDuckingUsesRealTimeAndNeverStacks()
+        {
+            var gate = new CueGate();
+            gate.Accent(2, 1);
+            Assert.AreEqual(0, gate.SecondaryDb(1));
+            gate.Accent(3, 2);
+            Assert.AreEqual(-7, gate.SecondaryDb(2));
+            gate.Accent(4, 2);
+            gate.Accent(3, 2.1f);
+            Assert.AreEqual(-10, gate.SecondaryDb(2.2f));
+            Assert.That(gate.SecondaryDb(2.75f), Is.InRange(-9f, -1f));
+            Assert.AreEqual(0, gate.SecondaryDb(3));
+            Assert.IsTrue(gate.Warn(3));
+            Assert.IsFalse(gate.Warn(3.1f));
+            gate.Accent(4, 3);
+            gate.Reset();
+            Assert.AreEqual(0, gate.SecondaryDb(3));
+            Assert.IsTrue(gate.Warn(3));
+        }
+
+        [Test]
         public void FusionAccentsFollowTheStarBurstAndAwakeningHasItsOwnTail()
         {
             var two = PrototypeAudio.Layers(BoardFusion);
@@ -88,8 +155,8 @@ namespace RogueLikeGame.Tests.EditMode
         [Test]
         public void ContextChangesTheCue()
         {
-            Assert.AreEqual(CmbHitHeavy, PrototypeAudio.Cue(Event(Damage, 15), 100));
-            Assert.AreEqual(CmbHitLight, PrototypeAudio.Cue(Event(Damage, 14), 100));
+            Assert.AreEqual(CmbHitHeavy, PrototypeAudio.Cue(Event(Damage, 25), 100));
+            Assert.AreEqual(CmbHitLight, PrototypeAudio.Cue(Event(Damage, 24), 100));
             Assert.AreEqual(ThornHit, PrototypeAudio.Cue(Event(Damage, 5, actor: -1), 100));
             Assert.AreEqual(CmbHitCrit, PrototypeAudio.Cue(Event(Damage, 20, flags: CombatEventFlags.Critical), 100));
             Assert.AreEqual(CmbHitShield, PrototypeAudio.Cue(Event(Damage, 0, 20), ultimate: true));

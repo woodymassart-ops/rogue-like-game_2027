@@ -6,6 +6,21 @@ Sources lues : `AGENTS.md`, `docs/GDD.md`, `docs/DECISIONS.md` (DA « Celeste ×
 
 Règles de ce document : tout ce qui sonne est déclenché **dans la couche présentation** (`RogueLikeGame.UI` ou un futur assembly audio), jamais depuis `RogueLikeGame.Gameplay`. Le moteur n'émet que des événements ; l'audio y réagit. Le hasard des variations de sons (choix d'un clip, hauteur) utilise un générateur **non lié à la graine de la run** : il ne doit jamais influencer ni être confondu avec le déterminisme du moteur.
 
+## #177 · Priorités en combat · 18 décembre 2026
+
+Ces réglages complètent le mixage #164. `CombatReplay.Intensity` classe chaque événement. La salve prend le niveau le plus élevé. La mise en place et les mises à jour de compteurs restent silencieuses.
+
+| Niveau | Lecture et mixage |
+|---|---|
+| 1 | Nombre local, flash limité et aucune secousse ordinaire. Le coup léger perd 4 dB et le petit soin 3 dB. La position stéréo suit le camp de la cible. |
+| 2 | À partir de 25 % des PV max, le coup devient lourd. Critique, protection et contrôle ont leurs propres repères. Une salve joue une seule frappe principale. Le tintement grave du bouclier et « Bloc » signalent aussi les absorptions partielles. |
+| 3 | Ultime, combinaison ou mort du héros ou du boss. L’annonce et l’accent passent devant les sons secondaires, abaissés de 7 dB pendant 480 ms, retour progressif compris. |
+| 4 | Deuxième phase, victoire contre un gardien ou victoire après un passage à un contre au moins trois hors invocations. Annonce prolongée, musique atténuée et sons secondaires abaissés de 10 dB pendant 850 ms. |
+
+Le bouton de retenue donne le signal du héros dès que son Ultime figure parmi les trois prochains tours. Le son `UltReady` est plus aigu et discret. La programmation utilise `RunReady`, la libération `FamilyTier` et la combinaison `CmbCombo` à la hauteur de son élément. Le bandeau allié regroupe les noms de l’Ultime et de la combinaison.
+
+Le Voile au quart ou moins de son maximum ou un ennemi vivant en deuxième phase relève progressivement la musique de 2 dB. La sortie du danger ou le résultat ramène le gain à zéro. Les curseurs du joueur restent inchangés. Les limites de répétition et les atténuations suivent le temps réel à toutes les vitesses.
+
 ## #164 · Mixage du prototype
 
 Le prototype réutilise la banque existante. Aucun nouveau son à produire pour cette passe. Les valeurs ci-dessous décrivent `PrototypeAudio` et priment sur les intentions de mixage plus bas. Voir aussi la [recette du ressenti](design/ressenti.md).
