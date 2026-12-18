@@ -268,8 +268,6 @@ namespace RogueLikeGame.UI
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
             _floors = Camp(board, "floors"); // sols de terrain : toujours sous les unités, jamais ramenés devant
-            if (!preparation)
-                _floors.generateVisualContent += context => DrawArena(context.painter2D);
             _highlights = Camp(board, "lights");
             _terrainIcons = Camp(board, "terrainIcons");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
@@ -461,34 +459,6 @@ namespace RogueLikeGame.UI
         private Vector2 HexFeet(HexCoord h) => new Vector2(
             640 + (h.X + (h.R % 2 == 0 ? -.25f : .25f) - (_duo ? 3.5f : 2.5f)) * HexWidth,
             (_mobile ? 322 : 232) + h.R * HexPitch);
-
-        private void DrawArena(Painter2D pen)
-        {
-            int width = _duo ? 8 : 6;
-            for (int line = 0; line < (_duo ? 6 : 5); line++)
-            for (int x = 0; x < width; x++)
-            {
-                var c = HexFeet(HexCoord.At(x, line));
-                float w = HexWidth * .48f, h = HexPitch * .63f;
-                bool neutral = x >= 2 && x < width - 2;
-                Color ink = neutral ? new Color(1, .84f, .52f, .36f) :
-                    x < 2 ? new Color(.45f, .85f, 1, .2f) : new Color(1, .56f, .4f, .2f);
-                pen.lineWidth = 2;
-                pen.strokeColor = ink;
-                ink.a *= .22f;
-                pen.fillColor = ink;
-                pen.BeginPath();
-                pen.MoveTo(c + new Vector2(0, -h));
-                pen.LineTo(c + new Vector2(w, -h / 2));
-                pen.LineTo(c + new Vector2(w, h / 2));
-                pen.LineTo(c + new Vector2(0, h));
-                pen.LineTo(c + new Vector2(-w, h / 2));
-                pen.LineTo(c + new Vector2(-w, -h / 2));
-                pen.ClosePath();
-                pen.Fill();
-                pen.Stroke();
-            }
-        }
 
         private int CombatPitch => _mobile ? 38 : 54;
 

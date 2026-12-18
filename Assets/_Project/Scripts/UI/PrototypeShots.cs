@@ -904,6 +904,10 @@ namespace RogueLikeGame.UI
                     if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "190-plateau" or "183-banc") CheckShopLayout();
                     bool legendary = name is "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo";
                     CheckUnitVisibility(name);
+                    if (name.StartsWith("195-") && (_floors.generateVisualContent != null ||
+                        _floors.Children().Any(c => !c.ClassListContains("terrainBand")) ||
+                        _highlights.Children().Any(c => c.resolvedStyle.display != DisplayStyle.None)))
+                        throw new InvalidOperationException($"{name} · Grille ou surbrillance visible en combat");
                     if (name == "192-corps") CheckBodies();
                     if (name is "182-plateau" or "190-plateau") CheckEnemyArea(name);
                     if (legendary || name is "182-plateau" or "183-banc") CheckLegendaryHeights(name);

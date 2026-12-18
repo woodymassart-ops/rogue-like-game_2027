@@ -802,3 +802,9 @@ Remarques de relecture : en sous-liste sous la tâche.
 Pour l’intégration, inclure docs/design/combat-phase-2.md dans le commit. Le bac à sable a bloqué git add et la demande d’autorisation a échoué. Les approximations du lot 1 sont listées au début de l’étude.
 
 #195 · Codex · relu par Claude · Fait (1.13.0)
+
+18/12 · codex/196-grille · Grille retirée en combat, résultat sans grille. Terrain, placement et simulation inchangés. Les autoshots 195-* rejettent le dessin de grille et les surbrillances (échec confirmé sur l’ancien rendu).
+
+798/798 EditMode hors Unity. 4 passages Windows réussis en 720p et 1080p, HUD PC et mobile simulé. 32 captures solo/duo au repos, en avance, au contact et au tir, plus placement, victoire et défaite. Aperçu dans Builds/verify196/apercu.png.
+
+#196 · Codex · relu par Claude · Fait (1.14.0)
