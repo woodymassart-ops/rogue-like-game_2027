@@ -60,10 +60,13 @@ namespace RogueLikeGame.Gameplay.Run
             }
             // Sans Toltaak ni Seredon, laisser libre la première nouvelle épique de la rotation triée.
             string free = state.Roster.Any(id => id is "toltaak" or "seredon") ? null :
-                state.Roster.FirstOrDefault(id => id is "eldrichter" or "nerath" or "ryujin");
+                state.Roster.FirstOrDefault(id => id is "eldrichter" or "gileon" or "kelemis" or "nerath" or "primas" or "ryujin");
             if (free != "nerath") Add("nerath", "dorchadas", OathGoal.Kills);
             if (free != "ryujin") Add("ryujin", "yunnah", OathGoal.Ultimates);
             if (free != "eldrichter") Add("eldrichter", "fab", OathGoal.Shields);
+            if (free != "primas") Add("primas", "auron", OathGoal.Eclipse);
+            if (free != "kelemis") Add("kelemis", "fab", OathGoal.Speed);
+            if (free != "gileon") Add("gileon", "lysanne", OathGoal.Debuffs);
             Add("dalleva", "", OathGoal.Shields);
             Add("don-gabriel", "", OathGoal.Healing);
             Add("maitre-brumes", "", OathGoal.Peaks);

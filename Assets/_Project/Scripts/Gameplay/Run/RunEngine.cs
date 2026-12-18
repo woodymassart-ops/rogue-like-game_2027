@@ -710,6 +710,11 @@ namespace RogueLikeGame.Gameplay.Run
                     var legends = candidates.FindAll(x => x.Cost == 5);
                     if (legends.Count > 0) pool = legends;
                 }
+                else if (active.Count(x => x.Cost == 4) - 4 >= active.Count - size)
+                {
+                    var surplus = candidates.FindAll(x => x.Cost == 4);
+                    if (surplus.Count > 0) pool = surplus;
+                }
                 var unit = pool[rng.NextInt(pool.Count)];
                 candidates.Remove(unit);
                 int index = active.IndexOf(unit);

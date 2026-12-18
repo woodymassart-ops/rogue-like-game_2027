@@ -264,7 +264,8 @@ namespace RogueLikeGame.Gameplay.Combat
         FallenAllies = 11,
         DirectFront = 12,
         OtherFront = 13,
-        HalfMana = 14
+        HalfMana = 14,
+        WhileShielded = 15
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

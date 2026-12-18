@@ -69,6 +69,7 @@ namespace RogueLikeGame.UI
         {
             if (_strike.UnitId == "don-gabriel" && !_reduced && ChargePath(out var start, out var end))
                 return (Vector2.Lerp(start, end, Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge))
+                    + Vector2.right * (_strike.Side == CombatSide.Enemy ? 104 : -104)
                     - Chest(_strike.Caster)) * UltJump * (1 - UltReturn);
             if (_strike.Clip != null || _strike.UnitId is "dalleva" or "mere-braisiere") return Vector2.zero;
             float k = BoardScale / _pixels * (_reduced ? .3f : 1);
@@ -271,7 +272,7 @@ namespace RogueLikeGame.UI
                 }
                 if (_strike.UnitId is "mechambre" or "virecric" or "mere-braisiere")
                     color = PaintSecondLegends(paint, from, glow);
-                if (_strike.UnitId is "nerath" or "ryujin" or "eldrichter")
+                if (_strike.UnitId is "nerath" or "ryujin" or "eldrichter" or "primas" or "kelemis" or "gileon")
                     color = PaintEpics(paint, glow);
                 bool lastLegend = _strike.UnitId is "sourdent" or "enversiere";
                 if (lastLegend && _strike.Targets.Length > 0) PaintLastLegends(paint, glow);
@@ -315,7 +316,14 @@ namespace RogueLikeGame.UI
         {
             bool blade = _strike.UnitId == "nerath";
             bool storm = _strike.UnitId == "ryujin";
-            var tint = blade ? new Color32(201, 88, 255, 255) : new Color32(74, 212, 255, 255);
+            var tint = _strike.UnitId switch
+            {
+                "primas" => new Color32(255, 201, 60, 255),
+                "kelemis" => new Color32(255, 120, 74, 255),
+                "gileon" => new Color32(150, 155, 255, 255),
+                "nerath" => new Color32(201, 88, 255, 255),
+                _ => new Color32(74, 212, 255, 255)
+            };
             float scale = BoardScale / _pixels;
             foreach (int target in _strike.Targets)
             {
@@ -327,7 +335,24 @@ namespace RogueLikeGame.UI
                     Segment(paint, a, b, 5 * scale, Fade(tint, glow));
                     Segment(paint, a, b, 2 * scale, Fade(Color.white, glow));
                 }
-                if (blade) Line(-18, 19, 18, -22);
+                if (_strike.UnitId == "primas")
+                {
+                    Line(-26, 6, 24, -6);
+                    Line(8, -15, 24, -6);
+                }
+                else if (_strike.UnitId == "kelemis")
+                {
+                    Line(0, -40, 0, 12);
+                    Line(-14, -14, 14, -14);
+                }
+                else if (_strike.UnitId == "gileon")
+                {
+                    Line(-12, -18, 12, 18);
+                    Line(12, -18, -12, 18);
+                    Line(-12, -18, 12, -18);
+                    Line(-12, 18, 12, 18);
+                }
+                else if (blade) Line(-18, 19, 18, -22);
                 else if (storm)
                 {
                     Line(6, -40, -7, -15);

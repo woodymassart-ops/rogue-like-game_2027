@@ -157,6 +157,21 @@ namespace RogueLikeGame.EditorTools
                 Defense("eldrichter", "Eau de roche", 20, Shield(16)),
                 Ult("eldrichter", "Les portes de StoneGuard", AllyFrontRow, Shield(20)),
                 4, Race.Dwarf, Element.Earth);
+            Unit("primas", "Primas", Front, 74, 8, 1, 5, 75, "Estoc",
+                Defense("primas", "Garde royale", 15, Shield(14)),
+                Ult("primas", "La botte du Faucon", EnemyMelee, Damage(24),
+                    second: new Effect(EffectKind.Damage, 14, scope: EffectScope.WhileShielded)),
+                4, Race.Human, Element.Celestial);
+            Unit("kelemis", "Kelemis", Front, 82, 9, 1, 4, 85, "Taille",
+                Defense("kelemis", "Fer froid", 20, Shield(16)),
+                Ult("kelemis", "Frappe divine", EnemyHighestAttack, Damage(32),
+                    second: new Effect(EffectKind.ArmorBuff, -1, durationTicks: 60)),
+                4, Race.None, Element.Destruction);
+            Unit("gileon", "Gileon Aebald", Back, 46, 6, 0, 4, 85, "Éclat",
+                Defense("gileon", "Facette", 15, Shield(12)),
+                Ult("gileon", "Les heures de verre", EnemyFrontRow, Damage(16),
+                    second: new Effect(EffectKind.Slow, 25, count: 2)),
+                4, Race.Human, Element.Crystallization);
             Unit("dalleva", "Dalleva", Front, 96, 6, 3, 3, 90, "Maillet",
                 Defense("dalleva", "Joint de plomb", 20, Shield(20)),
                 Ult("dalleva", "La voûte tient", EnemyBehindShieldedFront,

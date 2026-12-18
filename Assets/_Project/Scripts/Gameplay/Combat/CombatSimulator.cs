@@ -612,6 +612,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     continue;
                 }
 
+                if (effect.Scope == EffectScope.WhileShielded && caster.Shield <= 0) continue;
                 var resolved = effect;
                 if (effect.Scope == EffectScope.HalfMana)
                 {

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b75df08fef0be540b89f5984ed5bbf3, type: 3}
+  m_Name: primas
+  m_EditorClassIdentifier: RogueLikeGame.Data::RogueLikeGame.Data.UnitData
+  <Id>k__BackingField: primas
+  <DisplayName>k__BackingField: Primas
+  <Race>k__BackingField: 1
+  <Element>k__BackingField: 4
+  <Cost>k__BackingField: 4
+  <RecommendedRow>k__BackingField: 0
+  <MaxHealth>k__BackingField: 74
+  <Attack>k__BackingField: 8
+  <Armor>k__BackingField: 1
+  <Speed>k__BackingField: 5
+  <MaxMana>k__BackingField: 75
+  <StartingMana>k__BackingField: 0
+  <ManaPerAttack>k__BackingField: -1
+  <ManaPerHitTaken>k__BackingField: -1
+  <CritChancePercent>k__BackingField: 0
+  <Offensive>k__BackingField: {fileID: 11400000, guid: 3b1d3a6988c0ac0c6ad2cdb7a05179e4, type: 2}
+  <Defensive>k__BackingField: {fileID: 11400000, guid: cf7d02a3408bb61fe904658317f6820e, type: 2}
+  <Ultimate>k__BackingField: {fileID: 11400000, guid: d368c5528d9a1f8660b465a7f62871b0, type: 2}
+  <Periodic>k__BackingField: {fileID: 0}
+  <OnDeath>k__BackingField: {fileID: 0}
+  <PhaseTwo>k__BackingField: {fileID: 0}
+  <PhaseThreshold>k__BackingField: 50

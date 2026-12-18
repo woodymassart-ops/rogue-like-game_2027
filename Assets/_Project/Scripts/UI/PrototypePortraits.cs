@@ -82,8 +82,12 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < frames.Length; i++)
                     frames[i] = Resources.Load<Sprite>($"PrototypeUnits/{id}_{i}");
                 var first = System.Array.Find(frames, sprite => sprite != null) ?? Resources.Load<Sprite>($"PrototypeUnits/{id}");
-                if (first == null && id is "nerath" or "ryujin" or "eldrichter")
-                    first = Frames(id == "nerath" ? "nox" : id == "ryujin" ? "yunnah" : "brok")[0];
+                if (first == null && id is "nerath" or "ryujin" or "eldrichter" or "primas" or "kelemis" or "gileon")
+                    first = Frames(id switch
+                    {
+                        "nerath" => "nox", "ryujin" => "yunnah", "primas" => "auron",
+                        "kelemis" => "seredon", "gileon" => "dorchadas", _ => "brok"
+                    })[0];
                 if (first == null && id is "sourdent" or "enversiere")
                     first = Frames(id == "sourdent" ? "nox" : "idole")[0];
                 if (first == null && id is "mere-braisiere" or "virecric" or "mechambre")
@@ -162,14 +166,18 @@ namespace RogueLikeGame.UI
                 box.style.height = 128 * s;
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
-            if (onboard) image.AddToClassList("unitSprite");
+            if (onboard)
+            {
+                image.AddToClassList("unitSprite");
+                image.userData = id;
+            }
 
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
             bool sharedScale = id is "auron" or "dalleva" or "don-gabriel" or "maitre-brumes";
-            bool crowded = onboard && piece == null && sharedScale && (_mobile || _duo) &&
+            bool crowded = onboard && piece == null && sharedScale && _mobile && !_duo &&
                 System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
                     !unit.OnBench && unit.Id is "don-gabriel" or "maitre-brumes"));
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
@@ -341,7 +349,12 @@ namespace RogueLikeGame.UI
                     if (sharedScale && piece != null)
                         fit = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / ((63 + 3) * 1.07f)));
                     if (piece == null)
-                        fit = crowded ? (_duo ? .52f : .65f) : Mathf.Max(fit, .9f);
+                    {
+                        // Sur huit files ou face à deux rangs pleins, garder les silhouettes dans leur couloir.
+                        if (_duo) fit = sharedScale ? .5f : .68f;
+                        else if (enemy && _currentEnemies.Length > 7) fit = _mobile ? .6f : .72f;
+                        else fit = crowded ? .65f : Mathf.Max(fit, .9f);
+                    }
                     if (id is "don-gabriel" or "maitre-brumes") fit *= 82f / 95; // 1,3 × 63 px
                     // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
                     if (gauges != null && parent.parent is RuneSlot tile)

@@ -1413,6 +1413,7 @@ namespace RogueLikeGame.UI
                         node.style.left = Length.Percent(spec.X * 100f);
                         node.style.top = Length.Percent(spec.Y * 100f);
                         node.style.width = Length.Percent(spec.Width * 100f);
+                        if (ui._mobile) node.style.minWidth = 45; // 44 px même au creux de la pulsation (× 0,985).
                         node.style.height = Length.Percent(spec.Height * 100f);
                         node.AddToClassList(StyleClass(spec.Style));
                         nodes[i, j] = node;

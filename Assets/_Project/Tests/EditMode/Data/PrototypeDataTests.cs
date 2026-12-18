@@ -154,7 +154,20 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
                 units.Add(unit.Id, definition);
             }
-            Assert.That(units.Count, Is.EqualTo(82)); // #188 · Trois épiques de plus.
+            Assert.That(units.Count, Is.EqualTo(85));
+            Assert.AreEqual(TargetRule.EnemyMelee, units["primas"].Ultimate.Targeting);
+            Assert.AreEqual(TargetRule.EnemyHighestAttack, units["kelemis"].Ultimate.Targeting);
+            var fracture = units["kelemis"].Ultimate.Effects[1];
+            Assert.AreEqual(EffectKind.ArmorBuff, fracture.Kind);
+            Assert.AreEqual(-1, fracture.StatAmount);
+            Assert.AreEqual(60, fracture.Flat);
+            Assert.AreEqual(TargetRule.EnemyFrontRow, units["gileon"].Ultimate.Targeting);
+            var slow = units["gileon"].Ultimate.Effects[1];
+            Assert.AreEqual(EffectKind.Slow, slow.Kind);
+            Assert.AreEqual(25, slow.Flat);
+            Assert.AreEqual(2, slow.Count);
+            CollectionAssert.Contains(CombatFamilies.Reflets, "gileon");
+            CollectionAssert.Contains(CombatFamilies.Labyrinthe, "kelemis");
             Assert.AreEqual(EffectKind.Heal, units["nerath"].Defensive.Effects[0].Kind);
             Assert.AreEqual(TargetRule.EnemyLowestHealth, units["nerath"].Ultimate.Targeting);
             Assert.AreEqual(TargetRule.EnemyColumn, units["ryujin"].Ultimate.Targeting);

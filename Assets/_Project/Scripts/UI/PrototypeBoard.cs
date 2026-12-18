@@ -249,10 +249,6 @@ namespace RogueLikeGame.UI
                 for (int c = i; c < columns; c += 5) yield return c;
         }
 
-        // positions.json, abscisses alliées. Le camp adverse est son miroir autour de x = 320.
-        private static readonly int[] FrontX = { 264, 269, 260, 265, 256 };
-        private static readonly int[] BackX = { 188, 190, 179, 182, 170 };
-
         private VisualElement Plateau(VisualElement parent, int columns, bool preparation = false)
         {
             _duo = columns > 5;
@@ -456,14 +452,14 @@ namespace RogueLikeGame.UI
                 int combatY = (_mobile ? 145 : 108) + CombatPitch * depth;
                 return new Vector2Int(enemy ? 640 - combatX : combatX, combatY);
             }
-            int x = (front ? FrontX : BackX)[depth], y = 136 + 40 * depth;
-            // Quinconce stable pendant les déplacements, même si le cavalier vient du banc.
-            if (!_duo && (enemy || State.Roster.Contains("don-gabriel") || State.Roster.Contains("maitre-brumes")))
+            int x, y;
+            // Même quinconce pour les deux camps, indépendant de la rotation et des déplacements.
+            if (!_duo)
             {
-                x = (front ? 260 : _mobile ? 187 : 170) + (depth % 2 == 0 ? 17 : -17);
-                if (!_mobile) y = 112 + 46 * depth;
+                x = (front ? 260 : _mobile ? 187 : 170) + (depth % 2 == 0 ? 18 : -18);
+                y = _mobile ? 136 + 40 * depth : 104 + 50 * depth;
             }
-            if (_duo)
+            else
             {
                 // Les huit files mobiles tiennent entre la réserve et les commandes.
                 x = _mobile ? (front ? 297 : 205) - 46 * lane : (front ? 278 : 166) - 48 * lane - 2 * depth;

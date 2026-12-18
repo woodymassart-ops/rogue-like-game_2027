@@ -144,7 +144,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             for (int hero = 0; hero < Heroes.Count; hero++)
             {
                 var engine = PrototypeManor.CreateEngine(_database, hero: hero);
-                for (ulong seed = 1; seed <= 48; seed++)
+                for (ulong seed = 1; seed <= 160; seed++)
                 {
                     var book = engine.Create(seed).Oaths;
                     Assert.IsTrue(book.Any(o => o.Affinity && o.Open));
@@ -193,19 +193,22 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var engine = PrototypeManor.CreateEngine(_database);
             var state = Enumerable.Range(1, 512).Select(seed => engine.Create((ulong)seed))
                 .First(s => !s.Roster.Contains("toltaak") && !s.Roster.Contains("seredon"));
-            string[] epics = { "eldrichter", "nerath", "ryujin" };
+            string[] epics = { "eldrichter", "gileon", "kelemis", "nerath", "primas", "ryujin" };
             var free = epics.First(state.Roster.Contains);
             Assert.IsTrue(engine.ShopPool(state).Contains(free));
             Assert.IsFalse(state.Oaths.Any(o => o.Id == free));
             Assert.IsTrue(engine.ValidateLoad(state).Success);
         }
 
+        [TestCase("primas", "auron", OathGoal.Eclipse)]
+        [TestCase("kelemis", "fab", OathGoal.Speed)]
+        [TestCase("gileon", "lysanne", OathGoal.Debuffs)]
         [TestCase("nerath", "dorchadas", OathGoal.Kills)]
         [TestCase("ryujin", "yunnah", OathGoal.Ultimates)]
         [TestCase("eldrichter", "fab", OathGoal.Shields)]
         public void EpicOathSharesThePartnersAffinity(string id, string partner, OathGoal goal)
         {
-            var engine = PrototypeManor.CreateEngine(_database, hero: 0, partner: Heroes.Index(partner));
+            var engine = PrototypeManor.CreateEngine(_database, hero: partner == "auron" ? 1 : 0, partner: Heroes.Index(partner));
             foreach (int players in new[] { 1, 2 })
             {
                 var state = Enumerable.Range(1, 128).Select(seed => engine.Create((ulong)seed, players))

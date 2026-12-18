@@ -1036,6 +1036,9 @@ namespace RogueLikeGame.UI
                 {
                     switch (combat.Units[_caster].Definition.Id)
                     {
+                        case "primas": impact = CmbHitCrit; pitch = 1.28f; break;
+                        case "kelemis": impact = CmbHitHeavy; pitch = .87f; break;
+                        case "gileon": impact = CmbHitShield; pitch = 1.42f; break;
                         case "nerath": impact = CmbHitCrit; pitch = .78f; break;
                         case "ryujin": impact = CmbHitHeavy; pitch = .72f; break;
                         case "eldrichter": impact = CmbHitShield; pitch = 1.17f; break;

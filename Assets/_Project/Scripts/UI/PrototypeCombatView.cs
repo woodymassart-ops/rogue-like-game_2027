@@ -450,8 +450,15 @@ namespace RogueLikeGame.UI
             var counters = State.Counters;
             int count = counters.Length > 0 ? (_mobile ? 3 : 4) : 6;
             while (_forecast.childCount > 1) _forecast.RemoveAt(_forecast.childCount - 1);
-            _forecast.EnableInClassList("orderClosed", !_options.ShowOrder && counters.Length == 0);
-            if (!_options.ShowOrder && counters.Length == 0) return;
+            bool closed = !_options.ShowOrder && counters.Length == 0;
+            _forecast.EnableInClassList("orderClosed", closed);
+            if (_mobile)
+            {
+                // Bouton à côté du round, frise dépliée sous les ressources.
+                _forecast.style.left = closed ? 228 : StyleKeyword.Null;
+                _forecast.style.top = closed ? 0 : 44;
+            }
+            if (closed) return;
             var turns = _options.ShowOrder ? _session.Run.Forecast(count, move) : null;
             bool ghost = move != null && turns != null && turns.Count > 0;
             if (turns != null && move != null && !ghost) turns = _session.Run.Forecast(count, null);

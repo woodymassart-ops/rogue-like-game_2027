@@ -1,3 +1,25 @@
+> #190 · Codex · relu par Claude · Fait (1.09.0)
+>
+> Suite 1.09 · En préparation solo PC, les poses de Don Gabriel et du Maître des brumes au premier plan empiétaient sur le bas de Dalleva. Pas vertical de 46 à 50 autour du même centre (204), échelle et deux seuils de 25 % inchangés. Les textures découpées à l’exécution par Motion.Load n’ont pas de nom. Le diagnostic utilise désormais l’identifiant du portrait (dalleva). Sur 182-serments PC 1080p, 1 235/7 649 en bas, puis maximum de 22,65 % en 90 prises supplémentaires.
+>
+> L’autoshot initialise le premier achat sans écrire dans PlayerPrefs. HUD mobile · espace pour soulever une offre, frise et alerte de Voile repositionnées ou compactées, deux commandes du menu sur une ligne, salles de 45 px minimum avant pulsation.
+>
+> 782/782 EditMode hors Unity. Autoshot complet sur copie du lecteur Windows avec UI recompilée, rendu hors écran en mémoire, sans export d’images. Sorties 0 jusqu’à 160-carte-xp. PC 720p/1080p · 234/224 captures, HUD mobile · 221/221. Sur 4 770 silhouettes, maximum de 12,50 % au total et 23,76 % en bas. Journaux Builds/full190/{suite1280,suite1920,suite1280-mobileHud,mob81920-mobileHud}. Reste à vérifier sur appareil tactile.
+>
+> Branche codex/189-190 · 18/12 · Primas, Kelemis et Gileon Aebald à 4 lueurs. Générateur et 12 assets avec métadonnées, base, familles existantes, six Éveils proposés, Serments, rotation, textes, portraits, effets et sons. Tests des deux touches conditionnelles, de la fracture et du ralentissement. Visuels fournis conservés.
+>
+> [Banc #180 face à la 1.08.0](docs/BALANCE.md) · 8 000 parties par version, graines 2001 à 4000. M0 solo +0,30 pt, duo +1,25 pt. M3 solo −0,15 pt, duo stable. Rotation visant quatre épiques au plus sous réserve des autres garanties. Aucun changement adverse. Vérifier l’accès de Kelemis sans Fab en duo.
+>
+> Suite de #189 · Contrôle des deux camps dès qu’un plateau est monté, y compris les poses d’impact et les invocations. Quinconce solo, échelles de préparation en duo et des rangs ennemis denses, passage de Don Gabriel à côté de ses cibles. Sur 184-duo PC 1080p, guerrier à 4,74 % au total et 9,02 % en bas. 4 674 silhouettes sur 585 captures avec unités, toutes sous 25 % sur les deux mesures. Hauteur d’Aurun validée.
+>
+> Passe initiale · 782/782 EditMode hors Unity, compilations Roslyn standard et MANOR_DEMO réussies. 20 icônes Manor distinctes. 16 JPEG 190-plateau, 190-primas, 190-kelemis et 190-gileon dans Builds/verify190/final* (720p et 1080p, HUD PC et mobile). Lecteur local avec données en mémoire et clips sur disque. Passe ciblée sur le plateau, les trois Ultimes et la boutique #190. Import, écoute et coop réelle à revoir dans Unity.
+
+> #189 · Codex · relu par Claude · Fait (1.09.0)
+>
+> Branche codex/189-190 · Scripts/UI · PrototypeShots mesure les pixels opaques masqués par l’ensemble des unités devant chaque case occupée, deux camps compris, sur 182/186/187/188-plateau. Seuil de 25 % sur la silhouette entière et sur sa moitié inférieure. Échec reproduit avant modification du rendu en 1.08 sur 188-plateau PC 1080p, Nerath à 14,63 % au total et 28,99 % en bas. Après correction, 4,97 % et 9,73 %. PrototypeBoard applique le quinconce existant à toutes les rotations solo en préparation. Cases et terrains partagent toujours CaseFeet. Échelles inchangées.
+>
+> 775/775 EditMode hors Unity. Roslyn complète et MANOR_DEMO OK. Lecteur local avec données en mémoire et visuels sur disque, 720p et 1080p, HUD PC et mobile, 156 silhouettes contrôlées sur 16 plateaux. Hauteur d’Aurun validée. JPEG et journaux dans Builds/verify189/final*. Hors périmètre, un essai du contrôle ennemi en duo a relevé 26,73 % sur un guerrier de 184-duo PC 1080p. Les contrôles #184 en duo restent centrés sur les alliés. À revoir sur appareil tactile.
+
 > #188 · Codex · relu par Claude · Fait (1.08.0)
 >
 > Branche codex/188-epiques · 18/12 · [Neuf fiches JDR et neuf anciennes en réserve](docs/design/roster-legendaires-epiques.md). E1 à E3 jouables pour 4 lueurs. Générateur, 12 assets et métadonnées, base, Reflets, six Éveils, Serments, rotation, textes, portraits de repli, effets, son, captures et tests. Sans Toltaak ni Seredon, la première nouvelle épique par identifiant est libre. Nom court d’Eldrichter sur le ruban de boutique.

@@ -147,6 +147,62 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(CombatReplay.Totals(events, 1), Is.EqualTo((0, 1, 10)));
         }
 
+        [TestCase(0, 1)]
+        [TestCase(1, 2)]
+        public void PrimasNeedsRemainingShieldForSecondHit(int shield, int hits)
+        {
+            var placements = new[]
+            {
+                new UnitPlacement(Unit("primas"), CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(Unit("golem-os"), CombatSide.Enemy, BoardRow.Front, 0)
+            };
+            var start = new CombatStartModifier(CombatSide.Player, BoardRow.Front, 0, shield, mana: 75);
+            var result = CombatSimulator.Run(new CombatSetup(placements, 22UL, _database.Settings.ToDefinition(), new[] { start }));
+            var cast = result.Events.First(e => e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate);
+            Assert.AreEqual("primas", result.Units[cast.Actor].Definition.Id);
+            Assert.AreEqual(hits, result.Events.Count(e => e.ActionIndex == cast.ActionIndex &&
+                e.Type == CombatEventType.Damage && e.Actor == cast.Actor));
+        }
+
+        [TestCase("kelemis")]
+        [TestCase("gileon")]
+        public void EpicDebuffsFollowDamageAndRespectRanks(string id)
+        {
+            var placements = new[]
+            {
+                new UnitPlacement(Unit(id), CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(Unit("golem-os"), CombatSide.Enemy, BoardRow.Front, 0),
+                new UnitPlacement(Unit("golem-os"), CombatSide.Enemy, BoardRow.Front, 1),
+                new UnitPlacement(Unit("golem-os"), CombatSide.Enemy, BoardRow.Back, 0)
+            };
+            var modifiers = new[]
+            {
+                new CombatStartModifier(CombatSide.Player, BoardRow.Front, 0, mana: 85, maxHealth: 200),
+                new CombatStartModifier(CombatSide.Enemy, BoardRow.Back, 0, attack: 3)
+            };
+            var events = CombatSimulator.Run(new CombatSetup(placements, 22UL, _database.Settings.ToDefinition(), modifiers)).Events;
+            var cast = events.First(e => e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate);
+            var effects = events.Where(e => e.ActionIndex == cast.ActionIndex && e.Actor == cast.Actor).ToList();
+            var targets = effects.Where(e => e.Type == CombatEventType.Damage).Select(e => e.Target).ToArray();
+            if (id == "kelemis")
+            {
+                CollectionAssert.AreEqual(new[] { 3 }, targets);
+                var fracture = effects.Single(e => e.Type == CombatEventType.StatChanged && e.Stat == UnitStat.Armor);
+                Assert.AreEqual(3, fracture.Target);
+                Assert.AreEqual(-1, fracture.Amount);
+                Assert.AreEqual(60, fracture.Value3);
+                Assert.Less(effects.FindIndex(e => e.Type == CombatEventType.Damage), effects.IndexOf(fracture));
+                return;
+            }
+            CollectionAssert.AreEqual(new[] { 1, 2 }, targets);
+            foreach (int target in targets)
+            {
+                var end = events.First(e => e.Type == CombatEventType.EffectEnded && e.Effect == EffectKind.Slow && e.Target == target);
+                Assert.AreEqual(2, events.Count(e => e.Type == CombatEventType.TurnStarted && e.Actor == target &&
+                    e.ActionIndex > cast.ActionIndex && e.ActionIndex <= end.ActionIndex));
+            }
+        }
+
         private UnitDefinition Unit(string id)
         {
             var data = _database.FindById(id) as UnitData;

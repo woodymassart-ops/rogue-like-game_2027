@@ -373,8 +373,9 @@ namespace RogueLikeGame.UI
             else if (LowVeil)
             {
                 var warning = Box(hud, "row hudChip");
-                Icon(warning, "Veil");
-                Text(warning, $"Voile bas · {State.Veil}", "gold");
+                if (!_mobile) Icon(warning, "Veil");
+                var alert = Text(warning, $"Voile bas · {State.Veil}", _mobile ? "gold center wrap" : "gold");
+                if (_mobile) alert.style.width = 56;
             }
             if (preparing && State.Rival != null && State.Round < _session.Run.Engine.FinalRound)
             {
@@ -990,6 +991,8 @@ namespace RogueLikeGame.UI
                 () => Send(Command.LevelUpOutpost(Me, State.Round)),
                 Preparation.Upgrade(Player.Lueurs, Player.UpgradeCost, Player.Rank, _session.Run.Engine.MaxRank), LockText());
             var row = Box(_shop, "row marketCards");
+            // Garder les 8 px libres au-dessus des cartes pour la levée de l’offre sélectionnée.
+            if (_mobile) row.style.alignSelf = Align.FlexEnd;
             _offerCards = new VisualElement[Player.Offers.Length];
             for (int i = 0; i < Player.Offers.Length; i++)
             {

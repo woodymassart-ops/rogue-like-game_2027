@@ -1472,3 +1472,55 @@ Chaque colonne compte des expéditions. « Acte II » compte les recrues déjà 
 | M3 duo | Eldrichter | 1045 | 1035 | 13 | 13 | 6 |
 
 Avec 7 à 14 déploiements par recrue et par mode en duo, le banc permet de vérifier la courbe globale. Les résultats individuels en duo restent trop rares pour classer les trois recrues. En playtest, vérifier surtout la première protection d’Eldrichter face aux équipes rapides.
+
+## #190 · Primas, Kelemis et Gileon Aebald · 18 décembre 2026 · Codex
+
+Le catalogue compte neuf épiques à 4 lueurs. Les valeurs des [fiches E4 à E6](design/roster-legendaires-epiques.md#e4--primas--primas) sont conservées. Les trois familles existaient déjà.
+
+| Recrue et famille | PV / ATQ / armure / vitesse / mana | Défense et Ultime à une étoile | Serment fixe ou affinité |
+|---|---|---|---|
+| Primas · Céleste | 74 / 8 / 1 / 5 / 75 | Garde royale donne 14 de bouclier pour 15 mana. La botte du Faucon inflige 24 en mêlée, puis 14 à la même cible vivante si Primas a encore du bouclier. | Déclencher Éclipse ou jouer Aurun |
+| Kelemis · Gardiens du Labyrinthe | 82 / 9 / 1 / 4 / 85 | Fer froid donne 16 de bouclier pour 20 mana. Frappe divine inflige 32 à l’ennemi à la plus forte attaque, puis lui retire 1 d’armure pendant 60 instants. | Gagner en moins de 40 actions ou jouer Fab |
+| Gileon Aebald · Reflets | 46 / 6 / 0 / 4 / 85 | Facette donne 12 de bouclier pour 15 mana. Les heures de verre infligent 16 au rang avant ennemi et ralentissent les survivants de 25 % pendant deux actions. | Appliquer 40 affaiblissements ou jouer Lysanne |
+
+### Éveils proposés
+
+Au premier Offensif, les bonus s’appliquent à toute l’équipe et les malus à tous les ennemis.
+
+- **Primas** · Ailes d’or donne 9 de bouclier pour préparer la seconde touche. Pointe vive donne 18 % de Hâte sur trois actions.
+- **Kelemis** · Fêlure applique une Marque de 20 % sur trois actions. Acier trempé donne 2 d’attaque pendant 160 instants.
+- **Gileon** · Heure suspendue ralentit de 20 % sur trois actions. Solstice rend 10 mana.
+
+### Banc #180 contre la 1.08.0
+
+Référence 4574aeb recalculée hors Unity. Chaque version joue les mêmes 2 000 graines par mode, de 2001 à 4000 incluses, sur 22 rounds. Bot Raisonnable, Rival 1, E0R3, progression neuve, Aurun seul ou avec Dagslys, 3 ou 10 reliques, sans Découverte ni retenue manuelle.
+
+| Mode | Victoires 1.08.0 | Victoires #190 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 742 (37,10 %) | 748 (37,40 %) | +0,30 |
+| M0 duo | 671 (33,55 %) | 696 (34,80 %) | +1,25 |
+| M3 solo | 393 (19,65 %) | 390 (19,50 %) | −0,15 |
+| M3 duo | 357 (17,85 %) | 357 (17,85 %) | 0,00 |
+
+Le premier essai donnait 713 victoires en M0 duo (+2,10 points). Donner la priorité au premier lot pour la place libre (714) ou garantir quatre épiques (722) accentuait l’écart. La rotation finale garde le minimum de trois et vise un maximum de quatre, sous réserve des garanties de familles et de la priorité de retrait des légendaires. Sur les 2 000 graines de chaque menace, 1 673 rotations solo et 1 557 rotations duo contiennent trois ou quatre épiques. Les autres en contiennent cinq à sept. Les douze places de rotation et la règle de l’épique libre de #188 restent inchangées. Aucun ennemi ni aucune vague n’a été modifié.
+
+### Recrutement par expédition
+
+« Accessible » compte les parties où la recrue est libre ou son Serment ouvert à la fin de la partie. « Acte II » mesure l’éligibilité à la première préparation de cet acte. La dernière colonne compte les victoires avec déploiement.
+
+| Mode | Recrue | Rotation | Accessible | Acte II | Achat | Déploiement | Victoires |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M0 solo | Primas | 788 | 788 | 788 | 76 | 76 | 34 |
+| M0 solo | Kelemis | 652 | 634 | 634 | 53 | 52 | 26 |
+| M0 solo | Gileon | 718 | 647 | 230 | 44 | 43 | 22 |
+| M0 duo | Primas | 835 | 835 | 835 | 7 | 7 | 4 |
+| M0 duo | Kelemis | 720 | 135 | 134 | 2 | 2 | 1 |
+| M0 duo | Gileon | 718 | 718 | 529 | 7 | 7 | 4 |
+| M3 solo | Primas | 788 | 788 | 779 | 67 | 67 | 14 |
+| M3 solo | Kelemis | 652 | 606 | 597 | 48 | 48 | 13 |
+| M3 solo | Gileon | 718 | 597 | 251 | 45 | 44 | 12 |
+| M3 duo | Primas | 835 | 835 | 833 | 7 | 7 | 3 |
+| M3 duo | Kelemis | 720 | 126 | 126 | 2 | 2 | 0 |
+| M3 duo | Gileon | 718 | 717 | 602 | 6 | 6 | 2 |
+
+Le banc valide la courbe globale à ±2 points. En duo, Kelemis n’est déployé que deux fois par mode. Vérifier en playtest l’accès à son Serment de vitesse sans Fab. Les effectifs en duo ne permettent pas de classer les trois recrues.

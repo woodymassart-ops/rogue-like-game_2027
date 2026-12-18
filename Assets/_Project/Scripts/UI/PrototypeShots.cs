@@ -323,37 +323,52 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private void CheckAllyVisibility(string shot)
+        private void CheckUnitVisibility(string shot)
         {
             var camp = _preparingBoard ? _allies : _allyCamp;
-            var sprites = camp.Query<Image>(className: "unitSprite").ToList();
-            int expected = State.Players.Sum(p => p.Units.Count(u => !u.OnBench));
-            if (sprites.Count != expected || expected < 2)
-                throw new InvalidOperationException($"{shot} · {sprites.Count}/{expected} alliés");
+            if (camp?.panel == null) return;
+            var sprites = camp.parent.Query<Image>(className: "unitSprite").ToList();
+            int expected = _preparingBoard
+                ? State.Players.Sum(p => p.Units.Count(u => !u.OnBench)) + _currentEnemies.Length
+                : _replay.Pieces.Where(p => !p.Dead || p.Dying).Select(p => (p.Side, p.Row, p.Column)).Distinct().Count();
+            if (sprites.Count != expected)
+                throw new InvalidOperationException($"{shot} · {sprites.Count}/{expected} unités");
 
             // Parcours du premier plan vers le fond. Un pixel couvert par deux voisins ne compte qu’une fois.
             var covered = new System.Collections.Generic.HashSet<Vector2Int>();
+            float scale = Screen.height / _session.Page.panel.visualTree.layout.height;
             for (int i = sprites.Count - 1; i >= 0; i--)
             {
                 var image = sprites[i];
                 var texture = (Texture2D)image.image;
+                // Le masque blanc d’impact conserve exactement l’alpha de la pose source.
+                if (!texture.isReadable) texture = _masks.First(pair => pair.Value == texture).Key;
                 var pixels = texture.GetPixels32();
                 var rect = image.worldBound;
-                var size = image.contentRect.size;
-                int total = 0, hidden = 0;
-                for (int y = Mathf.FloorToInt(rect.yMin); y < rect.yMax; y++)
-                for (int x = Mathf.FloorToInt(rect.xMin); x < rect.xMax; x++)
+                var content = image.contentRect;
+                var size = content.size;
+                float middle = Silhouette(texture).center.y;
+                int total = 0, hidden = 0, lower = 0, lowerHidden = 0;
+                for (int y = Mathf.FloorToInt(rect.yMin * scale); y < rect.yMax * scale; y++)
+                for (int x = Mathf.FloorToInt(rect.xMin * scale); x < rect.xMax * scale; x++)
                 {
-                    var local = image.WorldToLocal(new Vector2(x + .5f, y + .5f));
+                    var local = image.WorldToLocal(new Vector2(x + .5f, y + .5f) / scale) - content.position;
                     int u = Mathf.FloorToInt(local.x * texture.width / size.x);
                     int v = Mathf.FloorToInt(local.y * texture.height / size.y);
                     if (u < 0 || u >= texture.width || v < 0 || v >= texture.height ||
                         pixels[(texture.height - 1 - v) * texture.width + u].a < 32) continue;
                     total++;
-                    if (!covered.Add(new Vector2Int(x, y))) hidden++;
+                    bool masked = !covered.Add(new Vector2Int(x, y));
+                    if (masked) hidden++;
+                    if (texture.height - 1 - v < middle)
+                    {
+                        lower++;
+                        if (masked) lowerHidden++;
+                    }
                 }
-                if (total == 0 || hidden * 4 > total)
-                    throw new InvalidOperationException($"{shot} · allié {i} ({texture.name}) · {hidden}/{total} pixels masqués");
+                // Une tête volumineuse peut diluer le masquage des jambes sur le plateau.
+                if (total == 0 || hidden * 4 > total || lowerHidden * 4 > lower)
+                    throw new InvalidOperationException($"{shot} · unité {i} ({image.userData}) · {hidden}/{total} pixels masqués, dont {lowerHidden}/{lower} en bas");
             }
         }
 
@@ -745,17 +760,11 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
-                    if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "183-banc") CheckShopLayout();
-                    if (name is "146-plateau" or "167-glisser-cases" or "174-solo" or "174-duo")
-                        CheckAllyVisibility(name);
-                    if (name is "182-plateau" or "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo")
-                    {
-                        CheckAllyVisibility(name);
-                        CheckLegendaryHeights(name);
-                    }
-                    if (name is "185-pieds-libres" or "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo")
-                        CheckBareFeet(name);
-                    if (name == "183-banc") CheckLegendaryHeights(name);
+                    if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "190-plateau" or "183-banc") CheckShopLayout();
+                    bool legendary = name is "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo";
+                    CheckUnitVisibility(name);
+                    if (legendary || name is "182-plateau" or "183-banc") CheckLegendaryHeights(name);
+                    if (legendary || name == "185-pieds-libres") CheckBareFeet(name);
                     if (name == "02g-synergies")
                     {
                         var first = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers()).First();
@@ -1246,7 +1255,7 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
+                    if (name.StartsWith("190-", StringComparison.Ordinal) || name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
                         name.StartsWith("183-", StringComparison.Ordinal) || name.StartsWith("184-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
@@ -1281,6 +1290,7 @@ namespace RogueLikeGame.UI
             yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
             yield return LegendaryPlateau(Capture, "187-", "sourdent", "enversiere");
             yield return LegendaryPlateau(Capture, "188-", "nerath", "ryujin", "eldrichter");
+            yield return LegendaryPlateau(Capture, "190-", "primas", "gileon", "kelemis");
             yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);
@@ -1312,19 +1322,9 @@ namespace RogueLikeGame.UI
             Prepare();
             yield return Capture("30-pactes");
             CloseRelic();
-            bool hadPreference = PlayerPrefs.HasKey(TutorialKey);
-            int previous = PlayerPrefs.GetInt(TutorialKey);
-            try
-            {
-                PlayerPrefs.DeleteKey(TutorialKey);
-                CreateRun(ReferenceSeed);
-                Prepare();
-            }
-            finally
-            {
-                if (hadPreference) PlayerPrefs.SetInt(TutorialKey, previous);
-                else PlayerPrefs.DeleteKey(TutorialKey);
-            }
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Buy;
+            Prepare();
             yield return Capture("02a-peikko");
             yield return Capture("169-2-ui-lot2-tutoriel-premier-achat");
             _lesson = Lesson.Off;

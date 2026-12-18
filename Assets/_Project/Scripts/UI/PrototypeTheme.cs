@@ -559,8 +559,10 @@ namespace RogueLikeGame.UI
             var resume = Click(menu, "Reprendre la partie", Resume, "primary");
             menu.schedule.Execute(resume.Focus);
             Click(menu, T("ui.title.options"), () => OpenOptions(false), "choice").name = "options";
-            Click(menu, "Cette expédition", RosterSheet, "choice");
-            Click(menu, "État de la partie", () =>
+            var info = _mobile ? Box(menu, "row") : menu;
+            string infoStyle = _mobile ? "choice grow" : "choice";
+            Click(info, "Cette expédition", RosterSheet, infoStyle);
+            Click(info, "État de la partie", () =>
             {
                 var options = MenuPanel(PreparationMenu);
                 Text(options, "Fiche · clic droit, appui long ou I sur une unité. Fermer avec Échap ou en touchant ailleurs.", "detail center wrap");
@@ -579,7 +581,7 @@ namespace RogueLikeGame.UI
                 if (_session.Run.Combat != null) Click(row, "Journal", LastCombat);
                 var back = Click(row, "Retour", PreparationMenu);
                 options.schedule.Execute(back.Focus);
-            }, "choice");
+            }, infoStyle);
             Click(menu, "Copier le billet", () => GUIUtility.systemCopyBuffer = State.Ticket.ToString(), "choice");
             SeedControls(menu);
             Click(menu, "Retour au menu principal", () => ConfirmMenu(
@@ -741,6 +743,7 @@ namespace RogueLikeGame.UI
                 else if (effect.Scope == EffectScope.FallenAllies) part += " à tous (+5 par allié tombé, hors invocations, deux maximum)";
                 else if (effect.Scope == EffectScope.DirectFront) part += " à l’allié juste devant";
                 else if (effect.Scope == EffectScope.OtherFront) part += " au reste du rang avant allié";
+                else if (effect.Scope == EffectScope.WhileShielded) part += " si le lanceur a encore un bouclier";
                 else if (effect.Scope == EffectScope.HalfMana)
                     part = effect.Kind == EffectKind.Damage ? part + " au plus fort ennemi (×2 à mi-jauge ou moins)" : "Mutisme 1 action si les dégâts sont doublés";
                 else if (skill.Targeting == TargetRule.EnemyRangedColumn && effect.Kind == EffectKind.Damage)
