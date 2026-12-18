@@ -14,25 +14,74 @@ namespace RogueLikeGame.Tests.EditMode.Data
     {
         public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive, Archetype }
 
-        [Test, Explicit("Contrôle #195 · 12 000 parties sur la même série de graines")]
+        private GameDatabase LoadManor()
+        {
+            var database = UnityEditor.AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/_Project/Data/Prototype/GameDatabase.asset");
+            Assert.That(database, Is.Not.Null);
+            Assert.That(database.Validate(), Is.Empty);
+            return PrototypeManor.WithLongEntries(database, _assets);
+        }
+
+        [Test]
+        public void HexCampaignsKeepFighting()
+        {
+            var db = LoadManor();
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            for (ulong seed = 1; seed <= 512; seed++)
+            {
+                int players = 1 + (int)(seed % 2);
+                new RunSimulation().Play(db, seed, Bot.Raisonnable, rival: rival, players: players, threat: (int)(seed / 2 % 6),
+                    retryVariant: 3, relicPool: players == 1 ? 3 : 10, observeCombat: result =>
+                    {
+                        // Une limite en tics est normale en cas de duel serré. Le plafond en actions est un garde-fou.
+                        if (result.ActionCount >= CombatSettings.Default.MaxActions)
+                            Assert.Fail($"Graine {seed}, {players} J, plafond d’actions atteint");
+                        int lastHit = 0;
+                        var moves = new (HexCoord? last, HexCoord? previous, int repeats)[result.Units.Count];
+                        foreach (var e in result.Events)
+                        {
+                            if (e.Type == CombatEventType.Damage && e.Actor >= 0) lastHit = e.ActionIndex;
+                            if (e.Type == CombatEventType.UnitMoved)
+                            {
+                                var move = moves[e.Actor];
+                                int repeats = move.previous?.Distance(e.Hex) == 0 ? move.repeats + 1 : 0;
+                                if (repeats >= 4) Assert.Fail($"Graine {seed}, acteur {e.Actor} en boucle au tic {e.Time}");
+                                moves[e.Actor] = (e.Hex, move.last, repeats);
+                            }
+                            else if (e.Type == CombatEventType.SkillUsed) moves[e.Actor] = default;
+                            if (e.ActionIndex - lastHit > 60)
+                                Assert.Fail($"Graine {seed}, {players} J, action {e.ActionIndex}, dernier coup {lastHit}, fin {result.EndReason}");
+                        }
+                    });
+            }
+        }
+
+        [Test, Explicit("Contrôle #199 · 12 000 parties sur la même série de graines")]
         public void HexArenaWinRates()
         {
-            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var db = LoadManor();
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
             var tree = HeroTree.WithChoices(4, 1, 1, 1, 1);
             tree.DomainLevel = CampProfile.DomainMax;
             for (int threat = 0; threat <= 5; threat++)
             for (int players = 1; players <= 2; players++)
             {
-                int wins = 0;
+                int wins = 0, fights = 0, timedOut = 0;
+                long ticks = 0;
                 for (ulong seed = 10001; seed <= 11000; seed++)
                 {
                     var state = new RunSimulation().Play(db, seed, Bot.Raisonnable, rival: rival,
-                        players: players, threat: threat, tree: tree, retryVariant: 3, relicPool: players == 1 ? 3 : 10);
+                        players: players, threat: threat, tree: tree, retryVariant: 3, relicPool: players == 1 ? 3 : 10,
+                        observeCombat: result =>
+                        {
+                            fights++;
+                            ticks += result.EndTime;
+                            if (result.EndReason == CombatEndReason.TimeLimit) timedOut++;
+                        });
                     if (state.Phase == RunPhase.Won) wins++;
                 }
-                Console.WriteLine($"M{threat} · {players} J · {wins}/1000");
-                if (threat == 0) Assert.That(wins, Is.InRange(players == 1 ? 480 : 450, 600));
+                Console.WriteLine($"M{threat} · {players} J · {wins}/1000 · {fights} combats · {ticks / (double)fights:F1} tics · {timedOut} limites");
+                if (threat == 0) Assert.That(wins, Is.InRange(500, 580));
                 if (players == 1 && threat == 4) Assert.That(wins, Is.InRange(180, 300));
                 if (players == 1 && threat == 5) Assert.That(wins, Is.InRange(120, 220));
             }

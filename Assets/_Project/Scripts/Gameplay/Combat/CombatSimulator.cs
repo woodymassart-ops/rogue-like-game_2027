@@ -42,6 +42,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private readonly Pcg32 _critRandom;
 
         private int _actionIndex;
+        private int _pursuitActions;
         private long _time;
         private long _lastActionTime = -1;
         private CombatSide _lastActingSide = CombatSide.Enemy;
@@ -428,13 +429,16 @@ namespace RogueLikeGame.Gameplay.Combat
                     actor.NextActionTime = Math.Max(_time + Floor(actor), actor.NextActionTime - actor.Recovery);
                 var skill = PassageSkill(actor, actor.Offensive);
                 var targets = new List<CombatUnit>();
-                Targeting.Select(skill, actor, _units, targets, _time);
+                // Après deux tentatives par combattant sans contact, rompre les poursuites croisées.
+                bool breakPursuit = _pursuitActions >= 2 * _units.Count;
+                Targeting.Select(skill, actor, _units, targets, _time, !charmed && breakPursuit);
                 if (targets.Count > 0 && (targets[0].Side == actor.Side) == charmed &&
                     actor.Hex.Distance(targets[0].Hex) > definition.Range)
                 {
                     int cost = ClampToInt(Delay(actor, 60, definition.Speed, SpeedPercent(actor)));
                     actor.NextActionTime = _time + cost;
-                    if (_board.Step(actor, targets[0]))
+                    _pursuitActions++;
+                    if (_board.Step(actor, targets[0], breakPursuit))
                     {
                         Emit(CombatEventType.UnitMoved, actor.Id, targets[0].Id, actor.Hex.Q, actor.Hex.R, cost);
                         EnterTile(actor);
@@ -442,6 +446,9 @@ namespace RogueLikeGame.Gameplay.Combat
                     }
                     return;
                 }
+                actor.PreviousStep = null;
+                actor.Reversals = 0;
+                if (targets.Count > 0 && targets[0].Side != actor.Side) _pursuitActions = 0;
                 if (skill != actor.Offensive) actor.Passage = false;
                 CastSkill(actor, skill, SkillSlot.Offensive, targets);
                 if (actor.IsAlive && !actor.TourneeServed && FamilyActive(CombatFamilies.Chope, actor.Side) && !actor.IsSummon &&

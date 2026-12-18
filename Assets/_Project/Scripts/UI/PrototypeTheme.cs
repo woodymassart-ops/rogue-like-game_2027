@@ -909,7 +909,7 @@ namespace RogueLikeGame.UI
                     Tag(ElementName(unit.Element), icon: unit.Element.ToString());
                 if (data != null && data.Cost > 0) Tag("◆ " + UiText.Name("ui.shop.rarity." + data.Cost, new string('◆', data.Cost)), rarity: data.Cost);
                 var range = UiText.AttackRange(unit.Offensive.Targeting);
-                Tag(range.Label, range.Glyph);
+                Tag($"{range.Label} · Portée {unit.Range}", range.Glyph);
                 var row = unit.PreferredRow ?? data?.RecommendedRow;
                 if (row.HasValue)
                 {

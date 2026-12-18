@@ -822,3 +822,11 @@ Pour l’intégration, inclure docs/design/combat-phase-2.md dans le commit. Le 
 Suite #198 · PrototypeCombatTests complète désormais la base sérialisée avec PrototypeManor.WithLongEntries comme le jeu, puis libère les objets temporaires. Assertions inchangées. L’exécuteur local (Builds/stub159.cs, ignoré par Git) suit les GUID de GameDatabase.asset via les .meta pour sélectionner les entrées initiales. Il génère encore les définitions en mémoire. Les trois échecs Unity ont été reproduits avant correction (850/853), puis 853/853 réussis. Compilation de la classe avec les assemblies Unity réussie. EditMode à revalider dans Unity, arrêt avant les tests faute de connexion au serveur UPM local (Builds/verify198/EditMode.log).
 
 #198 · Codex · relu par Claude · Fait (1.16.0)
+
+18/12 · codex/199-ia-tuto · [Lot 3](docs/design/combat-phase-2.md) · Gameplay/Combat, Run/Rival, UI, Tests/EditMode. Placement selon les portées et la dalle, correction des allers-retours de Haraald en duo R22 (graine 101), leçons et infobulles. Revoir les départages au centre et les deux empreintes mises à jour dans RivalTests.
+
+12 000 parties M0–M5, 169 651 combats. M0 à 53,1 % solo et 52,2 % duo après renfort allié sur la revanche finale. [Mesures et limites](docs/BALANCE.md). 857/857 EditMode hors Unity, dont 512 graines de progression. Base du Manoir lue depuis les .asset selon leurs GUID puis complétée par WithLongEntries. Sept empreintes du Manoir inchangées. Compilation EditMode avec les références Unity réussie. Exécution dans l’éditeur, tactile physique et réseau réel à confirmer selon le [plan QA](docs/QA/plans/199-combat-hexagonal.md).
+
+Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. Contrôles #196 et #197 verts, 28 contacts sans chevauchement. Captures 199-tutoriel-rangs et 199-tutoriel-apercu dans Builds/verify199/lot3-{1280,1920}[-mobileHud].
+
+#199 · Codex · relu par Claude · Fait (1.17.0)

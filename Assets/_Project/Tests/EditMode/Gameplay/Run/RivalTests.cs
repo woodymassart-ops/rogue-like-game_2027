@@ -1017,6 +1017,26 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 ultimate: new SkillDefinition("Sort", SkillTrigger.ManaFull, TargetRule.EnemyMelee,
                     new[] { SkillEffect.Damage(100) }));
 
+        [TestCase(1, 0, 3, 3)]
+        [TestCase(2, 5, 5, 4)]
+        public void ShortRangeFrontContestsSafeCenterWithinItsSeat(int players, int start, int x, int line)
+        {
+            var wave = new[]
+            {
+                new UnitPlacement(new UnitDefinition("tir", "Tir", Race.None, Element.None, 30, 8, 5, range: 4),
+                    CombatSide.Enemy, BoardRow.Back, start),
+                new UnitPlacement(new UnitDefinition("mur", "Mur", Race.None, Element.None, 80, 5, 5, range: 1),
+                    CombatSide.Enemy, BoardRow.Front, start)
+            };
+            UnitPlacement[] Place(TerrainKind kind) => Arrange(wave, Array.Empty<TerrainCell>(),
+                center: new TerrainCell(CombatSide.Player, BoardRow.Front, -1, kind, HexCoord.At(x, line)), players: players);
+            var safe = Place(TerrainKind.Spring);
+            Assert.AreEqual(start, safe[0].Column);
+            Assert.AreEqual(BoardRow.Back, safe[0].Row);
+            Assert.That(safe[1].Column, Is.InRange(start + 2, start + 4));
+            Assert.AreEqual(start, Place(TerrainKind.Thorns)[1].Column);
+        }
+
         [TestCase(TerrainKind.Thorns)]
         [TestCase(TerrainKind.Embers)]
         [TestCase(TerrainKind.Frost)]
@@ -1159,6 +1179,17 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Assert.IsTrue(cells.Skip(1).All(c => c.Stars <= e.Plan[s.Round].RivalMaxStars));
                 Assert.IsTrue(s.Rival.Sides[0].Army.Units.All(u => u.Stars <= e.Plan[s.Rival.Advanced].RivalMaxStars));
             }
+        }
+
+        [Test]
+        public void RivalUsesActualRangeAndCoversTheScoutedShooter()
+        {
+            var units = new List<RunUnit> { new RunUnit { Id = "archer" }, new RunUnit { Id = "pion" } };
+            var scout = new ScoutReport { RangedThreat = 1 };
+            RivalPlacement.Place(units, RunPlan.Long22[10], scout, new Pcg32(1, 0),
+                lookup: id => new UnitDefinition(id, id, Race.None, Element.None, 30, 5, 5, range: id == "archer" ? 2 : 4));
+            Assert.AreEqual((BoardRow.Front, 1), (units[0].Row, units[0].Column));
+            Assert.AreEqual(BoardRow.Back, units[1].Row);
         }
 
         [Test]
@@ -1316,7 +1347,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 ulong[] fingerprints =
                 {
                     1471734497268450455UL, 969869239921087221UL, 710672238870721812UL,
-                    6076349789165845253UL, 5515338412367629296UL, 6253833692934547083UL,
+                    6076349789165845253UL, 11482935721135135118UL, 11035492346377362813UL,
                     rounds == 7 ? 13948756389210418397UL : 13908231866745774595UL // #176 : seul le mini-boss du parcours long change.
                 };
                 s.Version = 4;

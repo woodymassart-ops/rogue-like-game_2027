@@ -51,7 +51,12 @@ namespace RogueLikeGame.UI
                 };
             if (_lesson == Lesson.Place && _session.Selected?.OnBench != true) message = T("tuto.place.select");
             if (_lesson == Lesson.Timeline) message = "La barre dorée se remplit avant chaque action. Tu peux retenir une Ultime.";
-            Text(copy, "Peikko · " + message, "detail");
+            if (_lesson == Lesson.Ranks || _lesson == Lesson.Preview)
+            {
+                var hint = Text(copy, message, "detail");
+                hint.style.fontSize = 14;
+            }
+            else Text(copy, "Peikko · " + message, "detail");
             Click(line, T("ui.skip"), () =>
             {
                 bool preparing = _lesson < Lesson.Timeline;

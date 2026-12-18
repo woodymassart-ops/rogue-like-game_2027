@@ -19,10 +19,8 @@ namespace RogueLikeGame.Gameplay.Run
             if (round == state.Round) return PlaceEnemies(state, wave);
             if (state.Rival == null || round != state.Round + 1) return wave;
             int index = door ?? state.Rival.SelectedDoor;
-            var counters = PreviewCounters(state, index);
-            var terrain = TerrainCell.Draw(state.Seed, round, index, Map(state)[round].Doors[index],
-                ColumnsPerPlayer * state.Players.Length, counters, state.Discovery && Plan[round].Act == 1);
-            return PlaceWave(wave, terrain);
+            var terrain = PreviewTerrain(state, index);
+            return PlaceWave(wave, terrain, CenterFor(state, round, index, terrain), state.Players.Length);
         }
 
         private RunEnemy[] RawWave(RunState state, int round, Func<string,UnitDefinition> lookup, int? door)

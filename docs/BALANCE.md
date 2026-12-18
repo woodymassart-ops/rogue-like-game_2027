@@ -1,5 +1,24 @@
 # BALANCE — Chiffrage du prototype
 
+## #199 · Placement hexagonal et revanche · 18 décembre 2026 · Codex
+
+**M0 atteint la cible de 50 à 58 % dans les deux modes.** Le solo passe de 49,1 à 53,1 % et le duo de 46,9 à 52,2 %. La comparaison avec #198 inclut les changements de placement, de poursuite et de chargement des données.
+
+RunSimulation, 12 000 parties hors Unity. Chaque cellule de victoire porte sur les graines 10 001 à 11 000, avec une partie par graine. Même profil que #198, bot raisonnable, 22 manches, Rival 1, E0R3, domaine 7, quatre talents option 1, hors Découverte, Aurun seul ou avec Dagslys, réserve de 3 ou 10 reliques. La base initiale suit les références de GameDatabase.asset, puis PrototypeManor.WithLongEntries complète le catalogue comme au démarrage du jeu.
+
+| Menace | Victoires solo | Victoires duo | Tics moyens solo / duo | Fins à la limite solo / duo |
+|---|---:|---:|---:|---:|
+| M0 | 531 (53,1 %) | 522 (52,2 %) | 325,5 / 317,8 | 814 / 678 |
+| M1 | 468 (46,8 %) | 480 (48,0 %) | 325,3 / 316,8 | 835 / 668 |
+| M2 | 347 (34,7 %) | 396 (39,6 %) | 339,6 / 331,6 | 1 129 / 949 |
+| M3 | 271 (27,1 %) | 322 (32,2 %) | 336,6 / 329,3 | 993 / 895 |
+| M4 | 197 (19,7 %) | 253 (25,3 %) | 339,3 / 335,3 | 854 / 919 |
+| M5 | 158 (15,8 %) | 168 (16,8 %) | 340,9 / 339,0 | 924 / 1 348 |
+
+Les durées et limites comptent chaque combat joué, revanches comprises. Sur 169 651 combats, 11 006 atteignent la limite prévue par les règles (6,5 %). Aucun intervalle supérieur à 60 actions sans événement de dégâts attribué à une unité. Le duo M5 mérite un suivi avec 1 348 limites sur 15 024 combats (9,0 %).
+
+**Réglage retenu.** Le premier essai à +40 % en solo et +10 % en duo sur la revanche R22 donnait 49,9 % et 49,3 % en M0. Pour M0 uniquement, cette revanche donne désormais aux alliés +50 % en solo et +14 % en duo. M1–M5 gardent +40 % et +10 %. Ces bonus s’appliquent aux PV et à l’attaque de base de chaque héros et recrue déployés, arrondis par défaut. Le bonus solo de 6 % de R8 au premier R22 reste inchangé. Aucun changement de statistiques, de budget ou de renfort des ennemis. Cette mesure cible les joueurs qui atteignent la revanche finale. Elle ne mesure pas la difficulté du premier parcours Découverte.
+
 ## #198 · Terrains dynamiques · 18 décembre 2026 · Codex
 
 12 000 parties de 22 manches avec `RunSimulation.Play` hors Unity. Pour chaque ligne et chaque mode, les graines 10 001 à 11 000 donnent 1 000 observations. Même protocole que #195, bot raisonnable, Rival 1, E0R3, hors Découverte, domaine 7 et quatre talents option 1, Aurun seul ou avec Dagslys, réserve de 3 ou 10 reliques. Le test explicite `HexArenaWinRates` contrôle les quatre intervalles documentés.

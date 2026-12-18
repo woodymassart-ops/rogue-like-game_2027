@@ -35,7 +35,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         internal static void Select(SkillDefinition skill, CombatUnit caster, List<CombatUnit> units, List<CombatUnit> result,
-            long now)
+            long now, bool breakPursuit = false)
         {
             TargetRule rule = skill.Targeting;
             CombatSide ally = caster.Side;
@@ -66,7 +66,10 @@ namespace RogueLikeGame.Gameplay.Combat
                 case TargetRule.EnemyIsolated:
                 case TargetRule.EnemyHighestAttack:
                 case TargetRule.EnemyBackRowLowestHealth:
-                    AddIfFound(result, SingleFoe(rule, caster, units, enemy, now));
+                    primary = SingleFoe(rule, caster, units, enemy, now);
+                    if (breakPursuit && primary != null && caster.Hex.Distance(primary.Hex) > caster.Definition.Range)
+                        primary = SingleFoe(TargetRule.EnemyMelee, caster, units, enemy, now);
+                    AddIfFound(result, primary);
                     break;
 
                 case TargetRule.EnemyFrontOnly:

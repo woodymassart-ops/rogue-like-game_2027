@@ -109,7 +109,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         // #134. Un siège à la fois. Les égalités suivent l'ordre stable des porteurs.
         public static UnitPlacement[] Arrange(UnitPlacement[] units, TerrainCell[] terrain,
-            UnitPlacement[] visible = null, bool anticipate = false)
+            UnitPlacement[] visible = null, bool anticipate = false, TerrainCell center = default, int players = 1)
         {
             var result = (UnitPlacement[])units.Clone();
             const int width = ColumnsPerPlayer;
@@ -158,6 +158,23 @@ namespace RogueLikeGame.Gameplay.Run
                         Assign(free.OrderByDescending(i => Toughness(units[i].Definition)).First(), threat.Column - start);
                 }
 
+                // Un avant dispute la dalle. Préserver les bonus et le contre déjà attribués.
+                if (center.Hex is HexCoord tile && (players == 1 || tile.R / 3 == group.Key))
+                {
+                    bool hazard = center.Kind is TerrainKind.Frost or TerrainKind.Thorns or TerrainKind.Embers;
+                    int Distance(int col) => CombatBoard.Home(side, BoardRow.Front, col, width * players).Distance(tile);
+                    int runner = free.Where(i => result[i].Row == BoardRow.Front && result[i].Definition.Range <= 2)
+                        .OrderBy(i => result[i].Definition.Range).ThenByDescending(i => Benefit(result[i].Definition, center.Kind))
+                        .DefaultIfEmpty(-1).First();
+                    if (runner >= 0)
+                    {
+                        int slot = Enumerable.Range(start, width).Where(col => !blocked[col - start])
+                            .OrderBy(col => hazard ? -Math.Min(2, Distance(col)) : Distance(col))
+                            .ThenBy(col => col != result[runner].Column).DefaultIfEmpty(-1).First();
+                        if (slot >= 0) Assign(runner, slot - start);
+                    }
+                }
+
                 // Après les échanges, vider les cases nocives en conservant si possible le rang.
                 foreach (int i in free.ToArray())
                 {
@@ -192,9 +209,22 @@ namespace RogueLikeGame.Gameplay.Run
             return families * 100 + (u.Ultimate != null ? 10 : 0) + u.Speed;
         }
 
+        private static TerrainCell CenterFor(RunState state, int round, int door, TerrainCell[] terrain)
+        {
+            // Flux isolé, sans modifier le tirage des cases de préparation.
+            var center = new RogueLikeGame.Gameplay.Random.Pcg32(state.Seed, 0)
+                .Fork(FormattableString.Invariant($"center/{round}/{door}"));
+            int x = state.Players.Length + 1 + center.NextInt(2);
+            var theme = terrain[center.NextInt(terrain.Length)].Kind;
+            return new TerrainCell(CombatSide.Player, BoardRow.Front, -1,
+                theme == TerrainKind.Rune ? TerrainKind.Altar : theme, HexCoord.At(x, 1 + center.NextInt(state.Players.Length + 2)));
+        }
+
         public RunEnemy[] PlaceEnemies(RunState state, IEnumerable<RunEnemy> wave)
         {
-            return PlaceWave(wave, TerrainFor(state), VisibleOpponents(state), state.Rival != null && state.Threat >= 3);
+            var terrain = TerrainFor(state);
+            return PlaceWave(wave, terrain, CenterFor(state, state.Round, state.CurrentRoom, terrain),
+                state.Players.Length, VisibleOpponents(state), state.Rival != null && state.Threat >= 3);
         }
 
         private UnitPlacement[] VisibleOpponents(RunState state)
@@ -206,10 +236,11 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         private static RunEnemy[] PlaceWave(IEnumerable<RunEnemy> wave, TerrainCell[] terrain,
+            TerrainCell center, int players,
             UnitPlacement[] visible = null, bool anticipate = false)
         {
             var enemies = wave.ToArray();
-            var cells = Arrange(enemies.Select(e => e.Placement).ToArray(), terrain, visible, anticipate);
+            var cells = Arrange(enemies.Select(e => e.Placement).ToArray(), terrain, visible, anticipate, center, players);
             for (int i = 0; i < enemies.Length; i++)
             {
                 var e = enemies[i];
@@ -337,7 +368,9 @@ namespace RogueLikeGame.Gameplay.Run
             bool finalRetry = state.Round == 22 && state.Attempt > 0;
             if (finalRetry || state.Round >= 8 && state.Players.Length == 1)
             {
-                int boost = state.Players.Length == 2 ? 7 : finalRetry ? 34 : 6;
+                int boost = !finalRetry ? 6 : state.Players.Length == 2
+                    ? (state.Threat == 0 ? 14 : 10)
+                    : (state.Threat == 0 ? 50 : 40);
                 foreach (var ally in placements)
                     modifiers.Add(new CombatStartModifier(ally.Side, ally.Row, ally.Column,
                         maxHealth: ally.Definition.MaxHealth * boost / 100, attack: ally.Definition.Attack * boost / 100));
@@ -395,13 +428,7 @@ namespace RogueLikeGame.Gameplay.Run
                     foreach (var hero in player.Units)
                         if (hero.Hero && !hero.OnBench)
                             setup.Holds[(hero.Row, hero.Column)] = player.HoldFrom;
-            // Flux isolé, sans modifier le tirage des cases de préparation.
-            var center = new RogueLikeGame.Gameplay.Random.Pcg32(state.Seed, 0)
-                .Fork(FormattableString.Invariant($"center/{state.Round}/{state.CurrentRoom}"));
-            int x = state.Players.Length + 1 + center.NextInt(2);
-            var theme = terrain[center.NextInt(terrain.Length)].Kind;
-            setup.Center = new TerrainCell(CombatSide.Player, BoardRow.Front, -1,
-                theme == TerrainKind.Rune ? TerrainKind.Altar : theme, HexCoord.At(x, 1 + center.NextInt(state.Players.Length + 2)));
+            setup.Center = CenterFor(state, state.Round, state.CurrentRoom, terrain);
             if (state.RelicPool > 0)
             {
                 setup.Relics = state.Players.Select(p => p.ExpeditionRelics.ToArray()).ToArray();

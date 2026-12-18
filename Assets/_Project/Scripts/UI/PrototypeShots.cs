@@ -919,6 +919,12 @@ namespace RogueLikeGame.UI
                         if (first.StonePoints > 0 && !_tip.Query<Label>().ToList().Any(l => l.text == first.Contribution))
                             throw new InvalidOperationException("Contribution des pierres absente.");
                     }
+                    if (name.StartsWith("199-tutoriel-") && !_banner.Query<Label>().ToList().Any(l =>
+                        !l.isElided && l.text.Contains(name.EndsWith("rangs") ? "portée" : "dalle") &&
+                        l.worldBound.yMax <= _banner.worldBound.yMax + 1 &&
+                        l.MeasureTextSize(l.text, l.contentRect.width, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined).y <=
+                        l.MeasureTextSize("Ag\nAg", 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y + 1))
+                        throw new InvalidOperationException("Consigne hexagonale absente ou tronquée.");
                     if (name.EndsWith("tutoriel-premier-achat") && !_banner.Query<Label>().ToList()
                         .Any(l => !l.isElided && l.text.Contains(UiText.T(_mobile ? "tuto.touch.buy" : "tuto.01.buy"))))
                         throw new InvalidOperationException("Consigne du premier achat absente.");
@@ -1492,6 +1498,14 @@ namespace RogueLikeGame.UI
             Prepare();
             yield return Capture("02a-peikko");
             yield return Capture("169-2-ui-lot2-tutoriel-premier-achat");
+            GiveUnit("brok", false, BoardRow.Front, 2);
+            _lesson = Lesson.Ranks;
+            Prepare();
+            yield return Capture("199-tutoriel-rangs");
+            _lesson = Lesson.Preview;
+            Prepare();
+            yield return Capture("199-tutoriel-apercu");
+            CreateRun(ReferenceSeed);
             _lesson = Lesson.Off;
             Prepare();
             yield return Capture("02-preparation");

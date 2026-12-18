@@ -79,11 +79,13 @@ namespace RogueLikeGame.Gameplay.Combat
             return NearestFree(fallback, side, true);
         }
 
-        public HexCoord Home(CombatSide side, BoardRow row, int column)
+        public HexCoord Home(CombatSide side, BoardRow row, int column) => Home(side, row, column, Columns);
+
+        internal static HexCoord Home(CombatSide side, BoardRow row, int column, int columns)
         {
             int x = row == BoardRow.Front ? 1 : 0;
-            if (side == CombatSide.Enemy) x = Width - 1 - x;
-            return HexCoord.At(x, Columns == 10 ? column / 5 * 3 + column % 5 / 2 : column);
+            if (side == CombatSide.Enemy) x = (columns == 10 ? 7 : 5) - x;
+            return HexCoord.At(x, columns == 10 ? column / 5 * 3 + column % 5 / 2 : column);
         }
 
         private HexCoord Deployment(CombatUnit unit)
@@ -110,7 +112,7 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         // BFS en ordre fixe. Le premier pas est réservé immédiatement, même à tic égal.
-        public bool Step(CombatUnit actor, CombatUnit target)
+        public bool Step(CombatUnit actor, CombatUnit target, bool breakPursuit)
         {
             System.Array.Clear(_seen, 0, _seen.Length);
             var origin = actor.Hex;
@@ -124,10 +126,16 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     var next = new HexCoord(cell.Q + dir.Q, cell.R + dir.R);
                     if (!Free(next) || _seen[next.X, next.R]) continue;
+                    // Après un aller-retour répété, chercher une autre sortie. Autoriser le retour
+                    // si ce pas suffit à attaquer ou si le combat entier manque de contact.
+                    if (!breakPursuit && head == 0 && actor.Reversals >= 2 && actor.PreviousStep?.Distance(next) == 0 &&
+                        next.Distance(target.Hex) > actor.Definition.Range) continue;
                     var first = head == 0 ? next : _first[cell.X, cell.R];
                     if (next.Distance(target.Hex) <= actor.Definition.Range)
                     {
                         _arena[origin.X, origin.R] = null;
+                        actor.Reversals = actor.PreviousStep?.Distance(first) == 0 ? actor.Reversals + 1 : 0;
+                        actor.PreviousStep = origin;
                         Occupy(actor, first);
                         return true;
                     }

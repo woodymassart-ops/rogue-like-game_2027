@@ -1,5 +1,23 @@
 # Combat dynamique — Phase 2 : plateau, animations et interface
 
+## Lot 3 · #199 · 18 décembre 2026 · Codex
+
+### Placement et déplacement
+
+Le Rival repère le tireur de portée 3 ou 4 au meilleur produit attaque équipée × vitesse par siège. Quand ses priorités de protection ou de cible fragile ne donnent aucune place, il aligne un combattant de courte portée face à cette menace. La portée effective décide du rang préféré, 1–2 devant et 3–4 derrière. Les erreurs prévues par la difficulté et la réservation du chef restent actives.
+
+L’aperçu de la prochaine porte du Rival et la préparation tirent la dalle avec le même calcul que le combat. Après les terrains de départ et les contres, un avant disponible de portée 1 ou 2 privilégie le départ le plus proche de la dalle utile. La portée la plus courte prime, puis le bénéfice du terrain. Face au Givre, aux Ronces ou aux Braises, il préfère partir à deux hexagones ou plus. Les égalités favorisent sa place actuelle. En duo, seul le siège de la ligne concernée réagit. La distance utilise la projection initiale, avant résolution des collisions et déplacements. Le placement ne garantit donc pas la conquête.
+
+Après deux demi-tours successifs, le parcours en largeur cherche une autre sortie, sauf si revenir met la cible à portée. Après deux tentatives de poursuite par combattant au total sans Offensif adverse au contact, la recherche autorise à nouveau toutes les sorties. Les Offensifs monocibles hors de portée cherchent alors l’ennemi le plus proche en respectant provocation, furtivité et charme. Les coûts en tics, vagues du Silence et limites de durée restent inchangés.
+
+### Aides et vérification
+
+Les leçons Avant/Arrière et Aperçu tiennent sur deux lignes. La bulle courte indique la portée en hexagones, la fiche et la boutique indiquent sa valeur. Le tutoriel garde ses gestes de sélection et d’inspection. Les captures 199-tutoriel-rangs et 199-tutoriel-apercu contrôlent la présence et la hauteur des textes.
+
+HexCampaignsKeepFighting joue 512 graines, en alternant solo et duo sur M0–M5. Il détecte le plafond d’actions, les séquences de plus de 60 actions sans dégâts d’un combattant et les allers-retours répétés sans compétence. La graine 101 en duo reproduisait le cas de Haraald face à deux cibles en R22. Les empreintes de reprise historique de RivalTests changent en manches 5 et 6. Les sept références du Manoir restent identiques. Voir [les mesures des 12 000 parties](../BALANCE.md).
+
+Conserver la même révision sur les deux sièges. Le format réseau et la sauvegarde restent inchangés. Les jauges et animations relèvent des lots 4 et 5. À vérifier sur appareil tactile et en réseau réel.
+
 ## Lot 2 · #198 · 18 décembre 2026 · Woody et Codex
 
 Q3 B validé par Woody. Cette section remplace les adaptations provisoires du lot 1. Les tableaux de l’étude initiale décrivent le moteur antérieur.

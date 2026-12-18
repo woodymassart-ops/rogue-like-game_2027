@@ -243,6 +243,7 @@ namespace RogueLikeGame.UI
             Text(stats, hpText, "unitBubbleStat");
             Icon(stats, "Sword");
             Text(stats, unit.Attack.ToString(), "unitBubbleStat");
+            Text(_unitBubble, $"Portée · {unit.Range} hexagone{(unit.Range == 1 ? "" : "s")}", "unitBubbleStat");
 
             if (_database != null && _replay == null && !_activeBubble.IsEnemy)
                 RecruitAffinities(_unitBubble, unit, _activeBubble.Bearer);

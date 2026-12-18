@@ -9,6 +9,7 @@ namespace RogueLikeGame.Gameplay.Run
         public readonly List<int> FragileBack = new List<int>(), FragileFront = new List<int>();
         public int ManaReliant, Wall, TopAttackFront = -1;
         public bool Stuns;
+        public int RangedThreat = -1;
 
         internal (int bonus, RivalSignal signal) Adapt(string id) => id switch
         {
@@ -25,7 +26,7 @@ namespace RogueLikeGame.Gameplay.Run
         {
             var report = new ScoutReport();
             var visible = new List<(int hp, int col, BoardRow row)>();
-            int best = -1;
+            int best = -1, ranged = -1;
             foreach (var unit in state.Players[player].Units.Where(u => !u.OnBench).OrderBy(u => u.Column))
             {
                 var d = engine.DefinitionOf(unit, player);
@@ -35,6 +36,11 @@ namespace RogueLikeGame.Gameplay.Run
                 if (d.Ultimate?.Effects.Any(e => e.Kind == EffectKind.Stun) == true) report.Stuns = true;
                 if (d.Armor + armor >= 2 || d.MaxHealth + health >= 60) report.Wall++;
                 int col = unit.Column - player * RunEngine.ColumnsPerPlayer;
+                if (d.Range >= 3 && (d.Attack + attack) * d.Speed > ranged)
+                {
+                    ranged = (d.Attack + attack) * d.Speed;
+                    report.RangedThreat = col;
+                }
                 visible.Add((d.MaxHealth + health, col, unit.Row));
                 if (unit.Row == BoardRow.Front && d.Attack + attack > best)
                 {

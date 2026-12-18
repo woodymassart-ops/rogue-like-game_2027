@@ -229,7 +229,7 @@ namespace RogueLikeGame.Gameplay.Run
             army.Lueurs = Math.Min(army.Lueurs, Savings);
             var aligned = evaluator.Align(army.Units, random ? choice : null);
             if (line.Hand) return;
-            RivalPlacement.Place(aligned, line, scout, choice, random ? aligned.Count : misplaced);
+            RivalPlacement.Place(aligned, line, scout, choice, random ? aligned.Count : misplaced, settings.Lookup);
             RivalItems.Equip(army, aligned, line, settings, scout, items, choice, line.RivalItem && Error());
             int offset = j * RunEngine.ColumnsPerPlayer;
             var chief = line.Chief;

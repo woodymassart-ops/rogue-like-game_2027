@@ -1027,7 +1027,7 @@ namespace RogueLikeGame.UI
                     if (refusal != null) Text(details, refusal, "detail wrap refusal");
                     if (effectText.Length > 0) Text(details, effectText, "gold wrap");
                     Text(details, FusionDetail(id), "detail wrap");
-                    Text(details, range.Label + " · " + ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
+                    Text(details, range.Label + $" · Portée {def.Range} · " + ElementName(data.Element) + " · " + T(data.RecommendedRow == BoardRow.Front ?
                         "ui.board.front" : "ui.board.back"), "detail");
                     if (deposit || Player.Locked[slot]) Text(details, T(deposit ? "ui.shop.deposit" : "ui.shop.held"), "detail wrap");
                     Text(details, T(_mobile ? "ui.shop.touchInspect" : "ui.shop.inspect"), "muted detail");

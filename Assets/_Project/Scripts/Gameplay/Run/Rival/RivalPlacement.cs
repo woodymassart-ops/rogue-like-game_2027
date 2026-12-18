@@ -14,7 +14,7 @@ namespace RogueLikeGame.Gameplay.Run
         };
 
         public static void Place(List<RunUnit> team, RoundPlan line, ScoutReport scout, Pcg32 choice,
-            int mistakes = 0)
+            int mistakes = 0, System.Func<string, UnitDefinition> lookup = null)
         {
             var free = new List<(BoardRow row,int column)>();
             foreach (var row in new[] { BoardRow.Front, BoardRow.Back })
@@ -25,7 +25,8 @@ namespace RogueLikeGame.Gameplay.Run
             foreach (var u in team.OrderBy(x => Order(x.Id)))
             {
                 int group = Order(u.Id);
-                var row = group < 2 ? BoardRow.Front : BoardRow.Back;
+                bool close = lookup == null ? group < 2 : lookup(u.Id).Range <= 2;
+                var row = close ? BoardRow.Front : BoardRow.Back;
                 int index = -1;
                 if (mistakes > 0)
                 {
@@ -42,6 +43,8 @@ namespace RogueLikeGame.Gameplay.Run
                         if (index >= 0) break;
                     }
                 }
+                if (index < 0 && close && scout.RangedThreat >= 0)
+                    index = free.IndexOf((row, scout.RangedThreat));
                 if (index < 0) index = free.FindIndex(c => c.row == row);
                 if (index < 0) index = 0;
                 (u.Row,u.Column) = free[index];

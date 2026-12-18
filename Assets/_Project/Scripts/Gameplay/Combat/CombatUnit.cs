@@ -37,6 +37,8 @@ namespace RogueLikeGame.Gameplay.Combat
 
         public int Id { get; }
         public HexCoord Hex { get; set; }
+        public HexCoord? PreviousStep;
+        public int Reversals;
         public BoardRow Rank;
         public int MistCharges;
         public int Line => Hex.R;
