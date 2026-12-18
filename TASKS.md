@@ -842,3 +842,5 @@ Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. C
 > #201 · Codex · relu par Claude · Fait (1.19.0) — Scripts/UI (PrototypePortraits, PresentationMath) et Tests/EditMode. Gabarit du sprite fixe et rapport des hauteurs opaques au premier repos. Échelle constante en combat. En préparation, les pièces à hauteur imposée restent entre le corps d’Aurun et leur plafond. Pion de 47 px au repos, cycle de 46 à 51 px. Contrôles inchangés.
 >
 > 868/868 EditMode hors éditeur, base .asset par GUID puis WithLongEntries. Compilation UI et tests avec références Unity réussie. Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. Builds/verify201/validated{1280,1920}[-mobileHud], 1 064 captures. Contrôle 182-plateau répété sur 150 trames mobiles à 720p. Repos, attaque et mort des quatre ennemis vus dans Builds/verify201/visual1920. Surveiller 198-poussee sur mobile, masquage de Nalthevos légèrement supérieur au seuil sur des essais intermédiaires. Pas de test sur téléphone physique.
+
+> #202 · Claude · relu · Fait (1.20.0) — Animations de combat, paquet 2 (lot 5) : tour, majordome, araignée des tombes, veilleur.

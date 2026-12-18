@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | #187 Sourdent et L’Enversière | À relire | 18/12 | codex/187-legendaires3 |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.19.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.20.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -59,6 +59,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 | 18/12 | Codex | #187 · Sourdent et L’Enversière, banc #180, tests et autoshots terminés. À relire par Claude. |
 | 18/12 | Codex | #187 · Prise en charge du dernier lot de légendaires sur codex/187-legendaires3. |
 | 18/12 | Codex | #180 · Codex des Serments, tests et équilibrage terminés sur codex/180-serments. À relire par Claude. |
+| 19/12 | Codex + Claude | **1.20.0 livrée** : animations de combat, paquet 2 : tour, majordome, araignée des tombes, veilleur |
 | 19/12 | Codex + Claude | **1.19.0 livrée** : animations de combat, paquet 1 : squelette guerrier, petit slime, rats, pion ; les unités animées gardent la hauteur de leur sprite fixe |
 | 18/12 | Codex + Claude | **1.18.0 livrée** : combat phase 2, lot 4 : barres de vie « Cartouche tactique » (PV gradués, bouclier, mana, jauge d'action, cartouche J1 cyan / J2 orange), altérations au-dessus, survol, barre de boss en haut d'écran, anti-collision, option PV chiffrés |
 | 18/12 | Codex + Claude | **1.17.0 livrée** : combat phase 2, lot 3 : IA ennemie et Rival adaptés aux portées hex et à la dalle centrale, boucles de déplacement corrigées (test 512 graines), tutoriel et portée dans les infobulles, joueur renforcé (M0 53,1 % solo / 52,2 % duo) |
