@@ -371,6 +371,11 @@ namespace RogueLikeGame.Gameplay.Run
             for (int i = 0; i < borrowedList.Length; i++)
                 if (borrowedList[i] != Element.None)
                     runeList.Add(WithElement(placements[i].Definition, borrowedList[i]));
+            foreach (var player in state.Players)
+                if (player.HoldFrom > 0)
+                    foreach (var hero in player.Units)
+                        if (hero.Hero && !hero.OnBench)
+                            setup.Holds[(hero.Row, hero.Column)] = player.HoldFrom;
             setup.FamilyExtras = runeList.ToArray();
             if (state.RelicPool > 0)
             {
@@ -625,12 +630,51 @@ namespace RogueLikeGame.Gameplay.Run
                 $"À la défaite, {left} adversaires tenaient encore debout, hors invocations.";
         }
 
+        // Une seule décision active par siège. Le placement initial reste stable même si le héros se déplace.
+        public static CombatUnitInfo CombatHero(PlayerState player, CombatResult combat)
+        {
+            var hero = player.Units.Find(u => u.Hero && !u.OnBench);
+            return hero == null ? null : combat.Units.FirstOrDefault(u => u.Side == CombatSide.Player &&
+                !u.IsSummon && u.StartRow == hero.Row && u.StartColumn == hero.Column);
+        }
+
+        public CommandResult ApplyHold(RunState state, Command order, CombatResult current,
+            IEnumerable<RunEnemy> enemies, out CombatResult future)
+        {
+            future = current;
+            if (state.Phase != RunPhase.Combat || current == null || order.Kind != CommandKind.HoldUltimate ||
+                order.Round != state.Round || order.Attempt != state.Attempt ||
+                (uint)order.PlayerId >= state.Players.Length || order.FromAction < 1 || order.FromAction > current.ActionCount)
+                return new CommandResult(CommandError.Phase, "Ordre périmé.");
+            var player = state.Players[order.PlayerId];
+            var hero = CombatHero(player, current);
+            if (hero?.Definition.Ultimate == null || order.CancelHold != (player.HoldFrom > 0) ||
+                order.FromAction < player.HoldFrom || current.Events.Any(e => e.ActionIndex < order.FromAction &&
+                    (e.Type == CombatEventType.UltimateHeld && e.Actor == hero.Id ||
+                     e.Type == CombatEventType.UnitDied && e.Target == hero.Id)))
+                return new CommandResult(CommandError.Unit, "Retenue indisponible.");
+
+            int previous = player.HoldFrom;
+            player.HoldFrom = order.CancelHold ? 0 : order.FromAction;
+            var revised = CombatSimulator.Run(BuildCombatSetup(state, enemies));
+            int prefix = 0;
+            while (prefix < current.Events.Count && current.Events[prefix].ActionIndex < order.FromAction) prefix++;
+            if (!current.Events.Take(prefix).SequenceEqual(revised.Events.Take(prefix)))
+            {
+                player.HoldFrom = previous;
+                return new CommandResult(CommandError.InvalidState, "Le début du combat a changé.");
+            }
+            future = revised;
+            return new CommandResult(CommandError.None, null);
+        }
+
         public CommandResult ApplyCombatResult(RunState state, CombatResult result)
         {
             if (state == null || state.Phase != RunPhase.Combat || result == null || !HasCombat(state))
                 return new CommandResult(CommandError.Phase, "Aucun combat à résoudre.");
             var check = CheckCompatibility(state);
             if (!check.Success) return check;
+            foreach (var player in state.Players) player.HoldFrom = 0;
             int killed = 0;
             int weight = 0;
             var pending = new List<EnemyWeight>(state.EnemyWeights);

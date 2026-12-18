@@ -373,6 +373,8 @@ namespace RogueLikeGame.Gameplay.Run
                         state.Round is not (1 or 8 or 15) || p.Ready || !p.Choices.SequenceEqual(PactOffers(state, i)))) return invalid;
                 if (state.ChallengeMode == 2 && state.Events?.Pending == 0 &&
                     p.Pacts.Count + (p.Choices.Length > 0 ? 1 : 0) != Plan[state.Round].Act) return invalid;
+                if (p.HoldFrom < 0 || p.HoldFrom > 0 && (state.Phase != RunPhase.Combat ||
+                    !p.Units.Any(u => u != null && u.Hero && !u.OnBench))) return invalid;
                 if (p.Rank < 1 || p.Rank > MaxRank || p.Relics == null || p.Offers?.Length != PlayerState.ShopSlots || p.Locked?.Length != PlayerState.ShopSlots ||
                     (!string.IsNullOrEmpty(p.RequestedCopy) && !_catalog.ContainsKey(p.RequestedCopy)) ||
                     (state.Players.Length == 1 && (p.RelayUsed || !string.IsNullOrEmpty(p.RequestedCopy))) ||

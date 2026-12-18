@@ -77,7 +77,7 @@ namespace RogueLikeGame.UI
         {
             for (int i = 0; i < log.Count; i++)
             {
-                if (State.Phase == RunPhase.Combat)
+                if (State.Phase == RunPhase.Combat && log[i].Kind != CommandKind.HoldUltimate)
                 {
                     var finish = Finish();
                     if (!finish.Success) return $"Rattrapage interrompu avant la commande {i + 1} · {finish.Error}";
@@ -129,6 +129,7 @@ namespace RogueLikeGame.UI
             {
                 var enemies = state.Rival == null && _wave != null ? _wave(state.Round) : engine.EnemiesOf(state);
                 combat = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
+                if (Array.Exists(state.Players, p => p.HoldFrom > combat.ActionCount)) return false;
             }
             // Un journal antérieur utilisait une autre courbe de dégâts et des Éveils dès deux étoiles.
             // La v14 initiale ne faisait pas progresser Essence partagée. Ses impacts ont pu changer.
@@ -177,6 +178,12 @@ namespace RogueLikeGame.UI
         /// <summary>Applique une commande déjà ordonnée (locale, ou reçue de l'hôte en ligne).</summary>
         public CommandResult Apply(Command command)
         {
+            if (command?.Kind == CommandKind.HoldUltimate)
+            {
+                var applied = _engine.ApplyHold(State, command, Combat, Wave, out var future);
+                Combat = future;
+                return applied;
+            }
             var result = _engine.Apply(State, command, online: Remote);
             if (result.Success && command.Kind == CommandKind.Ready && State.Round != command.Round)
                 Combat = null;

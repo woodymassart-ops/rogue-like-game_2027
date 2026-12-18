@@ -47,6 +47,7 @@ namespace RogueLikeGame.UI
             public bool Dying, Critical;
             public int ShieldDelta, DamageTaken;
             public bool Heavy => Critical || (DamageTaken > 0 && DamageTaken * 4L >= Maximum);
+            public bool Reserved, Released;
             internal readonly int[] Counters = new int[(int)EffectKind.FrostWard + 1];
             internal bool Active(string key, long time) => Until.TryGetValue(T(key), out long end) && end > time;
 
@@ -84,10 +85,15 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private readonly CombatResult _result;
+        private CombatResult _result;
+        public int NextAction => Cursor == 0 ? 1 : _result.Events[Cursor - 1].ActionIndex + 1;
+
+        // Le moteur a vérifié le préfixe, y compris les impacts restant dans l’action courante.
+        public void ReplaceFuture(CombatResult revised) => _result = revised;
         private readonly Dictionary<int, Piece> _pieces = new Dictionary<int, Piece>();
         public IEnumerable<Piece> Pieces => _pieces.Values;
         public bool PhaseChangedThisStep { get; private set; }
+        public bool ReleaseThisStep { get; private set; }
         public bool Ultimate { get; private set; }
         /// <summary>Vrai à l'étape qui contient l'annonce d'une compétence (élan de l'attaquant).</summary>
         public bool Casting { get; private set; }
@@ -155,7 +161,7 @@ namespace RogueLikeGame.UI
         public bool Step()
         {
             if (Cursor == _result.Events.Count) return false;
-            PhaseChangedThisStep = Ultimate = Casting = false;
+            ReleaseThisStep = PhaseChangedThisStep = Ultimate = Casting = false;
             StepEffect = null;
             Assistant = null;
             ComboName = null;
@@ -257,6 +263,9 @@ namespace RogueLikeGame.UI
             _pieces.TryGetValue(e.Target, out var p);
             switch (e.Type)
             {
+                case UltimateHeld:
+                    _pieces[e.Actor].Reserved = true;
+                    break;
                 case UnitPlaced:
                 case Summoned:
                     int id = e.Type == UnitPlaced ? e.Actor : e.Target;
@@ -278,6 +287,12 @@ namespace RogueLikeGame.UI
                     messages.Add($"{p.Unit.Name} · Deuxième phase !");
                     break;
                 case SkillUsed:
+                    if (e.Slot == SkillSlot.Ultimate && _pieces[e.Actor].Reserved)
+                    {
+                        _pieces[e.Actor].Reserved = false;
+                        _pieces[e.Actor].Released = true;
+                        ReleaseThisStep = true;
+                    }
                     Ultimate |= e.Slot == SkillSlot.Ultimate;
                     BeginAction(e);
                     _pieces[e.Actor].Acting = true;

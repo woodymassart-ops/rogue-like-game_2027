@@ -108,6 +108,116 @@ namespace RogueLikeGame.Tests.EditMode.Network
         }
 
         [Test]
+        public void HoldReplacesOnlyFutureAndSurvivesSavingAndFinishing()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            SoloRun NewRun() => new SoloRun(_engine, 42, round => PrototypeManor.Enemies(db, round));
+            var run = NewRun();
+            Assert.IsTrue(run.Apply(Command.Ready(0, 1)).Success);
+            var original = run.Combat;
+            var hero = RunEngine.CombatHero(run.Player, original);
+            var cast = original.Events.First(e => e.Type == CombatEventType.SkillUsed &&
+                e.Actor == hero.Id && e.Slot == SkillSlot.Ultimate);
+            var replay = new CombatReplay(original);
+            while (replay.NextAction < cast.ActionIndex) Assert.IsTrue(replay.Step());
+            var order = Command.Hold(0, run.State, replay.NextAction);
+            Assert.IsTrue(run.Apply(order).Success);
+            Assert.IsFalse(run.Apply(order).Success);
+            var revised = run.Combat;
+            CollectionAssert.AreEqual(original.Events.TakeWhile(e => e.ActionIndex < cast.ActionIndex),
+                revised.Events.TakeWhile(e => e.ActionIndex < cast.ActionIndex));
+            var held = revised.Events.Single(e => e.Type == CombatEventType.UltimateHeld);
+            Assert.AreEqual(cast.ActionIndex, held.ActionIndex);
+            Assert.AreEqual(hero.Id, held.Actor);
+            var skills = revised.Events.Where(e => e.Actor == hero.Id && e.Type == CombatEventType.SkillUsed &&
+                e.ActionIndex >= held.ActionIndex && e.Slot != SkillSlot.Defensive).ToArray();
+            Assert.AreEqual(SkillSlot.Offensive, skills[0].Slot);
+            Assert.AreEqual(SkillSlot.Ultimate, skills[1].Slot);
+            replay.ReplaceFuture(revised);
+            while (!replay.Pieces.Any(p => p.Reserved)) Assert.IsTrue(replay.Step());
+            Assert.AreEqual(hero.Definition.MaxMana, replay.Pieces.Single(p => p.Id == hero.Id).Mana);
+            var cancel = Command.Hold(0, run.State, replay.NextAction);
+            cancel.CancelHold = true;
+            Assert.IsFalse(run.Apply(cancel).Success);
+            var restored = NewRun();
+            Assert.IsTrue(restored.TryLoad(run.Save(replay.Cursor), out int cursor));
+            Assert.AreEqual(replay.Cursor, cursor);
+            CollectionAssert.AreEqual(revised.Events, restored.Combat.Events);
+            Assert.IsFalse(restored.Apply(order).Success);
+            Assert.IsTrue(restored.Finish().Success);
+            Assert.AreEqual(0, restored.Player.HoldFrom);
+            Assert.IsFalse(restored.Finish().Success);
+        }
+
+        [Test]
+        public void ProgramThenCancelRestoresAutomaticJournal()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var run = new SoloRun(_engine, 42, r => PrototypeManor.Enemies(db, r));
+            Assert.IsTrue(run.Apply(Command.Ready(0, 1)).Success);
+            var original = run.Combat;
+            var old = new SoloRun(_engine, 42, r => PrototypeManor.Enemies(db, r));
+            Assert.IsTrue(old.TryLoad(run.Save().Replace("HoldFrom", "ignored"), out _));
+            CollectionAssert.AreEqual(original.Events, old.Combat.Events);
+            Assert.IsFalse(run.Apply(Command.Hold(1, run.State, 1)).Success);
+            Assert.IsFalse(run.Apply(Command.Hold(0, run.State, 0)).Success);
+            var stale = Command.Hold(0, run.State, 1);
+            stale.Attempt++;
+            Assert.IsFalse(run.Apply(stale).Success);
+            Assert.IsTrue(run.Apply(Command.Hold(0, run.State, 1)).Success);
+            Assert.IsTrue(old.TryLoad(run.Save(), out _));
+            CollectionAssert.AreEqual(run.Combat.Events, old.Combat.Events);
+            var cancel = Command.Hold(0, run.State, 2);
+            cancel.CancelHold = true;
+            Assert.IsTrue(run.Apply(cancel).Success);
+            CollectionAssert.AreEqual(original.Events, run.Combat.Events);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void HoldUsesLaterReaderAndReplaysDuringCatchUp(bool simultaneous)
+        {
+            var session = Online();
+            var host = session.Host;
+            var guest = session.Guest;
+            var h = host.Link;
+            var g = guest.Link;
+            h.NextCombatAction = () => 2;
+            g.NextCombatAction = () => 3;
+            h.CombatFingerprint = () => host.Combat.Fingerprint;
+            g.CombatFingerprint = () => guest.Combat.Fingerprint;
+            void Pump() => session.Pump();
+            host.Send(Command.Ready(0, 1));
+            guest.Send(Command.Ready(1, 1));
+            Pump();
+            host.Send(Command.Hold(0, host.State, 1));
+            h.Pump(10); // Aucun accusé de réception avant l’expiration.
+            Pump();
+            Assert.AreEqual(0, host.Player.HoldFrom);
+            Assert.IsFalse(h.Synchronizing || g.Synchronizing);
+            if (simultaneous) host.Send(Command.Hold(1, host.State, 1));
+            guest.Send(Command.Hold(0, guest.State, 1));
+            Assert.IsTrue(g.Synchronizing);
+            Pump();
+            Assert.IsFalse(h.Synchronizing || g.Synchronizing);
+            Assert.AreEqual(simultaneous ? 3 : 0, host.Player.HoldFrom);
+            Assert.AreEqual(3, guest.Player.HoldFrom);
+            Assert.AreEqual(3, h.ResumeAction);
+            Assert.AreEqual(3, g.ResumeAction);
+            Assert.AreEqual(simultaneous ? 4 : 3, h.Log.Count);
+            CollectionAssert.AreEqual(host.Combat.Events, guest.Combat.Events);
+            session.Rejoin();
+            Assert.AreEqual(3, session.Guest.Link.ResumeAction);
+            CollectionAssert.AreEqual(host.Combat.Events, session.Guest.Combat.Events);
+            session.Restart();
+            CollectionAssert.AreEqual(host.Combat.Events, session.Host.Combat.Events);
+            CollectionAssert.AreEqual(host.Combat.Events, session.Guest.Combat.Events);
+            Assert.AreEqual(simultaneous ? 2 : 1, host.Combat.Events.Count(e => e.Type == CombatEventType.UltimateHeld));
+            foreach (var e in host.Combat.Events.Where(e => e.Type == CombatEventType.UltimateHeld))
+                Assert.IsTrue(host.State.Players.Any(p => p.HoldFrom == 3 && RunEngine.CombatHero(p, host.Combat).Id == e.Actor));
+        }
+
+        [Test]
         public void DuoLimitsRecruitsAndPreservesSoloProgression()
         {
             Assert.AreEqual(2, RunEngine.RecruitCapacity(2, 1));

@@ -430,6 +430,7 @@ namespace RogueLikeGame.UI
                 case CombatEventType.StatusApplied: return e.Status == CombatStatus.Charm ? StsCharm : None;
                 case CombatEventType.EffectNegated: return StsNegated;
                 case CombatEventType.Combo: return CmbCombo;
+                case CombatEventType.UltimateHeld: return None;
                 case CombatEventType.PhaseChanged: return CmbBossPhase;
                 case CombatEventType.EffectApplied: return EffectCue(e.Effect).Sound;
                 case CombatEventType.EffectTick:
@@ -466,7 +467,7 @@ namespace RogueLikeGame.UI
                 CommandKind.MoveUnit => BoardDrop,
                 CommandKind.GiveLueurs => RunGlimmer,
                 CommandKind.GiveUnit => BoardDrop,
-                CommandKind.Ready => RunReady,
+                CommandKind.Ready or CommandKind.HoldUltimate => RunReady,
                 CommandKind.ChooseRelic => ItemEquip,
                 CommandKind.Unready => UiClick,
                 CommandKind.EquipRelic => ItemEquip,

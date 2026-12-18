@@ -1,3 +1,15 @@
+> #175 · Codex · relu par Claude · Fait (0.96.0)
+>
+> Option B choisie par Woody. En combat, toucher le portrait ou appuyer sur U (J2 local sur O) programme une attaque ordinaire à la place de la prochaine Ultime éligible. Annulation possible avant consommation. La jauge reste soumise aux pertes de mana et aux contrôles. Assistance recalculée au lancement. Le mode automatique reste le défaut.
+>
+> La commande identifie le siège, le round, la tentative et la première action modifiable. Recalcul depuis la graine avec contrôle du préfixe, remplacement du futur sans rejouer les effets. Sauvegarde locale de l’ordre par siège. Protocole 14, pause commune, accord sur l’action la plus avancée, empreinte du combat et rattrapage du journal. Les deux postes doivent être à jour. Les anciennes sauvegardes locales restent automatiques, les journaux réseau v13 sont incompatibles.
+>
+> Le panneau FRISE accueille les commandes des héros. Jauges alignées sur le bord visible des poses de repos. Six scénarios 175 dans PrototypeShots, vérifiés en 1280×720 et 1920×1080 avec et sans -mobileHud. 24 JPEG locaux sous Builds/verify175, par rendu du panneau hors écran sur copie du lecteur Windows. Aucun PNG.
+>
+> M0 R22 · HeroHoldBalance, graines 2001–4000, bot raisonnable, Rival 1, E0R3, 3/10 reliques, hors Découverte. Première Ultime retenue à chaque combat pour chaque héros. Solo 717 → 709 sur 2 000 (35,85 % → 35,45 %, −0,40 point), duo 594 → 579 (29,70 % → 28,95 %, −0,75 point). Aucun ennemi modifié.
+>
+> 729/729 tests EditMode hors Unity, compilations complète et démo avec assertions. Reconnexion et redémarrage de l’hôte testés en mémoire. Restent à vérifier sur deux postes Relay et écran tactile physique. Étude consultée dans la copie main.
+
 > #174 · Codex · relu par Claude · Fait (0.95.0)
 >
 > Lisibilité du combat, lot 1 · C01–C06 et C10–C12. Zones fixes solo et duo, jauges latérales séparées, frise de 3 à 6 tours (2 à 4 en tactile), alerte prioritaire et Ultimes annoncées depuis le journal. Deux effets principaux, surplus et détail des compteurs en inspection. Le journal distingue pose, renouvellement, renforcement, déclenchement et fin. Option B différée, moteur et réseau inchangés.

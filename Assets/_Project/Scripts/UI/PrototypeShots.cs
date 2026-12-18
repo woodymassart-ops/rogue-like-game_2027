@@ -167,6 +167,14 @@ namespace RogueLikeGame.UI
                 .Where(b => b.resolvedStyle.display != DisplayStyle.None).ToArray();
             if (bars.Length == 0 || name == "174-duo" && bars.Length < 12)
                 throw new InvalidOperationException("Composition de combat incomplète");
+            if (name.StartsWith("175-"))
+            {
+                var controls = _actorHud.Query<Button>().ToList();
+                CheckZonesWithin(_actorHud.worldBound, controls.ToArray());
+                if (controls.Count != State.Players.Length || controls.Any(b => b.isElided ||
+                    b.worldBound.height < 44 || b.worldBound.width < 44 || b.Q(className: "portrait") == null))
+                    throw new InvalidOperationException("Commande de retenue absente ou tronquée");
+            }
             CheckZones(bars.Concat(new VisualElement[] { _actorHud, _forecast, _log, _speeds, _threat }).ToArray());
             foreach (var bar in bars)
             {
@@ -179,7 +187,7 @@ namespace RogueLikeGame.UI
                 if (tracks.Count != 1 + (piece.Shield > 0 ? 1 : 0) + (piece.Unit.MaxMana > 0 ? 1 : 0) ||
                     tracks[0].worldBound.height < 7 || bar.Query(className: "effectChip").ToList().Count > 2)
                     throw new InvalidOperationException("Jauges ou effets invalides · " + piece.Unit.Name);
-                if (name is "174-solo" or "174-duo")
+                if (name is "174-solo" or "174-duo" or "175-duo" or "175-solo")
                 {
                     var image = bar.parent.Q<Image>(className: "unitSprite");
                     if (!(image?.image is Texture2D texture)) throw new InvalidOperationException("Silhouette absente");
@@ -187,6 +195,8 @@ namespace RogueLikeGame.UI
                     var rect = image.LocalToWorld(new Rect(bounds.x * image.contentRect.width / texture.width,
                         (texture.height - bounds.yMax) * image.contentRect.height / texture.height,
                         bounds.width * image.contentRect.width / texture.width, bounds.height * image.contentRect.height / texture.height));
+                    float gap = Mathf.Max(rect.xMin - bar.worldBound.xMax, bar.worldBound.xMin - rect.xMax);
+                    if (gap > 16 * _pixels || bar.worldBound.center.y < rect.yMin || bar.worldBound.center.y > rect.yMax) throw new InvalidOperationException($"Jauge éloignée · {piece.Unit.Name} {gap}");
                     if (rect.width <= 0 || rect.height <= 0 || bars.Any(b => b.worldBound.Overlaps(rect)))
                         throw new InvalidOperationException($"Jauge sur {piece.Unit.Name} · {rect}");
                 }
@@ -652,7 +662,7 @@ namespace RogueLikeGame.UI
                         ((ScrollView)_synergyList).verticalScroller.highValue <= 0))
                         throw new InvalidOperationException("Le rail ne déborde pas.");
                     if (name.StartsWith("167-") || name == "04-combat") CheckQuietBoard(name);
-                    if (name.StartsWith("174-")) CheckReadability(name);
+                    if (name.StartsWith("174-") || name.StartsWith("175-")) CheckReadability(name);
                     if (name == "02h-frise-prevue" && _forecast.Q(className: "turn") == null)
                         throw new InvalidOperationException("Ordre déplié sans portrait");
                     if (name == "146-plateau") CheckRestingUnits();
@@ -1818,6 +1828,27 @@ namespace RogueLikeGame.UI
                 Pose(UltImpactTime + .12f, .03f);
                 yield return capture("04d-ultime-zone");
             }
+            SetPlaybackSpeed(2);
+            if (!Seek(() => CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 2)
+                .Any(t => t.slot == SkillSlot.Ultimate && _session.Run.Combat.Units[t.actor].Definition.Id == "auron")))
+                throw new InvalidOperationException("Ultime absente");
+            _ultimateNotice?.RemoveFromHierarchy();
+            _ultimateNotice = null;
+            CloseCutIn();
+            _strike = null;
+            DrawFrame();
+            yield return capture("175-imminente-x2");
+            RequestHold(0);
+            yield return capture("175-programmee");
+            SetPlaybackSpeed(4);
+            if (!Seek(() => _replay.Pieces.Any(p => p.Reserved) && Aurun(SkillSlot.Offensive)))
+                throw new InvalidOperationException("Attaque ordinaire absente");
+            Pose(.2f, .2f);
+            yield return capture("175-reserve-x4");
+            if (!Seek(() => _replay.ReleaseThisStep)) throw new InvalidOperationException("Libération absente");
+            Pose(.22f, .22f);
+            yield return capture("175-liberee");
+            SetPlaybackSpeed(1);
             FinishReplay();
         }
 
@@ -1841,6 +1872,10 @@ namespace RogueLikeGame.UI
             Send(Command.Ready(1, State.Round));
             if (_replay == null || !_duo) throw new InvalidOperationException("Combat duo absent");
             yield return capture("174-duo");
+            RequestHold(1);
+            if (State.Players[1].HoldFrom == 0 || State.Players[0].HoldFrom != 0)
+                throw new InvalidOperationException("Retenue J2 incorrecte");
+            yield return capture("175-duo");
             FinishReplay();
         }
 
@@ -1919,6 +1954,7 @@ namespace RogueLikeGame.UI
             if (!_mobile && Screen.width == 1280 && Screen.height == 720)
                 yield return capture("169-3-ui-lot3-combat-dense-720");
             yield return capture("174-solo");
+            yield return capture("175-solo");
             yield return ReadabilityShots(capture);
             int bestCursor = -1, bestCount = 0;
             var probe = new CombatReplay(_session.Run.Combat);

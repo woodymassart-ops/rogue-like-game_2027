@@ -79,7 +79,7 @@ namespace RogueLikeGame.Tests.EditMode
                 [SilenceTick] = CmbSilenceTick, [CombatEnded] = CmbEnd, [DefensiveFailed] = None,
                 [StatChanged] = None, [StatusApplied] = None, [EffectNegated] = StsNegated, [Combo] = CmbCombo,
                 [EffectApplied] = None, [EffectUpdated] = None, [EffectTick] = None, [EffectEnded] = None,
-                [PhaseChanged] = CmbBossPhase
+                [UltimateHeld] = None, [PhaseChanged] = CmbBossPhase
             };
             foreach (CombatEventType type in Enum.GetValues(typeof(CombatEventType)))
                 Assert.AreEqual(expected[type], PrototypeAudio.Cue(Event(type)), type.ToString());
@@ -253,6 +253,7 @@ namespace RogueLikeGame.Tests.EditMode
                 [CommandKind.ChoosePact] = RunVeilLoss,
                 [CommandKind.ObserveMystery] = MetaPage,
                 [CommandKind.ChooseExpeditionRelic] = ItemEquip,
+                [CommandKind.HoldUltimate] = RunReady,
                 [CommandKind.BuyMerchantSlot] = ShopBuy
             };
             foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))

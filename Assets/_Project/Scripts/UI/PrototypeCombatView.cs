@@ -139,9 +139,14 @@ namespace RogueLikeGame.UI
                 ui._speeds = Box(ui._session.Page, "row battleSpeeds");
                 ui.RecordDiscoveries(ui._session.Run.Combat.Units.Select(u => u.Definition.Id));
                 ui._replay = new CombatReplay(ui._session.Run.Combat);
+                ui.BuildHoldControls();
                 ui.BuildPlaybackControls();
                 ui.CloseCutIn();
-                if (cursor == 0) ui.AdvanceReplay();
+                if (ui._peer?.ResumeAction > 1)
+                {
+                    while (ui._replay.NextAction < ui._peer.ResumeAction && ui._replay.Step()) { }
+                }
+                else if (cursor == 0) ui.AdvanceReplay();
                 else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
                 ui.DrawFrame();
                 ui.BeginStrike();
@@ -163,6 +168,7 @@ namespace RogueLikeGame.UI
             int from = _replay.Cursor;
             if (!_replay.Step()) return false;
             _audio.Replay(_session.Run.Combat, from, _replay.Cursor, _speed);
+            if (_replay.ReleaseThisStep) _audio.Play(Sound.FamilyTier, pitch: 1.18f);
             return true;
         }
 
@@ -185,6 +191,11 @@ namespace RogueLikeGame.UI
 
         private void UpdateReplay()
         {
+            if (_peer?.Synchronizing == true || _peer?.Waiting == true) return;
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            if (keys?.uKey.wasPressedThisFrame == true) RequestHold(_session.Run.Remote ? Me : 0);
+            if (keys?.oKey.wasPressedThisFrame == true && _duo && !_session.Run.Remote) RequestHold(1);
+            if (_peer?.Synchronizing == true) return;
             float dt = Time.unscaledDeltaTime;
             float paused = _reduced ? 0 : Mathf.Min(dt, _freeze);
             _freeze = _reduced ? 0 : _freeze - paused;
@@ -604,22 +615,95 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private readonly Button[] _holdButtons = new Button[2];
+
+        private void BuildHoldControls()
+        {
+            _actorHud.style.flexDirection = FlexDirection.Row;
+            for (int i = 0; i < State.Players.Length; i++)
+            {
+                int seat = i;
+                var hero = RunEngine.CombatHero(State.Players[i], _session.Run.Combat);
+                _holdButtons[i] = null;
+                if (hero == null || _session.Run.Remote && seat != Me) continue;
+                var button = Click(_actorHud, "", () => RequestHold(seat), "holdHero unitHeading", quiet: true);
+                button.tooltip = "Retenir la prochaine Ultime pour une attaque ordinaire. Une fois par combat. Appuie à nouveau pour annuler avant l’attaque.";
+                bool pair = _duo && !_session.Run.Remote;
+                bool stacked = pair && _mobile;
+                int width = stacked ? 18 : _mobile ? 22 : pair ? 28 : 40;
+                button.style.flexGrow = 1;
+                button.style.flexBasis = 0;
+                button.style.minWidth = button.style.minHeight = 0;
+                button.style.height = 54;
+                button.style.marginLeft = button.style.marginRight = button.style.marginTop = button.style.marginBottom = 0;
+                button.style.paddingTop = button.style.paddingBottom = button.style.paddingRight = 0;
+                button.style.paddingLeft = stacked ? 0 : width + 3;
+                button.style.fontSize = pair || _mobile ? 14 : 16;
+                button.style.whiteSpace = WhiteSpace.NoWrap;
+                if (Portrait(button, hero.Definition.Id))
+                {
+                    var portrait = button.Q(className: "portrait");
+                    portrait.pickingMode = PickingMode.Ignore;
+                    portrait.style.position = Position.Absolute;
+                    portrait.style.left = stacked ? 6 : 2;
+                    portrait.style.top = 5;
+                    portrait.style.width = width;
+                    portrait.style.height = stacked ? 20 : 40;
+                }
+                _holdButtons[i] = button;
+            }
+        }
+
+        private void RequestHold(int seat)
+        {
+            if (_replay == null || _holdButtons[seat]?.enabledSelf != true || _peer?.Synchronizing == true) return;
+            var order = Command.Hold(seat, State, _replay.NextAction);
+            order.CancelHold = State.Players[seat].HoldFrom > 0;
+            if (_session.Run.Send(order).Success) RefreshHold(order);
+        }
+
+        private void RefreshHold(Command order)
+        {
+            _replay.ReplaceFuture(_session.Run.Combat);
+            _nextTurn = -1;
+            Timeline();
+            ShowThreat();
+            UpdateHoldControls();
+            _audio.Play(order.CancelHold ? Sound.UiClick : Sound.RunReady, pitch: 1.12f);
+        }
+
+        private void UpdateHoldControls()
+        {
+            for (int seat = 0; seat < State.Players.Length; seat++)
+            {
+                var button = _holdButtons[seat];
+                if (button == null) continue;
+                var player = State.Players[seat];
+                int id = RunEngine.CombatHero(player, _session.Run.Combat).Id;
+                var piece = _replay.Pieces.FirstOrDefault(p => p.Id == id);
+                bool spent = piece?.Reserved == true || piece?.Released == true;
+                bool active = player.HoldFrom > 0;
+                bool imminent = !active && CombatReplay.Upcoming(_session.Run.Combat.Events, _nextTurn, 3)
+                    .Any(t => t.actor == id && t.slot == SkillSlot.Ultimate);
+                bool compact = _duo && !_session.Run.Remote;
+                string key = _mobile ? "" : seat == 0 || !compact ? " [U]" : " [O]";
+                string title = compact ? $"J{seat + 1}" + (imminent ? " !" : "") : imminent ? "Ultime imminente" : "Ultime";
+                string action = piece?.Dead == true ? "K.O." : piece?.Released == true ? "Libérée !" :
+                    piece?.Reserved == true ? "Réserve" : active ? "Annuler" : compact ? "Retenir" : "Retenir 1/1";
+                if (active && !spent && !compact) title = "Programmée";
+                button.text = title + key + "\n" + action;
+                button.SetEnabled(!spent && piece != null && !piece.Dead && piece.CurrentUltimate != null &&
+                    _replay.NextAction <= _session.Run.Combat.ActionCount);
+                button.EnableInClassList("primary", imminent || active && !spent || _replay.ReleaseThisStep && id == _replay.Caster);
+            }
+        }
+
         private void DrawFrame()
         {
             _animate = null;
             Timeline();
             ShowThreat();
-            _actorHud.Clear();
-            var actor = _replay.Pieces.FirstOrDefault(p => p.Id == _replay.Actor);
-            bool castingUltimate = _replay.Casting && _replay.CastSlot == SkillSlot.Ultimate;
-            Text(_actorHud, castingUltimate ? "Ultime · " + _session.Run.Combat.Units[_replay.Caster].Definition.Name :
-                actor?.Unit.Name ?? T("ui.combat.timeline"), "muted count");
-            if (actor != null)
-            {
-                Gauge(_actorHud, actor.Health, actor.Maximum, "health",
-                    $"PV {actor.Health}/{actor.Maximum}" + (actor.Shield > 0 ? $"  +{actor.Shield}" : ""));
-                if (actor.Unit.MaxMana > 0) Gauge(_actorHud, actor.Mana, actor.Unit.MaxMana, "mana", $"Mana {actor.Mana}/{actor.Unit.MaxMana}");
-            }
+            UpdateHoldControls();
             bool highlight = _replay.Casting &&
                 _replay.CastSlot is SkillSlot.Ultimate or SkillSlot.Periodic;
             foreach (var slot in _slots)
@@ -656,7 +740,8 @@ namespace RogueLikeGame.UI
                 Dots(content, bearer);
                 Impact(content, p, cell.LocalFeet);
             }
-            _log.text = _replay.Headline;
+            _log.text = _replay.ReleaseThisStep ? "Ultime libérée · " + _session.Run.Combat.Units[_replay.Caster].Definition.Name :
+                _replay.Headline;
         }
 
         private void DrawGauges(RuneSlot cell, CombatReplay.Piece p)
@@ -667,7 +752,8 @@ namespace RogueLikeGame.UI
             overhead.style.right = StyleKeyword.Auto;
             overhead.style.width = 72;
             overhead.style.left = cell.LocalFeet.x + (p.Side == CombatSide.Enemy ? 1 : -1) * (_duo ? 74 : 108) - 36;
-            overhead.style.top = cell.LocalFeet.y - (_mobile ? 68 : 82);
+            overhead.style.top = cell.LocalFeet.y - (_mobile ? 31 : 39);
+            overhead.style.translate = new Translate(0, Length.Percent(-50));
             overhead.style.backgroundColor = (Color)new Color32(16, 13, 28, 245);
             var life = Box(overhead, "track pip");
             life.style.width = 72;

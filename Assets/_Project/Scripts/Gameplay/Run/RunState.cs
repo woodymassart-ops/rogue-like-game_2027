@@ -12,13 +12,20 @@ namespace RogueLikeGame.Gameplay.Run
     {
         None, BuyUnit, SellUnit, Reroll, ToggleLock, LevelUpOutpost,
         PlaceUnit, MoveUnit, GiveLueurs, GiveUnit, Ready, ChooseRelic, Unready, EquipRelic, ChooseAwakening,
-        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery, ChooseExpeditionRelic, BuyMerchantSlot
+        EquipItem, UnequipItem, MoveItem, DiscardItem, GiveItem, ChooseLoot, ChooseDoor, RequestCopy, AcceptRelay, DeclineRelay, ToggleMerchant, ResolveMystery, ChoosePact, ObserveMystery, ChooseExpeditionRelic, BuyMerchantSlot, HoldUltimate
     }
 
     // Indices à partir de zéro. Les colonnes du plateau sont globales.
     [Serializable]
     public sealed class Command
     {
+        // Première action modifiable (1 = avant le premier tour), dans cette tentative.
+        public int FromAction, Attempt;
+        public bool CancelHold;
+        public static Command Hold(int seat, RunState state, int fromAction) =>
+            new Command { Kind = CommandKind.HoldUltimate, PlayerId = seat, Round = state.Round,
+                Attempt = state.Attempt, FromAction = fromAction };
+
         public int Round;
         public string ExpectedUnitId;
         public CommandKind Kind;
@@ -216,6 +223,7 @@ namespace RogueLikeGame.Gameplay.Run
     [Serializable]
     public sealed class PlayerState
     {
+        public int HoldFrom; // 0 = automatique, sinon ordre unique du combat en cours
         public CampKit Camp;
         public HeroTree Tree;
         internal PlayerState CopyBoard()

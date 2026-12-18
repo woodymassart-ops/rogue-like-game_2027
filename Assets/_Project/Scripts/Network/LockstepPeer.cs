@@ -62,7 +62,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 13;
+        public const int Protocol = 14;
         public bool Waiting { get; private set; }
         public bool Alone { get; private set; }
         public RunPhase? SnapshotPhase { get; private set; }
@@ -86,8 +86,38 @@ namespace RogueLikeGame.Network
             _link.Close();
         }
 
-        // Lecture uniquement. Le journal est figé pendant le combat et sa longueur
-        // distingue aussi deux essais du même round. Seul l'hôte valide les clics.
+        // Le lecteur le plus avancé fixe la première action modifiable. Sur le canal
+        // ordonné, les deux commandes éventuelles et leurs empreintes précèdent la reprise.
+        public Func<int> NextCombatAction { get; set; }
+        public Func<ulong> CombatFingerprint { get; set; }
+        public bool Synchronizing { get; private set; }
+        private readonly Command[] _holds = new Command[2];
+        public int ResumeAction { get; private set; }
+        private double _now, _holdDeadline;
+
+        private void Freeze(Command order)
+        {
+            _holds[order.PlayerId] = order;
+            if (Synchronizing) return;
+            Synchronizing = true;
+            _holdDeadline = _now + 8;
+            _link.Send(FormattableString.Invariant($"FREEZE|{_log.Count}"));
+        }
+
+        private void ResolveHolds(int guestAction)
+        {
+            int hostAction = NextCombatAction?.Invoke() ?? 0;
+            foreach (var order in _holds)
+            {
+                if (order == null || hostAction <= 0 || guestAction <= 0 || SkipAgreed) continue;
+                order.FromAction = Math.Max(ResumeAction, Math.Max(hostAction, guestAction));
+                var result = Order(order);
+                if (result.Success) Applied?.Invoke(order, result);
+            }
+            Array.Clear(_holds, 0, _holds.Length);
+            _link.Send("THAW");
+        }
+
         private readonly int[] _speeds = { 1, 1 };
         private int _skipMask;
         public int MySpeed => _speeds[Seat];
@@ -110,7 +140,7 @@ namespace RogueLikeGame.Network
 
         private void RequestPlayback(int value)
         {
-            if (!Partner || Waiting) return;
+            if (!Partner || Waiting || Synchronizing) return;
             if (IsHost) ChangePlayback(0, value);
             else _link.Send(FormattableString.Invariant($"PLAY|{_log.Count}|{value}"));
         }
@@ -190,6 +220,12 @@ namespace RogueLikeGame.Network
             if (command == null) throw new ArgumentNullException(nameof(command));
             if (Waiting || !IsHost && !Joined) return CommandResult.Pending();
             command.PlayerId = Seat;
+            if (command.Kind == CommandKind.HoldUltimate && Partner)
+            {
+                if (Synchronizing || SkipAgreed) return CommandResult.Pending();
+                if (IsHost) { Freeze(command); return CommandResult.Pending(); }
+                Synchronizing = true;
+            }
             if (!IsHost)
             {
                 _link.Send(Join("REQ", _log.Count.ToString(CultureInfo.InvariantCulture), ToJson(command)));
@@ -201,7 +237,7 @@ namespace RogueLikeGame.Network
         /// <summary>Hôte seul : joue une commande à la place d'un siège (allié parti).</summary>
         public CommandResult SubmitFor(int seat, Command command)
         {
-            if (!IsHost || Partner || Waiting) return CommandResult.Pending();
+            if (!IsHost || Partner || Waiting || command.Kind == CommandKind.HoldUltimate) return CommandResult.Pending();
             command.PlayerId = seat;
             return Order(command);
         }
@@ -210,7 +246,11 @@ namespace RogueLikeGame.Network
         public void Pump(double now = 0)
         {
             if (Alone) return;
+            _now = now;
             _link.Tick();
+            // Expiration réseau avant confirmation, sans dépenser la retenue.
+            if (IsHost && Synchronizing && now >= _holdDeadline && (_holds[0] != null || _holds[1] != null))
+                ResolveHolds(0);
             if (_link.IsOpen) _wasOpen = true;
             while (_link.IsOpen && Refusal == null && _link.TryReceive(out string message)) Handle(message);
             if (_link.IsOpen) Flush();
@@ -222,8 +262,12 @@ namespace RogueLikeGame.Network
                 _theirs.Clear();
                 _wasOpen = false;
                 _resumed = false;
+                Synchronizing = false;
+                Array.Clear(_holds, 0, _holds.Length);
                 if (IsHost && Partner && !Waiting)
                 {
+                    ResumeAction = Math.Max(ResumeAction, NextCombatAction?.Invoke() ?? 0);
+                    CheckpointChanged?.Invoke();
                     _waitingSince = now;
                     Waiting = true;
                 }
@@ -258,7 +302,7 @@ namespace RogueLikeGame.Network
 
         private void Flush()
         {
-            if (!_link.IsOpen || Waiting || !_canApply()) return;
+            if (!_link.IsOpen || Waiting) return;
             if (IsHost)
             {
                 while (_requests.Count > 0 && _canApply())
@@ -279,10 +323,11 @@ namespace RogueLikeGame.Network
                 return;
             }
             if (!Joined) return;
-            while (_ahead.Count > 0 && _canApply())
+            while (_ahead.Count > 0)
             {
                 int next = _log.Count;
                 if (!_ahead.TryGetValue(next, out var command)) break;
+                if (command.Kind != CommandKind.HoldUltimate && !_canApply()) break;
                 _ahead.Remove(next);
                 var result = _apply(command);
                 if (!result.Success)
@@ -310,9 +355,12 @@ namespace RogueLikeGame.Network
 
         private void AfterApply(int seq, Command command)
         {
-            _skipMask = 0;
+            if (command.Kind == CommandKind.HoldUltimate) ResumeAction = command.FromAction;
+            else { _skipMask = 0; ResumeAction = 0; }
             if (_checksum == null || Alone) return;
             string sum = _checksum();
+            if (command.Kind == CommandKind.HoldUltimate && CombatFingerprint != null)
+                sum += CombatFingerprint().ToString("X16", CultureInfo.InvariantCulture);
             _mine[seq] = sum;
             _link.Send(Join("SUM", seq.ToString(CultureInfo.InvariantCulture), sum));
             Compare(seq);
@@ -387,6 +435,24 @@ namespace RogueLikeGame.Network
                     Refusal = part.Length > 1 ? Rest(part, 1) : "Refusé.";
                     _link.Close();
                     break;
+                case "FREEZE" when !IsHost && Partner && part.Length == 2:
+                    Flush();
+                    Synchronizing = true;
+                    int action = Number(part[1], out int index) && index == _log.Count ? NextCombatAction?.Invoke() ?? 0 : 0;
+                    _link.Send(FormattableString.Invariant($"BOUND|{action}"));
+                    break;
+                case "BOUND" when IsHost && Partner && Synchronizing && part.Length == 2:
+                    if (_holds[0] != null || _holds[1] != null)
+                        ResolveHolds(Number(part[1], out int boundary) ? boundary : 0);
+                    break;
+                case "THAW" when !IsHost && Partner:
+                    Flush();
+                    Synchronizing = false;
+                    _link.Send("THAWED");
+                    break;
+                case "THAWED" when IsHost && Partner:
+                    Synchronizing = false;
+                    break;
                 case "PLAY" when IsHost && Partner && _resumed && part.Length == 3:
                     if (part[1] == _log.Count.ToString(CultureInfo.InvariantCulture) &&
                         int.TryParse(part[2], NumberStyles.None, CultureInfo.InvariantCulture, out int value))
@@ -409,6 +475,12 @@ namespace RogueLikeGame.Network
                     var request = FromJson(Rest(part, 2));
                     if (request == null) break;
                     request.PlayerId = 1; // l'invité ne joue que pour son siège
+                    if (request.Kind == CommandKind.HoldUltimate)
+                    {
+                        if (revision == _log.Count && !SkipAgreed) Freeze(request);
+                        else if (!Synchronizing) _link.Send("THAW");
+                        break;
+                    }
                     _requests.Enqueue((revision, request));
                     break;
                 case "CMD" when !IsHost && part.Length >= 3:
@@ -431,6 +503,7 @@ namespace RogueLikeGame.Network
         private CommandLog Snapshot() => new CommandLog
         {
             ProtocolVersion = Protocol, Version = Version, Catalog = Catalog, Seed = Seed,
+            ResumeAction = _phase?.Invoke() == RunPhase.Combat ? ResumeAction : 0,
             Commands = _log.ToArray(), StarsVariant = StarsVariant, RetryVariant = RetryVariant,
             Threat = Threat, HostTree = HostTree, GuestTree = GuestTree,
             HasPhase = _phase != null, Phase = _phase?.Invoke() ?? RunPhase.Preparation,
@@ -470,6 +543,7 @@ namespace RogueLikeGame.Network
             GuestTree = snapshot.GuestTree;
             SnapshotPhase = snapshot.HasPhase ? snapshot.Phase : null;
             SnapshotSum = snapshot.Sum;
+            ResumeAction = snapshot.ResumeAction;
             _log.Clear();
             _log.AddRange(snapshot.Commands);
         }
@@ -477,7 +551,7 @@ namespace RogueLikeGame.Network
         [Serializable]
         private sealed class CommandLog
         {
-            public int ProtocolVersion;
+            public int ProtocolVersion, ResumeAction;
             public string Version, Catalog, Sum;
             public ulong Seed;
             public bool HasPhase;

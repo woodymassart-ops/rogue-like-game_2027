@@ -452,6 +452,8 @@ namespace RogueLikeGame.UI
 
         private void Wire(LockstepPeer peer)
         {
+            peer.NextCombatAction = () => _replay?.NextAction ?? 0;
+            peer.CombatFingerprint = () => _session.Run.Combat.Fingerprint;
             peer.Applied += OnNetApplied;
             peer.PlaybackChanged += RefreshPlayback;
             peer.PartnerJoined += () =>
@@ -491,6 +493,7 @@ namespace RogueLikeGame.UI
             if (State.Phase == RunPhase.Combat)
             {
                 if (_replay == null) BeginReplay();
+                else if (command?.Kind == CommandKind.HoldUltimate) RefreshHold(command);
                 return;
             }
             if (command?.Kind == CommandKind.Ready && command.Round != State.Round)

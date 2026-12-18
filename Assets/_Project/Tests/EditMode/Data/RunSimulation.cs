@@ -907,13 +907,29 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.That(lengths.Average(), Is.InRange(12.0, 18.0));
         }
 
+        [Test, Explicit("M0 · retenue systématique de la première Ultime, graines 2001 à 4000")]
+        public void HeroHoldBalance()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            foreach (int players in new[] { 1, 2 })
+            {
+                int Wins(bool hold) => Enumerable.Range(2001, 2000).Count(seed =>
+                    new RunSimulation().Play(db, (ulong)seed, Bot.Raisonnable, rival: rival, players: players,
+                        retryVariant: 3, relicPool: players == 1 ? 3 : 10, progress: new Progress(),
+                        holdFirst: hold).Phase == RunPhase.Won);
+                int automatic = Wins(false), reserved = Wins(true);
+                Console.WriteLine($"M0 J{players} · {automatic} → {reserved}/2000 · {(reserved - automatic) / 20.0:F2} points");
+            }
+        }
+
         public RunState Play(GameDatabase db, ulong seed, Bot bot, List<ulong> hashes = null, bool reload = false,
             RivalSettings rival = null, int players = 1, bool coordinate = false,
             Action<CombatSetup> observeFinal = null, int challengeMode = 0, CampKit camp = default,
             Action<CombatResult> observeCombat = null, Action disagree = null, int threat = 0,
             HeroTree tree = default, bool discovery = false, ExpeditionRelic? starter = null,
             int relicPool = -1, int engineItemPool = -1, string starterItem = null, int starsVariant = 0, int retryVariant = 0,
-            Action<RunState, CombatResult, bool> track = null, Progress progress = null, int finalRound = 22, bool freshDemo = false)
+            Action<RunState, CombatResult, bool> track = null, Progress progress = null, int finalRound = 22, bool freshDemo = false, bool holdFirst = false)
         {
             _nextAwakening = _nextMystery = (int)(seed & 1);
             int? partner = players == 2 ? (freshDemo ? 4 : tree.Hero == 0 ? 1 : 0) : (int?)null;
@@ -985,6 +1001,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     engine.BuildCombatSetup(state, PrototypeManor.Enemies(db, r, players));
                 if (r == 22 && state.Attempt == 0) observeFinal?.Invoke(setup);
                 var result = CombatSimulator.Run(setup);
+                if (holdFirst)
+                    for (int seat = 0; seat < players; seat++)
+                    {
+                        var order = Command.Hold(seat, state, 1);
+                        var hold = engine.ApplyHold(state, order, result, null, out result);
+                        Assert.IsTrue(hold.Success, hold.Error);
+                    }
                 progress?.Observe(result, sample.Act);
                 observeCombat?.Invoke(result);
                 track?.Invoke(state, result, engine.Plan[r].Retry);

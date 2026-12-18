@@ -167,7 +167,8 @@ namespace RogueLikeGame.UI
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
-            float radius = 1, above = 1, below = 0;
+            var gauges = piece == null ? null : parent.parent?.Q(className: "overhead");
+            float radius = 1, above = 1, below = 0, leftEdge = 0, rightEdge = 0;
             if (onboard)
             {
                 box.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
@@ -176,7 +177,9 @@ namespace RogueLikeGame.UI
                     var r = Silhouette(pose);
                     float x = clips == null ? pose.width * .5f : data.anchor[0];
                     float y = clips == null ? Feet(pose) : pose.height - data.anchor[1];
-                    radius = Mathf.Max(radius, Mathf.Max(x - r.xMin, r.xMax - x));
+                    leftEdge = Mathf.Max(leftEdge, x - r.xMin);
+                    rightEdge = Mathf.Max(rightEdge, r.xMax - x);
+                    radius = Mathf.Max(radius, Mathf.Max(leftEdge, rightEdge));
                     above = Mathf.Max(above, r.yMax - y);
                     below = Mathf.Max(below, y - r.yMin);
                 }
@@ -325,6 +328,14 @@ namespace RogueLikeGame.UI
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
                     // Le plancher de taille de la préparation ne doit pas empiéter sur les jauges en combat.
                     if (piece == null) fit = Mathf.Max(fit, .9f);
+                    // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
+                    if (gauges != null && parent.parent is RuneSlot tile)
+                    {
+                        float edge = enemy == (facing > 0) ? rightEdge : leftEdge;
+                        float gap = Mathf.Ceil(edge * fit * scale / _pixels) + 4;
+                        float x = tile.LocalFeet.x + (enemy ? gap : -gap - 72);
+                        if (gauges.style.left.value.value != x) gauges.style.left = x;
+                    }
                     var size = new Scale(new Vector3(fit, fit, 1));
                     if (!box.style.scale.value.Equals(size)) box.style.scale = size;
                 }

@@ -88,7 +88,11 @@ namespace RogueLikeGame.Gameplay.Combat
             var placements = new List<UnitPlacement>(setup.Placements);
             placements.Sort(ComparePlacement);
             foreach (UnitPlacement placement in placements)
-                AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1, false);
+            {
+                var unit = AddUnit(placement.Definition, placement.Side, placement.Row, placement.Column, false, -1, false);
+                if (placement.Side == CombatSide.Player)
+                    setup.Holds.TryGetValue((placement.Row, placement.Column), out unit.HoldFrom);
+            }
 
             // Tri stable par case : l'ordre de la liste ne compte qu'entre modificateurs d'une même case.
             _startModifiers = new List<CombatStartModifier>(setup.StartModifiers);
@@ -374,7 +378,14 @@ namespace RogueLikeGame.Gameplay.Combat
 
             // Une unité charmée ne lance ni Ultime ni action périodique (BALANCE §6.3).
             bool charmed = actor.IsCharmed(_time);
-            if (!charmed && !IsMuted(actor) && definition.Ultimate != null && actor.Mana >= definition.MaxMana)
+            bool ready = !charmed && !IsMuted(actor) && definition.Ultimate != null && actor.Mana >= definition.MaxMana;
+            bool held = ready && actor.HoldFrom > 0 && _actionIndex >= actor.HoldFrom;
+            if (held)
+            {
+                actor.HoldFrom = 0;
+                Emit(CombatEventType.UltimateHeld, actor.Id, -1, 0, 0, 0);
+            }
+            else if (ready)
             {
                 // L'Ultime consomme toute la jauge avant de produire ses effets.
                 ChangeMana(actor, actor, -actor.Mana);
@@ -413,7 +424,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
             // Le délai est posé avant les effets : un étourdissement de soi-même s'ajoute à la prochaine action.
             actor.NextActionTime = _time + Delay(actor, _settings.BasicActionCost, definition.Speed, SpeedPercent(actor));
-            if (!charmed && actor.PeriodicPending)
+            if (!held && !charmed && actor.PeriodicPending)
             {
                 // Action périodique à la place de l'Offensif : même délai, même gain de mana (BALANCE §6.4).
                 actor.PeriodicPending = false;

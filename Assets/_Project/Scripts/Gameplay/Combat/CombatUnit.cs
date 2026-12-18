@@ -7,6 +7,7 @@ namespace RogueLikeGame.Gameplay.Combat
     /// <summary>État mutable d'une unité pendant une simulation. Interne au moteur.</summary>
     internal sealed class CombatUnit
     {
+        internal int HoldFrom;
         internal bool ResurrectionUsed;
         public bool InPhaseTwo { get; set; }
 
