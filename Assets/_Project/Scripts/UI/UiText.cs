@@ -784,7 +784,7 @@ namespace RogueLikeGame.UI
             { "rival.next.title", "Rival au round {0}" },
             { "rival.item", "{0} · {1}" },
             { "tuto.05.ready", "Combattre · garde tes lueurs restantes." },
-            { "tuto.06.timeline", "Ouvre Ordre pour voir qui joue ensuite." },
+            { "tuto.06.timeline", "La frise montre les prochains tours. + Ordre l’agrandit." },
             { "tuto.07.result", "Bien joué ! Les lueurs des vaincus sont à toi. Et le Voile, c’est notre vie à tous : on le garde entier." },
             { "tuto.retry", "Choisis une carte puis Acheter." },
             { "ui.replay", "Revoir le tutoriel" },

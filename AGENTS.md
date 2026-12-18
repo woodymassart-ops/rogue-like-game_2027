@@ -86,6 +86,26 @@ TASKS.md
 ## Ne jamais commiter
 `Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, `UserSettings/` (voir `.gitignore`).
 
+## Rôles
+Avant de travailler, lis et adopte la fiche `.claude/agents/<rôle>.md` indiquée ci-dessous. Suis `ponytail` et les skills du tableau suivant. Ouvre directement `.claude/skills/<nom>/SKILL.md` même si le menu de Codex ne les liste pas. Les règles du projet priment.
+
+| Tâche | Rôle |
+|---|---|
+| Planning et jalons | `producer` |
+| Règles et boucle de jeu | `game-designer` |
+| Équilibrage et économie | `balance-designer` |
+| Univers, textes et traduction | `narrative-designer` |
+| Direction artistique et briefs | `art-director` |
+| Import, animation et effets visuels | `technical-artist` |
+| Son et musique | `audio-designer` |
+| Combat, plateau, boutique et IA | `gameplay-programmer` |
+| Coop et réseau | `network-programmer` |
+| Interface et ergonomie | `ui-developer` avec `game-ui-ux` |
+| Ressenti des interactions | `ui-developer` ou `technical-artist` selon le support, avec `game-feel` et `audio-design` |
+| Playtests et anomalies | `qa-tester` |
+| Marketing et communauté | `marketing-community` |
+| Relecture de code | `code-reviewer` |
+
 ## Skills à lire avant de travailler (`.claude/skills/`)
 Chaque rôle lit le `SKILL.md` des skills de sa ligne **avant** de commencer une tâche de son domaine, et applique leurs règles (Codex compris : lis-les dans le dépôt).
 
@@ -102,6 +122,7 @@ Chaque rôle lit le `SKILL.md` des skills de sa ligne **avant** de commencer une
 | (référence, rarement utile : grille au tour par tour sans physique ni pathfinding) | unity-navmesh, unity-physics |
 | producer, build | unity-build-pipeline, unity-build-size (mobile), steam-publish |
 | qa-tester | game-ui-ux (accessibilité), performance-optimization |
+| Selon le sujet | tower-defense (défense par vagues), generate2dmedia (médias 2D) |
 
 ## Suivi de l'équipe
 `EQUIPE.md` (à la racine) montre en direct qui fait quoi pour Woody. Le coordinateur le met à jour à chaque lancement et à chaque fin de travail (tableau « En ce moment » et journal).

@@ -393,6 +393,7 @@ namespace RogueLikeGame.UI
             public Image Light;
             public Texture2D Hover, Valid, Target;
             public bool Edge;
+            public Rect CombatZone;
             public Vector2 BoardFeet, LocalFeet;
             public VisualElement PortraitBox, TerrainBand, RestIcons;
 #if UNITY_ASSERTIONS
@@ -410,6 +411,7 @@ namespace RogueLikeGame.UI
 
             public override bool ContainsPoint(Vector2 localPoint)
             {
+                if (CombatZone.width > 0) return focusable && CombatZone.Contains(localPoint);
                 var r = contentRect;
                 return r.width > 0 && r.height > 0 && ((localPoint - r.center) / r.size).sqrMagnitude <= .25f;
             }
@@ -447,10 +449,19 @@ namespace RogueLikeGame.UI
         private static bool HitSlot(VisualElement cell, Vector2 point) => cell is RuneSlot
             ? cell.ContainsPoint(cell.WorldToLocal(point)) : cell.worldBound.Contains(point);
 
+        private int CombatPitch => _mobile ? 38 : 54;
+
         private Vector2Int CaseFeet(bool enemy, BoardRow row, int column)
         {
             int depth = column % 5, lane = column / 5;
             bool front = row == BoardRow.Front;
+            if (!_preparingBoard)
+            {
+                // Une colonne de jauges vers l'extérieur de chaque rang, même après un KO.
+                int combatX = _duo ? (front ? 288 : 136) - 76 * lane : (front ? 248 : 121) - 2 * depth;
+                int combatY = (_mobile ? 145 : 108) + CombatPitch * depth;
+                return new Vector2Int(enemy ? 640 - combatX : combatX, combatY);
+            }
             int x = (front ? FrontX : BackX)[depth], y = 136 + 40 * depth;
             if (_duo)
             {
@@ -477,6 +488,13 @@ namespace RogueLikeGame.UI
             tile.EnableInClassList("secondLane", column >= 5);
             tile.BoardFeet = (Vector2)point * Logical;
             tile.LocalFeet = _duo ? new Vector2(46, 34) : new Vector2(64, 40);
+            if (!_preparingBoard)
+            {
+                float half = _duo ? 36 : 68;
+                float height = CombatPitch * Logical;
+                tile.CombatZone = new Rect(tile.LocalFeet.x - (enemy ? half : half + 76),
+                    tile.LocalFeet.y - height + 8, 2 * half + 76, height);
+            }
             tile.style.left = tile.BoardFeet.x - tile.LocalFeet.x;
             tile.style.top = tile.BoardFeet.y - tile.LocalFeet.y;
             tile.style.width = 2 * tile.LocalFeet.x;
@@ -520,7 +538,7 @@ namespace RogueLikeGame.UI
             var expected = new Vector2(x, y) * Logical;
             ScheduleGuarded(tile, () =>
             {
-                if (tile.panel == null || tile.layout.width <= 0) return;
+                if (tile.panel == null || !(tile.layout.width > 0) || !(mark.layout.width > 0)) return;
                 Vector2 center = BoardPoint(mark);
                 Debug.Assert(Vector2.Distance(center, expected) <= 1 &&
                     Vector2.Distance(BoardPoint(tile), expected) <= 1, $"Rune {enemy}/{row}/{column} hors case");

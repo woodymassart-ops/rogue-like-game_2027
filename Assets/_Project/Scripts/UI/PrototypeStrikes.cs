@@ -411,11 +411,18 @@ namespace RogueLikeGame.UI
 
         private VisualElement _ultimateNotice;
 
+        private void PositionUltimateNotice()
+        {
+            _ultimateNotice.style.top = _threat?.style.display.value == DisplayStyle.Flex
+                ? (_mobile ? 104 : 118) : (_mobile ? 76 : 102);
+        }
+
         // Reste lisible après le cut-in, y compris à vitesse x4 ou sans animations.
         private void Announce(string title, string assistance = null)
         {
             _ultimateNotice?.RemoveFromHierarchy();
             var notice = _ultimateNotice = Box(_session.Page, "ultimateNotice");
+            PositionUltimateNotice();
             notice.pickingMode = PickingMode.Ignore;
             Text(notice, title, "gold cutUnit wrap").pickingMode = PickingMode.Ignore;
             if (assistance != null)

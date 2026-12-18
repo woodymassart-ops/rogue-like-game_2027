@@ -149,14 +149,71 @@ namespace RogueLikeGame.UI
                 _speeds.Query<Button>(className: "current").ToList().Count != 1 ||
                 _speeds.Q<Button>(className: "battleSkip")?.text != UiText.T("ui.combat.skip"))
                 throw new InvalidOperationException("Résumé ou commandes de lecture incorrects.");
-            if (_timeline.childCount > (_options.ShowOrder ? 1 : 0))
-                throw new InvalidOperationException("Ordre de combat trop long");
-            foreach (var tile in _timeline.Children())
+            var turns = CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, TurnCount).ToArray();
+            if (_timeline.childCount != turns.Length) throw new InvalidOperationException("Frise incomplète");
+            CheckZones(_timeline.Children().Append(_orderToggle).ToArray());
+            for (int i = 0; i < turns.Length; i++)
             {
-                var tag = tile.Q<Label>(className: "turnMark");
-                if (tag != null && tag.worldBound.Overlaps(tile.Q(className: "delay").worldBound))
-                    throw new InvalidOperationException("Marque d’action sur le délai.");
+                var tile = _timeline[i];
+                if ((int)tile.userData != turns[i].actor || tile.ClassListContains("ultimate") !=
+                    (turns[i].slot == SkillSlot.Ultimate) || tile.Q<Label>(className: "turnMark").isElided)
+                    throw new InvalidOperationException("Ordre ou marque d’Ultime incorrect");
             }
+        }
+
+        private void CheckReadability(string name)
+        {
+            var bars = _stage.Query(className: "overhead").ToList()
+                .Where(b => b.resolvedStyle.display != DisplayStyle.None).ToArray();
+            if (bars.Length == 0 || name == "174-duo" && bars.Length < 12)
+                throw new InvalidOperationException("Composition de combat incomplète");
+            CheckZones(bars.Concat(new VisualElement[] { _actorHud, _forecast, _log, _speeds, _threat }).ToArray());
+            foreach (var bar in bars)
+            {
+                var piece = (CombatReplay.Piece)bar.userData;
+                var tracks = bar.Query(className: "pip").ToList();
+                CheckZones(tracks.ToArray());
+                var labels = bar.Query<Label>().ToList();
+                CheckZones(labels.ToArray());
+                if (labels.Any(l => l.isElided)) throw new InvalidOperationException("Compteur tronqué · " + piece.Unit.Name);
+                if (tracks.Count != 1 + (piece.Shield > 0 ? 1 : 0) + (piece.Unit.MaxMana > 0 ? 1 : 0) ||
+                    tracks[0].worldBound.height < 7 || bar.Query(className: "effectChip").ToList().Count > 2)
+                    throw new InvalidOperationException("Jauges ou effets invalides · " + piece.Unit.Name);
+                if (name is "174-solo" or "174-duo")
+                {
+                    var image = bar.parent.Q<Image>(className: "unitSprite");
+                    if (!(image?.image is Texture2D texture)) throw new InvalidOperationException("Silhouette absente");
+                    var bounds = Silhouette(texture);
+                    var rect = image.LocalToWorld(new Rect(bounds.x * image.contentRect.width / texture.width,
+                        (texture.height - bounds.yMax) * image.contentRect.height / texture.height,
+                        bounds.width * image.contentRect.width / texture.width, bounds.height * image.contentRect.height / texture.height));
+                    if (rect.width <= 0 || rect.height <= 0 || bars.Any(b => b.worldBound.Overlaps(rect)))
+                        throw new InvalidOperationException($"Jauge sur {piece.Unit.Name} · {rect}");
+                }
+            }
+            if (name == "174-inspection")
+            {
+                if (!UnitBubbleOpen) throw new InvalidOperationException("Fiche absente");
+                CheckZones(_unitBubble);
+                var details = _unitBubble.Query<Label>(className: "unitBubbleEffectText").ToList();
+                foreach (string expected in new[] { "Mutisme · 2 actions", "Poison · 3 charges",
+                    "Régénération · 1 action", "Ultime bloquée · Mutisme" })
+                    if (!details.Any(l => !l.isElided && l.text.Contains(expected)))
+                        throw new InvalidOperationException("Effet absent ou tronqué · " + expected);
+            }
+            if (name == "174-ultime-heros-x2" && !_timeline.Children().Any(t => t.ClassListContains("ultimate") &&
+                _session.Run.Combat.Units[(int)t.userData].Definition.Id == "auron"))
+                throw new InvalidOperationException("Ultime du héros absente de la frise");
+            if (name == "174-menace-x4" && (!_threat.text.Contains("Ultime imminente") || _threat.isElided ||
+                _timeline.Q(className: "ultimate") == null)) throw new InvalidOperationException("Menace absente");
+            if (name == "174-application" && !_replay.JournalMessage.Contains("applique") ||
+                name == "174-declenchement" && !_replay.JournalMessage.Contains("perd"))
+                throw new InvalidOperationException("Application et déclenchement ambigus dans le journal");
+            if (name == "174-mana-statuts" && (_stage.Q(className: "manaFull") == null ||
+                _stage.Q(className: "manaBlocked")?.parent.Q<Label>(className: "moreEffects")?.text != "+1" ||
+                _stage.Q(className: "ward") == null || _stage.Q(className: "criticalHp") == null ||
+                !_stage.Query<Label>(className: "effectCount").ToList().Any(l => l.text == "3 ch.")))
+                throw new InvalidOperationException("Mana, bouclier ou compteurs absents");
         }
 
         private void CheckRestingUnits(bool duo = false)
@@ -208,7 +265,7 @@ namespace RogueLikeGame.UI
         private void CheckQuietBoard(string name)
         {
             bool drag = name == "167-glisser-cases";
-            if (_orderToggle.isElided || _forecast.Q(className: "turn") != null)
+            if (_orderToggle.isElided || _replay == null && _forecast.Q(className: "turn") != null)
                 throw new InvalidOperationException("Onglet Ordre tronqué ou ouvert au repos");
             if (_tipPinned || UnitBubbleOpen != (name == "167-fiche-clic-droit"))
                 throw new InvalidOperationException("Inspection inattendue ou manquante");
@@ -595,9 +652,7 @@ namespace RogueLikeGame.UI
                         ((ScrollView)_synergyList).verticalScroller.highValue <= 0))
                         throw new InvalidOperationException("Le rail ne déborde pas.");
                     if (name.StartsWith("167-") || name == "04-combat") CheckQuietBoard(name);
-                    if (name == "156-combat-terrain" && _timeline.childCount !=
-                        CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 1).Count())
-                        throw new InvalidOperationException("Prochaine action manquante");
+                    if (name.StartsWith("174-")) CheckReadability(name);
                     if (name == "02h-frise-prevue" && _forecast.Q(className: "turn") == null)
                         throw new InvalidOperationException("Ordre déplié sans portrait");
                     if (name == "146-plateau") CheckRestingUnits();
@@ -1327,6 +1382,7 @@ namespace RogueLikeGame.UI
                 yield return TeamShots(Capture);
                 yield return StrikeShots(Capture);
                 yield return EffectShots(Capture);
+                yield return DuoCombatShot(Capture);
                 yield return ResultShots(Capture);
                 yield return RelicShots(Capture);
                 yield return EndShots(Capture);
@@ -1730,6 +1786,13 @@ namespace RogueLikeGame.UI
             }
             Pose(.265f, .265f);
             yield return capture("15-auron-attaque");
+            SetPlaybackSpeed(2);
+            if (!Seek(() => CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 2)
+                .Any(t => t.slot == SkillSlot.Ultimate && _session.Run.Combat.Units[t.actor].Definition.Id == "auron")))
+                throw new InvalidOperationException("Ultime d’Aurun non annoncée");
+            DrawFrame();
+            yield return capture("174-ultime-heros-x2");
+            SetPlaybackSpeed(1);
             if (!Seek(() => Aurun(SkillSlot.Ultimate))) { Fail("Ultime d’Aurun absente"); yield break; }
             Pose(.56f, .56f);
             yield return capture("16-auron-ultime");
@@ -1758,6 +1821,81 @@ namespace RogueLikeGame.UI
             FinishReplay();
         }
 
+        private IEnumerator DuoCombatShot(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed, 2);
+            _lesson = Lesson.Off;
+            for (int i = 0; i < 2; i++)
+            {
+                var player = State.Players[i];
+                player.Rank = 5;
+                int col = 5 * i;
+                foreach (string id in new[] { "thierry", "elise", "brok", "fee", "tavernier" })
+                {
+                    State.Reserve.First(s => s.Id == id).Remaining--;
+                    player.Units.Add(new RunUnit { Id = id, Column = col++, Row = BoardRow.Back, InstanceId = State.NextUnitId++ });
+                }
+            }
+            Prepare();
+            _session.Run.Send(Command.Ready(0, State.Round));
+            Send(Command.Ready(1, State.Round));
+            if (_replay == null || !_duo) throw new InvalidOperationException("Combat duo absent");
+            yield return capture("174-duo");
+            FinishReplay();
+        }
+
+        private IEnumerator ReadabilityShots(Func<string, IEnumerator> capture)
+        {
+            // États limites sur les seules pièces de présentation, puis relecture du journal réel.
+            var casters = _replay.Pieces.Where(p => p.Unit.MaxMana > 0 && p.CurrentUltimate != null)
+                .OrderByDescending(p => p.Side == CombatSide.Player && p.Unit.Principal).Take(2).ToArray();
+            var blocked = casters[0];
+            foreach (var p in casters) p.Mana = p.Unit.MaxMana;
+            blocked.Until.Clear();
+            Array.Clear(blocked.Counters, 0, blocked.Counters.Length);
+            blocked.Health = 1;
+            blocked.Shield = 15;
+            blocked.Counters[(int)EffectKind.Mute] = 2;
+            blocked.Counters[(int)EffectKind.Poison] = 3;
+            blocked.Counters[(int)EffectKind.Regeneration] = 1;
+            blocked.Revision++;
+            DrawFrame();
+            yield return capture("174-mana-statuts");
+            if (!OpenUnitBubbleForActor(blocked.Id)) throw new InvalidOperationException("Inspection de combat absente");
+            yield return null;
+            UpdateUnitBubble();
+            yield return capture("174-inspection");
+            HideUnitBubble();
+            ToggleOrder();
+            bool reduced = _reduced;
+            _reduced = true;
+            SetPlaybackSpeed(4);
+            _replay = new CombatReplay(_session.Run.Combat);
+            bool threat = false, application = false, tick = false;
+            while (_replay.Step())
+            {
+                bool danger = !threat && CombatReplay.Upcoming(_session.Run.Combat.Events, _replay.Cursor, 3)
+                    .Any(t => t.slot == SkillSlot.Ultimate && _session.Run.Combat.Units[t.actor].Side == CombatSide.Enemy);
+                bool applied = !application && _replay.Headline.Contains("applique");
+                bool triggered = !tick && _replay.Headline.Contains("perd") && _replay.StepEffect.HasValue;
+                if (!danger && !applied && !triggered) continue;
+                DrawFrame();
+                if (danger && _threat.text.Contains("Ultime imminente"))
+                {
+                    threat = true;
+                    yield return capture("174-menace-x4");
+                }
+                if (applied) { application = true; yield return capture("174-application"); }
+                if (triggered) { tick = true; yield return capture("174-declenchement"); }
+                if (threat && application && tick) break;
+            }
+            SetPlaybackSpeed(1);
+            _reduced = reduced;
+            ToggleOrder();
+            if (!threat || !application || !tick)
+                throw new InvalidOperationException($"Scénarios incomplets · menace {threat}, application {application}, effet {tick}");
+        }
+
         /// <summary>Icônes d'effets sur la durée (04f-effets) : combat réel contre le Chandelier-mère avec poseurs d'effets.</summary>
         private IEnumerator EffectShots(Func<string, IEnumerator> capture)
         {
@@ -1780,6 +1918,8 @@ namespace RogueLikeGame.UI
                 yield return capture("169-3-ui-lot3-combat-dense-1080");
             if (!_mobile && Screen.width == 1280 && Screen.height == 720)
                 yield return capture("169-3-ui-lot3-combat-dense-720");
+            yield return capture("174-solo");
+            yield return ReadabilityShots(capture);
             int bestCursor = -1, bestCount = 0;
             var probe = new CombatReplay(_session.Run.Combat);
             int limit = _session.Run.Combat.Events.Count;

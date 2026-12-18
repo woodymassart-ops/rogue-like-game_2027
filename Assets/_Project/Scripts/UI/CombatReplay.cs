@@ -26,6 +26,13 @@ namespace RogueLikeGame.UI
             _ => ""
         };
 
+        internal static string Counter(EffectKind kind, int count, bool compact = false)
+        {
+            bool stacks = kind is EffectKind.Poison or EffectKind.Bleed;
+            if (compact) return count + (stacks ? " ch." : " act.");
+            return count + (stacks ? " charge" : " action") + (count > 1 ? "s" : "");
+        }
+
         public sealed class Piece
         {
             public UnitDefinition Unit { get; }
@@ -41,6 +48,24 @@ namespace RogueLikeGame.UI
             public int ShieldDelta, DamageTaken;
             public bool Heavy => Critical || (DamageTaken > 0 && DamageTaken * 4L >= Maximum);
             internal readonly int[] Counters = new int[(int)EffectKind.FrostWard + 1];
+            internal bool Active(string key, long time) => Until.TryGetValue(T(key), out long end) && end > time;
+
+            internal string UltimateBlock(long time)
+            {
+                if (Counters[(int)EffectKind.Freeze] > 0) return EffectName(EffectKind.Freeze);
+                if (Counters[(int)EffectKind.Mute] > 0) return EffectName(EffectKind.Mute);
+                if (Active("ui.status.charm", time)) return T("ui.status.charm");
+                if (Active("ui.status.stunned", time)) return T("ui.status.stunned");
+                return null;
+            }
+            internal string DetailStatus(long time)
+            {
+                string status = Status(time);
+                if (Unit.MaxMana <= 0 || Mana < Unit.MaxMana || CurrentUltimate == null ||
+                    !(UltimateBlock(time) is string reason)) return status;
+                return "Ultime bloquée · " + reason +
+                    (string.IsNullOrEmpty(status) || status == reason ? "" : " · " + status);
+            }
             internal int Revision;
             internal EffectKind? Tick;
             public bool Acting { get; internal set; }
@@ -115,7 +140,8 @@ namespace RogueLikeGame.UI
                 if (turn.Type != TurnStarted) continue;
                 SkillSlot? slot = null;
                 for (int j = i + 1; j < events.Count && events[j].Type != TurnStarted; j++)
-                    if (events[j].Type == SkillUsed && events[j].Actor == turn.Actor)
+                    if (events[j].Type == SkillUsed && events[j].Actor == turn.Actor &&
+                        events[j].Slot is SkillSlot.Offensive or SkillSlot.Periodic or SkillSlot.Ultimate)
                     {
                         slot = events[j].Slot;
                         break;
@@ -281,17 +307,20 @@ namespace RogueLikeGame.UI
                 case EffectApplied:
                 case EffectUpdated:
                 case EffectEnded:
+                    int before = p.Counters[e.Value];
                     p.Counters[e.Value] = e.Value2;
                     p.Revision++;
                     if (e.Type != EffectUpdated && e.Effect >= EffectKind.Poison && e.Effect <= EffectKind.FrostWard && !StepEffect.HasValue)
                         StepEffect = e.Effect;
                     if (e.Type == EffectApplied)
                     {
-                        string detail = e.Effect == EffectKind.Freeze ? " · passe son prochain tour"
-                            : e.Effect >= EffectKind.Mark ? $" · {e.Value2} action{(e.Value2 > 1 ? "s" : "")}" : "";
-                        messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)}{detail}");
+                        string source = _pieces.TryGetValue(e.Actor, out var from) ? from.Unit.Name + " " : "";
+                        string verb = before == 0 ? "applique" : e.Value2 > before ? "renforce" : "renouvelle";
+                        messages.Add($"{source}{verb} {EffectName(e.Effect)} sur {p.Unit.Name} · {Counter(e.Effect, e.Value2)}");
                     }
-                    if (e.Type == EffectEnded) messages.Add($"{p.Unit.Name} · fin de {EffectName(e.Effect)}");
+                    if (e.Type == EffectEnded)
+                        messages.Add($"{p.Unit.Name} · fin de {EffectName(e.Effect)}" +
+                            (e.Value2 > 0 ? $" · reste {Counter(e.Effect, e.Value2)}" : ""));
                     break;
                 case EffectTick:
                     p.Tick = e.Effect;
@@ -300,9 +329,10 @@ namespace RogueLikeGame.UI
                     p.Shield -= e.Value3;
                     p.ShieldDelta -= e.Value3;
                     p.Hit = e.Effect != EffectKind.Regeneration;
-                    if (e.Value2 == 0) break;
-                    p.Impact = (p.Hit ? "−" : "+") + System.Math.Abs(e.Value2);
-                    messages.Add($"{p.Unit.Name} · {EffectName(e.Effect)} {p.Impact}");
+                    if (e.Value2 != 0) p.Impact = (p.Hit ? "−" : "+") + System.Math.Abs(e.Value2);
+                    string delta = e.Value2 > 0 ? $"gagne {e.Value2}" : $"perd {-e.Value2}";
+                    messages.Add($"{p.Unit.Name} {delta} PV · {EffectName(e.Effect)}" +
+                        (e.Value3 > 0 ? $" · bouclier −{e.Value3}" : ""));
                     break;
                 case Damage:
                     _struck.Add(e.Target);
@@ -360,7 +390,7 @@ namespace RogueLikeGame.UI
                     bool charges = e.Status == CombatStatus.HitNegation || e.Status == CombatStatus.UltimateWard;
                     p.Until[label] = charges ? (e.Value3 > 0 ? long.MaxValue : 0)
                         : e.Value3 == 0 ? long.MaxValue : e.Value3;
-                    if (e.Type == EffectNegated) messages.Add(T("ui.combat.log.negated", p.Unit.Name));
+                    if (e.Type == EffectNegated) messages.Add(T("ui.combat.log.negated", p.Unit.Name) + " · " + label);
                     break;
             }
         }

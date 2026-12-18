@@ -981,10 +981,10 @@ namespace RogueLikeGame.UI
                         var line = Box(_tip, "row effectTipRow");
                         var icon = EffectIconElement(line, kind, 18);
                         icon.style.marginRight = 6;
-                        var label = Text(line, $"{CombatReplay.EffectName(kind)} · {count}", "detail grow wrap");
+                        var label = Text(line, $"{CombatReplay.EffectName(kind)} · {CombatReplay.Counter(kind, count)}", "detail grow wrap");
                         label.style.color = EffectColor(kind);
                     }
-                    string status = piece.Status(_replay.Time);
+                    string status = piece.DetailStatus(_replay.Time);
                     if (!string.IsNullOrEmpty(status)) Text(_tip, status, "detail");
                 }
                 if (bearer != null)

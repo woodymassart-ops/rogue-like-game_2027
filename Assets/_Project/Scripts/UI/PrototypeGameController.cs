@@ -580,11 +580,10 @@ namespace RogueLikeGame.UI
         private UnitData DataFor(string id) => (UnitData)_database.FindById(id);
         private static string Stars(int stars) => stars > 1 ? " " + T("ui.stars", stars) : "";
         private void Badge(VisualElement parent, UnitDefinition unit, CombatReplay.Piece piece = null,
-            VisualElement overhead = null, int instanceId = 0)
+            int instanceId = 0)
         {
-            if (Portrait(parent, unit.Id, piece, overhead, instanceId)) return;
+            if (Portrait(parent, unit.Id, piece, instanceId)) return;
             Text(parent, Initials(unit.Name), "badge");
-            if (overhead != null) parent.Add(overhead);
         }
 
         private ManorScene CurrentScene => ManorScenes.SceneFor(State.Round, _session.Run.Engine.FinalRound);

@@ -76,6 +76,24 @@ namespace RogueLikeGame.Tests.EditMode
         }
 
         [Test]
+        public void CombatOrderSeparatesSkippedTurnsAndReactionsFromScheduledSkills()
+        {
+            CombatEvent Turn(int actor) => new CombatEvent(CombatEventType.TurnStarted, 1, 24, actor, -1, 0, 0, 0, 0);
+            CombatEvent Cast(int actor, SkillSlot slot) =>
+                new CombatEvent(CombatEventType.SkillUsed, 1, 24, actor, -1, (int)slot, 0, 0, 0);
+            var log = new[]
+            {
+                Turn(0), Cast(0, SkillSlot.OnDeath),
+                Turn(1), Cast(2, SkillSlot.Defensive), Cast(1, SkillSlot.Periodic),
+                Turn(2), Cast(2, SkillSlot.Ultimate), Turn(1), Cast(1, SkillSlot.Offensive)
+            };
+            var turns = Preparation.Queue(log, 0, 3).ToArray();
+            Assert.That(turns.Select(t => t.distance), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(turns.Select(t => t.slot), Is.EqualTo(new SkillSlot?[] { null, SkillSlot.Periodic, SkillSlot.Ultimate }));
+            Assert.That(Preparation.Queue(log, 0, 6).Last().slot, Is.EqualTo(SkillSlot.Offensive));
+        }
+
+        [Test]
         public void OfferIsLocalized()
         {
             Assert.That(PrototypeText.Initials("Crocs-de-Suie"), Is.EqualTo("CD"));

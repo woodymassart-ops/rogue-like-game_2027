@@ -55,8 +55,8 @@ namespace RogueLikeGame.UI
         public static Lesson ResultLesson(Lesson current) => current == Lesson.Timeline ? Lesson.Result : Lesson.Off;
 
         public static IEnumerable<(int actor, int distance, SkillSlot? slot)> Queue(
-            IReadOnlyList<CombatEvent> events, int cursor) =>
-            CombatReplay.Upcoming(events, cursor, 1).Select((turn, i) => (turn.actor, i + 1, turn.slot));
+            IReadOnlyList<CombatEvent> events, int cursor, int count = 1) =>
+            CombatReplay.Upcoming(events, cursor, count).Select((turn, i) => (turn.actor, i + 1, turn.slot));
 
         public static string Error(CommandError code) => UiText.T(code switch
         {

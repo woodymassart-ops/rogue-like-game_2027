@@ -27,7 +27,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [TestCase(3, "neant,reflets")]
         [TestCase(4, "celeste")]
         [TestCase(5, "celeste,ordre")]
-        [TestCase(6, "chope")]
+        [TestCase(6, "reflets")]
         public void HeroFamiliesFollowTheThirdTier(int index, string expected)
         {
             var engine = PrototypeManor.CreateEngine(_database, 22, hero: index);

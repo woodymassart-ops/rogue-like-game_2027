@@ -28,7 +28,7 @@ namespace RogueLikeGame.UI
         private VisualElement _unitBubble;
         private UnitBubbleEntry _activeBubble;
         private bool _tipPinned;
-        private (int hp, int max, int shield, int rev, string status) _bubbleSnapshot;
+        private (int hp, int max, int shield, int mana, int rev, string status) _bubbleSnapshot;
 
         private bool UnitBubbleOpen => _activeBubble != null && _unitBubble != null &&
             _unitBubble.style.display != DisplayStyle.None;
@@ -158,6 +158,7 @@ namespace RogueLikeGame.UI
             var slot = anchor as RuneSlot ?? anchor.parent as RuneSlot;
             if (slot != null)
             {
+                if (entry.ActorId >= 0) return slot.ContainsPoint(slot.WorldToLocal(worldPoint));
                 if (slot.ContainsPoint(slot.WorldToLocal(worldPoint))) return true;
                 var idle = Frames(entry.Unit.Id)[0];
                 float scale = BoardScale / _pixels;
@@ -217,10 +218,10 @@ namespace RogueLikeGame.UI
             var unit = _activeBubble.Unit;
             var piece = _activeBubble.ActorId >= 0 && _replay != null
                 ? _replay.Pieces.FirstOrDefault(p => p.Id == _activeBubble.ActorId) : null;
-            string status = piece != null && _replay != null ? piece.Status(_replay.Time) : "";
+            string status = piece != null && _replay != null ? piece.DetailStatus(_replay.Time) : "";
             _bubbleSnapshot = piece != null
-                ? (piece.Health, piece.Maximum, piece.Shield, piece.Revision, status)
-                : (unit.MaxHealth, unit.MaxHealth, 0, -1, "");
+                ? (piece.Health, piece.Maximum, piece.Shield, piece.Mana, piece.Revision, status)
+                : (unit.MaxHealth, unit.MaxHealth, 0, 0, -1, "");
 
             _unitBubble.Clear();
             _unitBubble.EnableInClassList("foe", _activeBubble.IsEnemy);
@@ -262,7 +263,7 @@ namespace RogueLikeGame.UI
                     if (count == 0) continue;
                     var chip = Box(EnsureEffectsRow(), "unitBubbleEffectChip");
                     EffectIconElement(chip, kind, 16);
-                    var label = Text(chip, $"{CombatReplay.EffectName(kind)} {count}", "unitBubbleEffectText");
+                    var label = Text(chip, $"{CombatReplay.EffectName(kind)} · {CombatReplay.Counter(kind, count)}", "unitBubbleEffectText");
                     label.style.color = EffectColor(kind);
                 }
                 if (!string.IsNullOrEmpty(status))
@@ -326,7 +327,7 @@ namespace RogueLikeGame.UI
                 if (_replay == null) { HideUnitBubble(); return; }
                 var piece = _replay.Pieces.FirstOrDefault(p => p.Id == _activeBubble.ActorId);
                 if (piece == null || piece.Dead) { HideUnitBubble(); return; }
-                var next = (piece.Health, piece.Maximum, piece.Shield, piece.Revision, piece.Status(_replay.Time));
+                var next = (piece.Health, piece.Maximum, piece.Shield, piece.Mana, piece.Revision, piece.DetailStatus(_replay.Time));
                 if (!next.Equals(_bubbleSnapshot)) RebuildUnitBubbleContent();
             }
             var anchor = ResolveBubbleAnchor(_activeBubble);
@@ -352,7 +353,7 @@ namespace RogueLikeGame.UI
                 Vector2 headWorld = anchor.LocalToWorld(new Vector2(slot.LocalFeet.x, slot.LocalFeet.y - spriteHeight));
                 centerX = headWorld.x;
                 headTopY = headWorld.y;
-                var overhead = anchor.Q(className: "overhead");
+                var overhead = slot.Q(className: "overhead");
                 if (overhead != null && overhead.worldBound.height > 0)
                     headTopY = Mathf.Min(headTopY, overhead.worldBound.yMin);
                 feetBottomY = Mathf.Max(feetWorld.y + 8f, slot.worldBound.yMax);

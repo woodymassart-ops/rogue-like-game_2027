@@ -250,7 +250,7 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 "fab" => "labyrinthe",
                 "dorchadas" => "atelier",
-                "yunnah" => "reflets",
+                "yunnah" => "chope", // #171 : base Reflets, le port en renfort
                 _ => "prismatiques"
             },
             _ => null

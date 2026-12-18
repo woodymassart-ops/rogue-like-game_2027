@@ -131,9 +131,8 @@ namespace RogueLikeGame.UI
             return top;
         }
 
-        /// <param name="overhead">Barres posées au-dessus de la tête (unités du plateau).</param>
         private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null,
-            VisualElement overhead = null, int instanceId = 0)
+            int instanceId = 0)
         {
             var frames = Frames(id);
             if (frames[0] == null) return false;
@@ -162,16 +161,6 @@ namespace RogueLikeGame.UI
             }
             var image = Add(box, new Image { pickingMode = PickingMode.Ignore }, "sprite");
             if (onboard) image.AddToClassList("unitSprite");
-            if (onboard && overhead != null)
-            {
-                box.Add(overhead);
-                // Décaler les jauges des deux rangs sans déplacer les silhouettes.
-                float side = piece?.Row == Gameplay.Combat.BoardRow.Back ? -1 : 1;
-                float stagger = (piece?.Column ?? 0) % 2 == 0 ? 1 : -1;
-                overhead.style.left = 72 * Logical - 28 + side * (_duo ? 4 : 7) + stagger * 5;
-                overhead.style.right = StyleKeyword.Auto;
-                overhead.style.alignItems = Align.FlexStart;
-            }
 
             bool enemy = piece?.Side == Gameplay.Combat.CombatSide.Enemy || parent.ClassListContains("enemy") ||
                 parent.ClassListContains("foe");
@@ -326,24 +315,18 @@ namespace RogueLikeGame.UI
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
                 if (onboard)
                 {
-                    // Pas vertical de 40 (34 en duo), couloirs décalés de 48 en duo.
                     // Réserver la respiration, le flottement et les pieds sous le pivot.
-                    float pitch = (_duo ? 34 : 40) * Logical * _pixels / scale;
-                    float halfWidth = (_duo ? 19 : 30) * Logical * _pixels / scale;
+                    float pitch = (piece != null ? CombatPitch : _duo ? 34 : 40) * Logical * _pixels / scale;
+                    float halfWidth = (piece != null ? (_duo ? 17 : 32) : _duo ? 19 : 30) * Logical * _pixels / scale;
                     // Même réserve sous chaque pivot, quelle que soit la pose de la case suivante.
                     float margin = 3 * Logical * _pixels / scale;
                     float fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
-                    // Woody (16/12) : à ~60 % les unités sont trop petites ; un léger chevauchement des têtes vaut mieux.
-                    fit = Mathf.Max(fit, .9f);
+                    // Le plancher de taille de la préparation ne doit pas empiéter sur les jauges en combat.
+                    if (piece == null) fit = Mathf.Max(fit, .9f);
                     var size = new Scale(new Vector3(fit, fit, 1));
                     if (!box.style.scale.value.Equals(size)) box.style.scale = size;
-                    if (overhead != null)
-                    {
-                        overhead.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
-                        overhead.style.scale = new Scale(new Vector3(1 / fit, 1 / fit, 1));
-                    }
                 }
                 if (!onboard && (texture.width > w || texture.height - feet > h))
                 {
@@ -351,7 +334,6 @@ namespace RogueLikeGame.UI
                     SetBase(image, 0, 0);
                     image.image = texture;
                     SetSize(image, box.contentRect.width, box.contentRect.height);
-                    if (overhead != null) SetBottom(overhead, box.contentRect.height);
                     return;
                 }
                 image.scaleMode = ScaleMode.StretchToFill;
@@ -466,21 +448,6 @@ namespace RogueLikeGame.UI
                         UltCharge * (1 - UltReturn) * (_reduced ? .55f : .9f)) : new Color(1f, .86f, .45f, pulse);
                     SetSize(ring, width / _pixels, height / _pixels);
                     SetBase(ring, (left + dx * scale) / _pixels, (bottom + dy * scale) / _pixels);
-                }
-                if (overhead != null)
-                {
-                    // Ancrage stable : la tête de la pose de repos, pour que les barres ne sautent pas à chaque frame.
-                    int head = Head(frames[0].texture) - Feet(frames[0].texture);
-                    float aboveFeet = Mathf.Round((head + 2) * scale / _pixels);
-                    if (onboard)
-                    {
-                        // Le haut du champ commence juste sous la frise, même pendant une ruée.
-                        float ceiling = box.WorldToLocal(_field.worldBound.min).y;
-                        float available = box.contentRect.height - ceiling - overhead.layout.height / box.style.scale.value.value.x - 2;
-                        if (available > 0) aboveFeet = Mathf.Min(aboveFeet, available);
-                    }
-                    SetBottom(overhead, aboveFeet);
-                    overhead.style.opacity = 1 - fall;
                 }
             }
             OnSizeChanged(box, _ => Draw());

@@ -1,3 +1,15 @@
+> #174 · Codex · relu par Claude · Fait (0.95.0)
+>
+> Lisibilité du combat, lot 1 · C01–C06 et C10–C12. Zones fixes solo et duo, jauges latérales séparées, frise de 3 à 6 tours (2 à 4 en tactile), alerte prioritaire et Ultimes annoncées depuis le journal. Deux effets principaux, surplus et détail des compteurs en inspection. Le journal distingue pose, renouvellement, renforcement, déclenchement et fin. Option B différée, moteur et réseau inchangés.
+>
+> 725/725 tests EditMode hors Unity, compilation UI complète et démo avec assertions. Les 8 scénarios 174 de PrototypeShots passent en 1280×720 et 1920×1080, avec et sans -mobileHud, sur copie du lecteur Windows en batch sans écriture PNG. Restent à vérifier à l’œil dans le build standard, sur écran tactile physique et en partie en ligne.
+>
+> Branche courante codex/171-yunnah. Étude lue dans la copie main. Isoler avec #171 la seule attente « Reflets » de PrototypeCombatTests, alignée sur les modifications déjà présentes de Race.cs et Camp.cs.
+
+> #173 · Codex · relu par Claude · Fait (0.95.0)
+>
+> AGENTS.md référence les 13 rôles et les 29 skills. Codex CLI 0.177.1 a détecté les 29 skills par `skills/list` avec une jonction en test isolé. Dans ce dépôt, le bac à sable protège `.agents` et la demande d’autorisation a échoué. Pour activer le menu natif, créer la jonction locale ignorée par Git selon [la procédure](docs/tech/codex-outillage.md).
+
 > #169.4 · Codex · relu par Claude · Fait (0.93.0)
 >
 > Correctif du 18/12/2026 · Le champ du salon ignore les événements de son libellé, qui remplaçaient la saisie par « CODE 8/6 ». Le zoom au survol respecte les marges, notamment pour « Revenir au Domaine ». Chaque scénario reconstruit sa vue et ses données. Contrôles de saisie et de statut renforcés.

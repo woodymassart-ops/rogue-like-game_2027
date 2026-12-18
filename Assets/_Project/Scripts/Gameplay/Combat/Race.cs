@@ -41,7 +41,7 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly string[] Chope = { "brok", "miguel", "tavernier", "ricksack", "taverniere" };
 
         /// <summary>Reflets · Bis.</summary>
-        public static readonly string[] Reflets = { "dorchadas", "dagslys", "miguel", "idole", "simplepaul", "faconneur" };
+        public static readonly string[] Reflets = { "dorchadas", "dagslys", "miguel", "idole", "simplepaul", "faconneur", "yunnah" };
 
         /// <summary>Gardiens du Labyrinthe · Détour.</summary>
         public static readonly string[] Labyrinthe = { "porte", "tronc", "harpie", "faconneur", "taverniere", "bibliothecaire", "canon" };
@@ -67,7 +67,7 @@ namespace RogueLikeGame.Gameplay.Combat
             "auron" or "lysanne" => "ordre",
             "dagslys" or "dorchadas" => "reflets",
             "peikko" => "chope",
-            "yunnah" => "chope",
+            "yunnah" => "reflets", // #171 : mage de l'eau
             _ => null
         };
 

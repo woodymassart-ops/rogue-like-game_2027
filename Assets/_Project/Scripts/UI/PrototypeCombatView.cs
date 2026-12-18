@@ -45,9 +45,7 @@ namespace RogueLikeGame.UI
                 var button = Click(_speeds, "", () =>
                 {
                     _audio.Play(Sound.UiClick, pitch: speed == 1 ? .94f : speed == 2 ? 1.06f : 1.19f);
-                    _speed = speed;
-                    foreach (var segment in _speeds.Query<Button>(className: "segment").ToList())
-                        segment.EnableInClassList("current", (int)segment.userData == speed);
+                    SetPlaybackSpeed(speed);
                 }, "segment", quiet: true);
                 button.Add(HudControls.Number(T("ui.combat.speed_button", speed)));
                 button.userData = speed;
@@ -55,6 +53,13 @@ namespace RogueLikeGame.UI
             }
             Click(_speeds, T("ui.combat.skip"), FinishReplay, "battleSkip");
         }
+        private void SetPlaybackSpeed(int speed)
+        {
+            _speed = speed;
+            foreach (var segment in _speeds.Query<Button>(className: "segment").ToList())
+                segment.EnableInClassList("current", (int)segment.userData == speed);
+        }
+
         private float _remaining;
         private VisualElement _timeline, _actorHud;
         private System.Action _animate;
@@ -66,6 +71,11 @@ namespace RogueLikeGame.UI
         private float _nextFlash;
         private bool _flash;
         private int _nextTurn;
+        private bool _expandedTurns;
+        private int TurnCount => _mobile ? (_expandedTurns ? 4 : 2) : (_expandedTurns ? 6 : 3);
+        private Label _threat;
+        private float _threatUntil;
+        private string _recentUltimate;
 
         private int CurrentAct => _session.Run.Engine.Plan[System.Math.Max(1, State.Round)].Act;
 
@@ -89,6 +99,19 @@ namespace RogueLikeGame.UI
                 ui._actorHud = Box(ui._session.Page, "actorHud actorPlate");
                 ui._timeline = Box(ui._forecast, "row combatTurns");
                 ui._nextTurn = -1;
+                ui._recentUltimate = null;
+                ui._threat = Text(ui._session.Page, "", "combatThreat center");
+                ui._threat.style.position = Position.Absolute;
+                ui._threat.style.top = ui._mobile ? 56 : 80;
+                ui._threat.style.width = ui._mobile ? 254 : 460;
+                ui._threat.style.left = Length.Percent(50);
+                ui._threat.style.marginLeft = ui._mobile ? -127 : -230;
+                ui._threat.style.height = ui._mobile ? 46 : 36;
+                ui._threat.style.fontSize = ui._mobile ? 15 : 18;
+                ui._threat.style.whiteSpace = WhiteSpace.Normal;
+                ui._threat.style.backgroundColor = (Color)new Color32(44, 21, 37, 248);
+                ui._threat.style.color = (Color)new Color32(255, 216, 131, 255);
+                ui._threat.pickingMode = PickingMode.Ignore;
                 ui._freeze = ui._shakeForce = 0;
                 ui._field = Box(ui._session.Page, "grow field");
                 ui._field.style.marginTop = ui._mobile ? 74 : 94;
@@ -221,15 +244,24 @@ namespace RogueLikeGame.UI
 
         private void SetupOrder(bool preparing)
         {
+            _expandedTurns = false;
             _forecast = Box(_session.Page, "row forecast");
             _forecast.EnableInClassList("planning", preparing);
-            _orderToggle = Click(_forecast, OrderCaption(), ToggleOrder, "orderToggle");
+            _orderToggle = Click(_forecast, preparing ? OrderCaption() : "+ Ordre", ToggleOrder, "orderToggle");
         }
 
         private string OrderCaption() => _options.ShowOrder ? "− Ordre" : "+ Ordre";
 
         private void ToggleOrder()
         {
+            if (!_forecast.ClassListContains("planning"))
+            {
+                _expandedTurns = !_expandedTurns;
+                _orderToggle.text = _expandedTurns ? "− Ordre" : "+ Ordre";
+                _nextTurn = -1;
+                Timeline();
+                return;
+            }
             _options.ShowOrder = !_options.ShowOrder;
             _orderToggle.text = OrderCaption();
             if (!_shooting)
@@ -237,13 +269,7 @@ namespace RogueLikeGame.UI
                 PlayerPrefs.SetInt(LocalOptions.Prefix + nameof(LocalOptions.ShowOrder), _options.ShowOrder ? 1 : 0);
                 PlayerPrefs.Save();
             }
-            if (_forecast.ClassListContains("planning")) Forecast();
-            else
-            {
-                _timeline.Clear();
-                _nextTurn = -1;
-                Timeline();
-            }
+            Forecast();
         }
 
         private const string ForecastSeenKey = "Manor.Forecast.Seen";
@@ -465,35 +491,84 @@ namespace RogueLikeGame.UI
         private void TurnDelay(VisualElement tile, int distance)
         {
             var delay = Box(tile, "row delay");
-            if (!_mobile && !_forecast.ClassListContains("planning")) Text(delay, "dans");
             delay.Add(HudControls.Number(distance.ToString(), _mobile ? "hudValue" : "hudBody"));
         }
 
         private void Timeline()
         {
-            if (!_options.ShowOrder) return;
-            var events = _session.Run.Combat.Events;
+            var combat = _session.Run.Combat;
             int next = _replay.Cursor;
-            while (next < events.Count && events[next].Type != CombatEventType.TurnStarted) next++;
+            while (next < combat.Events.Count && combat.Events[next].Type != CombatEventType.TurnStarted) next++;
             if (_nextTurn == next) return;
             _nextTurn = next;
-            var timeline = _timeline;
-            timeline.Clear();
-            foreach (var (actor, distance, slot) in Preparation.Queue(events, _replay.Cursor))
+            _timeline.Clear();
+            foreach (var (actor, distance, slot) in Preparation.Queue(combat.Events, next, TurnCount))
             {
-                var info = _session.Run.Combat.Units[actor];
-                var tile = TurnTile(timeline, info.Definition, info.Side);
+                var info = combat.Units[actor];
+                var tile = TurnTile(_timeline, info.Definition, info.Side);
+                tile.userData = actor;
+                tile.style.width = _mobile ? 46 : _expandedTurns ? 55 : 64;
+                tile.style.translate = new Translate(0, 0, 0);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                 Inspect(tile, info.Definition, bearer: Bearer(info), enemy: enemy);
-                RivalDots(tile, enemy);
-                Dots(tile, Bearer(info));
-                if (slot == SkillSlot.Ultimate) tile.AddToClassList("ultimate");
-                if (slot == SkillSlot.Ultimate || slot == SkillSlot.Periodic)
-                    Text(tile, _mobile ? (slot == SkillSlot.Ultimate ? "Ult." : "Sp.") :
-                        T(slot == SkillSlot.Ultimate ? "ui.combat.turn_ult" : "ui.combat.turn_special"), "turnMark");
-                tile.EnableInClassList("firstTurn", timeline.childCount == 1);
-                TurnDelay(tile, distance);
+                tile.EnableInClassList("firstTurn", distance == 1);
+                tile.EnableInClassList("ultimate", slot == SkillSlot.Ultimate);
+                string mark = slot switch
+                {
+                    SkillSlot.Ultimate => _mobile ? "Ult." : "Ultime",
+                    SkillSlot.Periodic => "Sp.",
+                    null => "—",
+                    _ => distance.ToString()
+                };
+                var label = Text(tile, mark, "turnMark");
+                label.style.left = 0;
+                label.style.top = StyleKeyword.Auto;
+                label.style.bottom = 0;
+                label.style.width = Length.Percent(100);
+                label.style.fontSize = _mobile || _expandedTurns ? 14 : 16;
             }
+        }
+
+        private void ShowThreat()
+        {
+            var combat = _session.Run.Combat;
+            var risk = _replay.Pieces.FirstOrDefault(p => p.Side == CombatSide.Player && p.Unit.Principal &&
+                !p.Dead && p.Health * 4L <= p.Maximum);
+            if (_replay.Casting && _replay.CastSlot == SkillSlot.Ultimate &&
+                combat.Units[_replay.Caster].Side == CombatSide.Enemy)
+            {
+                _recentUltimate = combat.Units[_replay.Caster].Definition.Name + " · Ultime lancée";
+                _threatUntil = Time.unscaledTime + 1.2f;
+            }
+
+            // Un tour peut commencer par des dégâts périodiques avant l'annonce de la compétence.
+            string warning = null;
+            for (int i = _replay.Cursor; i < _nextTurn; i++)
+            {
+                var e = combat.Events[i];
+                if (e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate && e.Actor == _replay.Actor &&
+                    combat.Units[e.Actor].Side == CombatSide.Enemy)
+                    warning = combat.Units[e.Actor].Definition.Name + " · Ultime imminente !";
+            }
+            if (warning == null)
+            {
+                foreach (var (actor, _, slot) in CombatReplay.Upcoming(combat.Events, _nextTurn, 3))
+                {
+                    var info = combat.Units[actor];
+                    if (slot != SkillSlot.Ultimate || info.Side != CombatSide.Enemy) continue;
+                    warning ??= info.Definition.Name + " · Ultime imminente !";
+                    if (!info.IsSummon && EnemyAt(info.StartRow, info.StartColumn) is { Placement: not null, Weight: 0 })
+                    {
+                        warning = info.Definition.Name + " · Ultime imminente !";
+                        break;
+                    }
+                }
+            }
+            if (risk != null) warning = risk.Unit.Name + " · PV critiques !";
+            if (warning == null && Time.unscaledTime < _threatUntil) warning = _recentUltimate;
+            _threat.text = warning ?? "";
+            _threat.style.display = warning == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (_ultimateNotice?.panel != null) PositionUltimateNotice();
         }
 
         private readonly System.Collections.Generic.List<CombatSlot> _slots = new System.Collections.Generic.List<CombatSlot>();
@@ -533,16 +608,19 @@ namespace RogueLikeGame.UI
         {
             _animate = null;
             Timeline();
+            ShowThreat();
             _actorHud.Clear();
             var actor = _replay.Pieces.FirstOrDefault(p => p.Id == _replay.Actor);
-            Text(_actorHud, actor?.Unit.Name ?? T("ui.combat.timeline"), "muted count");
+            bool castingUltimate = _replay.Casting && _replay.CastSlot == SkillSlot.Ultimate;
+            Text(_actorHud, castingUltimate ? "Ultime · " + _session.Run.Combat.Units[_replay.Caster].Definition.Name :
+                actor?.Unit.Name ?? T("ui.combat.timeline"), "muted count");
             if (actor != null)
             {
                 Gauge(_actorHud, actor.Health, actor.Maximum, "health",
                     $"PV {actor.Health}/{actor.Maximum}" + (actor.Shield > 0 ? $"  +{actor.Shield}" : ""));
                 if (actor.Unit.MaxMana > 0) Gauge(_actorHud, actor.Mana, actor.Unit.MaxMana, "mana", $"Mana {actor.Mana}/{actor.Unit.MaxMana}");
             }
-            bool highlight = !_reduced && _replay.Casting &&
+            bool highlight = _replay.Casting &&
                 _replay.CastSlot is SkillSlot.Ultimate or SkillSlot.Periodic;
             foreach (var slot in _slots)
             {
@@ -565,17 +643,8 @@ namespace RogueLikeGame.UI
                 var bearer = Bearer(info);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                 Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy, unitBubble: true);
-                // Barres au-dessus de la tête : vie (bouclier en surimpression), mana, états.
-                var overhead = Box(content, "overhead");
-                var life = Box(overhead, "track pip");
-                Fill(life, p.Health, p.Maximum, "health");
-                if (p.Shield > 0) Fill(life, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
-                if (p.Unit.MaxMana > 0) Fill(Box(overhead, "track pip thin"), p.Mana, p.Unit.MaxMana, "mana");
-                DrawEffects(overhead, p);
-                if (!string.IsNullOrEmpty(status)) Text(overhead, status, "status count");
-                foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
-                overhead.RemoveFromHierarchy();
-                Badge(content, p.Unit, p, overhead, bearer?.InstanceId ?? ~p.Id);
+                DrawGauges(cell, p);
+                Badge(content, p.Unit, p, bearer?.InstanceId ?? ~p.Id);
                 if (enemy.Ghost) RivalDots(content, enemy);
                 if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
                 {
@@ -588,6 +657,52 @@ namespace RogueLikeGame.UI
                 Impact(content, p, cell.LocalFeet);
             }
             _log.text = _replay.Headline;
+        }
+
+        private void DrawGauges(RuneSlot cell, CombatReplay.Piece p)
+        {
+            var overhead = Box(cell, "overhead");
+            overhead.userData = p;
+            if (p.Dying) overhead.style.display = DisplayStyle.None;
+            overhead.style.right = StyleKeyword.Auto;
+            overhead.style.width = 72;
+            overhead.style.left = cell.LocalFeet.x + (p.Side == CombatSide.Enemy ? 1 : -1) * (_duo ? 74 : 108) - 36;
+            overhead.style.top = cell.LocalFeet.y - (_mobile ? 68 : 82);
+            overhead.style.backgroundColor = (Color)new Color32(16, 13, 28, 245);
+            var life = Box(overhead, "track pip");
+            life.style.width = 72;
+            life.style.height = _mobile ? 14 : 11;
+            Fill(life, p.Health, p.Maximum, "health");
+            if (p.Health * 4L <= p.Maximum)
+            {
+                life.Q(className: "health").style.backgroundColor = (Color)new Color32(255, 99, 86, 255);
+                var danger = CombatLabel(overhead, "!", "criticalHp");
+                danger.style.position = Position.Absolute;
+                danger.style.left = 29;
+                danger.style.top = -6;
+            }
+            if (p.Shield > 0)
+            {
+                var ward = Box(overhead, "track pip ward");
+                ward.style.width = 68;
+                ward.style.height = 6;
+                Fill(ward, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
+            }
+            if (p.Unit.MaxMana > 0)
+            {
+                var mana = Box(overhead, "track pip thin");
+                mana.style.width = 60;
+                mana.style.height = 7;
+                Fill(mana, p.Mana, p.Unit.MaxMana, "mana");
+                if (p.Mana >= p.Unit.MaxMana && p.CurrentUltimate != null)
+                {
+                    bool blocked = p.UltimateBlock(_replay.Time) != null;
+                    CombatLabel(overhead, blocked ? "Bloquée" : "Mana plein", blocked ? "manaBlocked" : "manaFull");
+                }
+            }
+            DrawEffects(overhead, p);
+            foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
+            overhead.pickingMode = PickingMode.Position;
         }
 
         private static Color EffectColor(EffectKind kind) => kind switch
@@ -640,60 +755,57 @@ namespace RogueLikeGame.UI
             return fallback;
         }
 
+        private static Label CombatLabel(VisualElement parent, string value, string classes)
+        {
+            var label = Text(parent, value, classes + " center");
+            label.style.marginLeft = label.style.marginRight = label.style.marginTop = label.style.marginBottom = 0;
+            label.style.paddingLeft = label.style.paddingRight = label.style.paddingTop = label.style.paddingBottom = 0;
+            label.style.fontSize = 14;
+            label.style.height = 16;
+            return label;
+        }
+
+        private static readonly string[] ControlStatuses = { "ui.status.stunned", "ui.status.charm" };
+        private static readonly EffectKind[] EffectPriority =
+        {
+            EffectKind.Freeze, EffectKind.Mute, EffectKind.Burn, EffectKind.Poison, EffectKind.Bleed,
+            EffectKind.Corruption, EffectKind.Mark, EffectKind.Slow, EffectKind.SoulLink,
+            EffectKind.Regeneration, EffectKind.Haste, EffectKind.FrostWard
+        };
+
         private void DrawEffects(VisualElement overhead, CombatReplay.Piece piece)
         {
-            VisualElement row = null;
-            int width = 0;
-            for (var kind = EffectKind.Poison; kind <= EffectKind.FrostWard; kind++)
+            int visible = 0;
+            int total = piece.Until.Count(s => s.Value > _replay.Time);
+            foreach (var key in ControlStatuses)
+                if (piece.Active(key, _replay.Time))
+                {
+                    CombatLabel(overhead, T(key), "controlStatus").style.alignSelf = Align.FlexStart;
+                    visible++;
+                }
+            foreach (var kind in EffectPriority)
             {
                 int count = piece.Counters[(int)kind];
-                if (count == 0) continue;
-                var art = PrototypeGlyphs.EffectIcon(kind);
-                if (art != null)
+                if (count <= 0) continue;
+                total++;
+                if (visible >= 2) continue;
+                var chip = Box(overhead, "row effectChip");
+                chip.style.height = 16;
+                chip.style.alignSelf = Align.FlexStart;
+                chip.style.justifyContent = Justify.FlexStart;
+                EffectIconElement(chip, kind, 16);
+                var badge = CombatLabel(chip, CombatReplay.Counter(kind, count, true), "effectCount");
+                badge.style.fontSize = 12;
+                visible++;
+            }
+            if (total > visible)
+            {
+                var more = CombatLabel(overhead, "+" + (total - visible), "moreEffects");
+                if (visible > 0)
                 {
-                    int chipWidth = count >= 10 ? 34 : 28;
-                    if (row == null || width + chipWidth > 64)
-                    {
-                        row = Box(overhead, "effectRow");
-                        row.style.flexDirection = FlexDirection.Row;
-                        row.style.alignItems = Align.Center;
-                        row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
-                        width = 0;
-                    }
-                    var chip = Box(row, "row effectChip");
-                    chip.style.width = chipWidth;
-                    chip.style.height = 16;
-                    chip.style.alignItems = Align.Center;
-                    chip.style.justifyContent = Justify.Center;
-                    var icon = EffectIconElement(chip, kind, 16);
-                    icon.style.marginRight = 1;
-                    var badge = Text(chip, count.ToString(), "count");
-                    badge.style.width = count >= 10 ? 17 : 11;
-                    badge.style.height = 14;
-                    badge.style.fontSize = 12;
-                    badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
-                    badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
-                    badge.style.color = EffectColor(kind);
-                    width += chipWidth;
-                }
-                else
-                {
-                    int size = count >= 10 ? 24 : 18;
-                    if (row == null || width + size > 56)
-                    {
-                        row = Box(overhead, "effectRow");
-                        row.style.flexDirection = FlexDirection.Row;
-                        row.style.backgroundColor = (Color)new Color32(20, 19, 34, 235);
-                        width = 0;
-                    }
-                    var badge = Text(row, EffectFallbackGlyph(kind) + count, "count");
-                    badge.style.width = size;
-                    badge.style.height = 14;
-                    badge.style.fontSize = 12;
-                    badge.style.marginLeft = badge.style.marginRight = badge.style.marginTop = badge.style.marginBottom = 0;
-                    badge.style.paddingLeft = badge.style.paddingRight = badge.style.paddingTop = badge.style.paddingBottom = 0;
-                    badge.style.color = EffectColor(kind);
-                    width += size;
+                    more.style.position = Position.Absolute;
+                    more.style.right = more.style.bottom = 0;
+                    more.style.fontSize = 12;
                 }
             }
         }
