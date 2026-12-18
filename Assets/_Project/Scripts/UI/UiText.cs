@@ -187,6 +187,94 @@ namespace RogueLikeGame.UI
             { "ui.shop.rarity.4", "Épique" },
             { "ui.shop.rarity.5", "Légendaire" },
             { "ui.portal.start", "Aurun et Fab sont disponibles dès le départ." },
+            { "ui.portal.taken", "{0} est déjà choisi par J1. Choisis un autre héros pour J2." },
+            { "ui.portal.locked", "{0} · Débloqué après {1} parties ou {2} Archives cumulées." },
+            { "ui.talent.armory", "Salle d’armes · Héros choisi au Portail · +2 % PV par palier" },
+            { "ui.domain.write", "Écriture impossible" },
+            { "ui.domain.return", "Revenir au Domaine" },
+            { "ui.portal.threat", "Menace {0} · Score {1} %" },
+            { "ui.portal.rules", "Voir les règles de Menace" },
+            { "ui.portal.threatHint", "Une victoire ouvre le niveau de Menace suivant." },
+            { "ui.portal.hostStart", "Créer la partie · Menace {0}" },
+            { "ui.online.shortPrep", "L’allié se prépare" },
+            { "ui.portal.hide", "Masquer les règles" },
+            { "ui.portal.depart", "Partir · Menace {0}" },
+            { "ui.domain.archives", "Archives" },
+            { "ui.domain.touch", "Touche un bâtiment pour le rejoindre, puis touche Entrer." },
+            { "ui.domain.mouse", "Clique sur un bâtiment pour le rejoindre, puis sur Entrer." },
+            { "ui.domain.keyboard", "Tab · bâtiment suivant     E ou Entrée · entrer" },
+            { "ui.domain.pad", "RB · bâtiment suivant     A · entrer" },
+            { "ui.domain.menu", "Retour au menu" },
+            { "ui.domain.title", "Domaine Steinhart · Menace {0}" },
+            { "ui.domain.loadout", "{0} · {1}/{2} paliers" },
+            { "ui.domain.enter", "Entrer · {0} · {1}" },
+            { "ui.domain.affordable", "Améliorations disponibles · {0}" },
+            { "ui.domain.site0", "Héros et départ" },
+            { "ui.domain.site1", "Améliorations du groupe" },
+            { "ui.domain.site2", "Talents du héros" },
+            { "ui.domain.site3", "Reliques et objets" },
+            { "ui.domain.site4", "Améliorations d’expédition" },
+            { "ui.domain.site5", "Créatures et chroniques" },
+            { "ui.domain.tavern", "Taverne · Fermée pour le moment" },
+            { "ui.talent.default", "Base · {0}" },
+            { "ui.talent.unlocked", "Débloqué" },
+            { "ui.talent.cost", "{0} Archives" },
+            { "ui.talent.base", "Équipé · Revenir à la base ({0})" },
+            { "ui.talent.equip", "Équiper gratuitement" },
+            { "ui.talent.unlock", "Débloquer et équiper · {0} Archives" },
+            { "ui.talent.missing", "Il manque {0} Archives" },
+            { "ui.talent.previous", "Palier {0} requis" },
+            { "ui.talent.again", " · Retouche pour confirmer" },
+            { "ui.talent.preview", "Aperçu · <b>{0}</b> {1} · {2}{3}\n{4}" },
+            { "ui.talent.hint", "Sélectionne un talent pour consulter son effet." },
+            { "ui.talent.progress", "Domaine {0}/{1} · Bonus actuel +{2} % PV (max. +{3} %)" },
+            { "ui.talent.purchase", "{0} · {1} Archives" },
+            { "ui.talent.reset", "Réinitialiser · +{0} Archives" },
+            { "ui.talent.confirm", "Réinitialiser les talents de {0} et de tous les autres héros ? Les paliers et les choix seront effacés. Tu récupéreras {1} Archives. Les améliorations du Domaine sont conservées." },
+            { "ui.talent.erase", "Réinitialiser tous les talents" },
+            { "ui.online.common", "Ton héros pour créer ou rejoindre" },
+            { "ui.online.resumeHint", "Entre le code de l’hôte pour retrouver ton héros et ta partie." },
+            { "ui.online.resume", "Relancer ma partie en cours" },
+            { "ui.online.other", "Créer une autre partie" },
+            { "ui.online.create", "Créer une partie" },
+            { "ui.online.replace", "Remplacer la sauvegarde coop au départ de la nouvelle partie ?" },
+            { "ui.online.paste", "Coller" },
+            { "ui.online.six", "Copie un code de 6 caractères." },
+            { "ui.online.rejoin", "Rejoindre la partie en cours" },
+            { "ui.online.join", "Rejoindre" },
+            { "ui.online.code", "Code {0}/6" },
+            { "ui.online.back", "Retour" },
+            { "ui.online.copy", "Copier le code" },
+            { "ui.online.copied", "Code copié ✓" },
+            { "ui.online.cancel", "Annuler" },
+            { "ui.online.creating", "Création en cours…" },
+            { "ui.online.connecting", "Connexion en cours…" },
+            { "ui.online.restoreError", "Impossible de relancer la partie. Vérifie la sauvegarde et la connexion." },
+            { "ui.online.hostError", "Impossible de créer la partie. Vérifie la connexion Internet." },
+            { "ui.online.joinError", "Code inconnu ou connexion coupée. Vérifie le code puis réessaie." },
+            { "ui.online.created", "Partie créée" },
+            { "ui.online.share", "Code à donner à ton allié" },
+            { "ui.online.wait", "En attente de l’allié…" },
+            { "ui.online.auto", "Allié auto" },
+            { "ui.online.agreement", "Accord attendu" },
+            { "ui.online.ready", "Allié prêt ✓" },
+            { "ui.online.preparing", "Allié en préparation" },
+            { "ui.online.mine", "Moi prêt ✓" },
+            { "ui.online.relay", "Relais" },
+            { "ui.online.seat", "J{0} · {1}\nRelais" },
+            { "ui.portal.rule0", "Aucune contrainte" },
+            { "ui.portal.rule1", "Voile maximal −2" },
+            { "ui.portal.rule2", "Ennemis +10 % PV (minimum +1)" },
+            { "ui.portal.rule3", "Ennemis +1 ATQ et Contres actifs" },
+            { "ui.portal.rule4", "Revenu −1 Lueur par tour" },
+            { "ui.portal.rule5", "Pactes et salles de boss à +20 % PV et +2 ATQ au total" },
+            { "ui.portal.spec0", "Lances d’argent · protection, Flamme ou Néant" },
+            { "ui.portal.spec1", "Chasseur de lumière · marque sa proie et soigne le groupe" },
+            { "ui.portal.spec2", "Ingénieur de l’Atelier · tourelles de feu ou de poison" },
+            { "ui.portal.spec3", "Voleur de l’ombre · contre un Ultime et traque les blessés" },
+            { "ui.portal.spec4", "Lion de lumière · rugit pour protéger le premier rang" },
+            { "ui.portal.spec5", "Dernier Rempart · boucliers et une résurrection par combat" },
+            { "ui.portal.spec6", "Port Vaillant · invoque un esprit, attire et repousse" },
             { "ui.tavern.title", "La Taverne des passages" },
             { "ui.tavern.story", "La tavernière referme son registre. « Une seule offre, avant que la cloche sonne. »" },
             { "ui.tavern.seal", "Sceau d’ascension · {0} passe de 1★ à 2★ · −{1} lueurs" },
@@ -724,6 +812,21 @@ namespace RogueLikeGame.UI
 
         public static (string Glyph, string Label) AttackRange(TargetRule targeting) =>
             targeting == TargetRule.EnemyMelee ? ("razolnilas", "Corps à corps") : ("bow", "Distance");
+
+        public static string HeroRequirement(int hero) =>
+            T("ui.portal.locked", Heroes.Name(hero), Heroes.Runs(hero), Heroes.Archives(hero));
+
+        public static string ThreatSummary(int threat)
+        {
+            if (threat == 0) return T("ui.portal.rule0");
+            var rules = new string[threat];
+            for (int i = 0; i < threat; i++) rules[i] = T("ui.portal.rule" + (i + 1));
+            return string.Join(" · ", rules);
+        }
+
+        public static string PartnerStatus(bool automatic, bool agreement, bool ready, bool compact) =>
+            T(automatic ? "ui.online.auto" : agreement ? "ui.online.agreement" : ready ? "ui.online.ready" :
+                compact ? "ui.online.shortPrep" : "ui.online.preparing");
 
         public static string T(string key, params object[] values) =>
             values.Length == 0 ? French[key] : string.Format(French[key], values);

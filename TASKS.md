@@ -1,3 +1,13 @@
+> #169.4 · Codex · relu par Claude · Fait (0.93.0)
+>
+> Correctif du 18/12/2026 · Le champ du salon ignore les événements de son libellé, qui remplaçaient la saisie par « CODE 8/6 ». Le zoom au survol respecte les marges, notamment pour « Revenir au Domaine ». Chaque scénario reconstruit sa vue et ses données. Contrôles de saisie et de statut renforcés.
+>
+> 724/724 tests EditMode hors Unity, compilation UI complète et démo avec assertions. Les 13 variantes du lot 4 passent sur une copie du lecteur Windows en batch avec UI recompilée, sans capture ni écriture PNG, en 720p, 1080p et -mobileHud au total. Survol forcé en 1080p et ordre inverse en 720p vérifiés. Rendu visuel final à contrôler dans le build standard.
+>
+> [Audit UI 0.88 · lot 4](docs/QA/audit-ui-0.88.md) · Portail solo et duo avec départ fixe, conditions individuelles et règles de Menace dépliables. Domaine avec aides adaptées et aperçu des bâtiments. Talents avec aperçu distinct et confirmation du remboursement. La remise à zéro efface les choix de tous les héros. Salon coop avec progression du code, retour de copie, création et connexion annulables. État de l’allié dans le Relais. Accord sur la carte déjà traité au lot 3.
+>
+> 724 tests EditMode hors Unity réussis dont 3 nouveaux. Compilations avec assertions réussies en version complète et démo. Les 13 scénarios PrototypeShots `169-4-` sont ajoutés. À vérifier dans Unity à 720p et 1080p, texte 125 %, clavier, `-mobileHud`, tactile et coop sur deux postes. Aucun PNG généré ou modifié. Simulation, empreintes, réseau, déplacements, échelle des sprites et DrawTerrain inchangés.
+
 > #169.3 · Codex · relu par Claude · Fait (0.92.0)
 >
 > Correctif PrototypeShots · Les contrôles de l’Ultime et des jauges en combat dense interrogent désormais `_stage`, qui contient les cases. `_field` est son frère. Pose et rendu inchangés. 721 tests réussis hors Unity. À revérifier dans le build à 720p et 1080p.

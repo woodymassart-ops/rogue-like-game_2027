@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using static RogueLikeGame.UI.UiText;
 using RogueLikeGame.Data;
 using RogueLikeGame.Gameplay.Run;
 using RogueLikeGame.Network;
@@ -22,7 +23,7 @@ namespace RogueLikeGame.UI
         private int _onlineAttempt, _onlineScreenGeneration, _lastWaitSecond;
         private int _coveredRound, _coveredLog;
         private string _coverError;
-        private bool _autoPlay;
+        private bool _autoPlay, _rejoining;
         private bool _netAlertPlayed;
         private Label _netStatus;
         [SerializeField, Min(1)] private int _reconnectSeconds = LockstepPeer.DefaultWaitSeconds;
@@ -97,7 +98,7 @@ namespace RogueLikeGame.UI
             Text(panel, $"En attente de {Heroes.Name(_peer.GuestTree.Hero)}…", "title");
             string code = ((RelayLink)_netLink).JoinCode;
             RelayFont(Text(panel, code, "title hostCode"));
-            Click(panel, "Copier le code", () => GUIUtility.systemCopyBuffer = code, "choice");
+            CopyRelayCode(panel, code);
             _netStatus = Text(panel, "Partie en pause", "copy");
             Click(panel, "Retour au menu", Title, "choice");
             FocusFirst();
@@ -137,7 +138,7 @@ namespace RogueLikeGame.UI
             ClearOnlineScreen();
             CloseOnline();
             OnlineMenu(guest);
-            _netStatus.text = message;
+            OnlineMessage(message);
         }
 
         private int BeginOnline()
@@ -149,59 +150,127 @@ namespace RogueLikeGame.UI
 
         private void OnlineMenu() => OnlineMenu(false);
 
-        private void OnlineMenu(bool reconnect)
+        private void OnlineMenu(bool reconnect, CampProfile preview = null)
         {
+            _rejoining = reconnect;
             ClearPage();
             SelectDecor(ManorScene.Salon);
-            _session.Page.AddToClassList("home");
-            var panel = KitWindow(_session.Page, "menu onlineMenu");
-            Text(panel, "Coop en ligne", "title");
-            if (reconnect)
-                Text(panel, "Entre le code de l’hôte. Tu retrouveras ton héros et ta partie.", "copy");
-            else
-            {
-                bool saved = File.Exists(CoopSave);
-                if (saved) Click(panel, "Relancer ma partie en cours", () => HostOnline(null, true), "primary");
-                Click(panel, saved ? "Créer une autre partie" : "Créer une partie", () =>
-                {
-                    if (saved) ConfirmMenu("Remplacer la sauvegarde coop au départ de la nouvelle partie ?",
-                        "Créer une partie", HostOnline, CloseRelic);
-                    else HostOnline();
-                }, saved ? "choice" : "primary");
-            }
-            var join = Box(panel, "row");
-            var code = Add(join, new TextField { maxLength = 6, value = _lastCode }, "codeField");
-            code.label = "Code";
-            code.AddToClassList("grow");
-            RelayFont(code);
-            Click(join, "Coller", () =>
-            {
-                string pasted = GUIUtility.systemCopyBuffer?.Trim().ToUpperInvariant();
-                if (pasted?.Length == 6) code.value = pasted;
-                else _netStatus.text = "Copie un code de 6 caractères.";
-            }, "choice");
-            code.RegisterValueChangedCallback(e => code.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
-            var profile = reconnect ? null : ReadCamp();
+            var panel = KitWindow(_session.Page, "menu onlineMenu lobby");
+            Text(panel, T("ui.title.online"), "title");
+            _netStatus = Text(panel, "", "copy center netStatus");
+            var profile = reconnect ? null : preview ?? ReadCamp();
             if (profile != null)
             {
+                Text(panel, T("ui.online.common"), "gold center wrap");
                 var selection = Box(panel, "onlineHeroes");
                 void Refresh()
                 {
+                    var scroll = panel.GetFirstAncestorOfType<ScrollView>();
+                    var offset = scroll.scrollOffset;
+                    string focus = (panel.focusController.focusedElement as Button)?.name;
                     selection.Clear();
+                    var summary = Box(selection, "onlineSummary");
                     HeroSelector(selection, profile, () =>
                     {
-                        if (!WriteCamp(profile)) profile = ReadCamp() ?? profile;
+                        if (preview == null && !WriteCamp(profile))
+                        {
+                            profile = ReadCamp() ?? profile;
+                            _netStatus.text = T("ui.domain.write");
+                        }
                         Refresh();
-                    }, false);
+                    }, false, summary);
+                    if (!string.IsNullOrEmpty(focus) && selection.Q<Button>(focus) is Button target)
+                        target.schedule.Execute(() => { target.Focus(); scroll.scrollOffset = offset; scroll.ScrollTo(target); });
                 }
                 Refresh();
             }
-            Click(panel, reconnect ? "Rejoindre la partie en cours" : "Rejoindre", () => JoinOnline(code.value),
+            Button first = null;
+            if (reconnect) Text(panel, T("ui.online.resumeHint"), "copy");
+            else
+            {
+                bool saved = preview == null && File.Exists(CoopSave);
+                if (saved) first = Click(panel, T("ui.online.resume"), () => HostOnline(null, true), "primary");
+                var create = Click(panel, T(saved ? "ui.online.other" : "ui.online.create"), () =>
+                {
+                    if (saved) ConfirmMenu(T("ui.online.replace"), T("ui.online.create"), HostOnline, CloseRelic);
+                    else HostOnline();
+                }, saved ? "choice" : "primary");
+                first ??= create;
+            }
+            var join = Box(panel, "row");
+            var code = Add(join, new TextField { maxLength = 6, value = _lastCode }, "codeField grow");
+            RelayFont(code);
+            Click(join, T("ui.online.paste"), () =>
+            {
+                string pasted = GUIUtility.systemCopyBuffer?.Trim().ToUpperInvariant();
+                if (pasted?.Length == 6) code.value = pasted;
+                else OnlineMessage(T("ui.online.six"));
+            }, "choice");
+            var connect = Click(panel, T(reconnect ? "ui.online.rejoin" : "ui.online.join"), () => JoinOnline(code.value),
                 reconnect ? "primary" : "choice");
-            _netStatus = Text(panel, "", "copy");
-            Click(panel, "Retour", Title, "choice");
+            connect.name = "joinOnline";
+            void Validate(string value)
+            {
+                string normalized = value.Trim().ToUpperInvariant();
+                code.SetValueWithoutNotify(normalized);
+                code.label = T("ui.online.code", normalized.Length);
+                connect.SetEnabled(normalized.Length == 6);
+            }
+            Validate(code.value);
+            code.RegisterValueChangedCallback(e =>
+            {
+                // Le libellé « Code n/6 » émet aussi un ChangeEvent<string> qui remonte au champ.
+                if (e.target != code) return;
+                _netStatus.text = "";
+                Validate(e.newValue);
+            });
+            Click(panel, T("ui.online.back"), Title, "discreet");
             if (reconnect) code.schedule.Execute(code.Focus);
-            else FocusFirst();
+            else first.schedule.Execute(first.Focus);
+        }
+
+        private void CopyRelayCode(VisualElement panel, string code)
+        {
+            Button copy = null;
+            IVisualElementScheduledItem restore = null;
+            copy = Click(panel, T("ui.online.copy"), () =>
+            {
+                if (!_shooting) GUIUtility.systemCopyBuffer = code;
+                copy.text = T("ui.online.copied");
+                restore?.Pause();
+                restore = copy.schedule.Execute(() => copy.text = T("ui.online.copy")).StartingIn(2000);
+            }, "choice");
+            copy.name = "copyCode";
+        }
+
+        private void CancelOnlineButton(VisualElement panel)
+        {
+            _menuBack = Title;
+            panel.RegisterCallback<DetachFromPanelEvent>(_ => _menuBack = null);
+            Click(panel, T("ui.online.cancel"), Title, "discreet");
+        }
+
+        private void Connecting(string key)
+        {
+            ClearPage();
+            var panel = KitWindow(_session.Page, "menu onlineMenu");
+            _netStatus = Text(panel, T(key), "copy center netStatus");
+            CancelOnlineButton(panel);
+            FocusFirst();
+        }
+
+        private void OnlineError(string message)
+        {
+            CloseOnline();
+            OnlineMenu(_rejoining);
+            OnlineMessage(message);
+        }
+
+        private void OnlineMessage(string message)
+        {
+            var status = _netStatus;
+            status.text = message;
+            status.schedule.Execute(() => status.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(status));
         }
 
         private static void RelayFont(VisualElement field)
@@ -215,8 +284,8 @@ namespace RogueLikeGame.UI
         {
             ClearPage();
             var panel = KitWindow(_session.Page, "menu onlineMenu");
-            Text(panel, "Partie créée", "title");
-            Text(panel, "Code à donner à ton allié", "copy");
+            Text(panel, T("ui.online.created"), "title");
+            Text(panel, T("ui.online.share"), "copy");
             string code = value.ToUpperInvariant();
             RelayFont(Text(panel, code, "title hostCode"));
             // La lecture explicite reste disponible même avec une police de secours mobile.
@@ -227,19 +296,20 @@ namespace RogueLikeGame.UI
                 _ => c.ToString()
             };
             Text(panel, string.Join(" · ", System.Array.ConvertAll(code.ToCharArray(), Read)), "copy center");
-            Click(panel, "Copier le code", () => GUIUtility.systemCopyBuffer = code, "choice");
-            _netStatus = Text(panel, "En attente de l’allié…", "copy");
-            Click(panel, "Annuler", () => { CloseOnline(); Title(); }, "choice");
+            CopyRelayCode(panel, code);
+            _netStatus = Text(panel, T("ui.online.wait"), "copy center netStatus");
+            CancelOnlineButton(panel);
             FocusFirst();
         }
 
-        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => { OnlineMenu(); HostOnline(null); });
+        private void HostOnline() => Camp(open: CampPlace.Gate, depart: () => HostOnline(null), onlineHost: true);
 
         private async void HostOnline(string codeFile, bool restore = false)
         {
             CloseOnline();
             int attempt = BeginOnline();
-            _netStatus.text = "Connexion aux services Unity…";
+            _rejoining = false;
+            Connecting("ui.online.creating");
             try
             {
                 var link = await RelayLink.Host();
@@ -264,8 +334,7 @@ namespace RogueLikeGame.UI
             {
                 if (attempt != _onlineAttempt) return;
                 Debug.LogWarning("Coop en ligne (hôte) · " + e.GetType().Name);
-                if (_netStatus != null) _netStatus.text = restore ? "Impossible de relancer la partie. Vérifie la sauvegarde et la connexion." : "Impossible de créer la partie. Vérifie la connexion Internet.";
-                CloseOnline();
+                OnlineError(T(restore ? "ui.online.restoreError" : "ui.online.hostError"));
             }
         }
 
@@ -274,11 +343,11 @@ namespace RogueLikeGame.UI
             CloseOnline();
             if (string.IsNullOrWhiteSpace(code) || code.Trim().Length != 6)
             {
-                _netStatus.text = "Le code fait 6 caractères.";
+                _netStatus.text = T("ui.online.six");
                 return;
             }
             int attempt = BeginOnline();
-            _netStatus.text = "Connexion à la partie…";
+            Connecting("ui.online.connecting");
             try
             {
                 _lastCode = code.Trim().ToUpperInvariant();
@@ -298,9 +367,7 @@ namespace RogueLikeGame.UI
                     string error = ReplayOnline();
                     if (error != null)
                     {
-                        CloseOnline();
-                        OnlineMenu();
-                        Notice(error);
+                        OnlineError(error);
                         return;
                     }
                     // Resume peut vider les commandes en attente et déclencher le combat.
@@ -313,8 +380,7 @@ namespace RogueLikeGame.UI
             {
                 if (attempt != _onlineAttempt) return;
                 Debug.LogWarning("Coop en ligne (invité) · " + e.GetType().Name);
-                _netStatus.text = "Impossible de rejoindre : code inconnu ou connexion coupée.";
-                CloseOnline();
+                OnlineError(T("ui.online.joinError"));
             }
         }
 
@@ -511,8 +577,7 @@ namespace RogueLikeGame.UI
             if (_peer == null) return;
             if (!_peer.IsHost && _peer.Refusal != null)
             {
-                _netStatus.text = _peer.Refusal;
-                CloseOnline();
+                OnlineError(_peer.Refusal);
                 return;
             }
             if (!_peer.Alone && (_netLink is RelayLink relay && relay.Failed ||

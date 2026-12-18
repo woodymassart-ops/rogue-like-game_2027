@@ -10,6 +10,43 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class OnboardingTests
     {
+        [Test]
+        public void PortalRequirementsUseEachLockedHeroThreshold()
+        {
+            var profile = CampProfile.New();
+            for (int i = 0; i < Heroes.Count; i++)
+            {
+                Assert.IsNotEmpty(UiText.T("ui.portal.spec" + i));
+                if (profile.Available(i)) continue;
+                string reason = UiText.HeroRequirement(i);
+                StringAssert.Contains(Heroes.Name(i), reason);
+                StringAssert.Contains(Heroes.Runs(i) + " parties", reason);
+                StringAssert.Contains(Heroes.Archives(i) + " Archives", reason);
+            }
+        }
+
+        [Test]
+        public void PortalSummarizesOnlyActiveThreatRules()
+        {
+            Assert.AreEqual(UiText.T("ui.portal.rule0"), UiText.ThreatSummary(0));
+            for (int threat = 1; threat <= 5; threat++)
+            {
+                string summary = UiText.ThreatSummary(threat);
+                for (int level = 0; level <= 5; level++)
+                    Assert.AreEqual(level > 0 && level <= threat, summary.Contains(UiText.T("ui.portal.rule" + level)));
+            }
+        }
+
+        [Test]
+        public void CoopStatusDistinguishesReadinessDoorAgreementAndAutomaticPartner()
+        {
+            Assert.AreEqual(UiText.T("ui.online.preparing"), UiText.PartnerStatus(false, false, false, false));
+            Assert.AreEqual(UiText.T("ui.online.shortPrep"), UiText.PartnerStatus(false, false, false, true));
+            Assert.AreEqual(UiText.T("ui.online.ready"), UiText.PartnerStatus(false, false, true, true));
+            Assert.AreEqual(UiText.T("ui.online.agreement"), UiText.PartnerStatus(false, true, true, false));
+            Assert.AreEqual(UiText.T("ui.online.auto"), UiText.PartnerStatus(true, true, true, false));
+        }
+
         [TestCase(0, 0, false, Step.Buy)]
         [TestCase(1, 0, false, Step.Place)]
         [TestCase(1, 1, true, Step.Place)]

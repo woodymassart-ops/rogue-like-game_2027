@@ -128,7 +128,7 @@
 .onlineMenu .copy, .onlineMenu .codeField .unity-label { color: #fff3da; white-space: normal; font-size: var(--body); }
 .onlineMenu .hostCode { color: #ffda83; font-size: 36px; -unity-text-align: middle-center; }
 .onlineMenu .codeField { min-height: 52px; margin-top: 8px; margin-bottom: 8px; }
-.onlineMenu .codeField .unity-base-field__label { min-width: 76px; width: 76px; }
+.onlineMenu .codeField .unity-base-field__label { width: 130px; min-width: 112px; }
 .onlineMenu .codeField .unity-text-field__input {
     background-image: none; background-color: #19152d; color: #fff3da;
     border-width: 2px; border-radius: 6px; border-color: #b89a71;
@@ -1119,20 +1119,20 @@
 .compactHud .manorMap .row .action { margin-top: 1px; margin-bottom: 1px; }
 
 .page.clearing { width: 100%; height: 100%; background-color: #180e27; }
-.campBar, .campDrawer {
+.campBar, .campFrame {
     position: absolute; background-color: rgba(25,15,44,0.94);
     border-color: #bf8957; border-width: 1px; border-radius: 6px;
 }
-.campBar { top: 4px; left: 18%; right: 18%; padding: 4px; }
+.campBar { top: 4px; left: 8px; right: 220px; padding: 2px; justify-content: center; }
 .campBar Label { font-size: 18px; white-space: normal; }
-.campDrawer { background-color: rgba(25,15,44,0.98); top: 17%; bottom: 13%; left: 3%; width: 44%; padding: 16px; }
-.campDrawer.east { left: 53%; }
+.campFrame { background-color: rgba(25,15,44,0.98); top: 17%; bottom: 13%; left: 3%; width: 44%; padding: 16px; }
+.campFrame.east { left: 53%; }
 .campDrawer Label { margin: 4px 0; }
 .campDrawer .gold { font-size: 24px; }
 .campDrawer .action { white-space: normal; height: auto; min-height: 46px; padding: 6px; flex-shrink: 0; }
-.campExit { position: absolute; bottom: 4px; right: 6px; width: 166px; }
-.compactHud .campBar Label { font-size: 13px; }
-.compactHud .campDrawer { bottom: 3%; padding: 6px; }
+.campExit { position: absolute; bottom: 4px; right: 6px; width: 166px; min-height: 44px; font-size: 16px; }
+.compactHud .campBar Label { font-size: 14px; margin: 0; }
+.compactHud .campFrame { bottom: 3%; padding: 6px; }
 .clearing .destination {
     padding: 0; margin: 0; border-radius: 8px; border-width: 1px; border-color: transparent;
     background-image: none; background-color: transparent; align-items: center; justify-content: flex-end;
@@ -1146,9 +1146,11 @@
     -unity-text-outline: 1px #0d0718;
     text-shadow: 2px 2px 0 #0d0718;
 }
-.doorPrompt { width: 430px; font-size: 25px; white-space: normal; }
+.doorPrompt { left: 18%; right: 18%; bottom: 64px; min-height: 46px; font-size: var(--body); white-space: normal; }
+.compactHud .doorPrompt { left: 4%; right: 4%; }
+.domainMarker { position: absolute; width: 60px; height: 16px; border-width: 3px; border-radius: 30px; border-color: #ffda83; background-color: #23162c; }
 .domainHelp { bottom: 8px; left: 8px; font-size: 15px; border-width: 1px; }
-.compactHud .domainHelp { font-size: 12px; }
+.compactHud .domainHelp { font-size: 14px; right: 184px; white-space: normal; }
 
 /* #092 · Les contours suivent la simulation de préparation. */
 .action.counterAlert {
@@ -1161,20 +1163,20 @@
     font-size: var(--body);
     -unity-text-align: middle-center;
 }
-.campDrawer.progression {
-    left: 8%; width: 84%; top: 11%; bottom: 4%;
+.campFrame.progression {
+    left: 8%; width: 84%; top: 68px; bottom: 8px;
     padding: 8px 14px;
 }
 .progression .row { flex-shrink: 0; }
-.campDrawer.progression Label { font-size: 16px; margin: 2px 0; white-space: normal; }
+.campDrawer.progression Label { font-size: var(--body); margin: 2px 0; white-space: normal; }
 .campDrawer.progression .gold { font-size: 22px; }
-.campDrawer.progression .action { margin: 2px 3px; font-size: 16px; min-height: 44px; }
+.campDrawer.progression .action { margin: 2px 3px; font-size: var(--body); min-height: 44px; }
 .progression .unavailable { opacity: 0.65; }
 
 /* #165 · Les deux voies convergent vers le libellé de chaque palier. */
 .progression .treeLead { font-size: 15px; color: #dcd6ec; }
 .campDrawer.progression .talentHeading { font-size: 19px; -unity-font-style: bold; margin: 0 0 4px; }
-.treeTier { height: 72px; justify-content: center; }
+.treeTier { min-height: 68px; justify-content: center; }
 .treeLink {
     position: absolute;
     left: 50%; top: 50%; width: 4px; height: 72px;
@@ -1191,7 +1193,7 @@
 .campDrawer.progression .treeTierStatus { font-size: var(--body); margin: 0; color: #e6ddfa; }
 .campDrawer.progression .action.treeOption {
     background-image: none; background-color: rgba(15,9,28,0);
-    height: 66px; margin: 0; padding: 0; border-width: 2px; border-color: transparent;
+    min-height: 66px; height: auto; margin: 0; padding: 0; border-width: 2px; border-color: transparent;
     border-radius: 10px; align-items: center; justify-content: flex-start; flex-direction: row;
 }
 .campDrawer.progression .action.treeOption.treeLeft { flex-direction: row-reverse; }
@@ -1211,14 +1213,13 @@
 .treeActive .talentGlow { background-color: rgba(255,185,57,0.38); }
 .treeActive .talentFrame { border-color: #ffdf71; background-color: #533519; }
 .campDrawer.progression .treeActive .treeOptionTitle { color: #ffe28c; text-shadow: 0 0 5px #996016; }
-.campDrawer.progression .action.treeOption:hover,
-.campDrawer.progression .action.treeOption:focus,
-.campDrawer.progression .action.treeOption.treeArmed { border-color: #98e3e1; background-color: rgba(96,182,208,0.1); }
-.campDrawer.progression .treeHint {
-    min-height: 60px; padding: 4px 12px; font-size: 15px; color: #f3edff;
+.campDrawer.progression .action.treeOption.treePreview { border-color: #c493e0; background-color: #392747; }
+.campDrawer.progression .action.treeOption:focus { border-color: #99ffed; }
+.treeHint {
+    min-height: 64px; padding: 4px 12px; font-size: var(--body); color: #f3edff;
     border-radius: 8px; background-color: #191428; flex-shrink: 0;
 }
-.compactHud .campDrawer.progression { left: 4%; width: 92%; top: 12%; bottom: 3%; }
+.compactHud .campFrame.progression { left: 2%; width: 96%; top: 56px; bottom: 3px; }
 .compactHud .treeCopy { margin: 0 3px; }
 
 /* #125 · Dévoilement progressif : case à cocher et bandeau « Nouveau ». */
@@ -1449,7 +1450,9 @@
 .forecast .turn .dotAdornment { bottom: 40px; }
 .compactHud .forecast .turn .portrait { width: 26px; height: 26px; top: 0; }
 .compactHud .forecast .turn .socket { display: none; }
-.domainSign { position: absolute; width: 234px; height: 32px; font-size: 20px; color: #ffda83; background-color: #241a2c; border-color: #ab8047; border-width: 2px; border-radius: 5px; }
+.compactHud .domainSign { font-size: 34px; height: 50px; }
+.compactHud .domainBadge { font-size: 30px; min-width: 46px; height: 44px; }
+.domainSign { position: absolute; height: 32px; font-size: 20px; color: #ffda83; background-color: #241a2c; border-color: #ab8047; border-width: 2px; border-radius: 5px; }
 .stockPanel .stockColumn .stockHeading {
     width: 100%; height: 40px; min-height: 40px; min-width: 0;
     margin: 0; padding: 0; font-size: 15px; white-space: normal;
@@ -1595,3 +1598,41 @@
 .ending .finalValue { font-size: var(--value); white-space: normal; margin: 4px 0; }
 .relicFooter .keepLoot { min-width: 240px; white-space: normal; }
 .relicModal .lootStep { min-height: 28px; }
+
+/* #169.4 · Les actions de départ et l’aperçu restent hors du contenu défilant. */
+.campBar, .archiveChip { height: 56px; background-color: #211830; border-width: 1px; border-color: #bf8957; }
+.campBar Label { margin: 0; }
+.archiveChip { width: 204px; justify-content: center; }
+.compactHud .archiveChip, .compactHud .campBar { height: 46px; }
+.compactHud .archiveChip .archiveCount { font-size: 22px; }
+.campDrawer { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.campHead, .campFoot, .heroGroup, .onlineHeroes, .onlineSummary, .treeActions { flex-shrink: 0; }
+.gateFoot { flex-direction: row; }
+.gateFoot .action { flex-grow: 1; flex-basis: 0; min-width: 0; min-height: 46px; height: auto; white-space: normal; font-size: var(--body); margin: 3px; }
+.heroSummary, .heroReason, .onlineHeroes Label { font-size: var(--body); }
+.heroSummary, .heroReason { margin: 1px; color: #ffe4a6; }
+.heroReason { color: #b6eced; }
+.heroSeat { color: #ffda83; }
+.campDrawer .action.heroPick, .onlineMenu .action.heroPick { flex-direction: row; padding: 2px; margin: 2px; min-height: 46px; min-width: 44px; }
+.heroPick .heroName { flex-shrink: 1; min-width: 0; white-space: normal; }
+.heroPick.selected .heroName { color: #ffe38f; }
+.heroPick.heroLocked .heroName { color: #d3cadf; }
+.heroPortrait { flex-shrink: 0; }
+.compactHud .heroSummary, .compactHud .heroReason, .compactHud .treeHint { font-size: 16px; }
+.compactHud .treeTierHead { width: 100%; flex-direction: row; margin-top: 6px; }
+.compactHud .campDrawer.progression .treeTierStatus { margin-left: 12px; }
+.treeTierHead Label { white-space: normal; }
+.treeTier .treeCopy { min-width: 0; }
+.menu.onlineMenu.lobby { width: 1040px; }
+.compactHud .menu.onlineMenu.lobby { width: 96%; }
+.onlineMenu .netStatus { color: #ffe29a; background-color: #271d35; white-space: normal; }
+.onlineMenu .codeField { min-width: 0; }
+.onlineMenu .row .action { min-width: 64px; }
+.readyGroup .relayOpen { justify-content: center; align-items: center; flex-direction: column; }
+.readyGroup .relayOpen Label { font-size: 16px; color: #fff3da; }
+.readyGroup .localRelay { flex-direction: row; }
+.readyGroup .seatName { flex-shrink: 1; min-width: 0; }
+.seatPortrait { width: 36px; height: 36px; }
+.compactHud .readyGroup .relayOpen { height: 82px; margin: 0; padding: 0; flex-direction: column; }
+.compactHud .readyGroup .relayOpen Label { font-size: 14px; max-width: 100%; }
+.compactHud .seatPortrait { height: 26px; }

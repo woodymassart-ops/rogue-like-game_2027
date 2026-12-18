@@ -170,8 +170,12 @@ namespace RogueLikeGame.UI
                 {
                     if (e.target is not Button button || !button.enabledInHierarchy) return;
                     _audio.Play(Sound.UiHover);
-                    // Seuls les boutons de texte peuvent grandir sans redimensionner une illustration.
-                    if (!_reduced && button.childCount == 0 && !string.IsNullOrEmpty(button.text))
+                    if (_reduced || button.childCount != 0 || string.IsNullOrEmpty(button.text)) return;
+                    // .hoverLift agrandit de 2,5 % autour du centre. Garder le zoom dans les marges.
+                    var style = button.resolvedStyle;
+                    const float growthPerSide = .025f / 2;
+                    if (button.layout.width * growthPerSide <= Mathf.Min(style.marginLeft, style.marginRight) &&
+                        button.layout.height * growthPerSide <= Mathf.Min(style.marginTop, style.marginBottom))
                         button.AddToClassList("hoverLift");
                 }, TrickleDown.TrickleDown);
                 root.RegisterCallback<MouseLeaveEvent>(e =>
@@ -768,7 +772,25 @@ namespace RogueLikeGame.UI
             if (guiding && !_mobile)
                 Text(side, string.Join(" › ", ((Step[])Enum.GetValues(typeof(Step))).Select(StepText)), "steps");
             if (State.Players.Length == 2)
-                Add(side, HudControls.ActionButton("Relais", () => { _audio.Play(Sound.UiClick); Relay(Me); }), "relayOpen");
+            {
+                var relay = Add(side, HudControls.ActionButton("", () => { _audio.Play(Sound.UiClick); Relay(Me); }), "relayOpen");
+                if (_session.Run.Remote)
+                {
+                    bool agreement = State.Rival != null && !State.Rival.DoorAgreed;
+                    string status = PartnerStatus(_partnerGone, agreement, State.Players[1 - Me].Ready, _mobile);
+                    Text(relay, T("ui.online.relay"), "center");
+                    Text(relay, status, "center wrap partnerStatus");
+                }
+                else
+                {
+                    int hero = Player.Tree.Hero;
+                    var sprite = Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(hero)}_0")
+                        ?? AnimationsFor(Heroes.Id(hero))?.animations.idle.Sample(0);
+                    relay.AddToClassList("localRelay");
+                    Add(relay, new Image { image = sprite, scaleMode = ScaleMode.ScaleToFit }, "seatPortrait");
+                    Text(relay, T("ui.online.seat", Me + 1, Heroes.Name(hero)), "center wrap seatName");
+                }
+            }
             TeamLine(side);
             RefreshRival();
             _reserve.Clear();
@@ -797,7 +819,7 @@ namespace RogueLikeGame.UI
                 State.Rival.DoorConfirmations == 3 && string.IsNullOrEmpty(_notice.text))
                 _notice.text = $"Carte · Moi : salle {State.Rival.Votes[Me] + 1} · Allié : salle {State.Rival.Votes[1 - Me] + 1}";
             var ready = Click(side, "", PressReady, "primary readyButton", quiet: true);
-            string caption = Player.Ready ? T("ui.ready.wait") :
+            string caption = Player.Ready ? T(_session.Run.Remote ? "ui.online.mine" : "ui.ready.wait") :
                 _session.Run.Remote && State.Rival != null && !State.Rival.DoorAgreed ? T("ui.ready.door") :
                 VisitFlow.ActionLabel(_session.Run.Engine, State);
             Text(ready, caption, "readyCaption");

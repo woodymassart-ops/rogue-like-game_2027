@@ -6,6 +6,7 @@ using RogueLikeGame.Gameplay.Run;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using static RogueLikeGame.UI.UiText;
 using Point = System.Numerics.Vector2;
 
 namespace RogueLikeGame.UI
@@ -239,7 +240,7 @@ namespace RogueLikeGame.UI
             ("Bibliothèque", new Rect(1150, 98, 277, 335), null),
             ("Atelier de Gromvir", new Rect(112, 565, 383, 214), null),
             ("Bestiaire", new Rect(528, 74, 512, 281), null),
-            ("Taverne", new Rect(1052, 481, 393, 284), "Bientôt : jouer à deux")
+            ("Taverne", new Rect(1052, 481, 393, 284), T("ui.domain.tavern"))
         };
 
         private static T At<T>(VisualElement parent, T item, float x, float y, float w, float h) where T : VisualElement
@@ -258,8 +259,8 @@ namespace RogueLikeGame.UI
             At(parent, new Image { image = texture, scaleMode = ScaleMode.StretchToFill }, x, y, texture.width, texture.height);
 
         private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null,
-            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null, bool duo = false) =>
-            CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet, duo);
+            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null, bool duo = false, bool onlineHost = false) =>
+            CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet, duo, onlineHost);
 
         private static class CampScreen
         {
@@ -280,7 +281,7 @@ namespace RogueLikeGame.UI
             }
 
             public static void Show(PrototypeGameController ui, CampProfile demo, CampPlace? open, Action depart,
-                int initialDirection = 0, int forcedWalkFrame = -1, Point? startFeet = null, bool duo = false)
+                int initialDirection = 0, int forcedWalkFrame = -1, Point? startFeet = null, bool duo = false, bool onlineHost = false)
             {
                 ui.ClearPage();
                 var p = demo ?? ReadCamp();
@@ -305,15 +306,17 @@ namespace RogueLikeGame.UI
                     var site = Sites[i];
                     var sign = Text(world, site.title, "domainSign center");
                     sign.pickingMode = PickingMode.Ignore;
-                    float signLeft = site.bounds.center.x - 117;
-                    float signTop = Mathf.Max(116, site.bounds.yMin - 18);
+                    float signWidth = ui._mobile ? 376 : 234;
+                    float signLeft = site.bounds.center.x - signWidth / 2;
+                    sign.style.width = signWidth;
+                    float signTop = Mathf.Max(ui._mobile ? 208 : 136, site.bounds.yMin - 18);
                     sign.style.left = signLeft;
                     sign.style.top = signTop;
                     if (i <= (int)CampPlace.Bestiary)
                     {
                         var badge = Text(world, "", "domainBadge center");
                         badge.pickingMode = PickingMode.Ignore;
-                        badge.style.left = signLeft + 216;
+                        badge.style.left = signLeft + signWidth - (ui._mobile ? 28 : 18);
                         badge.style.top = signTop - 12;
                         badge.style.display = DisplayStyle.None;
                         badges[i] = badge;
@@ -342,12 +345,14 @@ namespace RogueLikeGame.UI
                 Texture2D initialSprite = walkFrames != null
                     ? walkFrames[facing, forcedWalkFrame >= 0 ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection : PrototypeGlyphs.AuronWalkIdleFrame]
                     : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(shown)}_0");
+                var marker = Box(world, "domainMarker");
+                marker.pickingMode = PickingMode.Ignore;
                 var hero = Picture(world, initialSprite, 0, 0);
                 hero.AddToClassList("domainHero");
                 int ax = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorX : anim?.anchor[0] ?? hero.image.width / 2;
                 int ay = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorY : anim?.anchor[1] ?? hero.image.height;
                 hero.style.transformOrigin = new TransformOrigin(ax, ay);
-                var prompt = Text(world, "", "doorPrompt");
+                var prompt = Text(page, "", "doorPrompt");
                 prompt.style.display = DisplayStyle.None;
                 var banner = Box(page, "campBar");
                 var balance = Text(banner, "", "gold center");
@@ -356,11 +361,31 @@ namespace RogueLikeGame.UI
                 purse.pickingMode = PickingMode.Ignore;
                 Glyph(purse, PrototypeGlyphs.Archive, 3);
                 var archives = Text(purse, "", "archiveCount");
-                Text(purse, "Archives", "archiveLabel");
+                Text(purse, T("ui.domain.archives"), "archiveLabel");
                 var loadout = Text(banner, "", "center");
-                var hints = Text(page, "Tab · bâtiment suivant     E / Entrée / A · entrer", "domainHelp");
-                var exit = ui.Click(page, "Retour au menu", ui.Title, "campExit");
-                var drawer = Add(page, new ScrollView(), "campDrawer");
+                var hints = Text(page, T(ui._mobile ? "ui.domain.touch" : "ui.domain.mouse"), "domainHelp");
+                string input = ui._mobile ? "touch" : "mouse";
+                void InputHint(string key)
+                {
+                    if (ui._shooting || input == key) return;
+                    input = key;
+                    hints.text = T("ui.domain." + key);
+                }
+                world.RegisterCallback<PointerDownEvent>(e => InputHint(e.pointerType == UnityEngine.UIElements.PointerType.touch
+                    ? "touch" : "mouse"), TrickleDown.TrickleDown);
+                world.RegisterCallback<PointerMoveEvent>(e =>
+                {
+                    if (e.pointerType == UnityEngine.UIElements.PointerType.mouse && e.deltaPosition.sqrMagnitude > 0)
+                        InputHint("mouse");
+                });
+                var exit = ui.Click(page, T("ui.domain.menu"), ui.Title, "campExit");
+                var frame = Box(page, "campFrame");
+                var header = Box(frame, "campHead");
+                var drawer = Add(frame, new ScrollView(), "campDrawer");
+                ScrollOnFocus(drawer);
+                var footer = Box(frame, "campFoot");
+                bool expanded = false;
+                frame.style.display = DisplayStyle.None;
                 drawer.style.display = DisplayStyle.None;
                 int resumeAfter = Time.frameCount;
 
@@ -368,6 +393,9 @@ namespace RogueLikeGame.UI
                 {
                     ui._audio.Play(Sound.MetaDoorClose);
                     open = null;
+                    expanded = false;
+                    frame.style.display = DisplayStyle.None;
+                    world.style.opacity = 1;
                     exit.style.display = DisplayStyle.Flex;
                     drawer.style.display = DisplayStyle.None;
                     drawer.Clear();
@@ -383,9 +411,10 @@ namespace RogueLikeGame.UI
 
                 void Refresh(string message = "")
                 {
-                    balance.text = $"Domaine Steinhart   ·   Menace {p.Threat}";
+                    balance.text = T("ui.domain.title", p.Threat);
                     archives.text = p.Archives.ToString();
-                    loadout.text = $"{Heroes.Name(p.Tree.Hero)} · {HeroTreeCatalog.Summary(p.Tree)}";
+                    loadout.text = T("ui.domain.loadout", Heroes.Name(p.Tree.Hero), p.Tree.Unlocked, HeroTree.TierCount);
+                    loadout.tooltip = HeroTreeCatalog.Summary(p.Tree);
                     for (int i = 0; i <= (int)CampPlace.Bestiary; i++)
                     {
                         if (badges[i] == null) continue;
@@ -414,7 +443,17 @@ namespace RogueLikeGame.UI
                     hints.style.display = DisplayStyle.None;
                     exit.style.display = DisplayStyle.None;
                     drawer.style.display = DisplayStyle.Flex;
-                    drawer.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
+                    bool wide = selected is CampPlace.Tent or CampPlace.Gate;
+                    bool rebuilding = frame.style.display.value == DisplayStyle.Flex;
+                    var offset = rebuilding ? drawer.scrollOffset : Vector2.zero;
+                    string focus = rebuilding ? (page.focusController.focusedElement as VisualElement)?.name : null;
+                    frame.style.display = DisplayStyle.Flex;
+                    frame.EnableInClassList("east", feet.X < DomainPaths.Width / 2);
+                    frame.EnableInClassList("progression", wide || selected == CampPlace.Bestiary);
+                    world.style.opacity = wide ? .22f : 1;
+                    footer.EnableInClassList("gateFoot", selected == CampPlace.Gate);
+                    header.Clear();
+                    footer.Clear();
                     drawer.Clear();
                     drawer.EnableInClassList("progression", selected is CampPlace.Tent or CampPlace.Gate or CampPlace.Bestiary);
                     drawer.EnableInClassList("bestiary", selected == CampPlace.Bestiary);
@@ -423,20 +462,30 @@ namespace RogueLikeGame.UI
                         ui.Bestiary(drawer, p, Close);
                         return;
                     }
-                    Text(drawer, selected == CampPlace.Tent ? "Salle d’armes   ·   +2 % PV par palier" : Sites[(int)selected].title, "gold center");
+                    Text(drawer, selected == CampPlace.Tent ? T("ui.talent.armory") : Sites[(int)selected].title, "gold center");
                     ui.CampOffers(drawer, p, selected, _ =>
                     {
                         bool ok = demo != null || WriteCamp(p);
                         if (!ok) p = ReadCamp() ?? p;
-                        Refresh(ok ? "" : "Écriture impossible");
-                    }, message, depart, duo);
-                    ui.Click(drawer, "Revenir au domaine", Close, "choice", quiet: true);
+                        Refresh(ok ? "" : T("ui.domain.write"));
+                    }, message, depart, duo, onlineHost, header, footer, expanded, value => expanded = value);
+                    ui.Click(selected == CampPlace.Gate ? footer : drawer, T("ui.domain.return"), Close, "choice", quiet: true);
                     ui._menuBack = Close;
-                    drawer.schedule.Execute(() => drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First()?.Focus());
+                    frame.schedule.Execute(() =>
+                    {
+                        if (open != selected) return;
+                        var target = string.IsNullOrEmpty(focus) ? null : frame.Q(focus);
+                        if (target?.enabledInHierarchy == false) target = null;
+                        target ??= footer.Q<Button>("depart") ?? drawer.contentContainer.Query<Button>().Where(b => b.enabledInHierarchy).First();
+                        target?.Focus();
+                        drawer.scrollOffset = offset;
+                        if (target != null && drawer.contentContainer.Contains(target)) drawer.ScrollTo(target);
+                    });
                 }
 
                 void Draw(bool moving)
                 {
+                    marker.style.translate = new Translate(feet.X - 30, feet.Y - 8);
                     float scale = .85f + .15f * feet.Y / DomainPaths.Height;
                     if (walkFrames != null)
                     {
@@ -469,12 +518,10 @@ namespace RogueLikeGame.UI
                     prompt.style.display = door < 0 ? DisplayStyle.None : DisplayStyle.Flex;
                     if (door < 0) return;
                     ui._audio.Play(Sound.UiHover, pitch: .8f, gainDb: 6f);
-                    var pos = DomainPaths.Node(door);
-                    prompt.style.left = Mathf.Clamp(pos.X - 215, 0, DomainPaths.Width - 430);
-                    prompt.style.top = Mathf.Max(84, pos.Y - 148);
                     var site = Sites[door];
-                    prompt.text = site.notice == null ? "Entrer · " + site.title : site.title + "\n" + site.notice;
-                    prompt.style.height = site.notice == null ? 56 : 86;
+                    int count = CampHub.AffordableCount(p, (CampPlace)door);
+                    prompt.text = site.notice ?? T("ui.domain.enter", site.title, T("ui.domain.site" + door));
+                    if (count > 0) prompt.text += "\n" + T("ui.domain.affordable", count);
                 }
 
                 void Enter()
@@ -505,7 +552,7 @@ namespace RogueLikeGame.UI
                     }) { focusable = false }, r.x, r.y, r.width, r.height);
                     target.AddToClassList("destination");
                 }
-                prompt.BringToFront();
+                prompt.pickingMode = PickingMode.Position;
                 prompt.RegisterCallback<ClickEvent>(_ => Enter());
                 world.RegisterCallback<ClickEvent>(e =>
                 {
@@ -533,6 +580,9 @@ namespace RogueLikeGame.UI
                     if (open.HasValue || ui._shooting || Time.frameCount <= resumeAfter) return;
                     var keys = Keyboard.current;
                     var pad = Gamepad.current;
+                    if (keys?.anyKey.wasPressedThisFrame == true) InputHint("keyboard");
+                    if (pad != null && (pad.leftStick.IsActuated() || pad.dpad.IsActuated() ||
+                        pad.rightShoulder.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame)) InputHint("pad");
                     if (keys?.tabKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
                     {
                         route.Clear();
@@ -642,79 +692,77 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private static readonly string[] Constraints =
-        {
-            "Aucune contrainte",
-            "Voile maximal −2",
-            "Ennemis +10 % PV (minimum +1)",
-            "Ennemis +1 ATQ et Contres actifs",
-            "Revenu −1 Lueur par tour",
-            "Pactes et salles de boss à +20 % PV et +2 ATQ au total"
-        };
-
         private int _partnerHero = 4;
 
-        private void HeroSelector(VisualElement panel, CampProfile profile, Action refresh, bool duo)
+        private void HeroSelector(VisualElement panel, CampProfile profile, Action refresh, bool duo,
+            VisualElement summary)
         {
             int main = profile.Tree.Hero;
             if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 4 : 0;
+            string initial = profile.Available(1) ? "" : T("ui.portal.start");
+            var explanation = new Label(initial);
             void Row(bool partner)
             {
-                bool narrow = _mobile || panel.ClassListContains("onlineHeroes");
-                var row = Box(panel, "row");
-                if (duo) Text(row, partner ? "J2" : "J1", "gold center");
+                int seat = partner ? 2 : 1;
+                int selected = partner ? _partnerHero : main;
+                string specialty = Specialty(selected);
+                string name = Heroes.Name(selected);
+                Text(summary, duo ? T("ui.team.seat", seat, name + " · " +
+                    (_mobile ? specialty.Split('·')[0] : specialty)) : name + " · " + specialty, "center wrap heroSummary");
+                var group = Box(panel, "heroGroup");
+                if (duo) Text(group, T("ui.team.seat", seat, _mobile ? specialty : name), "center wrap heroSeat");
+                VisualElement row = null;
                 for (int i = 0; i < Heroes.Count; i++)
                 {
-                    if (i > 0 && i % (narrow ? 2 : 4) == 0) row = Box(panel, "row");
+                    if (i % (_mobile ? 2 : 4) == 0) row = Box(group, "row");
                     int index = i;
                     bool available = profile.Available(i);
-                    bool chosen = i == (partner ? _partnerHero : main);
+                    bool taken = partner && i == main;
+                    bool chosen = selected == i;
+                    string reason = taken ? T("ui.portal.taken", Heroes.Name(i)) :
+                        !available ? HeroRequirement(i) : "";
                     var button = Click(row, "", () =>
                     {
+                        if (reason.Length > 0)
+                        {
+                            explanation.text = reason;
+                            explanation.schedule.Execute(() => explanation.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(explanation));
+                            return;
+                        }
                         if (partner) _partnerHero = index;
                         else if (!profile.SelectHero(index)) return;
                         refresh();
-                    }, (chosen ? "primary" : "choice") + " grow", quiet: true);
-                    button.style.flexBasis = 0;
-                    button.style.minHeight = button.style.minWidth = 44;
-                    button.style.paddingTop = button.style.paddingBottom = 0;
-                    button.style.flexDirection = FlexDirection.Row;
-                    // Portrait recadré (master) et dimensionné par la hauteur : tous les héros ont la même taille à l'écran.
+                    }, "choice grow heroPick", quiet: true);
+                    button.name = $"hero-{seat}-{i}";
+                    button.EnableInClassList("selected", chosen);
+                    button.RegisterCallback<FocusInEvent>(_ => explanation.text = reason.Length > 0 ? reason : initial);
+                    button.RegisterCallback<PointerEnterEvent>(_ =>
+                    {
+                        if (!_shooting) explanation.text = reason.Length > 0 ? reason : initial;
+                    });
+                    if (reason.Length > 0)
+                    {
+                        button.AddToClassList("heroLocked");
+                        Glyph(button, PrototypeGlyphs.Lock, 2);
+                    }
                     var sprite = Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(i)}_0")
                         ?? AnimationsFor(Heroes.Id(i))?.animations.idle.Sample(0);
-                    if (sprite != null && !narrow)
+                    if (sprite != null)
                     {
                         var portrait = Add(button, new Image { image = sprite, scaleMode = ScaleMode.ScaleToFit,
                             pickingMode = PickingMode.Ignore }, "heroPortrait");
                         portrait.style.height = 36;
                         portrait.style.width = Mathf.Min(48, 36f * sprite.width / sprite.height);
                     }
-                    var label = Text(button, (chosen && available ? "✓ " : "") + Heroes.Name(i), "center wrap");
-                    label.pickingMode = PickingMode.Ignore;
-                    label.style.fontSize = 16;
-                    button.SetEnabled(available && (!partner || i != main));
+                    Text(button, (chosen ? "✓ " : "") + Heroes.Name(i), "center wrap heroName").pickingMode = PickingMode.Ignore;
                 }
             }
             Row(false);
             if (duo) Row(true);
-            for (int i = 1; i < Heroes.Count; i++)
-                if (!profile.Available(i))
-                {
-                    Text(panel, UiText.T("ui.portal.start") + $" {Heroes.Name(i)} après {Heroes.Runs(i)} parties ou {Heroes.Archives(i)} Archives cumulées.", "center wrap treeLead");
-                    break;
-                }
+            Add(summary, explanation, "center wrap heroReason");
         }
 
-        private static string Specialty(int hero) => hero switch
-        {
-            1 => "Chasseur de lumière · marque sa proie et soigne le groupe",
-            2 => "Ingénieur de l’Atelier · tourelles de feu ou de poison",
-            3 => "Voleur de l’ombre · contre un Ultime et traque les blessés",
-            4 => "Lion de lumière · rugit pour protéger le premier rang",
-            5 => "Dernier Rempart · boucliers et une résurrection par combat",
-            6 => "Port Vaillant · invoque un esprit, attire et repousse",
-            _ => "Lances d’argent · protection, Flamme ou Néant"
-        };
+        private static string Specialty(int hero) => T("ui.portal.spec" + hero);
 
         private static readonly string[] TalentColors =
             { "#9edaff", "#ffcf63", "#a9eb72", "#c89aff", "#ff9957", "#ffe4ae", "#6ce3dd" };
@@ -740,12 +788,13 @@ namespace RogueLikeGame.UI
         }
 
         private void CampOffers(VisualElement panel, CampProfile p, CampPlace tab, Action<bool> save,
-            string message, Action depart, bool duo = false)
+            string message, Action depart, bool duo, bool onlineHost, VisualElement header, VisualElement footer,
+            bool expanded, Action<bool> rememberRules)
         {
             if (message.Length > 0) Text(panel, message, "error");
             // Le héros se choisit au Portail ; la Tente montre l'arbre du héros choisi (place limitée en 720p).
             if (tab == CampPlace.Gate)
-                HeroSelector(panel, p, () => save(false), duo);
+                HeroSelector(panel, p, () => save(false), duo, header);
             if (tab == CampPlace.Tent)
             {
                 int hero = p.Tree.Hero;
@@ -755,7 +804,7 @@ namespace RogueLikeGame.UI
                 var heading = Text(panel, $"{Heroes.Name(hero)}  ·  {Specialty(hero).Split('·')[0].Trim()}   |   {string.Join("  +  ", families)}", "center talentHeading");
                 if (ColorUtility.TryParseHtmlString(TalentColors[hero], out var accent)) heading.style.color = accent;
                 var hint = new Label { enableRichText = true, pickingMode = PickingMode.Ignore };
-                Button armed = null;
+                Button armed = null, inspected = null;
                 foreach (var tier in HeroTreeCatalog.For(p.Tree.Hero))
                 {
                     int tierIndex = tier.Tier;
@@ -764,16 +813,19 @@ namespace RogueLikeGame.UI
                     bool canAfford = nextTier && p.Archives >= tier.Cost;
                     int activeChoice = p.Tree.Choice(tierIndex);
 
-                    var row = Box(panel, "row treeTier");
-                    if (tierIndex < HeroTree.TierCount)
+                    var tierBox = Box(panel, _mobile ? "treeTier" : "row treeTier");
+                    var row = tierBox;
+                    if (!_mobile && tierIndex < HeroTree.TierCount)
                     {
                         Box(row, "treeLink treeWest").pickingMode = PickingMode.Ignore;
                         Box(row, "treeLink treeEast").pickingMode = PickingMode.Ignore;
                     }
                     var head = Box(row, "treeTierHead");
                     Text(head, $"{tierIndex} · {tier.Title}", "center treeTierTitle");
-                    Text(head, unlocked ? (activeChoice == 0 ? tier.BaseSummary : "Gratuit") :
-                        $"{tier.Cost} Archives", "center treeTierStatus");
+                    Text(head, unlocked ? (activeChoice == 0 ? T("ui.talent.default", tier.BaseSummary) : T("ui.talent.unlocked"))
+                        : T("ui.talent.cost", tier.Cost),
+                        "center treeTierStatus");
+                    if (_mobile) row = Box(tierBox, "row");
                     for (int optIndex = 1; optIndex <= HeroTree.OptionsPerTier; optIndex++)
                     {
                         int chosenOption = optIndex;
@@ -787,10 +839,7 @@ namespace RogueLikeGame.UI
                         {
                             if ((_mobile || touch) && armed != button)
                             {
-                                armed?.RemoveFromClassList("treeArmed");
-                                armed = button;
-                                armed.AddToClassList("treeArmed");
-                                Explain();
+                                Explain(true);
                                 return;
                             }
                             if (unlocked)
@@ -810,7 +859,8 @@ namespace RogueLikeGame.UI
                             }
                         }, "choice grow treeOption", quiet: true);
 
-                        if (chosenOption == 1)
+                        button.name = $"talent-{tierIndex}-{chosenOption}";
+                        if (!_mobile && chosenOption == 1)
                         {
                             row.Insert(row.IndexOf(head), button);
                             button.AddToClassList("treeLeft");
@@ -824,33 +874,40 @@ namespace RogueLikeGame.UI
                         if (bonus.Length > 0) Text(copy, bonus, "treeBonus");
                         foreach (var child in button.Query<VisualElement>().ToList())
                             if (child != button) child.pickingMode = PickingMode.Ignore;
-                        void Explain()
+                        void Explain(bool arm = false)
                         {
-                            string action = active ? $"Retour à la base · {tier.BaseSummary}" :
-                                unlocked ? "Sélection gratuite" : canAfford ? $"Débloquer · {tier.Cost} Archives" :
-                                nextTier ? $"Il manque {tier.Cost - p.Archives} Archives" : $"Palier {tierIndex - 1} requis";
-                            string confirm = armed == button && (unlocked || canAfford) ? " · Retoucher pour confirmer" : "";
-                            hint.text = $"<b><color={TalentColors[hero]}>{option.Name}</color></b>   {bonus}   ·   {action}{confirm}\n{option.Description}";
+                            if (inspected != button)
+                            {
+                                inspected?.RemoveFromClassList("treePreview");
+                                inspected = button;
+                                inspected.AddToClassList("treePreview");
+                                armed = null;
+                            }
+                            if (arm) armed = button;
+                            string action = active ? T("ui.talent.base", tier.BaseSummary) :
+                                unlocked ? T("ui.talent.equip") : canAfford ? T("ui.talent.unlock", tier.Cost) :
+                                nextTier ? T("ui.talent.missing", tier.Cost - p.Archives) : T("ui.talent.previous", tierIndex - 1);
+                            string confirm = armed == button && (unlocked || canAfford) ? T("ui.talent.again") : "";
+                            hint.text = T("ui.talent.preview", option.Name, bonus, action, confirm, option.Description);
                         }
                         button.RegisterCallback<PointerDownEvent>(e => touch = e.pointerType == UnityEngine.UIElements.PointerType.touch, TrickleDown.TrickleDown);
-                        button.RegisterCallback<PointerEnterEvent>(_ => Explain());
+                        button.RegisterCallback<PointerEnterEvent>(_ => { if (!_shooting) Explain(); });
                         button.RegisterCallback<FocusInEvent>(_ => Explain());
                     }
                 }
-                hint.text = "Survolez ou touchez un talent pour lire son effet.";
-                Add(panel, hint, "center wrap treeHint");
-                // #157 : Domaine (options de variété, +1 % PV par amélioration, plafond +15 %) et réinitialisation sur une rangée.
+                hint.text = T("ui.talent.hint");
+                Add(footer, hint, "center wrap treeHint");
                 var tentUpgrades = CampHub.UpgradesAt(CampPlace.Tent);
                 var nextTent = Array.Find(tentUpgrades, u => !p.Owns(u.Choice));
                 var upgrade = nextTent.Choice != CampChoice.None ? nextTent.Choice : p.NextUpgrade;
-                var foot = Box(panel, "row");
-                string status = $"Domaine {p.Unlocked.Count}/{CampProfile.DomainMax} · +{p.RunTree.HealthBonus} % PV (max +{HeroTree.MaxHealthBonus} %)";
-                if (upgrade == CampChoice.None) Text(foot, status, "gold center grow");
-                else
+                Text(panel, T("ui.talent.progress", p.Unlocked.Count, CampProfile.DomainMax, p.RunTree.HealthBonus,
+                    HeroTree.MaxHealthBonus), "center wrap");
+                var foot = Box(panel, _mobile ? "treeActions" : "row treeActions");
+                if (upgrade != CampChoice.None)
                 {
                     var info = Array.Find(CampHub.Upgrades, u => u.Choice == upgrade);
                     int price = p.Price(upgrade);
-                    var buyDomain = Click(foot, $"{info.Title} · {price} A  ({status})", () =>
+                    var buyDomain = Click(foot, T("ui.talent.purchase", info.Title, price), () =>
                     {
                         if (p.Unlock(upgrade))
                         {
@@ -858,13 +915,27 @@ namespace RogueLikeGame.UI
                             _audio.Schedule(Sound.RunGlimmer, .06f, 1.19f, 5f);
                             save(true);
                         }
-                    }, "choice grow", quiet: true);
+                    }, _mobile ? "choice" : "choice grow", quiet: true);
+                    buyDomain.name = "domainUpgrade";
                     buyDomain.SetEnabled(price >= 0 && p.Archives >= price);
                     buyDomain.tooltip = info.Summary;
                 }
-                Click(foot, $"Réinitialiser · +{p.Tree.Refund} Archives",
-                    () =>
+                Button reset = null;
+                reset = Click(foot, T("ui.talent.reset", p.Tree.Refund), () =>
+                {
+                    var previous = _menuBack;
+                    void Return()
                     {
+                        CloseRelic();
+                        _menuBack = previous;
+                        reset.Focus();
+                    }
+                    var dialog = MenuPanel(Return);
+                    Text(dialog, T("ui.talent.confirm", Heroes.Name(hero), p.Tree.Refund), "detail center wrap").name = "resetSummary";
+                    MenuCancel(dialog, Return);
+                    Click(dialog, T("ui.talent.erase"), () =>
+                    {
+                        Return();
                         int tiers = p.Tree.Unlocked;
                         p.ResetTree();
                         _audio.Play(Sound.MetaPage, forcedTake: 1);
@@ -875,7 +946,10 @@ namespace RogueLikeGame.UI
                             _audio.Schedule(Sound.RunGlimmer, .07f * (k + 1), pitch);
                         }
                         save(false);
-                    }, "choice grow", quiet: true).SetEnabled(p.Tree.Refund > 0);
+                    }, "destructive", quiet: true);
+                }, _mobile ? "destructive" : "destructive grow", quiet: true);
+                reset.name = "resetTree";
+                reset.SetEnabled(p.Tree.Refund > 0);
             }
             else if (tab == CampPlace.Fire)
             {
@@ -909,40 +983,49 @@ namespace RogueLikeGame.UI
             }
             else if (tab == CampPlace.Gate)
             {
-                string specialty = Specialty(p.Tree.Hero);
-                Text(panel, $"{Heroes.Name(p.Tree.Hero)} · {specialty}", "center wrap treeLead");
-                Text(panel, $"Menace {p.Threat}{(p.Threat == 0 ? " · " + Constraints[0] : "")} · Score {RunScore.Multiplier(p.Threat)} % · Une victoire ouvre le niveau suivant", "center wrap");
+                Text(panel, T("ui.portal.threat", p.Threat, RunScore.Multiplier(p.Threat)), "center wrap");
+                Text(panel, ThreatSummary(p.Threat), "center wrap treeLead");
                 var levels = Box(panel, "row");
                 for (int i = 0; i <= 5; i++)
                 {
                     int level = i;
-                    Click(levels, i.ToString(), () =>
+                    var select = Click(levels, (i == p.Threat ? "✓ " : "") + i, () =>
                     {
                         if (p.ChooseThreat(level))
                         {
                             _audio.Play(Sound.ThreatSet, pitch: 1f - .04f * level);
                             save(false);
                         }
-                    }, (i == p.Threat ? "primary" : "choice") + " grow", quiet: true).SetEnabled(i <= p.MaxThreat);
+                    }, "choice grow", quiet: true);
+                    select.name = "threat-" + level;
+                    select.EnableInClassList("selected", level == p.Threat);
+                    select.SetEnabled(level <= p.MaxThreat);
                 }
-                // Deux colonnes laissent la place aux deux sélections en duo à 720p.
-                var rules = Box(panel, _mobile ? "gateRules" : "gateRules row");
-                var left = Box(rules, "grow");
-                var right = Box(rules, "grow");
-                if (!_mobile) left.style.flexBasis = right.style.flexBasis = 0;
+                var details = Add(panel, new Button(), "action discreet");
+                details.name = "rules";
+                var rules = Box(panel, "gateRules");
+                Text(rules, T("ui.portal.threatHint"), "center wrap");
                 for (int i = 1; i <= 5; i++)
+                    Text(rules, i + " · " + T("ui.portal.rule" + i), i <= p.Threat ? "gold wrap" : "muted wrap");
+                void ShowRules(bool visible)
                 {
-                    var rule = Text(i <= 3 ? left : right, $"{i}   {Constraints[i]}",
-                        i <= p.Threat ? "gold wrap" : "muted wrap");
-                    rule.style.fontSize = 16;
+                    expanded = visible;
+                    rememberRules(visible);
+                    details.text = T(visible ? "ui.portal.hide" : "ui.portal.rules");
+                    rules.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
                 }
-                AddDiscoveryToggle(panel, p, () => save(false), duo);
-                Click(panel, $"Partir · Menace {p.Threat}", () =>
+                details.clicked += () => { _audio.Play(Sound.UiClick); ShowRules(!expanded); };
+                ShowRules(expanded);
+                AddDiscoveryToggle(panel, p, () => save(false), duo || onlineHost);
+                panel.Q<Toggle>(className: "discoveryToggle").name = "discovery";
+                var start = Click(footer, T(onlineHost ? "ui.portal.hostStart" : "ui.portal.depart", p.Threat), () =>
                 {
                     depart();
                     _audio.Play(Sound.MetaDoorOpen, pitch: .9f);
                     _audio.Schedule(Sound.RunReady, .2f);
-                }, "primary", quiet: true).SetEnabled(!duo || p.Available(_partnerHero));
+                }, "primary", quiet: true);
+                start.name = "depart";
+                start.SetEnabled(!duo || p.Available(_partnerHero));
             }
             else if (tab is CampPlace.Chapel or CampPlace.Workshop)
             {

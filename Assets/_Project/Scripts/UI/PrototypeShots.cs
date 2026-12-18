@@ -267,6 +267,15 @@ namespace RogueLikeGame.UI
             CheckZones(_banner, _forecast, _menuButton.parent, _rival, _synergyList, _reserve, _shop, _guide);
             if (_mobile && _drawerOpen && _rivalBody != null)
                 CheckZones(_rivalBody, _forecast, _reserve, _shop, _guide);
+            if (State.Players.Length == 2)
+            {
+                var relay = _guide.Q<Button>(className: "relayOpen");
+                if (relay == null || relay.Query<Label>().ToList().Any(l => l.isElided) ||
+                    (_session.Run.Remote ? relay.Q<Label>(className: "partnerStatus") == null :
+                        relay.Q<Image>(className: "seatPortrait")?.image == null ||
+                        relay.Q<Label>(className: "seatName")?.text != UiText.T("ui.online.seat", Me + 1, Heroes.Name(Player.Tree.Hero))))
+                    throw new InvalidOperationException("Identité ou état du duo incomplet");
+            }
             if (_purchase != null) CheckZones(_purchase, _shop);
             foreach (var cell in _allyTiles.Select(tile => (VisualElement)tile.Cell).Concat(_enemyTiles.Values))
                 if (cell.worldBound.Overlaps(_shop.worldBound) || cell.worldBound.Overlaps(_reserve.worldBound) ||
@@ -337,6 +346,158 @@ namespace RogueLikeGame.UI
         }
 
         // Les suffixes correspondent au rendu réel du lecteur lancé avec -autoshot.
+        private IEnumerator ProgressionShots(Func<string, IEnumerator> capture)
+        {
+            bool small = !_mobile && Screen.width == 1280 && Screen.height == 720;
+            var page = _session.Page;
+            void Submit(string name)
+            {
+                var button = page.Q<Button>(name);
+                button.Focus();
+                using var submit = NavigationSubmitEvent.GetPooled();
+                button.SendEvent(submit);
+            }
+
+            if (_mobile || small)
+            {
+                Camp(CampProfile.New(), CampPlace.Gate);
+                yield return capture(_mobile ? "169-4-ui-lot4-portail-compact" : "169-4-ui-lot4-portail-solo-720");
+            }
+            var fresh = CampProfile.New();
+            Camp(fresh, CampPlace.Gate);
+            yield return null;
+            yield return null;
+            Submit("hero-1-6");
+            yield return capture("169-4-ui-lot4-portail-heros-verrouille");
+            if (fresh.Tree.Hero != 0) { Fail("Sélection d’un héros verrouillé"); yield break; }
+
+            Submit("hero-1-4");
+            yield return null;
+            yield return null;
+            if (fresh.Tree.Hero != 4 || page.focusController.focusedElement != page.Q<Button>("hero-1-4"))
+                { Fail("Sélection ou focus du héros perdu après reconstruction"); yield break; }
+
+            CampProfile Veteran()
+            {
+                var profile = CampProfile.New();
+                profile.Archives = 80;
+                profile.UnlockTier(1, 1);
+                profile.UnlockTier(2, 2);
+                profile.UnlockTier(3, 1);
+                return profile;
+            }
+            if (small)
+            {
+                int font = _options.Font;
+                try
+                {
+                    _options.Font = 125;
+                    ApplyLocal();
+                    Camp(Veteran(), CampPlace.Gate, duo: true);
+                    yield return capture("169-4-ui-lot4-portail-duo-720");
+                }
+                finally { _options.Font = font; ApplyLocal(); }
+            }
+            Camp(Veteran(), startFeet: DomainPaths.Node((int)CampPlace.Chapel));
+            yield return capture(_mobile ? "169-4-ui-lot4-domaine-tactile" : "169-4-ui-lot4-domaine-souris");
+            if (small)
+            {
+                Camp(Veteran(), CampPlace.Tent);
+                yield return capture("169-4-ui-lot4-arbre-talents-720");
+            }
+            Camp(Veteran(), CampPlace.Tent);
+            yield return null;
+            yield return null;
+            page.Q<Button>("talent-2-1").Focus();
+            yield return capture("169-4-ui-lot4-arbre-talents-apercu");
+            var veteran = Veteran();
+            Camp(veteran, CampPlace.Tent);
+            yield return null;
+            yield return null;
+            int balance = veteran.Archives;
+            Submit("resetTree");
+            yield return capture("169-4-ui-lot4-arbre-confirmation-remboursement");
+            _menuBack();
+            if (veteran.Tree.Unlocked != 3 || balance != veteran.Archives || RelicModal != null)
+                { Fail("Annulation du remboursement incorrecte"); yield break; }
+
+            TextField Lobby()
+            {
+                OnlineMenu(false, Veteran());
+                return page.Q<TextField>(className: "codeField");
+            }
+            if (small)
+            {
+                Lobby().value = "ab3k9z";
+                yield return capture("169-4-ui-lot4-coop-salon-720");
+            }
+            var field = Lobby();
+            field.value = "abc";
+            yield return null;
+            if (field.value != "ABC" || field.label != UiText.T("ui.online.code", 3) || page.Q<Button>("joinOnline").enabledSelf)
+                { Fail("Saisie ou validation du code incomplet incorrecte"); yield break; }
+            field.value = "ab3k9z";
+            OnlineMessage(UiText.T("ui.online.joinError"));
+            yield return capture("169-4-ui-lot4-coop-connexion-erreur");
+            ShowRelayCode("B8Z2O0");
+            yield return capture("169-4-ui-lot4-coop-attente-partenaire");
+            ShowRelayCode("B8Z2O0");
+            yield return null;
+            Submit("copyCode");
+            yield return capture("169-4-ui-lot4-coop-code-copie");
+        }
+
+        private void CheckProgressionShot(string name)
+        {
+            var page = _session.Page;
+            if (name.Contains("portail-"))
+            {
+                var frame = page.Q(className: "campFrame");
+                var start = frame.Q<Button>("depart");
+                int seats = name.Contains("duo") ? 2 : 1;
+                if (!start.enabledSelf || frame.Query<Button>(className: "primary").ToList().Count != 1 ||
+                    frame.Query<Button>(className: "heroPick").ToList().Count != seats * Heroes.Count ||
+                    frame.Query<Button>(className: "heroPick").ToList().Count(b => b.ClassListContains("selected")) != seats ||
+                    frame.Query<Label>(className: "heroSummary").ToList().Count != seats ||
+                    frame.Q(className: "gateRules").resolvedStyle.display != DisplayStyle.None ||
+                    name.Contains("verrouille") && !frame.Q<Label>(className: "heroReason").text.Contains(Heroes.Name(6)))
+                    throw new InvalidOperationException("Sélection ou départ incomplet");
+                CheckZonesWithin(frame.worldBound, new[] { frame.Q(className: "campHead"), frame.Q<ScrollView>(), frame.Q(className: "campFoot") });
+                CheckWindowActions(frame, frame.Q<ScrollView>());
+                if (frame.Q<ScrollView>().contentViewport.layout.height < 44 ||
+                    frame.Query<Label>().ToList().Any(l => l.isElided) ||
+                    !name.Contains("verrouille") && page.focusController.focusedElement != start)
+                    throw new InvalidOperationException("Portail tronqué ou focus initial incorrect");
+            }
+            if (name.EndsWith("talents-apercu") &&
+                (!page.Q<Button>("talent-2-1").ClassListContains("treePreview") ||
+                 !page.Q<Button>("talent-2-2").ClassListContains("treeActive")))
+                throw new InvalidOperationException("Aperçu confondu avec le talent équipé");
+            if (name.EndsWith("remboursement") && (RelicModal?.Q<Label>("resetSummary") == null ||
+                RelicModal.Q<Button>(className: "destructive") == null || page.enabledSelf))
+                throw new InvalidOperationException("Confirmation de remboursement absente");
+            if (name.Contains("coop-"))
+            {
+                var menu = page.Q(className: "onlineMenu");
+                CheckWindowActions(menu, menu.GetFirstAncestorOfType<ScrollView>());
+                if (name.EndsWith("salon-720") || name.EndsWith("connexion-erreur"))
+                {
+                    var code = menu.Q<TextField>(className: "codeField");
+                    if (code?.value != "AB3K9Z" || code.label != UiText.T("ui.online.code", 6) ||
+                        menu.Q<Button>("joinOnline")?.enabledSelf != true)
+                        throw new InvalidOperationException($"Code ou validation incorrects dans {name} · {code?.value} · {code?.label}");
+                    if (menu.Query<Button>(className: "heroPick").ToList().Count != Heroes.Count)
+                        throw new InvalidOperationException($"Sélection de héros incomplète dans {name}");
+                    if (_netStatus.text != (name.EndsWith("erreur") ? UiText.T("ui.online.joinError") : ""))
+                        throw new InvalidOperationException($"Message du salon incorrect dans {name} · {_netStatus.text}");
+                }
+                else if (menu.Q<Label>(className: "hostCode")?.text != "B8Z2O0" ||
+                    menu.Q<Button>("copyCode")?.text != UiText.T(name.EndsWith("copie") ? "ui.online.copied" : "ui.online.copy") ||
+                    _netStatus.text != UiText.T("ui.online.wait"))
+                    throw new InvalidOperationException("Code ou état d’attente incorrect");
+            }
+        }
+
         private IEnumerator WindowShots(Func<string, IEnumerator> capture)
         {
             int font = _options.Font;
@@ -482,7 +643,8 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException("Portrait ou chronique absent du Bestiaire");
                     if (name == "01-titre" || name.StartsWith("169-1-ui-lot1-titre")) CheckTitleLayout(name);
                     if (name.StartsWith("139-") || name.StartsWith("169-1-ui-lot1-options")) CheckOptionsLayout(name);
-                    if (name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
+                    if (name.StartsWith("169-4-")) CheckProgressionShot(name);
+                    if (name.StartsWith("169-4-ui-lot4-domaine-") || name is "34a-campement-base" or "34b-campement-ameliore" or "34e-domaine-marche" or "157-domaine-badges")
                     {
                         var destinations = _session.Page.Query<Button>(className: "destination").ToList();
                         if (destinations.Count != DomainPaths.DoorCount || destinations.Any(b => b.worldBound.height < 44 || b.worldBound.width < 44))
@@ -491,8 +653,14 @@ namespace RogueLikeGame.UI
                         var bar = _session.Page.Q(className: "campBar");
                         var help = _session.Page.Q<Label>(className: "domainHelp");
                         var exit = _session.Page.Q<Button>(className: "campExit");
-                        CheckZones(bar, help, exit);
+                        CheckZones(bar, help, exit, _session.Page.Q(className: "archiveChip"));
+                        if (name.StartsWith("169-4-") && (help.text != UiText.T(_mobile ? "ui.domain.touch" : "ui.domain.mouse") ||
+                            !_session.Page.Q<Label>(className: "doorPrompt").text.Contains(UiText.T("ui.domain.site1"))))
+                            throw new InvalidOperationException("Aide ou aperçu du bâtiment absent");
                         var signs = _session.Page.Query<Label>(className: "domainSign").ToList();
+                        foreach (var sign in signs.Concat(_session.Page.Query<Label>(className: "domainBadge").ToList()))
+                            if (sign.resolvedStyle.display != DisplayStyle.None && sign.worldBound.Overlaps(bar.worldBound))
+                                throw new InvalidOperationException("Enseigne masquée par le bandeau");
                         if (signs.Count != DomainPaths.DoorCount || signs.Any(s => s.isElided))
                             throw new InvalidOperationException("Panonceaux absents ou tronqués");
                         if (bar.Query<Label>().ToList().Any(l => l.isElided) || help.isElided || exit.isElided)
@@ -511,7 +679,7 @@ namespace RogueLikeGame.UI
                         {
                             var prompt = _session.Page.Q<Label>(className: "doorPrompt");
                             if (prompt == null || prompt.resolvedStyle.display == DisplayStyle.None ||
-                                !prompt.text.Contains("Entrer") || prompt.isElided)
+                                !prompt.text.Contains(UiText.T("ui.domain.site4")) || prompt.isElided)
                                 throw new InvalidOperationException("Libellé « Entrer » absent ou tronqué dans le Domaine");
                         }
                     }
@@ -557,7 +725,7 @@ namespace RogueLikeGame.UI
                         .Any(b => b.text == UiText.T("ui.end.domain") && b.ClassListContains("primary")))
                         throw new InvalidOperationException("Accès au Domaine absent");
                     if (name == "156-code-coop" && (_session.Page.Q<Label>(className: "hostCode")?.text != "B8Z2O0" ||
-                        !_session.Page.Query<Button>().ToList().Any(b => b.text == "Copier le code")))
+                        !_session.Page.Query<Button>().ToList().Any(b => b.text == UiText.T("ui.online.copy"))))
                         throw new InvalidOperationException("Code ou copie absents");
                     if (name == "164-coup-critique" && _session.Page.Q<Label>(className: "critical") == null)
                         throw new InvalidOperationException("Chiffre critique absent");
@@ -587,7 +755,7 @@ namespace RogueLikeGame.UI
                             name.EndsWith("porteur") ? "ui.loot.bearer" : "ui.loot.next") ||
                          RelicModal.Query<Button>().ToList().Any(b => b.isElided)))
                         throw new InvalidOperationException("Étape de butin incomplète.");
-                    if (ending || name is "34-campement" or "34c-arbre" or "165-arbre-talents" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
+                    if (ending || name.StartsWith("169-4-ui-lot4-arbre-talents") || name is "34-campement" or "34c-arbre" or "165-arbre-talents" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
                     {
                         var panel = _session.Page.Q(className: ending ? "ending" : "campDrawer");
                         if (panel == null || ending &&
@@ -600,16 +768,21 @@ namespace RogueLikeGame.UI
                         if (name == "138-portail" && !_mobile &&
                             panel.Query<Image>(className: "heroPortrait").ToList().Count != Heroes.Count)
                             throw new InvalidOperationException("Portraits incomplets au Portail");
-                        // Sur mobile, la fenêtre défile verticalement.
-                        if (!_mobile) { CheckZones(panel); CheckZones(buttons.ToArray()); }
+                        CheckZones(panel);
+                        if (panel is ScrollView scroll)
+                        {
+                            CheckWindowActions(panel, scroll);
+                            CheckZonesWithin(scroll.contentContainer.worldBound, buttons.ToArray());
+                        }
+                        else if (!_mobile) CheckZones(buttons.ToArray());
                         if (buttons.Any(b => b.isElided || b.worldBound.height < 43.9f ||
                                 b.worldBound.width < 43.9f || b.worldBound.xMin < panel.worldBound.xMin - 1 ||
                                 b.worldBound.xMax > panel.worldBound.xMax + 1) ||
                             panel.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Domaine tronqué ou bouton trop petit");
-                        if (name == "165-arbre-talents" || name == "34c-arbre" || name.StartsWith("137-arbre-") || name.StartsWith("138-arbre-"))
+                        if (name.StartsWith("169-4-ui-lot4-arbre-talents") || name == "165-arbre-talents" || name == "34c-arbre" || name.StartsWith("137-arbre-") || name.StartsWith("138-arbre-"))
                         {
-                            if (!_mobile) CheckZonesWithin(panel.worldBound, buttons.ToArray());
+                            CheckZones(panel, _session.Page.Q(className: "treeHint"));
                             if (panel.Query<Image>(className: "talentArt").ToList().Count(i => i.image != null) != 8)
                                 throw new InvalidOperationException("Icônes de talents incomplètes");
                             var tiers = panel.Query<VisualElement>(className: "treeTier").ToList();
@@ -621,7 +794,7 @@ namespace RogueLikeGame.UI
                                 var opts = tierRow.Query<Button>(className: "treeOption").ToList();
                                 if (opts.Count != HeroTree.OptionsPerTier)
                                     throw new InvalidOperationException("Deux options attendues par palier");
-                                if (!_mobile && opts[0].worldBound.xMax > opts[1].worldBound.xMin + 1)
+                                if (opts[0].worldBound.xMax > opts[1].worldBound.xMin + 1)
                                     throw new InvalidOperationException("Options de palier non disposées côte à côte");
                                 int activeInTier = opts.Count(b => b.ClassListContains("treeActive"));
                                 if (activeInTier > 1)
@@ -891,6 +1064,7 @@ namespace RogueLikeGame.UI
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
             yield return WindowShots(Capture);
+            yield return ProgressionShots(Capture);
             yield return DemoEndShot(Capture);
             if (ExpeditionRounds == 14)
             {
