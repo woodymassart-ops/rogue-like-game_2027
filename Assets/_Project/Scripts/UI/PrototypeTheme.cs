@@ -498,6 +498,10 @@ namespace RogueLikeGame.UI
                 panel.schedule.Execute(back.Focus);
                 return;
             }
+            _announcedOaths.Clear();
+            if (State.Oaths != null)
+                foreach (var oath in State.Oaths)
+                    if (oath.Open) _announcedOaths.Add(oath.Id);
             _lesson = _session.Run.SavedLesson;
             _speed = _options.Speed;
             if (_session.Run.Combat != null)

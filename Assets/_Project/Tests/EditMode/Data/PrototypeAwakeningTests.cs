@@ -118,7 +118,12 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     var ids = state.Roster;
                     Assert.AreEqual(32, ids.Distinct().Count());
                     CollectionAssert.IsSubsetOf(PrototypeManor.Core, ids);
-                    CollectionAssert.AreEquivalent(ids, engine.ShopPool(state));
+                    var pool = engine.ShopPool(state);
+                    CollectionAssert.AreEquivalent(ids.Except(state.Oaths.Where(o => !o.Open).Select(o => o.Id)), pool);
+                    Assert.IsTrue(ids.Where(id => engine.GetCost(id) < 3).All(pool.Contains));
+                    Assert.IsTrue(pool.Any(id => engine.GetCost(id) == 3));
+                    Assert.IsTrue(pool.Any(id => engine.GetCost(id) == 4));
+                    Assert.IsTrue(state.Oaths.Any(o => o.Goal == OathGoal.Secret && !o.Open));
                     CollectionAssert.AreEquivalent(ids, state.Reserve.Where(s => s.Remaining > 0).Select(s => s.Id));
                     Assert.False(ids.Contains(Heroes.Id(first)) || other >= 0 && ids.Contains(Heroes.Id(other)));
                     Assert.GreaterOrEqual(ids.Count(id => engine.GetCost(id) == 4), 2);
@@ -127,9 +132,95 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     foreach (var family in families)
                         Assert.GreaterOrEqual(recruits.Count(u => UI.SynergyView.Belongs(family, u)), 4, family.Id);
                     foreach (var player in state.Players)
-                        CollectionAssert.IsSubsetOf(player.Offers.Where(id => !string.IsNullOrEmpty(id)).Distinct(), ids);
+                        CollectionAssert.IsSubsetOf(player.Offers.Where(id => !string.IsNullOrEmpty(id)).Distinct(), pool);
                 }
             }
+        }
+
+        [Test]
+        public void OathListsAreSeededAndHeroAffinitiesAreShared()
+        {
+            var goals = new HashSet<OathGoal>();
+            for (int hero = 0; hero < Heroes.Count; hero++)
+            {
+                var engine = PrototypeManor.CreateEngine(_database, hero: hero);
+                for (ulong seed = 1; seed <= 48; seed++)
+                {
+                    var book = engine.Create(seed).Oaths;
+                    Assert.IsTrue(book.Any(o => o.Affinity && o.Open));
+                    Assert.IsTrue(book.Any(o => !o.Open && engine.GetCost(o.Id) == 3));
+                    goals.UnionWith(book.Where(o => !o.Open).Select(o => o.Goal));
+                }
+            }
+            CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(OathGoal)), goals);
+            var pair = PrototypeManor.CreateEngine(_database, hero: 0, partner: 2);
+            var duo = pair.Create(17, 2);
+            Assert.IsTrue(pair.ShopPool(duo).Contains("elise"));
+            Assert.IsTrue(pair.ShopPool(duo).Contains("idole"));
+            Assert.IsFalse(pair.ShopPool(pair.Create(17)).Contains("elise"));
+        }
+
+        [Test]
+        public void GuestPurchaseOpensSharedShopAndAwardsOneRollPerSeat()
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22, hero: 0, partner: 4);
+            var state = Enumerable.Range(1, 100).Select(i => engine.Create((ulong)i, 2))
+                .First(s => s.Players[1].Offers.Contains("thierry"));
+            int slot = System.Array.IndexOf(state.Players[1].Offers, "thierry");
+            Assert.IsFalse(engine.Apply(state, Command.Buy(1, 1, slot, "elise")).Success);
+            Assert.IsFalse(engine.ShopPool(state).Contains("ipapip"));
+            Assert.IsTrue(engine.Apply(state, Command.Buy(1, 1, slot, "thierry")).Success);
+            Assert.IsTrue(engine.ShopPool(state).Contains("ipapip"));
+            var loaded = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(engine.ValidateLoad(loaded).Success);
+            for (int i = 0; i < 2; i++)
+            {
+                var p = loaded.Players[i];
+                Assert.IsTrue(p.OathRoll);
+                int before = p.Lueurs;
+                Assert.IsTrue(engine.Apply(loaded, Command.Reroll(i, 1)).Success);
+                Assert.IsFalse(p.OathRoll);
+                Assert.AreEqual(before, p.Lueurs);
+            }
+            Assert.IsFalse(engine.ShopPool(engine.Create(state.Seed, 2)).Contains("ipapip"));
+            loaded.Oaths[0].Progress = -1;
+            Assert.IsFalse(engine.ValidateLoad(loaded).Success);
+        }
+
+        [TestCase(1, true)]
+        [TestCase(2, false)]
+        public void SecretRespondsToTheResolvedPromise(int choice, bool unlocked)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22,
+                new RivalSettings(id => ((UnitData)_database.FindById(id)).ToDefinition()));
+            var state = engine.Create(7);
+            state.Events.Pending = 3;
+            Assert.IsFalse(engine.Apply(state, Command.Mystery(1, 99)).Success);
+            Assert.IsFalse(engine.ShopPool(state).Contains("simplepaul"));
+            Assert.IsTrue(engine.Apply(state, Command.Mystery(1, choice)).Success);
+            Assert.AreEqual(unlocked, engine.ShopPool(state).Contains("simplepaul"));
+        }
+
+        [Test]
+        public void SixVictoriesOpenLegendaryOnlyForThisExpedition()
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22);
+            var state = engine.Create(42);
+            var target = new UnitDefinition("cible", "Cible", Race.None, Element.None, 1, 1, 3);
+            var enemies = new[] { new RunEnemy(new UnitPlacement(target, CombatSide.Enemy, BoardRow.Front, 0), 1) };
+            for (int i = 0; i < 6; i++)
+            {
+                Assert.IsFalse(engine.ShopPool(state).Contains("simplepaul"));
+                Assert.IsTrue(engine.Apply(state, Command.Ready(0, state.Round)).Success);
+                var result = CombatSimulator.Run(engine.BuildCombatSetup(state, enemies));
+                Assert.AreEqual(i, state.Oaths.Single(o => o.Id == "simplepaul").Progress);
+                Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+                Assert.IsFalse(engine.ApplyCombatResult(state, result).Success);
+                state = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+                Assert.IsTrue(engine.ValidateLoad(state).Success);
+            }
+            Assert.IsTrue(engine.ShopPool(state).Contains("simplepaul"));
+            Assert.IsFalse(engine.ShopPool(engine.Create(42)).Contains("simplepaul"));
         }
 
         [Test]
@@ -140,6 +231,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var state = engine.Create(seed, 2);
             var peer = PrototypeManor.CreateEngine(_database, 22, hero: 3, partner: 4);
             CollectionAssert.AreEqual(state.Roster, peer.Create(seed, 2).Roster);
+            CollectionAssert.AreEqual(state.Oaths.Select(o => o.Goal), peer.Create(seed, 2).Oaths.Select(o => o.Goal));
             CollectionAssert.AreNotEquivalent(state.Roster, peer.Create(seed + 1, 2).Roster);
             var loaded = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
             Assert.IsTrue(peer.ValidateLoad(loaded).Success);

@@ -1037,6 +1037,8 @@ namespace RogueLikeGame.UI
             var panel = KitWindow(_session.Page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
             EndScreen.Show(this, panel, round, _session.Run.Combat.Outcome, previousXp);
+            OathButton(Box(_session.Page, "row resources"));
+            AnnounceOaths();
             panel.schedule.Execute(() =>
             {
                 if (_mobile && panel.ClassListContains("ending")) panel.Q<Button>(className: "scoreToggle")?.Focus();

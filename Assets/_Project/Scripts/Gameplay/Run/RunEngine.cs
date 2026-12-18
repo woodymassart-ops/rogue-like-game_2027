@@ -344,6 +344,8 @@ namespace RogueLikeGame.Gameplay.Run
                  state.Roster.Any(id => id == null || !_catalog.ContainsKey(id) ||
                      state.Players.Length == 2 && id == _heroes[1]?.Id) ||
                  state.Reserve.Any(s => s.Remaining != 0 && !Active(s.Id)))) return invalid;
+            if (!ValidOaths(state)) return invalid;
+            bool Available(string id) => Active(id) && state.Oaths?.Any(o => o.Id == id && !o.Open) != true;
             state.History ??= new RunHistory();
             if (!state.History.Valid(state.Round, VeilLimit(state.Threat))) return invalid;
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
@@ -396,11 +398,11 @@ namespace RogueLikeGame.Gameplay.Run
                     (p.OfferedUnitId != 0 && (!p.RelayUsed || !p.Units.Any(u => u != null &&
                         u.InstanceId == p.OfferedUnitId && u.OnBench && !u.Hero && !u.PendingAwakening))) ||
                     (p.ShopRandom.Increment & 1) == 0 ||
-                    p.Offers.Any(id => !string.IsNullOrEmpty(id) && !Active(id)) ||
+                    p.Offers.Any(id => !string.IsNullOrEmpty(id) && !Available(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
                         (uint)u.GrantedCopies >= RivalTables.Copies(u.Stars) || !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
                         (u.Hero ? _heroes[i]?.Id != u.Id ||
-                            (Heroes.Index(u.Id) >= 0 && p.Tree.Hero != Heroes.Index(u.Id)) : !Active(u.Id)))) return invalid;
+                            (Heroes.Index(u.Id) >= 0 && p.Tree.Hero != Heroes.Index(u.Id)) : !Available(u.Id)))) return invalid;
             }
             if (migrate)
             {
@@ -482,6 +484,7 @@ namespace RogueLikeGame.Gameplay.Run
                 foreach (var stock in state.Reserve)
                     if (stock.Id == _heroes[1].Id) stock.Remaining = 0;
             state.Roster = legacyRotation ? null : ExpeditionRoster(seed, playerCount);
+            if (state.Roster != null) state.Oaths = DrawOaths(state);
             Rotate(state);
             for (int i = 0; i < playerCount; i++)
             {
@@ -503,6 +506,7 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Rival = RivalDirector.Start(_rival, playerCount);
                 state.Route = "0";
             }
+            AdvanceOaths(state);
             BeginExpedition(state, relicPool, engineItemPool);
             Prepare(state, 0);
             return state;
@@ -657,7 +661,7 @@ namespace RogueLikeGame.Gameplay.Run
             bool weighted = state.WeightedShop || state.Roster?.Length > 0 && state.Players.Length == 1;
             for (int i = 0; i < player.Offers.Length; i++)
                 if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed,
-                    Plan[state.Round].Act, weighted ? player : null);
+                    Plan[state.Round].Act, weighted ? player : null, state.Oaths?.Length > 0 && state.Players.Length == 1);
             player.ShopRandom = rng.GetState();
         }
 
@@ -714,8 +718,14 @@ namespace RogueLikeGame.Gameplay.Run
         private HashSet<string> ShopFilter(RunState state)
         {
             if (state.Roster?.Length > 0)
-                return IsDiscoveryAct(state) ? RotationIds(state.Seed, true, roster: state.Roster) :
+            {
+                var allowed = IsDiscoveryAct(state) ? RotationIds(state.Seed, true, roster: state.Roster) :
                     new HashSet<string>(state.Roster, StringComparer.Ordinal);
+                if (state.Oaths != null)
+                    foreach (var oath in state.Oaths)
+                        if (!oath.Open) allowed.Remove(oath.Id);
+                return allowed;
+            }
             return state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
         }
 
@@ -778,11 +788,17 @@ namespace RogueLikeGame.Gameplay.Run
                     stock.Remaining = 0;
         }
 
-        public static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null, int act = 1, PlayerState owner = null)
+        public static string Draw(Stock[] pool, int rank, Pcg32 rng, Func<string, int> price, HashSet<string> allowed = null, int act = 1, PlayerState owner = null, bool soloOaths = false)
         {
             // Demi-copies pour les poids 1 / 1,5 / 2. La réserve reste en copies réelles.
-            int Weight(Stock stock) => checked(stock.Remaining * (owner == null ? 1 :
-                owner.Units.Any(u => !u.Hero && u.Id == stock.Id) ? (act == 1 ? 3 : 4) : 2));
+            int Weight(Stock stock)
+            {
+                if (owner == null) return stock.Remaining;
+                bool owned = owner.Units.Any(u => !u.Hero && u.Id == stock.Id);
+                // #180 : les rares du solo gardent le poids de l'acte I après ouverture du Codex.
+                bool light = act == 1 || soloOaths && price(stock.Id) == 3;
+                return checked(stock.Remaining * (!owned ? 2 : light ? 3 : 4));
+            }
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];
             int roll = rng.NextInt(100);
             // La baisse des communes alimente les rares. Les deux derniers paliers
@@ -916,6 +932,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (credit) p.Debt = cost;
                     else p.Lueurs -= cost;
                     if (string.IsNullOrEmpty(p.FirstPurchase)) p.FirstPurchase = id;
+                    AdvanceOaths(state);
                     p.Offers[command.Slot] = "";
                     p.Locked[command.Slot] = false;
                     break;
@@ -972,6 +989,7 @@ namespace RogueLikeGame.Gameplay.Run
                     if (p.Locked.All(x => x)) return new CommandResult(CommandError.AllLocked, "Toutes les offres sont verrouillées.");
                     if (p.FreeRoll) p.FreeRoll = false;
                     else if (p.BonusFreeRolls > 0) p.BonusFreeRolls--;
+                    else if (p.OathRoll) p.OathRoll = false;
                     else p.Lueurs -= p.RerollPrice;
                     Release(state, p);
                     Fill(state, p);

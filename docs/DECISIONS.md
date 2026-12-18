@@ -142,3 +142,9 @@ Les quatre indices de choix sont conservés. Le journal 5 relit depuis le début
 Woody retient un socle fixe et une rotation pour aller vers 40 recrues actives sur 60 et environ dix héros. Codex utilise le flux PCG « expedition » séparé des achats et le flux « heroes » pour le Portail. Les identifiants triés sont conservés dans la sauvegarde et le journal réseau. La reprise locale sans roster rouvre le catalogue complet en conservant les offres. Les journaux coop sans roster rejouent les anciennes boutiques pour retrouver les commandes signées.
 
 À valider par Woody pour garantir quatre membres sans changer les dégâts élémentaires des Ultimes ni les races narratives, Codex ajoute cinq affiliations secondaires. L’Idole compte comme Esprit, le Frère repenti et la Bibliothécaire pour le Néant, Rayât et Elena pour Céleste. Le catalogue initial ne contenait que trois Esprits et trois Néant. Les titulaires possibles réduisaient encore ces effectifs et ceux des Célestes. Les noms techniques sont dans CombatFamilies. Les dix familles sont testées avec chaque paire de héros.
+
+## 2026-12-18 — #180 · Codex des Serments (Woody, mise en œuvre Codex)
+
+Woody réserve les déblocages à l’expédition en cours. Les deux titulaires partagent leurs affinités, leurs compteurs et leurs ouvertures. Codex garde la rotation #179 et filtre les tirages de boutique et de recrutement. Le flux PCG « serment/identifiant » n’avance aucun autre tirage. Les objectifs et leurs compteurs appartiennent à RunState. Les sauvegardes locales antérieures sans livre conservent leur boutique. Le protocole coop passe à 15 pour éviter de rejouer des commandes avec une boutique différente. Les journaux du protocole 14 sont incompatibles.
+
+UI Toolkit réutilise la fenêtre défilante, le sprite du grimoire et l’annonce des Ultimes de niveau 3. Valeurs et affinités proposées dans BALANCE. L’unique légendaire dispose d’une voie de déblocage ordinaire indépendante du tirage des Mystères.

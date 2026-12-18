@@ -1,3 +1,11 @@
+> #180 · Codex · relu par Claude · Fait (1.01.0)
+>
+> Branche codex/180-serments · Gameplay, Network, UI, Tests/EditMode et docs. 15 conditions, affinités partagées, déblocages temporaires et annonce de niveau 3. Grimoire existant. Une relance par joueur à la première rare libérée. Valeurs proposées dans BALANCE.
+>
+> 747/747 tests EditMode hors Unity, pairs simulés et reprise compris. Démo de victoire sur la graine 2005. UI complète et démo compilées. 16 JPEG 180-codex, 180-progression, 180-deblocage et 180-secret dans Builds/verify180 (720p, 1080p, HUD standard et mobile).
+>
+> Comparatif #179 sur 2001–4000. M0 solo −0,15 pt et duo +0,75 pt. M3 solo +1,50 pt et duo −1,40 pt. Aucun ennemi affaibli. Protocole coop 15 incompatible avec les journaux 14. À vérifier entre deux machines et sur écran tactile.
+
 > #179 · Codex · relu par Claude · Fait (1.00.0)
 >
 > Branche codex/179-rotation · Gameplay, Data, UI, Network, Tests/EditMode et docs. Socle de 20 et 12 recrues tirées. Les 10 familles atteignent 4 avec les recrues seules. Cinq affiliations secondaires proposées dans DECISIONS pour les familles trop courtes. Les monstres du Rival restent inchangés. Ses Revenants viennent des recrues de l’expédition.

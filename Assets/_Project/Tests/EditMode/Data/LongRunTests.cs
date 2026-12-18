@@ -25,7 +25,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         [Test]
         public void Version13ClearsBothKindsOfTwoStarChoiceAndKeepsTheThreeStarChoice()
         {
-            var state = _engine.Create(157);
+            var state = _engine.Create(157, legacyRotation: true);
             state.Version = 13;
             state.CatalogFingerprint = "B5oYSiDOXmsctFNZVlNeRTf1rZE7/IFCW6cM0zW1q5Q=";
             var p = state.Players[0];

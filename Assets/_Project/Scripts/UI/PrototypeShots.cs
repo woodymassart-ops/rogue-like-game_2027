@@ -1159,6 +1159,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);
             yield return ProgressionShots(Capture);
@@ -2125,6 +2126,36 @@ namespace RogueLikeGame.UI
             history.ReversalRound = 7;
             history.Allies = 1;
             history.Enemies = 3;
+        }
+
+        private IEnumerator OathShots(Func<string, IEnumerator> capture)
+        {
+            for (ulong seed = 1; seed <= 64; seed++)
+            {
+                CreateRun(seed);
+                if (Player.Offers.Contains("thierry") && State.Oaths.Any(o => o.Goal == OathGoal.Actions)) break;
+            }
+            _lesson = Lesson.Off;
+            Prepare();
+            OathSheet();
+            yield return capture("180-codex");
+            CloseRelic();
+            Send(Command.Buy(0, State.Round, Array.IndexOf(Player.Offers, "thierry"), "thierry"));
+            if (_ultimateNotice == null || !Player.OathRoll) throw new InvalidOperationException("Serment de Thierry absent.");
+            yield return capture("180-deblocage");
+            if (!_session.Run.Send(Command.Ready(0, State.Round)).Success || !_session.Run.Finish().Success)
+                throw new InvalidOperationException("Combat des Serments impossible.");
+            PrepareAt(CurrentScene, true);
+            OathSheet();
+            yield return capture("180-progression");
+            CloseRelic();
+            CreateRun(ReferenceSeed + 1);
+            _lesson = Lesson.Off;
+            Prepare();
+            OathSheet();
+            yield return capture("180-secret");
+            CloseRelic();
+            Title();
         }
 
         private IEnumerator RosterShots(Func<string, IEnumerator> capture)

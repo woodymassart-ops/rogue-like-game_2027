@@ -696,6 +696,7 @@ namespace RogueLikeGame.Gameplay.Run
             }
             if (pending.Count != 0) return new CommandResult(CommandError.InvalidState, "Résultat incomplet.");
 
+            AdvanceOaths(state, result);
             var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
             int before = state.Veil;

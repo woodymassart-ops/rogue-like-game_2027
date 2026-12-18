@@ -62,7 +62,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 14;
+        public const int Protocol = 15;
         public bool Waiting { get; private set; }
         public bool Alone { get; private set; }
         public RunPhase? SnapshotPhase { get; private set; }

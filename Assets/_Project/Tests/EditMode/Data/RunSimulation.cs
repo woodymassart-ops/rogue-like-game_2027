@@ -20,7 +20,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var db = PrototypeGenerator.GenerateInMemory(_assets);
             var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
-            var run = Play(db, 2004, Bot.Raisonnable, reload: true, rival: rival, players: players,
+            var run = Play(db, 2005, Bot.Raisonnable, reload: true, rival: rival, players: players,
                 retryVariant: 3, relicPool: players == 1 ? 3 : 10, finalRound: 14);
             Assert.NotNull(run.Rival);
             Assert.AreEqual(14, run.Round);

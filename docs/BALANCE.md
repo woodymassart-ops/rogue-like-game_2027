@@ -1279,3 +1279,33 @@ Huit compositions fixées successivement en remplaçant seulement la graine pass
 | M3 duo | 1,20 | 2004 · 14,75 % · dorchadas, kobold, lysanne, seredon | 2006 · 18,50 % · brikk, fab, toltaak, yunnah |
 
 Les écarts-types restent sous 2,3 points. L’amplitude maximale de 6,10 points en solo M0 mérite un nouveau contrôle lors de l’extension du catalogue.
+
+## #180 · Codex des Serments
+
+18 décembre 2026 · Woody pour les règles, Codex pour les valeurs proposées. Rotation #179 inchangée. Une condition par ligne, choisie indépendamment par graine quand il existe plusieurs possibilités.
+
+| Recrue | Coût | Affinités immédiates | Condition hors affinité |
+|---|---:|---|---|
+| Idole | 3 | Aurun, Dagslys, Fab | 1 victoire |
+| Élise | 3 | Peikko, Dorchadas | 4 ennemis vaincus ou 24 actions cumulées |
+| Façonneur | 3 | Fab, Yunnah | 24 actions cumulées ou 1 victoire |
+| Ipapip | 3 | Lysanne, Dagslys | Posséder Thierry, banc inclus |
+| Bibliothécaire | 3 | Yunnah, Lysanne, Dorchadas | 4 ennemis vaincus |
+| Canon | 4 | Peikko, Aurun | 100 dégâts absorbés, 40 affaiblissements, 12 Ultimes, combat de plus de 300 instants, victoire en moins de 40 actions ou 100 PV soignés |
+| Seredon | 4 | Fab, Dorchadas | Éclipse, 3 familles de 2 membres distincts, victoire après 1 contre au moins 3, ou 2 éliminations par une même Ultime retenue (12 Ultimes si Peikko absent) |
+| Simple Paul | 5 | Aucune | Page secrète. Six victoires cumulées ou première issue de la Promesse |
+
+Seredon est libre en l’absence de Toltaak pour préserver une épique accessible. Les éliminations et le retournement excluent les invocations. Le retournement se mesure entre deux actions. La progression du groupe ne double pas les événements en duo. Les affinités ne consomment pas la récompense de première rare. Simple Paul est la seule légendaire du catalogue. Sa condition ordinaire peut être remplie avant les tirages de l’acte III.
+
+Une Lueur par rare donnait 806 victoires en solo M0 et 481 en solo M3. La version retenue offre une seule relance par joueur à la première rare libérée. Les doublons de coût 3 en solo conservent le poids ×1,5 de l’acte I aux actes II et III. Les autres coûts gardent leurs poids. Aucun changement de statistiques, de budget ou de composition des ennemis.
+
+Même banc que #179, RunSimulation.Play hors Unity, 22 rounds, Raisonnable, Rival 1, E0R3, Progress neuf, Aurun puis Aurun et Dagslys, 3 ou 10 reliques, sans Découverte ni rétention manuelle. 2 000 parties par ligne, graines 2001 à 4000 incluses. Référence publiée dans #179 (b609fc6).
+
+| Mode | #179 | #180 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 707 (35,35 %) | 704 (35,20 %) | −0,15 |
+| M0 duo | 645 (32,25 %) | 660 (33,00 %) | +0,75 |
+| M3 solo | 345 (17,25 %) | 375 (18,75 %) | +1,50 |
+| M3 duo | 350 (17,50 %) | 322 (16,10 %) | −1,40 |
+
+Les quatre écarts restent dans la tolérance de ±2 points. Les autres titulaires et la rétention manuelle n’ont pas été mesurés dans ce banc.

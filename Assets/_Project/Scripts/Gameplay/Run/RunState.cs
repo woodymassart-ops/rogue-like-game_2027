@@ -204,6 +204,7 @@ namespace RogueLikeGame.Gameplay.Run
         public PlayerState[] Players;
         // Absence du champ en v14 historique : catalogue intégral et ancienne boutique.
         public string[] Roster;
+        public Oath[] Oaths;
         public Stock[] Reserve;
     }
 
@@ -258,13 +259,14 @@ namespace RogueLikeGame.Gameplay.Run
         public bool Ready;
         public string RequestedCopy;
         public bool FreeRoll, BuyAtMerchant;
+        public bool OathRoll;
         public int BonusFreeRolls, BellRolls, BellSales, BellAttack, BellHealth;
         public bool RelayUsed;
         public int OfferedUnitId;
         public List<Pact> Pacts = new List<Pact>();
         public List<ExpeditionRelic> ExpeditionRelics = new List<ExpeditionRelic>();
         public ExpeditionRelic[] RelicChoices = Array.Empty<ExpeditionRelic>();
-        public int RerollPrice => FreeRoll || BonusFreeRolls > 0 ? 0 : Lueurs >= 20 && ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 2 : 1;
+        public int RerollPrice => FreeRoll || OathRoll || BonusFreeRolls > 0 ? 0 : Lueurs >= 20 && ExpeditionRelics.Contains(ExpeditionRelic.CollectorPurse) ? 2 : 1;
         public Pact[] Choices = Array.Empty<Pact>();
         public string FirstPurchase = "";
         public int Debt, PactVote; // 0 en attente, sinon indice + 1

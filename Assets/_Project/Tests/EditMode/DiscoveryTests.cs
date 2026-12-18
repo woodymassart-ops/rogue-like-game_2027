@@ -187,6 +187,9 @@ namespace RogueLikeGame.Tests.EditMode
                 reloaded.Round = 8;
                 normal.Round = 8;
                 Assert.IsFalse(_engine.IsDiscoveryAct(reloaded));
+                // Même progression (l'achat de Thierry peut ouvrir Ipapip).
+                CollectionAssert.AreEqual(normal.Roster, reloaded.Roster);
+                normal.Oaths = reloaded.Oaths;
                 CollectionAssert.AreEquivalent(_engine.ShopPool(normal), _engine.ShopPool(reloaded));
                 CollectionAssert.AreEqual(_engine.TerrainFor(normal), _engine.TerrainFor(reloaded));
 

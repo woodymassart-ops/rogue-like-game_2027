@@ -115,7 +115,7 @@ Pour éviter de submerger un joueur lors de ses toutes premières parties, une o
 | Aspect | Comportement en mode Découverte | Retour à la normale |
 |---|---|---|
 | **Activation automatique** | En **solo** uniquement, pour les **2 premières parties** réglées du profil tant que la **Menace est à 0**. | Coupée automatiquement dès la 3e partie, dès que la Menace passe au-dessus de 0, ou manuellement via la case à cocher (écran de Menace du Portail et menu Options en partie). Toujours désactivée en **duo** (local ou en ligne) et sur la graine du jour. |
-| **Boutique (Acte 1)** | Rotation déterministe (au plus 6 recrues par coût) restreinte à **4 familles lisibles** : **Terre**, **Céleste** (liée à Aurun Steinhart), **Néant** et **Peuple gobelin**. | À partir de l'**Acte 2** (round 8), la boutique bascule sur les 32 recrues de l’expédition, toutes familles confondues. |
+| **Boutique (Acte 1)** | Rotation déterministe (au plus 6 recrues par coût) restreinte à **4 familles lisibles** : **Terre**, **Céleste** (liée à Aurun Steinhart), **Néant** et **Peuple gobelin**. | À partir de l'**Acte 2** (round 8), la boutique puise parmi les 32 recrues de l’expédition, toutes familles confondues, selon les Serments accomplis. |
 | **Cases de terrain (Acte 1)** | Uniquement **2 terrains simples et positifs** : **Autel** (+20 % dégâts directs) et **Source** (régénération de 2 PV par action). | À partir de l'**Acte 2** (round 8), les 7 types de terrain habituels reprennent leur tirage normal. |
 | **Bandeaux « Nouveau »** | Un bandeau court (étiquette « Nouveau » + une phrase en français, bouton « OK » et fermeture automatique) s'affiche à la **première apparition** de chaque système : **Combinaison d'éléments**, **Case de terrain**, **Effet sur la durée** et **Ultime**. | Chaque sujet vu est mémorisé dans le profil méta (`CampProfile`) pour ne plus jamais revenir. |
 
@@ -343,3 +343,11 @@ Les pièces visitées restent éclairées. Le trajet parcouru et le passage sél
 On choisit une pièce éclairée à la souris, au clavier ou à la manette, puis on confirme. En ligne, les deux joueurs doivent confirmer la même porte à chaque bifurcation (#126). Sur écran partagé, les votes et le veto restent disponibles.
 
 La vignette de la pièce sélectionnée apparaît sur le plan avant confirmation. Le marchand propose l’achat à cet endroit. Le repos et le trésor appliquent leur effet automatiquement à l’arrivée. Pour un Mystère, la scène apparaît aussi au-dessus du récit et des choix.
+
+## #180 · Codex des Serments
+
+Le grimoire en haut à droite indique les recrues sous serment, leur coût, leur condition et la progression commune. Il reste accessible en préparation, en combat, pendant les visites et au bilan. Les compteurs de combat avancent au résultat définitif. Les achats et les issues de Mystère comptent dès leur résolution.
+
+Les 32 recrues de #179 restent la référence de la partie. Les coûts 1 et 2 sont libres. Les affinités des deux titulaires se cumulent. Les autres recrues sous serment rejoignent les tirages suivants pour tous, aux actes où leur coût est proposé. Une annonce du niveau des Ultimes signale les ouvertures simultanées. La première rare libérée en jeu offre à chacun une relance conservée jusqu’à utilisation.
+
+Les conditions fixes permettent de planifier un recrutement. Les variantes par graine changent la composition à viser. La page « ??? » donne un indice et reste réalisable sans événement particulier. Tout repart de zéro à chaque nouvelle expédition, y compris le secret. Les Archives et le profil ne mémorisent rien.

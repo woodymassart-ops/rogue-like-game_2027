@@ -211,6 +211,7 @@ namespace RogueLikeGame.UI
             _lesson = players == 1 && PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
             ResetDiscoveryQueue();
+            _announcedOaths.Clear();
             CloseCutIn();
             _strike = null;
             _animate = null;
@@ -382,6 +383,7 @@ namespace RogueLikeGame.UI
             }
             _expeditionHud = Box(hud, "row");
             RefreshExpedition();
+            OathButton(hud);
             _menuButton = Click(hud, "", PreparationMenu, "menuToggle");
             Glyph(_menuButton, "menu", 3);
             _menuButton.tooltip = "Menu";
@@ -471,6 +473,7 @@ namespace RogueLikeGame.UI
         {
             RefreshExpedition();
             _wallet.text = Player.Lueurs.ToString();
+            AnnounceOaths();
             if (_upkeep == null) return;
             int cost = RunEngine.UpkeepCost(State, Player);
             _upkeep.style.display = cost > 0 ? DisplayStyle.Flex : DisplayStyle.None;

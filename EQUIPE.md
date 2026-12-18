@@ -8,9 +8,9 @@
 
 | Qui | Sur quoi | Statut | Depuis | Branche |
 |---|---|---|---|---|
-| 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
+| 🤖 **Codex** | #180 Codex des Serments | À relire | 18/12 | codex/180-serments |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.00.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.01.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,8 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 18/12 | Codex | #180 · Codex des Serments, tests et équilibrage terminés sur codex/180-serments. À relire par Claude. |
+| 18/12 | Codex + Claude | **1.01.0 livrée** : Codex des Serments : déblocages en partie des coûts 3–5 (15 conditions fixes, tirées ou secrètes), affinités du héros, progression commune en coop, relance offerte au premier rare libéré ; protocole coop 15 |
 | 18/12 | Codex + Claude | **1.00.0 livrée** : rotation du roster par graine (32 recrues par partie, socle + tirage garanti), encart « Cette expédition » au Portail et fiche en partie, 3 héros tirés au choix ; 5 familles secondaires ajoutées pour garantir les paliers 4 |
 | 18/12 | Codex + Claude | **0.99.0 livrée** : vitesse de combat mémorisée, récompenses accélérables et regroupées, bilan de fin de partie (courbe du Voile, 3 combats les plus durs, MVP, meilleure combinaison, retournement, Ultimes retenues, Menace suivante) |
 | 18/12 | Codex + Claude | **0.98.0 livrée** : 4 niveaux d'intensité visuelle et sonore ; sons Ultime prête, bouclier, Ultime libérée, combinaisons ; impacts regroupés et ducking ; musique adaptative |

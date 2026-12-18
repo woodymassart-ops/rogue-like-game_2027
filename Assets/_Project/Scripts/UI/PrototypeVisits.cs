@@ -120,6 +120,7 @@ namespace RogueLikeGame.UI
             ClearPage();
             _decor.style.display = DisplayStyle.None;
             var page = Box(_session.Page, "encounter");
+            OathButton(Box(_session.Page, "row resources"));
             var art = ManorPlan.Scene(kind) ?? ManorPlan.Scene(RoomKind.Mystery) ?? Resources.Load<Texture2D>("Manor/PlanPaper");
             // Le lieu remplit l'écran, assombri ; le récit tient dans un panneau centré (Woody, 16/12 : « une vraie scène »).
             page.style.backgroundImage = art;
