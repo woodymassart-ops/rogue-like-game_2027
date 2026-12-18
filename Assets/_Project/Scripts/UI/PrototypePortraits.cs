@@ -342,6 +342,7 @@ namespace RogueLikeGame.UI
                         fit = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / ((63 + 3) * 1.07f)));
                     if (piece == null)
                         fit = crowded ? (_duo ? .52f : .65f) : Mathf.Max(fit, .9f);
+                    if (id is "don-gabriel" or "maitre-brumes") fit *= 82f / 95; // 1,3 × 63 px
                     // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
                     if (gauges != null && parent.parent is RuneSlot tile)
                     {

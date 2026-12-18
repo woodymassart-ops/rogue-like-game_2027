@@ -293,12 +293,46 @@ namespace RogueLikeGame.UI
             if (drag && valid == 0) throw new InvalidOperationException("Aucune destination éclairée");
         }
 
+        private void CheckAllyVisibility(string shot)
+        {
+            var camp = _preparingBoard ? _allies : _allyCamp;
+            var sprites = camp.Query<Image>(className: "unitSprite").ToList();
+            int expected = State.Players.Sum(p => p.Units.Count(u => !u.OnBench));
+            if (sprites.Count != expected || expected < 2)
+                throw new InvalidOperationException($"{shot} · {sprites.Count}/{expected} alliés");
+
+            // Parcours du premier plan vers le fond. Un pixel couvert par deux voisins ne compte qu’une fois.
+            var covered = new System.Collections.Generic.HashSet<Vector2Int>();
+            for (int i = sprites.Count - 1; i >= 0; i--)
+            {
+                var image = sprites[i];
+                var texture = (Texture2D)image.image;
+                var pixels = texture.GetPixels32();
+                var rect = image.worldBound;
+                var size = image.contentRect.size;
+                int total = 0, hidden = 0;
+                for (int y = Mathf.FloorToInt(rect.yMin); y < rect.yMax; y++)
+                for (int x = Mathf.FloorToInt(rect.xMin); x < rect.xMax; x++)
+                {
+                    var local = image.WorldToLocal(new Vector2(x + .5f, y + .5f));
+                    int u = Mathf.FloorToInt(local.x * texture.width / size.x);
+                    int v = Mathf.FloorToInt(local.y * texture.height / size.y);
+                    if (u < 0 || u >= texture.width || v < 0 || v >= texture.height ||
+                        pixels[(texture.height - 1 - v) * texture.width + u].a < 32) continue;
+                    total++;
+                    if (!covered.Add(new Vector2Int(x, y))) hidden++;
+                }
+                if (total == 0 || hidden * 4 > total)
+                    throw new InvalidOperationException($"{shot} · allié {i} ({texture.name}) · {hidden}/{total} pixels masqués");
+            }
+        }
+
         private void CheckLegendaryHeights(string shot)
         {
             bool bench = shot == "183-banc";
             float Height(string id)
             {
-                var cell = shot == "183-combat"
+                var cell = !_preparingBoard
                     ? _bodies[_replay.Pieces.First(p => p.Side == CombatSide.Player && p.Unit.Id == id).Id]
                     : _unitCells.First(x => x.unit.Id == id && x.unit.OnBench == bench).cell;
                 var image = cell.Q<Image>(className: bench ? "sprite" : "unitSprite");
@@ -308,11 +342,23 @@ namespace RogueLikeGame.UI
                 return Vector2.Distance(image.LocalToWorld(Vector2.zero), image.LocalToWorld(Vector2.up * height));
             }
             float aurun = Height("auron");
+            if (!bench)
+            {
+                // Référence 1.03 à 720p, pose de repos de 63 px, indépendante du zoom courant.
+                float solo = _preparingBoard ? (_mobile ? 81.9f : 98.66f) : (_mobile ? 62.45f : 79.16f);
+                float duo = _preparingBoard ? (_mobile ? 65.52f : 57f) : (_mobile ? 53.55f : 46.59f);
+                float reference = _duo ? duo : solo;
+                float actual = aurun * Screen.height / _session.Page.panel.visualTree.layout.height;
+                float minimum = .9f * reference * Screen.height / 720f;
+                if (!(actual >= minimum))
+                    throw new InvalidOperationException($"{shot} · Aurun {actual:F1} px, minimum 1.03 −10 % {minimum:F1} px");
+            }
             foreach (string id in new[] { "dalleva", "don-gabriel", "maitre-brumes" })
             {
                 float ratio = Height(id) / aurun;
-                float expected = id == "dalleva" ? 1 : 95f / 63;
-                if (!(Mathf.Abs(ratio - expected) < .1f))
+                bool valid = id == "dalleva" ? Mathf.Abs(ratio - 1) < .1f :
+                    bench ? Mathf.Abs(ratio - 95f / 63) < .1f : ratio >= 1.2f && ratio <= 1.5f;
+                if (!valid)
                     throw new InvalidOperationException($"Hauteur de {id} / Aurun · {ratio:F2}");
             }
         }
@@ -670,7 +716,14 @@ namespace RogueLikeGame.UI
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
                     if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "183-banc") CheckShopLayout();
-                    if (name is "182-plateau" or "183-banc" or "183-combat") CheckLegendaryHeights(name);
+                    if (name is "146-plateau" or "167-glisser-cases" or "174-solo" or "174-duo")
+                        CheckAllyVisibility(name);
+                    if (name is "182-plateau" or "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo")
+                    {
+                        CheckAllyVisibility(name);
+                        CheckLegendaryHeights(name);
+                    }
+                    if (name == "183-banc") CheckLegendaryHeights(name);
                     if (name == "02g-synergies")
                     {
                         var first = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers()).First();
@@ -1162,7 +1215,7 @@ namespace RogueLikeGame.UI
                     }
                     Boot($"{name} / écriture");
                     if (name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
-                        name.StartsWith("183-", StringComparison.Ordinal))
+                        name.StartsWith("183-", StringComparison.Ordinal) || name.StartsWith("184-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
                         File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
@@ -2228,6 +2281,28 @@ namespace RogueLikeGame.UI
                 UpdateStrike();
                 yield return capture("182-" + id);
             }
+            Title();
+            CreateRun(ReferenceSeed, 2, forceDiscovery: false);
+            _lesson = Lesson.Off;
+            foreach (var player in State.Players)
+            {
+                player.Rank = 6;
+                int start = player == Player ? 0 : 5;
+                for (int i = 0; i < ids.Length; i++)
+                    player.Units.Add(new RunUnit { Id = ids[i], InstanceId = State.NextUnitId++,
+                        Row = i == 2 ? BoardRow.Back : BoardRow.Front, Column = start + (i == 0 ? 1 : 2) });
+            }
+            Prepare();
+            yield return capture("184-duo");
+            var master = Player.Units.First(u => u.Id == "maitre-brumes");
+            Send(Command.Move(0, State.Round, master.InstanceId, 3, BoardRow.Front, false));
+            if (master.Column != 3 || master.Row != BoardRow.Front)
+                throw new InvalidOperationException("Placement du Maître des brumes refusé");
+            yield return capture("184-placement-duo");
+            _session.Run.Send(Command.Ready(0, State.Round));
+            Send(Command.Ready(1, State.Round));
+            if (_replay == null || !_duo) throw new InvalidOperationException("Combat duo absent");
+            yield return capture("184-combat-duo");
             Title();
         }
 

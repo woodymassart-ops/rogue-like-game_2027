@@ -1,3 +1,9 @@
+> #184 · Codex · relu par Claude · Fait (1.04.0)
+>
+> Branche codex/184-overlap · Scripts/UI · Échelles 1.03 rétablies. Seuls Don Gabriel et le Maître des brumes passent de 95 à 82 px pour 63 px de référence sur le terrain. Tri existant par profondeur, quinconce étendu aux ennemis en préparation solo et huit files ajustées en duo mobile. Banc et fiches inchangés.
+>
+> Autoshots · Échec si Aurun perd plus de 10 % par rapport à la pose de repos 1.03 ou si les alliés masquent plus de 25 % d’une silhouette alliée. Régression reproduite à 92 px, puis 141 à 148 px selon la pose en préparation solo PC 1080p. Maximum masqué de 15,24 % sur les poses échantillonnées des scènes légendaires, hors effets et fantôme. Solo et duo, préparation et combat, deux HUD à 720p et 1080p. JPEG et journaux du lecteur local dans Builds/verify184/new*. Plateau plein, combat dense et glisser-déposer simulé vérifiés sur PC. EditMode hors Unity 753/753. Compilations Roslyn complète et démo réussies.
+
 > #183 · Codex · relu par Claude · Fait (1.03.0)
 >
 > Branche codex/183-fix · Scripts/UI · Don Gabriel et le Maître des brumes à 95/63 de la hauteur d’Aurun, Dalleva à parité. Échelle commune au repos et en animation, au banc et sur la fiche. Cases alliées en quinconce en préparation solo si la rotation contient un des deux grands. Noms ajustés à la largeur utile entre les embouts du ruban.

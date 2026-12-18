@@ -464,14 +464,15 @@ namespace RogueLikeGame.UI
             }
             int x = (front ? FrontX : BackX)[depth], y = 136 + 40 * depth;
             // Quinconce stable pendant les déplacements, même si le cavalier vient du banc.
-            if (!enemy && !_duo && (State.Roster.Contains("don-gabriel") || State.Roster.Contains("maitre-brumes")))
+            if (!_duo && (enemy || State.Roster.Contains("don-gabriel") || State.Roster.Contains("maitre-brumes")))
             {
                 x = (front ? 260 : _mobile ? 187 : 170) + (depth % 2 == 0 ? 17 : -17);
                 if (!_mobile) y = 112 + 46 * depth;
             }
             if (_duo)
             {
-                x = (front ? 278 : 166) - 48 * lane - 2 * depth;
+                // Les huit files mobiles tiennent entre la réserve et les commandes.
+                x = _mobile ? (front ? 297 : 205) - 46 * lane : (front ? 278 : 166) - 48 * lane - 2 * depth;
                 y = 132 + 34 * depth + 17 * lane;
             }
             return new Vector2Int(enemy ? 640 - x : x, y);
