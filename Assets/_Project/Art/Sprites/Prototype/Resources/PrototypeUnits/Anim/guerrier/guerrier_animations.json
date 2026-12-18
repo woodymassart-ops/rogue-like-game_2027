@@ -1,0 +1,289 @@
+{
+  "character": "guerrier",
+  "canvas": [
+    108,
+    70
+  ],
+  "anchor": [
+    35,
+    68
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/guerrier_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "guerrier_idle_sheet.png",
+      "frameSize": [
+        108,
+        70
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            4,
+            68,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            67,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            4,
+            67,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            4,
+            68,
+            68
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "guerrier_attack_sheet.png",
+      "frameSize": [
+        108,
+        70
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            5,
+            58,
+            69
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            5,
+            67,
+            69
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            8,
+            86,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            8,
+            74,
+            69
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            6,
+            69,
+            69
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "guerrier_hit_sheet.png",
+      "frameSize": [
+        108,
+        70
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            7,
+            66,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            10,
+            64,
+            67
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "guerrier_death_sheet.png",
+      "frameSize": [
+        108,
+        70
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            6,
+            67,
+            67
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            10,
+            61,
+            67
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            7,
+            78,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            34,
+            106,
+            68
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "guerrier_ultimate_sheet.png",
+      "frameSize": [
+        108,
+        70
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            7,
+            56,
+            70
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            56,
+            70
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            5,
+            84,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            9,
+            83,
+            69
+          ]
+        }
+      ]
+    }
+  }
+}

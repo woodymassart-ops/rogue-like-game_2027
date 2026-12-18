@@ -190,25 +190,24 @@ namespace RogueLikeGame.UI
             bool crowded = onboard && piece == null && sharedScale && _mobile && !_duo &&
                 System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
                     !unit.OnBench && unit.Id is "don-gabriel" or "maitre-brumes"));
-            // Enveloppe commune aux poses de repos pour éviter les changements de taille.
+            // Le sprite fixe détermine le gabarit dans la case, même après ajout de planches.
             float bodyScale = BodyScale(id);
-            float radius = 1, above = 1, below = 0;
+            float radius = 1, above = 1, idleHeight = 1;
             if (onboard)
             {
                 box.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
-                void Include(Texture2D pose)
+                for (int i = 0; i < 3; i++)
                 {
+                    var pose = frames[i].texture;
                     var r = Silhouette(pose);
-                    float x = clips == null ? pose.width * .5f : data.anchor[0];
-                    float y = clips == null ? Feet(pose) : pose.height - data.anchor[1];
+                    float x = pose.width * .5f;
                     radius = Mathf.Max(radius, Mathf.Max(x - r.xMin, r.xMax - x));
-                    above = Mathf.Max(above, r.yMax - y);
-                    below = Mathf.Max(below, y - r.yMin);
+                    above = Mathf.Max(above, r.height);
                 }
+                // Une seule échelle pour tout le combat, y compris les poses couchées.
+                idleHeight = clips == null ? above : Silhouette(clips.idle.Images[0]).height;
                 if (clips != null)
-                    foreach (var pose in clips.idle.Images) Include(pose);
-                else
-                    for (int i = 0; i < 3; i++) Include(frames[i].texture);
+                    bodyScale *= PresentationMath.IdleScale(Silhouette(frames[0].texture).height, idleHeight);
             }
             bool leftFacing = data != null ? data.facing == "left" : FacingLeft.Contains(id.Replace("-elite", ""));
             float facing = enemy != leftFacing ? -1 : 1;
@@ -380,7 +379,6 @@ namespace RogueLikeGame.UI
                     float margin = 3 * Logical * _pixels / scale;
                     fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
                         (pitch - margin) / ((above + 3) * 1.07f)));
-                    if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
                     // Gabarit de repos d’Aurun (40 px du pivot au bord, 63 px de haut).
                     // Les grandes poses débordent vers le haut, les pieds restent au centre de la case.
                     float standard = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / (66 * 1.07f)));
@@ -398,7 +396,10 @@ namespace RogueLikeGame.UI
                     if (enemy && !_duo && id is "pion" or "tour" or "fou" or "chandelier-mere")
                     {
                         float target = piece == null ? .9f : standard;
-                        fit = target * (id == "chandelier-mere" ? 70 : 68) / above;
+                        // En préparation, laisser respirer entre le corps d’Aurun et le gabarit imposé.
+                        float poseHeight = piece == null && clips != null ? Silhouette(texture).height : 0;
+                        fit = target * PresentationMath.IdleScale(id == "chandelier-mere" ? 70 : 68,
+                            idleHeight, poseHeight, Mathf.Ceil(60 * BodyScale("auron")));
                     }
                     var size = new Scale(new Vector3(fit, fit, 1));
                     if (!box.style.scale.value.Equals(size)) box.style.scale = size;

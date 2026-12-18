@@ -18,6 +18,22 @@ namespace RogueLikeGame.Tests.EditMode
             Assert.AreEqual(tick, bar.step);
         }
 
+        [TestCase(64, 32)]
+        [TestCase(22, 22)]
+        [TestCase(58, 80)]
+        public void IdleScalePreservesVisibleHeight(int target, int idle)
+        {
+            Assert.AreEqual(target, idle * PresentationMath.IdleScale(target, idle), .001f);
+        }
+
+        [TestCase(46, 68f * 46 / 47)]
+        [TestCase(51, 68)]
+        [TestCase(40, 65)]
+        public void PawnBreathesWithinBoardLimits(int pose, float expected)
+        {
+            Assert.AreEqual(expected, pose * PresentationMath.IdleScale(68, 47, pose, 65), .001f);
+        }
+
         [Test]
         public void ContactSamplesReleaseThenRecovery()
         {
