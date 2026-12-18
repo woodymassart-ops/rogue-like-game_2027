@@ -30,6 +30,7 @@ namespace RogueLikeGame.Data
 
         /// <summary>Famille définie par identifiants d'unités (CombatFamilies), quand elle mélange les races.</summary>
         public IReadOnlyList<string> Units => _units;
+        public bool IsPersonal => _tiers.Length == 1 && _tiers[0].Count == 1;
         public IReadOnlyList<Tier> Tiers => _tiers;
 
         public void Configure(string id, string displayName, Element element, Tier[] tiers, params Race[] races)

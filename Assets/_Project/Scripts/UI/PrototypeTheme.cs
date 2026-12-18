@@ -737,6 +737,8 @@ namespace RogueLikeGame.UI
                 {
                     if (effect.Kind != EffectKind.Summon) part += " sur soi";
                 }
+                else if (effect.Scope == EffectScope.AlliedFront) part += " au rang avant allié";
+                else if (effect.Scope == EffectScope.AlliedColumn) part += " aux alliés de sa colonne";
                 else if (effect.Scope == EffectScope.AdjacentAllies) part += " aux alliés voisins";
                 else if (effect.Scope == EffectScope.MeleeEnemy) part += " sur l’ennemi à portée de mêlée";
                 else if (effect.Scope == EffectScope.PrimaryTarget) part += " à la cible principale";
@@ -754,6 +756,7 @@ namespace RogueLikeGame.UI
                 TargetRule.EnemyFrontRow => "à tout le rang avant ennemi",
                 TargetRule.EnemyColumn => "à une colonne ennemie",
                 TargetRule.EnemySplash => "à la cible et ses voisins",
+                TargetRule.EnemyBehindShieldedFront => "au premier ennemi en face de chaque avant déjà protégé",
                 TargetRule.EnemyAll => "à tous les ennemis",
                 TargetRule.AllyMostWounded or TargetRule.AllyMostHealthLost => "à l’allié le plus blessé",
                 TargetRule.AllyAll => "à toute l’équipe",

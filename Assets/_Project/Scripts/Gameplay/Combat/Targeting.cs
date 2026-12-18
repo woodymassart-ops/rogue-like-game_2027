@@ -110,6 +110,20 @@ namespace RogueLikeGame.Gameplay.Combat
                     }
                     break;
 
+                case TargetRule.EnemyBehindShieldedFront:
+                    // Photographier les colonnes avant le don de bouclier de Dalleva.
+                    foreach (var guard in units)
+                    {
+                        if (!allies.Accepts(guard) || guard.Row != BoardRow.Front || guard.Shield <= 0) continue;
+                        CombatUnit first = null;
+                        foreach (var foe in units)
+                            if (foes.Accepts(foe) && foe.Column == guard.Column &&
+                                (first == null || foe.Row == BoardRow.Front)) first = foe;
+                        AddIfFound(result, first);
+                    }
+                    SortByPosition(result, 0);
+                    break;
+
                 case TargetRule.EnemyAll:
                     AddSide(units, foes, result);
                     break;

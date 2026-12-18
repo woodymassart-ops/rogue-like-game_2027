@@ -1065,7 +1065,13 @@ namespace RogueLikeGame.UI
                 if (!_mobile)
                 {
                     var name = Text(buy, data.DisplayName, "ribbon");
-                    if (data.DisplayName.Length >= 13) name.style.fontSize = 14;
+                    if (data.DisplayName.Length >= 19)
+                    {
+                        name.style.fontSize = 12;
+                        name.style.unityFontStyleAndWeight = FontStyle.Normal;
+                        name.style.paddingLeft = name.style.paddingRight = 0;
+                    }
+                    else if (data.DisplayName.Length >= 13) name.style.fontSize = 14;
                 }
                 var body = Box(buy, "row offerBody");
                 Portrait(body, id);

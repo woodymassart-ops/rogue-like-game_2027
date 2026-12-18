@@ -1129,7 +1129,7 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name.StartsWith("179-", StringComparison.Ordinal))
+                    if (name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
                         File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
@@ -1159,6 +1159,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return LegendaryShots(Capture);
             yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);
@@ -2126,6 +2127,57 @@ namespace RogueLikeGame.UI
             history.ReversalRound = 7;
             history.Allies = 1;
             history.Enemies = 3;
+        }
+
+        private IEnumerator LegendaryShots(Func<string, IEnumerator> capture)
+        {
+            string[] ids = { "dalleva", "don-gabriel", "maitre-brumes" };
+            for (ulong seed = 1; seed <= 128; seed++)
+            {
+                CreateRun(seed, forceDiscovery: false);
+                if (ids.All(id => State.Roster.Contains(id))) break;
+            }
+            _lesson = Lesson.Off;
+            Player.Rank = 6;
+            GiveUnit(ids[0], false, BoardRow.Front, 1);
+            GiveUnit(ids[1], false, BoardRow.Front, 2);
+            GiveUnit(ids[2], false, BoardRow.Back, 2);
+            Prepare();
+            OathSheet();
+            yield return capture("182-serments");
+            CloseRelic();
+            foreach (var oath in State.Oaths.Where(o => ids.Contains(o.Id))) oath.Progress = oath.Target;
+            _session.Run.Engine.AdvanceRival(State, 8);
+            State.Round = 7;
+            State.Route = new string('0', State.Round);
+            for (int i = 0; i < ids.Length; i++) Player.Offers[i] = ids[i];
+            PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+            _ultimateNotice?.RemoveFromHierarchy();
+            _ultimateNotice = null;
+            yield return capture("182-plateau");
+            // Approcher les trois jauges du plafond pour observer chaque lancement dans le même combat.
+            State.Events.Mana[0] = 90;
+            _speed = 1;
+            Send(Command.Ready(0, State.Round));
+            foreach (string id in ids)
+            {
+                _replay = new CombatReplay(_session.Run.Combat);
+                while (_replay.Step())
+                    if (_replay.Casting && _replay.CastSlot == SkillSlot.Ultimate &&
+                        _session.Run.Combat.Units[_replay.Caster].Definition.Id == id) break;
+                if (!_replay.Casting || _replay.CastSlot != SkillSlot.Ultimate ||
+                    _session.Run.Combat.Units[_replay.Caster].Definition.Id != id || _replay.Level != (id == "dalleva" ? 3 : 4))
+                    throw new InvalidOperationException("Ultime absente ou niveau incorrect · " + id);
+                _strike = null;
+                UpdateStrike();
+                DrawFrame();
+                BeginStrike();
+                _strikeAge = _age = id == "don-gabriel" ? .73f : .69f;
+                _animate?.Invoke();
+                UpdateStrike();
+                yield return capture("182-" + id);
+            }
+            Title();
         }
 
         private IEnumerator OathShots(Func<string, IEnumerator> capture)

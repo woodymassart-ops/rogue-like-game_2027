@@ -310,12 +310,15 @@ namespace RogueLikeGame.UI
                     !Pieces.Any(other => other.Side == p.Side && !_result.Units[other.Id].IsSummon &&
                         other.Unit.MaxHealth > p.Unit.MaxHealth)));
             int level = Intensity(e, p?.Maximum ?? 0, important, _guardian, _outnumbered);
+            if (e.Type == SkillUsed && e.Slot == SkillSlot.Ultimate &&
+                _pieces[e.Actor].Unit.Id is "maitre-brumes" or "don-gabriel") level = 4;
             StepLevels.Add(level);
             if (level > Level)
             {
                 Level = level;
                 Announcement = e.Type switch
                 {
+                    SkillUsed when level == 4 => _pieces[e.Actor].CurrentUltimate.Name,
                     PhaseChanged => "Deuxième phase !",
                     CombatEnded when level == 4 => _guardian ? "Gardien vaincu !" : "Victoire à contre-courant !",
                     UnitDied when important => T("ui.combat.ko", p.Unit.Name),

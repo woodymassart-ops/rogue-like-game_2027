@@ -122,6 +122,67 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual("2 unités + 2 points de pierre", doubled.Contribution);
         }
 
+        [TestCase("maitre-brumes", 4)]
+        [TestCase("don-gabriel", 4)]
+        [TestCase("dalleva", 3)]
+        public void LegendaryCastUsesOnlyItsOwnTargets(string id, int level)
+        {
+            var caster = ((UnitData)_db.FindById(id)).ToDefinition();
+            var friend = new UnitDefinition("ami", "Ami", Race.None, Element.None, 100, 1, 1);
+            var foe = new UnitDefinition("cible", "Cible", Race.None, Element.None, 200, 1, 1,
+                maxMana: 100, startingMana: 50);
+            var cells = new[]
+            {
+                new UnitPlacement(caster, CombatSide.Player, BoardRow.Front, 0),
+                new UnitPlacement(friend, CombatSide.Player, BoardRow.Front, 1),
+                new UnitPlacement(friend, CombatSide.Player, BoardRow.Back, 0),
+                new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 0),
+                new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Back, 0),
+                new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 1)
+            };
+            var start = new CombatStartModifier(CombatSide.Player, BoardRow.Front, 0, shield: 7, mana: caster.MaxMana);
+            var result = CombatSimulator.Run(new CombatSetup(cells, 182, CombatSettings.Default, new[] { start }));
+            var cast = result.Events.First(e => e.Type == CombatEventType.SkillUsed && e.Slot == SkillSlot.Ultimate);
+            var events = result.Events.Where(e => e.ActionIndex == cast.ActionIndex && e.Actor == cast.Actor);
+            int[] Hits(CombatEventType type, int amount) => events.Where(e => e.Type == type && e.Amount == amount)
+                .Select(e => e.Target).ToArray();
+            Assert.AreEqual(5, _engine.GetCost(id));
+            if (id == "dalleva")
+            {
+                CollectionAssert.AreEquivalent(new[] { 0, 1 }, Hits(CombatEventType.ShieldGained, 14));
+                CollectionAssert.AreEqual(new[] { 3 }, Hits(CombatEventType.Damage, 24));
+            }
+            else if (id == "maitre-brumes")
+            {
+                CollectionAssert.AreEquivalent(new[] { 3, 4, 5 }, Hits(CombatEventType.Damage, 24));
+                CollectionAssert.AreEquivalent(new[] { 3, 4, 5 }, Hits(CombatEventType.ManaChanged, -20));
+            }
+            else
+            {
+                CollectionAssert.AreEqual(new[] { 3, 4 }, Hits(CombatEventType.Damage, 32));
+                CollectionAssert.AreEquivalent(new[] { 0, 2 }, events.Where(e => e.Type == CombatEventType.Heal).Select(e => e.Target));
+            }
+            var replay = new UI.CombatReplay(result);
+            while (replay.Step() && !replay.Ultimate) { }
+            Assert.IsTrue(replay.Ultimate);
+            Assert.AreEqual(level, replay.Level);
+        }
+
+        [Test]
+        public void DallevaProtectsThePartnersFrontEvenWithoutARiposte()
+        {
+            var state = _engine.Create(182, 2);
+            var source = new RunUnit { Id = "dalleva", InstanceId = state.NextUnitId++, Column = 2 };
+            var ally = new RunUnit { Id = "thierry", InstanceId = state.NextUnitId++, Column = 7 };
+            state.Players[0].Units.Add(source);
+            state.Players[1].Units.Add(ally);
+            var move = Command.Move(1, state.Round, ally.InstanceId, 7, BoardRow.Back, false);
+            Assert.IsTrue(_engine.PreviewTeam(state, move, out var before, out var after));
+            Assert.IsTrue(before.Coverage.Any(x => x.source == source.InstanceId && x.target == ally.InstanceId &&
+                x.effect == EffectKind.Shield && x.flat == 14));
+            Assert.IsFalse(after.Coverage.Any(x => x.source == source.InstanceId && x.target == ally.InstanceId));
+        }
+
         [Test]
         public void EachLegendaryHasOneUniqueActiveTrait()
         {

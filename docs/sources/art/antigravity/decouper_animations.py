@@ -112,9 +112,18 @@ def main(sheet, uid, out_dir):
     src = keyed(Image.open(sheet))
     rows = len(CLIPS)
     band_h = src.height / rows
+    # Rangées serrées (grands sprites) : couper au milieu de la ligne vide la plus proche de la limite régulière.
+    alpha = src.getchannel("A")
+    empty = [alpha.crop((0, y, src.width, y + 1)).getbbox() is None for y in range(src.height)]
+    cuts = [0]
+    for r in range(1, rows):
+        ideal = round(r * band_h)
+        near = [y for y in range(max(0, ideal - round(band_h / 3)), min(src.height, ideal + round(band_h / 3))) if empty[y]]
+        cuts.append(min(near, key=lambda y: abs(y - ideal)) if near else ideal)
+    cuts.append(src.height)
     frames = {}
     for r, (clip, count) in enumerate(CLIPS):
-        band = src.crop((0, round(r * band_h), src.width, round((r + 1) * band_h)))
+        band = src.crop((0, cuts[r], src.width, cuts[r + 1]))
         frames[clip] = [band.crop((a, 0, b, band.height)) for a, b in segments(band, count)]
     # échelle : hauteur du corps au repos -> TARGET_H
     idle_bbox = frames["idle"][0].getbbox()

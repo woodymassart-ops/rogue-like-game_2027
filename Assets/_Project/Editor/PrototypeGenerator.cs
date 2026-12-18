@@ -143,6 +143,22 @@ namespace RogueLikeGame.EditorTools
                 Defense("idole", "Reflet poli", 20, Shield(14)),
                 Ult("idole", "Face à face", EnemyHighestAttack, new Effect(EffectKind.Charm, 40), "Le plus gros bras ennemi frappe son propre reflet."),
                 3, Race.None, Element.Crystallization);
+            Unit("dalleva", "Dalleva", Front, 96, 6, 3, 3, 90, "Maillet",
+                Defense("dalleva", "Joint de plomb", 20, Shield(20)),
+                Ult("dalleva", "La voûte tient", EnemyBehindShieldedFront,
+                    new Effect(EffectKind.Shield, 14, scope: EffectScope.AlliedFront),
+                    "Avant allié +14 bouclier. 24 dégâts en face de chaque avant déjà protégé.", Damage(24)),
+                5, Race.Dwarf, Element.Earth);
+            Unit("maitre-brumes", "Le Maître des brumes", Back, 60, 6, 1, 4, 80, "Souffle blanc",
+                Defense("maitre-brumes", "Voile des cimes", 15, Shield(14)),
+                Ult("maitre-brumes", "Mer de brume", EnemyAll, Damage(24),
+                    "Tous les ennemis perdent 20 mana.", new Effect(EffectKind.ManaDrain, 20)),
+                5, Race.Dragon, Element.Void);
+            Unit("don-gabriel", "Don Gabriel", Front, 84, 9, 2, 5, 80, "Estoc",
+                Defense("don-gabriel", "Parade", 15, Shield(16)),
+                Ult("don-gabriel", "Charge céleste", EnemyFrontRow, Damage(32),
+                    "Soigne sa colonne de 18 PV.", new Effect(EffectKind.Heal, 18, scope: EffectScope.AlliedColumn)),
+                5, Race.Human, Element.Celestial);
             Unit("simplepaul", "Simple Paul", Back, 45, 4, 0, 3, 90, "Pichenette",
                 Defense("simplepaul", "Sieste", 20, Shield(16)),
                 Ult("simplepaul", "Réveil de l’Ancien", EnemyAll, Damage(52), "Lent à se réveiller, puis frappe tout le monde."),
@@ -402,6 +418,18 @@ namespace RogueLikeGame.EditorTools
                 new Tier(2, "Départ · 7 mana par autre famille active (6 max) pour chaque Prisme."),
                 new Tier(4, "Premier Ultime · 3 bouclier à tous par autre famille active (6 max).")
             }, CombatFamilies.Prismatiques);
+            Entry<SynergyData>("claveau").Configure("claveau", "Claveau", new[]
+            {
+                new Tier(1, "Dalleva frappe en face de chaque avant déjà protégé lors de son Ultime.")
+            }, new[] { "dalleva" });
+            Entry<SynergyData>("pitons").Configure("pitons", "Les Pitons Chantants", new[]
+            {
+                new Tier(1, "La brume retire 20 mana à chaque ennemi lors de l’Ultime.")
+            }, new[] { "maitre-brumes" });
+            Entry<SynergyData>("pegase").Configure("pegase", "Pégase de lumière", new[]
+            {
+                new Tier(1, "La charge soigne les alliés de la colonne de Gabriel de 18 PV.")
+            }, new[] { "don-gabriel" });
             Entry<SynergyData>("dormeur").Configure("dormeur", "Le Dormeur", new[]
             {
                 new Tier(1, "Départ · 4 bouclier à tous. Premier Réveil de Paul · soigne le groupe de 12 PV.")

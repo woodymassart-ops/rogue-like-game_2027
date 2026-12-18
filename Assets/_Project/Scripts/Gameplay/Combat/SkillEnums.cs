@@ -150,7 +150,8 @@ namespace RogueLikeGame.Gameplay.Combat
         /// Les deux rangs de la colonne de la cible « à distance » et de la colonne ennemie occupée la plus proche
         /// de celle-ci (départage : la plus à gauche).
         /// </summary>
-        EnemyTwoColumns = 20
+        EnemyTwoColumns = 20,
+        EnemyBehindShieldedFront = 21
     }
 
     /// <summary>Le petit ensemble d'effets dont sont faites toutes les compétences.</summary>
@@ -254,7 +255,9 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Cible ennemie de mêlée indépendante du ciblage allié de la compétence.</summary>
         MeleeEnemy = 5,
         OpeningAllies = 6,
-        OpeningEnemies = 7
+        OpeningEnemies = 7,
+        AlliedFront = 8,
+        AlliedColumn = 9
     }
 
     /// <summary>Caractéristique modifiée par un événement StatChanged.</summary>

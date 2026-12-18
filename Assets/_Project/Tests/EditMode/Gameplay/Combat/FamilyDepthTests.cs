@@ -49,15 +49,15 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         [Test]
         public void OrderAndMazeReachEightWithAStone()
         {
-            var order = Fight(CombatFamilies.Ordre, rune: true);
+            var order = Fight(CombatFamilies.Ordre.Take(7).ToArray(), rune: true);
             Assert.AreEqual(7, Events(order, CombatEventType.StatusApplied, (int)CombatStatus.UltimateWard));
             Assert.AreEqual(3, Events(order, CombatEventType.StatusApplied, (int)CombatStatus.HitNegation));
             Assert.GreaterOrEqual(Events(order, CombatEventType.ShieldGained, 10), 4);
-            var maze = Fight(CombatFamilies.Labyrinthe, rune: true, lethal: true);
+            var maze = Fight(CombatFamilies.Labyrinthe.Take(7).ToArray(), rune: true, lethal: true);
             Assert.AreEqual(1, Events(maze, CombatEventType.EffectApplied, (int)EffectKind.Slow));
             Assert.AreEqual(2, Events(maze, CombatEventType.ManaChanged, -30));
             Assert.AreEqual(2, Events(maze, CombatEventType.Stunned, 30));
-            Assert.Zero(Events(Fight(CombatFamilies.Labyrinthe, lethal: true), CombatEventType.Stunned, 30));
+            Assert.Zero(Events(Fight(CombatFamilies.Labyrinthe.Take(7).ToArray(), lethal: true), CombatEventType.Stunned, 30));
         }
 
         [Test]

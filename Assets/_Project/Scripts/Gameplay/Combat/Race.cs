@@ -44,10 +44,10 @@ namespace RogueLikeGame.Gameplay.Combat
         public static readonly string[] Reflets = { "dorchadas", "dagslys", "miguel", "idole", "simplepaul", "faconneur", "yunnah" };
 
         /// <summary>Gardiens du Labyrinthe · Détour.</summary>
-        public static readonly string[] Labyrinthe = { "porte", "tronc", "harpie", "faconneur", "taverniere", "bibliothecaire", "canon" };
+        public static readonly string[] Labyrinthe = { "porte", "tronc", "harpie", "faconneur", "taverniere", "bibliothecaire", "canon", "maitre-brumes" };
 
         /// <summary>Ordre du Dernier Rempart · Relève.</summary>
-        public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul", "lysanne" };
+        public static readonly string[] Ordre = { "haraald", "ricksack", "elena", "rayat", "toltaak", "simplepaul", "lysanne", "dalleva", "don-gabriel" };
 
         public static readonly string[] Prismatiques = { "idole", "dagslys", "ipapip", "faconneur" };
         public static readonly string[] Dormeur = { "simplepaul" };

@@ -572,6 +572,16 @@ namespace RogueLikeGame.Gameplay.Combat
                     continue;
                 }
 
+                if (effect.Scope is EffectScope.AlliedFront or EffectScope.AlliedColumn)
+                {
+                    bool inverted = caster.IsCharmed(_time);
+                    foreach (var ally in _units)
+                        if (ally.IsAlive && !ally.IsCharmed(_time) && (ally.Side == caster.Side) != inverted &&
+                            (effect.Scope == EffectScope.AlliedFront ? ally.Row == BoardRow.Front : ally.Column == caster.Column))
+                            ApplyEffect(caster, ally, effect, slot);
+                    continue;
+                }
+
                 if (effect.Scope == EffectScope.AdjacentAllies)
                 {
                     // Ordre des identifiants : déterministe. Les voisins sont lus au moment de l'effet.

@@ -137,6 +137,9 @@ namespace RogueLikeGame.UI
             "reflets" => "Mana",
             "prismatiques" => "Light",
             "dormeur" => "Veil",
+            "claveau" => "PlanVigil",
+            "pitons" => "Abyssal",
+            "pegase" => "Heart",
             _ => synergy.Element.ToString()
         };
 
@@ -266,7 +269,7 @@ namespace RogueLikeGame.UI
             foreach (var family in Synergies.Where(s => SynergyView.Progresses(s, deployed, unit)))
             {
                 int count = deployed.Where(u => SynergyView.Belongs(family, u)).Select(u => u.Id).Distinct().Count();
-                if (family.Id != "dormeur") count += runes.Count(u => SynergyView.Belongs(family, u));
+                if (!family.IsPersonal) count += runes.Count(u => SynergyView.Belongs(family, u));
                 if (family.Tiers.Any(t => t.Count == count + 1))
                     yield return (family, count + 1);
             }

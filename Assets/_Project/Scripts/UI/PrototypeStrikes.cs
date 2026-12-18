@@ -15,6 +15,7 @@ namespace RogueLikeGame.UI
         private sealed class Strike
         {
             public int Caster;
+            public string UnitId;
             public Motion Clip;
             public SkillSlot Slot;
             public StrikeKind Kind;
@@ -48,9 +49,28 @@ namespace RogueLikeGame.UI
                 Mathf.Lerp(.25f, PresentationMath.Wind, Mathf.InverseLerp(release, PresentationMath.Wind, _strikeAge));
         }
 
+        // La traînée de soin figure aussi dans CastTargets. Seul le rang adverse guide la charge.
+        private bool ChargePath(out Vector2 start, out Vector2 end)
+        {
+            start = end = default;
+            bool found = false;
+            foreach (int target in _strike.Targets)
+            {
+                var slot = SlotOf(target);
+                if (slot == null || slot.Side == _strike.Side) continue;
+                if (!found) start = Chest(target);
+                end = Chest(target);
+                found = true;
+            }
+            return found;
+        }
+
         private Vector2 UltimateOffset()
         {
-            if (_strike.Clip != null) return Vector2.zero;
+            if (_strike.UnitId == "don-gabriel" && !_reduced && ChargePath(out var start, out var end))
+                return (Vector2.Lerp(start, end, Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge))
+                    - Chest(_strike.Caster)) * UltJump * (1 - UltReturn);
+            if (_strike.Clip != null || _strike.UnitId == "dalleva") return Vector2.zero;
             float k = BoardScale / _pixels * (_reduced ? .3f : 1);
             float direction = _strike.Side == CombatSide.Enemy ? -1 : 1;
             if (_strike.Kind == StrikeKind.Support) return Vector2.zero;
@@ -126,7 +146,7 @@ namespace RogueLikeGame.UI
                     _replay.CastSlot == SkillSlot.Offensive ? clips?.attack : null;
                 _strike = new Strike
                 {
-                    Caster = _replay.Caster, Slot = _replay.CastSlot, Side = caster.Side,
+                    UnitId = caster.Definition.Id, Caster = _replay.Caster, Slot = _replay.CastSlot, Side = caster.Side,
                     Element = caster.Definition.Element, Clip = clip,
                     Kind = StrikeStyle.Of(caster.Definition, _replay.CastSlot, clip != null),
                     Targets = _replay.CastTargets.ToArray()
@@ -220,6 +240,35 @@ namespace RogueLikeGame.UI
                     paint.ClosePath();
                     paint.Fill(FillRule.OddEven);
                 }
+                float glow = UltHit * (1 - UltReturn);
+                if (_strike.UnitId == "maitre-brumes")
+                {
+                    color = new Color32(194, 235, 255, 255);
+                    // Nappes superposées, y compris devant les cases vides.
+                    var cap = paint.lineCap;
+                    paint.lineCap = LineCap.Round;
+                    foreach (var slot in _slots)
+                    {
+                        if (slot.Side == _strike.Side) continue;
+                        var center = Chest(slot.Cell);
+                        var span = slot.Cell.LocalFeet;
+                        for (int i = 0; i < 9; i++)
+                        {
+                            float drift = Mathf.Sin(i * 5 + slot.Column + (_reduced ? 0 : 4 * UltHit));
+                            var p = center + new Vector2(drift * span.x * .4f, (i - 4) * span.y * .24f);
+                            var width = Vector2.right * span.x * (.9f + .3f * drift);
+                            Segment(paint, p - width, p + width, span.y * .62f, Fade(color, .07f * glow));
+                        }
+                    }
+                    paint.lineCap = cap;
+                }
+                if (_strike.UnitId == "don-gabriel" && ChargePath(out var start, out var end))
+                {
+                    Segment(paint, start, end, 12, Fade(color, .5f * glow));
+                    foreach (int target in _strike.Targets)
+                        if (target != _strike.Caster && SlotOf(target)?.Side == _strike.Side)
+                            Segment(paint, from, Chest(target), 7, Fade(color, glow));
+                }
                 foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
                 float unit = BoardScale / _pixels;
                 if (!_reduced && _strikeAge < UltRelease)
@@ -241,6 +290,7 @@ namespace RogueLikeGame.UI
                     paint.Stroke();
                 }
             }
+            if (_strike.Slot == SkillSlot.Ultimate && _strike.UnitId is "don-gabriel" or "maitre-brumes" or "dalleva") return;
             float aim = PresentationMath.AimAlpha(t);
             float flight = PresentationMath.Flight(t);
             foreach (int target in _strike.Targets)

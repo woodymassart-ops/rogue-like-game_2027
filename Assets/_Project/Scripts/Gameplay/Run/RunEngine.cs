@@ -795,8 +795,8 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 if (owner == null) return stock.Remaining;
                 bool owned = owner.Units.Any(u => !u.Hero && u.Id == stock.Id);
-                // #180 : les rares du solo gardent le poids de l'acte I après ouverture du Codex.
-                bool light = act == 1 || soloOaths && price(stock.Id) == 3;
+                // #182 : doublons solo à ×1,5 jusqu’à l’acte III, puis ×2 sauf communes et rares.
+                bool light = act == 1 || soloOaths && (act == 2 || price(stock.Id) is 1 or 3);
                 return checked(stock.Remaining * (!owned ? 2 : light ? 3 : 4));
             }
             var (_, _, common, uncommon) = RunPlan.Ranks[rank - 1];

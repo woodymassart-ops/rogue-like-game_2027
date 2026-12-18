@@ -59,7 +59,10 @@ namespace RogueLikeGame.Gameplay.Run
                             bool conditional = effect.Scope is not (EffectScope.AdjacentAllies or EffectScope.OpeningAllies) &&
                                 (skill.Targeting == TargetRule.AllyMostWounded || skill.Targeting == TargetRule.AllyMostHealthLost ||
                                  skill.Targeting == TargetRule.AdjacentAllyMostHealthLost || skill.Targeting == TargetRule.AllyWithUnitId);
-                            bool covers = effect.Scope == EffectScope.OpeningAllies ? true : effect.Scope == EffectScope.AdjacentAllies ? adjacent : skill.Targeting switch
+                            bool covers = effect.Scope == EffectScope.AlliedFront ? ally.Row == BoardRow.Front :
+                                effect.Scope == EffectScope.AlliedColumn ? ally.Column == source.Column :
+                                effect.Scope == EffectScope.OpeningAllies ? true :
+                                effect.Scope == EffectScope.AdjacentAllies ? adjacent : skill.Targeting switch
                             {
                                 TargetRule.SelfAndAdjacentAllies => adjacent && effect.Scope != EffectScope.PrimaryTarget,
                                 TargetRule.AllyFrontRow => ally.Row == BoardRow.Front,

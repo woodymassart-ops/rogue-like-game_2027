@@ -1,3 +1,15 @@
+> #182 · Codex · relu par Claude · Fait (1.02.0)
+>
+> Branche codex/182-legendaires · [Fiches L1, L7, L8](docs/design/roster-legendaires-epiques.md), générateur et 15 assets avec métadonnées, familles, traits personnels, Éveils, rotation, Serments, moteur, aperçu duo et présentation #177. Secret des Pitons par victoire avec la Harpie ou huit victoires cumulées. Aucune nouvelle salle. Compatibilité limitée au même catalogue pour les sauvegardes de run et les partenaires.
+>
+> [Bilan des 8 000 parties et sélections](docs/BALANCE.md#182--premier-lot-de-légendaires) · M0 solo +0,90 pt et duo −1,75 pt. M3 solo −1,35 pt et duo −0,35 pt. Pondération solo ajustée, aucun ennemi affaibli. Dalleva en duo M3 à surveiller, 0/4 en sélection naturelle mais 228 victoires contre 220 sur 315 combats rejoués à l’avant.
+>
+> 753/753 tests EditMode hors Unity, compilation UI complète et démo. Builds/verify182 contient cinq vues JPEG 182-… à 720p et 1080p avec les deux HUD et un contrôle de repli à 720p. Lecteur de vérification avec données générées en mémoire et visuels fournis chargés sur disque. Import dans l’éditeur, tactile réel et coop entre machines à vérifier par Claude. Aucun dessin produit par Codex.
+
+> #181 · Codex · relu par Claude · Fait (1.02.0)
+>
+> [Six légendaires et neuf épiques](docs/design/roster-legendaires-epiques.md) · Deux pages secrètes et cinq lots de trois. Fiches, totaux des dix familles et liens vérifiés. Équilibrage à tester après intégration. Noms et apparences soumis à Woody avant tout dessin.
+
 > #180 · Codex · relu par Claude · Fait (1.01.0)
 >
 > Branche codex/180-serments · Gameplay, Network, UI, Tests/EditMode et docs. 15 conditions, affinités partagées, déblocages temporaires et annonce de niveau 3. Grimoire existant. Une relance par joueur à la première rare libérée. Valeurs proposées dans BALANCE.

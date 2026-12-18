@@ -1309,3 +1309,48 @@ Même banc que #179, RunSimulation.Play hors Unity, 22 rounds, Raisonnable, Riva
 | M3 duo | 350 (17,50 %) | 322 (16,10 %) | −1,40 |
 
 Les quatre écarts restent dans la tolérance de ±2 points. Les autres titulaires et la rétention manuelle n’ont pas été mesurés dans ce banc.
+
+## #182 · Premier lot de légendaires
+
+18 décembre 2026 · Codex. Même banc que #180, 2 000 expéditions par ligne, graines 2001 à 4000 incluses, 22 rounds, Raisonnable, Rival 1, E0R3, Aurun puis Aurun et Dagslys, sans Découverte ni retenue manuelle. Référence 1.01.0. Aucun changement de statistiques, de vagues ou de règles des ennemis.
+
+Les trois recrues coûtent 5 lueurs, avec neuf copies chacune avant rotation. Les [fiches L1, L7 et L8](design/roster-legendaires-epiques.md) donnent les valeurs et les effets. La rotation conserve 20 recrues du socle et 12 places tirées. Le premier essai solo atteignait 40,75 % en M0 et 21,15 % en M3. Davantage de places prises par les légendaires resserrent le choix aux coûts inférieurs. Pour les parties solo avec Serments, le poids d’un doublon reste à 1,5 aux actes I et II. À l’acte III il passe à 2, sauf pour les communes et rares qui restent à 1,5. Réserve et probabilités de coût inchangées. Aucun ajustement du duo.
+
+| Mode | Victoires 1.01 | Victoires #182 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 704 (35,20 %) | 722 (36,10 %) | +0,90 |
+| M0 duo | 660 (33,00 %) | 625 (31,25 %) | −1,75 |
+| M3 solo | 375 (18,75 %) | 348 (17,40 %) | −1,35 |
+| M3 duo | 322 (16,10 %) | 315 (15,75 %) | −0,35 |
+
+### Sélection et victoire
+
+Chaque expédition compte une fois, même en duo. Ouverture comptée au plus tard au terme de la partie. Achat et sélection sont rapportés aux 2 000 départs. La sélection exige au moins un déploiement dans un combat résolu, hors banc. La dernière colonne mesure la victoire finale parmi ces sélections. L’accès tardif favorise les groupes qui survivent déjà à l’acte II.
+
+| Mode | Recrue | Rotation | Ouverture | Achat | Sélection | Victoire si présente |
+|---|---|---:|---:|---:|---:|---:|
+| M0 solo | Dalleva | 1223 | 1223 | 92 (4,60 %) | 90 (4,50 %) | 40 (44,44 %) |
+| M0 solo | Maître des brumes | 1172 | 926 | 84 (4,20 %) | 84 (4,20 %) | 50 (59,52 %) |
+| M0 solo | Don Gabriel | 1196 | 1174 | 72 (3,60 %) | 72 (3,60 %) | 35 (48,61 %) |
+| M0 duo | Dalleva | 1262 | 1262 | 9 (0,45 %) | 9 (0,45 %) | 4 (44,44 %) |
+| M0 duo | Maître des brumes | 1229 | 1035 | 7 (0,35 %) | 7 (0,35 %) | 5 (71,43 %) |
+| M0 duo | Don Gabriel | 1241 | 1241 | 3 (0,15 %) | 3 (0,15 %) | 1 (33,33 %) |
+| M3 solo | Dalleva | 1223 | 1222 | 58 (2,90 %) | 58 (2,90 %) | 17 (29,31 %) |
+| M3 solo | Maître des brumes | 1172 | 683 | 46 (2,30 %) | 45 (2,25 %) | 21 (46,67 %) |
+| M3 solo | Don Gabriel | 1196 | 1152 | 51 (2,55 %) | 51 (2,55 %) | 20 (39,22 %) |
+| M3 duo | Dalleva | 1262 | 1262 | 4 (0,20 %) | 4 (0,20 %) | 0 (0,00 %) |
+| M3 duo | Maître des brumes | 1229 | 823 | 5 (0,25 %) | 5 (0,25 %) | 2 (40,00 %) |
+| M3 duo | Don Gabriel | 1241 | 1241 | 6 (0,30 %) | 6 (0,30 %) | 3 (50,00 %) |
+
+### Combats rejoués à plateau comparable
+
+Le bot remplace rarement une unité en duo, où chaque joueur n’a que quatre places de recrue. Même Simple Paul n’y est déployé que 15 fois en M0 et 16 fois en M3. Le 0/4 de Dalleva en duo M3 reste incertain. Pour distinguer cet effet du rendement en combat, le banc rejoue le premier combat éligible de l’acte III de chaque expédition en remplaçant la première recrue déployée à une étoile de coût inférieur à 5. Même case, mêmes objets, ennemis et graine. Les synergies sont recalculées. Ces remplacements expérimentaux ignorent boutique et serments et ne sont pas conservés.
+
+| Mode | Combats | Victoires initiales | Dalleva | Maître | Gabriel | Paul |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 solo | 1 074 | 935 | 958 | 980 | 982 | 945 |
+| M0 duo | 209 | 183 | 184 | 189 | 195 | 190 |
+| M3 solo | 734 | 614 | 629 | 641 | 662 | 619 |
+| M3 duo | 165 | 149 | 146 | 155 | 158 | 153 |
+
+Dalleva perd trois combats en duo M3 dans ce remplacement sans choix de rang. En ciblant la première recrue éligible **à l’avant** dans tous les combats éligibles de l’acte III, elle passe de 295 à 304 victoires sur 415 combats en M0 duo et de 220 à 228 sur 315 en M3 duo. Gabriel atteint respectivement 326 et 249. Plusieurs combats peuvent venir de la même expédition. Les trois profils apportent donc des victoires dans certaines configurations. Aucun ne figure dans la majorité des victoires naturelles. Surveiller Gabriel en première ligne et le faible recrutement en duo lors des playtests.

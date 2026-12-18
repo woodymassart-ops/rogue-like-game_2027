@@ -9,7 +9,7 @@ namespace RogueLikeGame.Gameplay.Run
     public enum OathGoal
     {
         Victory, Kills, Actions, Recruit, Shields, Debuffs, Eclipse, Held, Families,
-        Comeback, Endurance, Speed, Healing, Ultimates, Secret
+        Comeback, Endurance, Speed, Healing, Ultimates, Secret, Peaks
     }
 
     [Serializable]
@@ -25,7 +25,7 @@ namespace RogueLikeGame.Gameplay.Run
             OathGoal.Kills => 4, OathGoal.Actions => 24, OathGoal.Shields => 100,
             OathGoal.Debuffs => 40, OathGoal.Held => 2, OathGoal.Families => 3,
             OathGoal.Endurance => 301, OathGoal.Healing => 100,
-            OathGoal.Ultimates => 12, OathGoal.Secret => 6, _ => 1
+            OathGoal.Ultimates => 12, OathGoal.Peaks => 8, OathGoal.Secret => 6, _ => 1
         };
     }
 
@@ -58,6 +58,9 @@ namespace RogueLikeGame.Gameplay.Run
                 Add("seredon", "fab dorchadas", OathGoal.Eclipse, splash ? OathGoal.Held : OathGoal.Ultimates,
                     OathGoal.Families, OathGoal.Comeback);
             }
+            Add("dalleva", "", OathGoal.Shields);
+            Add("don-gabriel", "", OathGoal.Healing);
+            Add("maitre-brumes", "", OathGoal.Peaks);
             Add("simplepaul", "", OathGoal.Secret);
             return book.ToArray();
         }
@@ -101,6 +104,8 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 Credit(OathGoal.Victory);
                 Credit(OathGoal.Secret);
+                Credit(OathGoal.Peaks, fight.Units.Any(u => u.Side == CombatSide.Player &&
+                    !u.IsSummon && u.Definition.Id == "harpie") ? 8 : 1);
                 if (fight.ActionCount < 40) Credit(OathGoal.Speed);
             }
             Credit(OathGoal.Endurance, (int)Math.Min(301, fight.EndTime), true);

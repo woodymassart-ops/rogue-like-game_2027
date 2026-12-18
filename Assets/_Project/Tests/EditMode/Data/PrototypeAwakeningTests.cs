@@ -97,7 +97,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         public void ExpeditionRosterCoversEveryFamilyAndRarityWithoutPrincipals()
         {
             var families = _database.Entries.OfType<SynergyData>()
-                .Where(s => s.Id != "prismatiques" && s.Id != "dormeur").ToArray();
+                .Where(s => s.Id != "prismatiques" && !s.IsPersonal).ToArray();
             Assert.AreEqual(10, families.Length);
             UnitDefinition Def(string id) => ((UnitData)_database.FindById(id)).ToDefinition();
             var core = PrototypeManor.Core.Select(Def).ToArray();
@@ -199,6 +199,32 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.IsFalse(engine.ShopPool(state).Contains("simplepaul"));
             Assert.IsTrue(engine.Apply(state, Command.Mystery(1, choice)).Success);
             Assert.AreEqual(unlocked, engine.ShopPool(state).Contains("simplepaul"));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PeaksRequireAHarpyVictoryOrEightWins(bool harpy)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, 22);
+            var state = Enumerable.Range(1, 128).Select(seed => engine.Create((ulong)seed))
+                .First(s => new[] { "dalleva", "don-gabriel", "maitre-brumes" }.All(s.Roster.Contains));
+            Assert.AreEqual(OathGoal.Shields, state.Oaths.Single(o => o.Id == "dalleva").Goal);
+            Assert.AreEqual(OathGoal.Healing, state.Oaths.Single(o => o.Id == "don-gabriel").Goal);
+            if (harpy) state.Players[0].Units.Add(new RunUnit { Id = "harpie", InstanceId = state.NextUnitId++,
+                Row = BoardRow.Back, Column = 1 });
+            var target = new UnitDefinition("cible", "Cible", Race.None, Element.None, 1, 1, 3);
+            var wave = new[] { new RunEnemy(new UnitPlacement(target, CombatSide.Enemy, BoardRow.Front, 0), 1) };
+            for (int i = 0; i < (harpy ? 1 : 8); i++)
+            {
+                if (state.Players[0].RelicPending)
+                    Assert.IsTrue(engine.Apply(state, Command.ChooseLoot(0, state.Round, 0)).Success);
+                Assert.IsFalse(engine.ShopPool(state).Contains("maitre-brumes"));
+                Assert.IsTrue(engine.Apply(state, Command.Ready(0, state.Round)).Success);
+                var result = CombatSimulator.Run(engine.BuildCombatSetup(state, wave));
+                Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+            }
+            Assert.IsTrue(engine.ShopPool(state).Contains("maitre-brumes"));
+            Assert.AreEqual(!harpy, engine.ShopPool(state).Contains("simplepaul"));
         }
 
         [Test]

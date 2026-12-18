@@ -278,7 +278,7 @@ namespace RogueLikeGame.UI
         {
             var units = ids.Select(DataFor).ToArray();
             var definitions = units.Select(u => u.ToDefinition()).ToArray();
-            var families = Synergies.Where(s => s.Id != "prismatiques" && s.Id != "dormeur" &&
+            var families = Synergies.Where(s => s.Id != "prismatiques" && !s.IsPersonal &&
                 definitions.Any(u => SynergyView.Belongs(s, u))).Select(s => s.DisplayName);
             Text(panel, $"Cette expédition · {ids.Length} recrues", "gold center").name = "rosterTitle";
             Text(panel, string.Join(" · ", families), "detail center wrap");

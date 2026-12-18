@@ -82,6 +82,8 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < frames.Length; i++)
                     frames[i] = Resources.Load<Sprite>($"PrototypeUnits/{id}_{i}");
                 var first = System.Array.Find(frames, sprite => sprite != null) ?? Resources.Load<Sprite>($"PrototypeUnits/{id}");
+                if (first == null && id is "dalleva" or "don-gabriel" or "maitre-brumes")
+                    first = Frames(id == "dalleva" ? "brok" : id == "don-gabriel" ? "seredon" : "harpie")[0];
                 if (first == null && id is "tourelle-feu" or "tourelle-poison")
                     first = Frames(id == "tourelle-feu" ? "canon" : "objet-anime")[0];
                 for (int i = 0; i < frames.Length; i++)
@@ -166,6 +168,7 @@ namespace RogueLikeGame.UI
                 parent.ClassListContains("foe");
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
+            bool large = id is "don-gabriel" or "maitre-brumes" or "dalleva";
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
             var gauges = piece == null ? null : parent.parent?.Q(className: "overhead");
             float radius = 1, above = 1, below = 0, leftEdge = 0, rightEdge = 0;
@@ -327,7 +330,7 @@ namespace RogueLikeGame.UI
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
                     // Le plancher de taille de la préparation ne doit pas empiéter sur les jauges en combat.
-                    if (piece == null) fit = Mathf.Max(fit, .9f);
+                    if (piece == null && !large) fit = Mathf.Max(fit, .9f);
                     // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
                     if (gauges != null && parent.parent is RuneSlot tile)
                     {
