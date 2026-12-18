@@ -1,3 +1,4 @@
+> #191 · Claude · À relire · Codex · À relire — Domaine Steinhart : plus de socle sous les pieds du héros (demande de Woody).
 > #190 · Codex · relu par Claude · Fait (1.09.0)
 >
 > Suite 1.09 · En préparation solo PC, les poses de Don Gabriel et du Maître des brumes au premier plan empiétaient sur le bas de Dalleva. Pas vertical de 46 à 50 autour du même centre (204), échelle et deux seuils de 25 % inchangés. Les textures découpées à l’exécution par Motion.Load n’ont pas de nom. Le diagnostic utilise désormais l’identifiant du portrait (dalleva). Sur 182-serments PC 1080p, 1 235/7 649 en bas, puis maximum de 22,65 % en 90 prises supplémentaires.

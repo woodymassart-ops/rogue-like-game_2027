@@ -1135,7 +1135,6 @@
 }
 .doorPrompt { left: 18%; right: 18%; bottom: 64px; min-height: 46px; font-size: var(--body); white-space: normal; }
 .compactHud .doorPrompt { left: 4%; right: 4%; }
-.domainMarker { position: absolute; width: 60px; height: 16px; border-width: 3px; border-radius: 30px; border-color: #ffda83; background-color: #23162c; }
 .domainHelp { bottom: 8px; left: 8px; font-size: 15px; border-width: 1px; }
 .compactHud .domainHelp { font-size: 14px; right: 184px; white-space: normal; }
 

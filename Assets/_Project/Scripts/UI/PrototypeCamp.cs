@@ -383,8 +383,6 @@ namespace RogueLikeGame.UI
                 Texture2D initialSprite = walkFrames != null
                     ? walkFrames[facing, forcedWalkFrame >= 0 ? forcedWalkFrame % PrototypeGlyphs.AuronWalkFramesPerDirection : PrototypeGlyphs.AuronWalkIdleFrame]
                     : anim?.animations.idle.Sample(0) ?? Resources.Load<Texture2D>($"PrototypeUnits/{Heroes.Id(shown)}_0");
-                var marker = Box(world, "domainMarker");
-                marker.pickingMode = PickingMode.Ignore;
                 var hero = Picture(world, initialSprite, 0, 0);
                 hero.AddToClassList("domainHero");
                 int ax = walkFrames != null ? PrototypeGlyphs.AuronWalkAnchorX : anim?.anchor[0] ?? hero.image.width / 2;
@@ -523,7 +521,6 @@ namespace RogueLikeGame.UI
 
                 void Draw(bool moving)
                 {
-                    marker.style.translate = new Translate(feet.X - 30, feet.Y - 8);
                     float scale = .85f + .15f * feet.Y / DomainPaths.Height;
                     if (walkFrames != null)
                     {
