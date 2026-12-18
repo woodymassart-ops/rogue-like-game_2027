@@ -6,6 +6,15 @@ namespace RogueLikeGame.Tests.EditMode
     public class PresentationMathTests
     {
         [Test]
+        public void ContactSamplesReleaseThenRecovery()
+        {
+            Assert.AreEqual(.11f, PresentationMath.StrikeTime(.3f, .6f, .22f, .62f), .0001f);
+            Assert.AreEqual(.22f, PresentationMath.StrikeTime(.6f, .6f, .22f, .62f), .0001f);
+            Assert.AreEqual(.56f, PresentationMath.StrikeTime(.85f, .75f, .46f, .9f), .0001f);
+            Assert.AreEqual(.6f, PresentationMath.StrikeTime(.6f, .6f, 0, .62f));
+        }
+
+        [Test]
         public void ImpactScalesWithHealthAndCapsOverkill()
         {
             Assert.AreEqual(0, PresentationMath.ImpactForce(24, 100, false, false));

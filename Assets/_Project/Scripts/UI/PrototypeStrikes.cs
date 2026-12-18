@@ -16,6 +16,16 @@ namespace RogueLikeGame.UI
             public int EventIndex;
             public float Age;
             public float Wind => Slot == SkillSlot.Ultimate ? UltImpactTime : PresentationMath.Wind;
+            public CombatActor Contact;
+            public float PoseTime
+            {
+                get
+                {
+                    if (Contact == null || Clip?.events == null) return Age;
+                    int marker = Slot == SkillSlot.Ultimate ? Clip.events.burst : Clip.events.release;
+                    return PresentationMath.StrikeTime(Age, Wind, marker / 1000f, Clip.Duration);
+                }
+            }
             public int Caster;
             public string UnitId;
             public Motion Clip;
@@ -211,6 +221,14 @@ namespace RogueLikeGame.UI
             Vector2 from = Chest(_strike.Caster);
             bool friendly = _strike.Kind == StrikeKind.Support;
             var color = friendly ? new Color32(140, 255, 170, 255) : ElementColor(_strike.Element);
+            if (!_reduced && _strike.Contact != null && _actors.TryGetValue(_strike.Caster, out var attacker) &&
+                _strikeAge >= _strike.Wind && _strikeAge < _strike.Wind + .18f)
+            {
+                var point = ContactPoint(attacker.Bounds, _strike.Contact.Bounds);
+                float progress = (_strikeAge - _strike.Wind) / .18f;
+                Disc(paint, point, 6 * (1 - progress), Color.white);
+                Sparks(paint, point, progress);
+            }
             if (_strike.Slot == SkillSlot.Ultimate)
             {
                 if (!_reduced && _strikeAge < UltRelease)
@@ -281,18 +299,9 @@ namespace RogueLikeGame.UI
             {
                 if (target == _strike.Caster) continue;
                 Vector2 to = Chest(target);
-                if (!_reduced && _strike.Kind == StrikeKind.Melee && t >= PresentationMath.Wind && t < PresentationMath.Wind + .18f)
-                {
-                    float progress = (t - PresentationMath.Wind) / .18f;
-                    var contact = Vector2.Lerp(from, to, .73f);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float angle = i * Mathf.PI / 3 + .3f;
-                        var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                        Segment(paint, contact + ray * (4 + 19 * progress), contact + ray * (15 + 15 * progress),
-                            3, Fade(new Color32(255, 222, 125, 255), 1 - progress));
-                    }
-                }
+                if (_strike.Contact == null && !_reduced && _strike.Kind == StrikeKind.Melee &&
+                    t >= PresentationMath.Wind && t < PresentationMath.Wind + .18f)
+                    Sparks(paint, Vector2.Lerp(from, to, .73f), (t - PresentationMath.Wind) / .18f);
                 if (!_reduced && _strike.Kind == StrikeKind.Melee && t > .48f && t < .73f)
                 {
                     float u = (t - .48f) / .25f;
@@ -307,6 +316,17 @@ namespace RogueLikeGame.UI
                     AimLine(paint, from, to, _strike.Side == CombatSide.Enemy ? FoeAim : AllyAim, aim);
                 if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
                     Projectile(paint, _strike.Kind, from, to, flight, color);
+            }
+        }
+
+        private static void Sparks(Painter2D paint, Vector2 contact, float progress)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * Mathf.PI / 3 + .3f;
+                var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                Segment(paint, contact + ray * (4 + 19 * progress), contact + ray * (15 + 15 * progress),
+                    3, Fade(new Color32(255, 222, 125, 255), 1 - progress));
             }
         }
 

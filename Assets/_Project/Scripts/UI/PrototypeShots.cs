@@ -904,6 +904,7 @@ namespace RogueLikeGame.UI
                     if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "190-plateau" or "183-banc") CheckShopLayout();
                     bool legendary = name is "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo";
                     CheckUnitVisibility(name);
+                    if (name.StartsWith("197-") && name != "197-mort") CheckMelee(name);
                     if (name.StartsWith("195-") && (_floors.generateVisualContent != null ||
                         _floors.Children().Any(c => !c.ClassListContains("terrainBand")) ||
                         _highlights.Children().Any(c => c.resolvedStyle.display != DisplayStyle.None)))
@@ -1434,6 +1435,7 @@ namespace RogueLikeGame.UI
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
             yield return LivingShots(Capture);
+            yield return DuelShots(Capture);
             yield return CoopEncounterShots(Capture);
             yield return LegendaryShots(Capture);
             yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
@@ -2083,6 +2085,73 @@ namespace RogueLikeGame.UI
             return melee && shooting;
         }
 
+        private void CheckMelee(string name)
+        {
+            float scale = Screen.height / _session.Page.panel.visualTree.layout.height;
+            int count = 0;
+            foreach (var a in _living)
+            {
+                if (!a.Connecting || a.Opponent == null) continue;
+                var b = a.Opponent;
+                if (_living.Any(other => other.Connecting && other.Opponent == b && other.Piece.Id < a.Piece.Id)) continue;
+                Rect Body(CombatActor actor) => VisibleSprite(actor.Content.Q<Image>(className: "unitSprite"));
+                var target = Body(b);
+                // Un renfort encore en marche n'est pas au contact.
+                foreach (var c in _living.Where(c => c.Opponent == b && (c.Connecting || c.Approach == 1)))
+                {
+                    var r = Body(c);
+                    var overlap = Vector2.Min(r.max, target.max) - Vector2.Max(r.min, target.min);
+                    float gap = Vector2.Max(Vector2.zero, -overlap).magnitude * scale;
+                    if (gap > 6 || Covered(r, target) > .25f ||
+                        _living.Any(d => d != c && d.Opponent == b && Covered(r, Body(d)) > .25f))
+                        throw new InvalidOperationException($"{name} · {c.Piece.Unit.Id} / {b.Piece.Unit.Id} · {gap:F2} px · {r} / {target}");
+                    File.AppendAllText(Path.Combine(_shotFolder, "197-contact.txt"),
+                        $"{name} · {c.Piece.Unit.Id} / {b.Piece.Unit.Id} · {gap:F2} px · {Covered(r, target):P1}\n");
+                    count++;
+                }
+            }
+            if (count < (name == "197-encerclement" ? 2 : 1))
+                throw new InvalidOperationException($"{name} · contact absent");
+
+            static float Covered(Rect a, Rect b)
+            {
+                var size = Vector2.Max(Vector2.zero, Vector2.Min(a.max, b.max) - Vector2.Max(a.min, b.min));
+                return size.x * size.y / Mathf.Min(a.width * a.height, b.width * b.height);
+            }
+        }
+
+        private IEnumerator DuelShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Player.Rank = 2;
+            GiveUnit("brok", false, BoardRow.Front, 1);
+            Prepare();
+            _livingShot = true;
+            Send(Command.Ready(0, State.Round));
+            _livingShot = false;
+            SetPlaybackSpeed(1);
+            yield return null;
+            bool duel = false, death = false;
+            while (!TickCombat(1f / 60))
+            {
+                if (!duel && _living.Any(a => a.Connecting && a.Opponent?.Opponent == a && a.Attack.Age >= a.Attack.Wind + .04f))
+                {
+                    yield return capture("197-duel");
+                    duel = true;
+                }
+                if (duel && _actors.Values.Any(a => a.Piece.Dead && a.DeathAge > .16f && a.DeathAge < .2f))
+                {
+                    yield return capture("197-mort");
+                    death = true;
+                    break;
+                }
+            }
+            if (!duel || !death) throw new InvalidOperationException("Duel ou mort absent");
+            ClearMotion();
+            Title();
+        }
+
         private IEnumerator LivingShots(Func<string, IEnumerator> capture)
         {
             CreateRun(ReferenceSeed);
@@ -2096,7 +2165,7 @@ namespace RogueLikeGame.UI
             _livingShot = false;
             SetPlaybackSpeed(1);
             yield return capture("195-solo-repos");
-            bool shot = false, advance = false, contact = false, returning = false;
+            bool shot = false, advance = false, contact = false, returning = false, surround = false;
             float elapsed = 0, next = 0;
             int frame = 0, tick = 0;
             _overlapSince.Clear();
@@ -2128,9 +2197,17 @@ namespace RogueLikeGame.UI
                     yield return capture("195-solo-contact");
                     contact = true;
                 }
+                if (!surround && _living.Any(a => a.Connecting && a.Attack.Age >= a.Attack.Wind + .04f && a.Opponent != null &&
+                    _living.Any(c => c != a && c.Opponent == a.Opponent && c.Approach == 1)))
+                {
+                    yield return capture("197-encerclement");
+                    surround = true;
+                }
                 if (!returning && _ending >= PresentationMath.Settle + .25f)
                 {
-                    if (!_living.Any(a => a.Melee && a.Walking && a.Root.Offset.magnitude > 15))
+                    // Les survivants de ce R1 sont des tireurs (portée 2 ou 3).
+                    yield return null;
+                    if (!_living.Any(a => a.Walking && a.Root.Offset.magnitude > 15))
                         throw new InvalidOperationException("Retour absent");
                     yield return capture("193-retour");
                     returning = true;
@@ -2141,7 +2218,8 @@ namespace RogueLikeGame.UI
                     next += _previousSeconds / 16;
                 }
             }
-            if (!shot || !advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
+            yield return null;
+            if (!surround || !shot || !advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
                 _living.Any(a => a.Root.Offset.magnitude > 1))
                 throw new InvalidOperationException($"Combat vivant · avance {advance}, contact {contact}, retour {returning}, {elapsed}/{_previousSeconds}");
             File.WriteAllText(Path.Combine(_shotFolder, "193-duree.txt"), $"R1 x1 · {elapsed:F2} s / {_previousSeconds:F2} s");
@@ -2323,7 +2401,8 @@ namespace RogueLikeGame.UI
             yield return capture("195-duo-repos");
             _overlapSince.Clear();
             bool shot = false, advance = false, contact = false;
-            for (int i = 0; i < 2400 && (!contact || !shot); i++)
+            bool measured = false;
+            for (int i = 0; i < 2400 && (!contact || !shot || !measured); i++)
             {
                 if (TickCombat(1f / 60)) break;
                 if (!advance && MidStep())
@@ -2341,6 +2420,11 @@ namespace RogueLikeGame.UI
                     yield return capture("195-duo-contact");
                     contact = true;
                 }
+                if (!measured && _living.Any(a => a.Connecting && a.Opponent != null))
+                {
+                    yield return capture("197-duo");
+                    measured = true;
+                }
                 if (i % 6 != 5) continue;
                 yield return null;
                 yield return new WaitForEndOfFrame();
@@ -2349,6 +2433,7 @@ namespace RogueLikeGame.UI
                 yield return null;
             }
             if (!contact || !shot) throw new InvalidOperationException($"Duo · contact {contact}, tir {shot}");
+            if (!measured) throw new InvalidOperationException("Contact duo absent");
             yield return capture("193-duo");
             FinishReplay();
         }

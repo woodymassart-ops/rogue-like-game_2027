@@ -808,3 +808,9 @@ Pour l’intégration, inclure docs/design/combat-phase-2.md dans le commit. Le 
 798/798 EditMode hors Unity. 4 passages Windows réussis en 720p et 1080p, HUD PC et mobile simulé. 32 captures solo/duo au repos, en avance, au contact et au tir, plus placement, victoire et défaite. Aperçu dans Builds/verify196/apercu.png.
 
 #196 · Codex · relu par Claude · Fait (1.14.0)
+
+18/12 · codex/197-contact · Scripts/UI et Tests/EditMode. Contact sur les boîtes opaques des poses de portée 1 sur hexagones voisins, garde, partage de l’approche en duel, encerclement, recul, étincelle et micro-arrêt. Synchronisation sur les marqueurs release/burst, jauges et profondeur solidaires des sprites. Simulation, empreintes, réseau et équilibrage inchangés.
+
+799/799 EditMode hors Unity. Quatre parcours complets sur copie du lecteur Windows hors écran, sorties 0. Dans Builds/verify197/shots{1280,1920}[-mobileHud], voir 197-duel, 197-encerclement, 197-mort, 197-duo et 197-contact.txt. Sur les 28 mesures attaquant/cible, écart maximal 3,27 px, aucun chevauchement. Contrôle séparé des attaquants entre eux à 25 %. À revoir en mêlée dense à 4×. HUD mobile simulé, aucun appareil physique ni Relay distant testé.
+
+#197 · Codex · relu par Claude · Fait (1.15.0)

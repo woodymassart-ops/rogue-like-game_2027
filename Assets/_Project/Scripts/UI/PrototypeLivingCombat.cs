@@ -13,13 +13,19 @@ namespace RogueLikeGame.UI
             public CombatReplay.Piece Piece;
             public CombatActor Target;
             public RuneSlot Root;
-            public VisualElement Content, Charge;
+            public VisualElement Content, Charge, Gauge;
             public Vector2 Home, Pos, Goal;
             public bool Melee, Walking, Flash;
             public float HitAge = 10, DeathAge = 10, Force, NextFlash, StepTime;
             public Strike Attack;
             public (int hp, int max, int shield, int mana, int revision, string status, bool dead) Hud;
-            public float Direction => Piece.Side == CombatSide.Player ? 1 : -1;
+            public CombatActor Opponent;
+            public bool Placed;
+            public float Direction, Approach;
+            public Vector2 Push, Shift, Foot;
+            public Rect Shape;
+            public Rect Bounds => new Rect(Home + Root.Offset + Shape.position, Shape.size);
+            public bool Connecting => Attack?.Contact != null && Attack.Age >= Attack.Wind && Attack.Age < Attack.Wind + .06f;
         }
 
         private readonly Dictionary<int, CombatActor> _actors = new();
@@ -97,6 +103,11 @@ namespace RogueLikeGame.UI
 
         private void PresentGroup(int first)
         {
+            // Même à 4×, afficher la première image du coup avant la récupération.
+            foreach (var strike in _strikes)
+                if (strike.EventIndex >= first && strike.EventIndex < _replay.Cursor &&
+                    _actors.TryGetValue(strike.Caster, out var caster) && caster.Melee)
+                    strike.Age = strike.Wind;
             _audio.Replay(_session.Run.Combat, first, _replay, _speed);
             DrawFrame();
             if (_replay.Casting && _replay.CastSlot == SkillSlot.Ultimate &&
@@ -109,7 +120,8 @@ namespace RogueLikeGame.UI
                 if (!p.Hit && !p.Dying) continue;
                 bool ult = _replay.Caster >= 0 && _replay.CastSlot == SkillSlot.Ultimate;
                 float force = ult ? 7 : PresentationMath.ImpactForce(p.DamageTaken, p.Maximum, p.Critical, p.Dying);
-                if (force <= 0 || _reduced) continue;
+                if (_reduced) continue;
+                if (force <= 0 && (!_actors.TryGetValue(_replay.Caster, out var caster) || !caster.Melee)) continue;
                 _shakeForce = Mathf.Max(force, _shakeForce * Mathf.Clamp01(1 - _elapsed * 4));
                 _elapsed = 0;
                 if (_clock >= _nextStop || _freeze > 0)
@@ -134,14 +146,14 @@ namespace RogueLikeGame.UI
             {
                 a.HitAge += step;
                 a.DeathAge += step;
-                if (a.Attack != null && a.Attack.Age >= Mathf.Max(a.Attack.Clip?.Duration ?? 0, a.Attack.Wind + .28f))
+                if (a.Attack != null && a.Attack.PoseTime >= (a.Attack.Clip?.Duration ?? 0) && a.Attack.Age >= a.Attack.Wind + .28f)
                     a.Attack = null;
             }
             for (int i = _strikes.Count - 1; i >= 0; i--)
             {
                 var s = _strikes[i];
                 s.Age += step;
-                if (s.Age > Mathf.Max(s.Clip?.Duration ?? 0, s.Wind + .32f)) _strikes.RemoveAt(i);
+                if (s.PoseTime > (s.Clip?.Duration ?? 0) && s.Age > s.Wind + .32f) _strikes.RemoveAt(i);
             }
             if (_ending < 0)
             {
@@ -163,7 +175,6 @@ namespace RogueLikeGame.UI
             float force = _options.Shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * _shakeForce : 0;
             _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
                 Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
-            _fx.MarkDirtyRepaint();
             return _ending >= PresentationMath.Settle + PresentationMath.Return;
         }
 
@@ -206,7 +217,7 @@ namespace RogueLikeGame.UI
                     var home = cell.BoardFeet;
                     actor = new CombatActor { Piece = p, Root = cell, Content = content, Home = home,
                         Pos = _actors.TryGetValue(p.Id, out var prior) ? prior.Pos : _continuous ? HexFeet(p.Hex) : home,
-                        Melee = StrikeStyle.IsMeleeFighter(p.Unit) };
+                        Direction = p.Side == CombatSide.Player ? 1 : -1, Melee = p.Unit.Range == 1 };
                     slot.Actor = _actors[p.Id] = actor;
                     var info = _session.Run.Combat.Units[p.Id];
                     var bearer = Bearer(info);
@@ -230,12 +241,19 @@ namespace RogueLikeGame.UI
                     if (actor.Charge != null) DrawGauges(actor.Content, cell, p);
                     actor.Hud = hud;
                     actor.Charge = actor.Content.Q(className: "chargeFill");
+                    actor.Gauge = actor.Content.Q(className: "overhead");
                 }
                 if (!p.Dead) _living.Add(actor);
                 if (p.Dying) actor.DeathAge = 0;
                 if (p.Hit)
                 {
                     actor.HitAge = 0;
+                    actor.Push = Vector2.left * actor.Direction;
+                    if (_actors.TryGetValue(_replay.Caster, out var source) && source != actor)
+                    {
+                        actor.Push = (actor.Pos - source.Pos).normalized;
+                        if (p.Dying) actor.Direction = Mathf.Sign(-actor.Push.x);
+                    }
                     actor.Force = PresentationMath.ImpactForce(p.DamageTaken, p.Maximum, p.Critical, p.Dying);
                     actor.Flash = !_reduced && _clock >= actor.NextFlash;
                     if (actor.Flash) actor.NextFlash = _clock + .34f * _speed;
@@ -268,6 +286,22 @@ namespace RogueLikeGame.UI
             bool returning = _ending >= PresentationMath.Settle;
             foreach (var a in _living)
             {
+                var strike = a.Attack;
+                if (a.Melee && strike != null && strike.Contact == null && strike.Kind != StrikeKind.Support)
+                    foreach (int id in strike.Targets)
+                        if (_actors.TryGetValue(id, out var b) && b.Piece.Side != a.Piece.Side &&
+                            a.Piece.Hex.Distance(b.Piece.Hex) == 1)
+                        {
+                            strike.Contact = b;
+                            strike.Kind = StrikeKind.Melee;
+                            break;
+                        }
+                var facing = strike?.Contact ?? a.Target;
+                a.Opponent = !returning && a.Melee && facing != null && (!facing.Piece.Dead || a.Connecting) &&
+                    a.Piece.Hex.Distance(facing.Piece.Hex) == 1 ? facing : null;
+                if (facing != null) a.Direction = Mathf.Sign(facing.Goal.x - a.Goal.x);
+                a.Approach = a.Connecting && a.Opponent != null ? 1 :
+                    Mathf.MoveTowards(a.Approach, a.Opponent == null ? 0 : 1, step / .24f);
                 Vector2 goal = returning ? a.Home : _ending >= 0 ? a.Pos : a.Goal;
                 float distance = Vector2.Distance(a.Pos, goal);
                 float left = returning ? PresentationMath.Return + PresentationMath.Settle - _ending :
@@ -284,7 +318,6 @@ namespace RogueLikeGame.UI
             }
             for (int i = _footDust.Count - 1; i >= 0; i--)
                 if (_clock - _footDust[i].born > .26f) _footDust.RemoveAt(i);
-            bool depthChanged = false;
             foreach (var slot in _slots)
             {
                 var a = slot.Actor;
@@ -301,12 +334,8 @@ namespace RogueLikeGame.UI
                 }
                 float charge = a.Piece.Active("ui.status.stunned", _replay.Time) ? 0 : _replay.ActionCharge(a.Piece.Id, _instant);
                 a.Charge.style.width = Length.Percent(100 * charge);
-                var lunge = StrikeOffset(a.Attack, a.Attack?.Age ?? 0);
-                var offset = a.Pos - a.Home + lunge - Vector2.right * (a.Direction *
-                    PresentationMath.Knockback(a.HitAge, a.Force, _reduced));
-                depthChanged |= Mathf.Round(a.Root.Offset.y) != Mathf.Round(offset.y);
-                a.Root.Offset = offset;
-                a.Root.style.translate = new Translate(Mathf.Round(offset.x), Mathf.Round(offset.y));
+                var lunge = a.Opponent == null && a.Attack?.Contact == null ? StrikeOffset(a.Attack, a.Attack?.Age ?? 0) : default;
+                a.Foot = a.Pos + lunge + a.Push * PresentationMath.Knockback(a.HitAge, a.Force, _reduced);
                 bool marked = false;
                 foreach (var s in _strikes)
                     if (s.Age >= 0 && s.Age < s.Wind && s.Slot is SkillSlot.Ultimate or SkillSlot.Periodic &&
@@ -315,7 +344,110 @@ namespace RogueLikeGame.UI
                 a.Root.EnableInClassList("castSource", a.Attack != null && a.Attack.Age < a.Attack.Wind &&
                     a.Attack.Slot is SkillSlot.Ultimate or SkillSlot.Periodic);
             }
-            if (depthChanged && _living.Count > 1) _allyCamp.Sort(Depth);
+        }
+
+        private static Vector2 ContactPoint(Rect a, Rect b)
+        {
+            var low = Vector2.Max(a.min, b.min);
+            var high = Vector2.Min(a.max, b.max);
+            return (low + high) * .5f;
+        }
+
+        // Après échantillonnage des portraits, dans le repère du plateau.
+        // On résout les duels avant leurs flancs pour que les renforts visent
+        // la position déplacée. Les pieds logiques ne quittent jamais leur hexagone.
+        private void PlaceMelee()
+        {
+            foreach (var a in _living)
+            {
+                a.Placed = false;
+                if (a.Opponent != null || a.Approach == 0) a.Shift = default;
+            }
+            foreach (var a in _living) Place(a);
+
+            void Place(CombatActor a)
+            {
+                if (a.Placed) return;
+                a.Placed = true;
+                var b = a.Opponent;
+                if (b == null || a.Shape.width <= 0 || b.Shape.width <= 0) return;
+                bool duel = !b.Piece.Dead && b.Opponent == a;
+                if (duel) b.Placed = true;
+                else if (!b.Piece.Dead) Place(b);
+
+                var axis = a.Goal - b.Goal;
+                var span = (a.Shape.size + b.Shape.size) * .5f;
+                bool impact = a.Connecting || duel && b.Connecting;
+                float guard = _reduced ? 0 : Mathf.Sin(_clock * 5 + a.Piece.Id);
+                float gap = impact ? 2 : 2.5f + guard;
+                var separation = new Vector2(Mathf.Sign(axis.x) * (span.x + gap), 0);
+                // Trois voisins possibles par côté. À deux, décaler les deux
+                // gardes pour laisser la jauge du bas entre les silhouettes.
+                int above = 0, below = 0;
+                float arrival = 0;
+                foreach (var c in _living)
+                {
+                    if (c == a || c.Opponent != b || Mathf.Sign(c.Goal.x - b.Goal.x) != Mathf.Sign(axis.x)) continue;
+                    arrival = Mathf.SmoothStep(0, 1, c.Approach);
+                    if (c.Goal.y < a.Goal.y) above++;
+                    else below++;
+                }
+                if (above + below == 1)
+                    separation.y = Mathf.Lerp(Mathf.Clamp(axis.y, -span.y * .55f, span.y * .55f),
+                        (above - below) * Mathf.Min(span.y * .85f, a.Shape.height * .5f + 16), arrival);
+                else if (axis.y != 0)
+                {
+                    bool flank = above + below == 2;
+                    separation.y = Mathf.Sign(axis.y) * (flank ? span.y + gap : span.y * .55f);
+                    if (flank) separation.x = Mathf.Sign(axis.x) * span.x * .72f;
+                }
+                var center = b.Piece.Dead ? b.Bounds.center : b.Foot + b.Shift + b.Shape.center;
+                var delta = center + separation - a.Foot - a.Shape.center;
+                float weight = impact ? 1 : Mathf.SmoothStep(0, 1, a.Approach);
+                if (duel)
+                {
+                    // Transfert progressif du poids vers l'attaquant.
+                    static float Lead(CombatActor actor) => actor.Attack?.Contact == null ? 0 :
+                        Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(actor.Attack.Age - actor.Attack.Wind) / .2f);
+                    float share = .5f + .22f * (Lead(b) - Lead(a));
+                    b.Shift = -delta * (share * weight);
+                    delta *= 1 - share;
+                }
+                a.Shift = delta * weight;
+            }
+            bool depthChanged = false;
+            foreach (var a in _living)
+            {
+                var foot = a.Foot + (a.Opponent == null ? a.Shift * a.Approach : a.Shift);
+                foot.x = Mathf.Clamp(foot.x, 8 - a.Shape.xMin, 1272 - a.Shape.xMax);
+                foot.y = Mathf.Clamp(foot.y, 100 - a.Shape.yMin, 650 - a.Shape.yMax);
+                var offset = foot - a.Home;
+                depthChanged |= a.Root.Offset.y != offset.y;
+                a.Root.Offset = offset;
+                a.Root.style.translate = new Translate(offset.x, offset.y);
+            }
+            foreach (var a in _living)
+            {
+                // Une jauge au-dessus d'un assaillant en contrebas peut masquer
+                // sa cible. La glisser sur le côté en gardant son propre ancrage.
+                var body = a.Bounds;
+                float center = a.Home.x + a.Root.Offset.x - a.Root.LocalFeet.x + a.Gauge.style.left.value.value + 28;
+                float left = center, right = center;
+                foreach (var b in _living)
+                {
+                    if (a == b) continue;
+                    var other = b.Bounds;
+                    if (other.yMax < body.yMin - 30 || other.yMin >= body.yMin - 4) continue;
+                    if (other.xMin >= center + 28 || other.xMax <= center - 28) continue;
+                    left = Mathf.Min(left, other.xMin - 30);
+                    right = Mathf.Max(right, other.xMax + 30);
+                }
+                float x = center - left < right - center ? left : right;
+                x = Mathf.Clamp(x, body.xMin - 20, body.xMax + 20);
+                a.Gauge.style.translate = new Translate(x - center, Length.Percent(-100));
+            }
+            if (depthChanged) _allyCamp.Sort(Depth);
+            _fx.MarkDirtyRepaint();
         }
 
         private static int Depth(VisualElement left, VisualElement right)

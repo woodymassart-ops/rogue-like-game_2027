@@ -108,6 +108,14 @@ namespace RogueLikeGame.UI
         public static float WalkLift(float time, bool reduced) =>
             reduced ? 0 : 4 * (float)Math.Abs(Math.Sin(time * 16));
 
+        // La pose de contact commence au marqueur de la planche, même si le pas
+        // de lecture franchit l'échéance de plusieurs millisecondes.
+        public static float StrikeTime(float age, float wind, float marker, float duration)
+        {
+            if (marker <= 0 || marker >= duration) return age;
+            return age < wind ? age * marker / wind : marker + (age - wind);
+        }
+
         public static float Knockback(float age, float force, bool reduced)
         {
             float t = Math.Max(0, 1 - age / .22f);

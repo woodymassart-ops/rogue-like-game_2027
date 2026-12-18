@@ -301,10 +301,10 @@ namespace RogueLikeGame.UI
                     hit = actor.HitAge < (clips?.hit?.Duration ?? .22f);
                     attack = gesture != null;
                     ultimate = attack && gesture.Slot == Gameplay.Combat.SkillSlot.Ultimate;
-                    flash = actor.Flash && actor.HitAge < .06f;
+                    flash = actor.Flash && actor.HitAge < .02f && !actor.Connecting;
                     if (clips == null && attack) special = StrikePose(id, ultimate);
                     bool lookLeft = actor.Walking && _ending >= PresentationMath.Settle ?
-                        actor.Home.x < actor.Pos.x : actor.Target != null ? actor.Target.Pos.x < actor.Pos.x : enemy;
+                        actor.Home.x < actor.Pos.x : actor.Direction < 0;
                     facing = lookLeft != leftFacing ? -1 : 1;
                     if (clips != null) image.style.scale = new Scale(new Vector3(facing, 1, 1));
                 }
@@ -324,17 +324,20 @@ namespace RogueLikeGame.UI
                         Mathf.Round(Mathf.Sin(sale * 85) * (_reduced ? 1 : 4)) / _pixels : 0, 0, 0);
                 // Élan : anticipation (pose de repos ou pose dessinée), puis frappe (pose 3) à partir de 0,3 s.
                 int pose = dying || (hit && age < .12f) ? 4 : (castingUlt ? gestureAge >= release : attack && age >= .3f) ? 3 : IdleCycle[tick % IdleCycle.Length];
-                var texture = attack && special != null && pose != 4 ? special.texture : frames[pose].texture;
+                if (actor?.Connecting == true && !dying) pose = 3;
+                var texture = attack && special != null && pose != 4 && (gesture?.Contact == null || actor.Connecting)
+                    ? special.texture : frames[pose].texture;
                 if (clips != null)
                 {
                     float idleTime = now + (seed >> 16) / 65536f * clips.idle.Duration;
                     var motion = gesture != null && gesture.Caster == piece?.Id ? gesture.Clip : null;
                     // Une riposte simultanée conserve son impact. Le recul reste indépendant.
-                    bool striking = motion != null && gestureAge < motion.Duration;
+                    float poseTime = actor == null ? gestureAge : gesture?.PoseTime ?? 0;
+                    bool striking = motion != null && poseTime < motion.Duration;
                     texture = dying && clips.death != null ? clips.death.Sample(age) :
-                        hit && clips.hit != null && age < clips.hit.Duration && (!striking || gestureAge > gesture.Wind + .06f)
+                        hit && clips.hit != null && age < clips.hit.Duration && (!striking || Mathf.Abs(gestureAge - gesture.Wind) > .06f)
                             ? clips.hit.Sample(age) :
-                        striking ? motion.Sample(gestureAge) :
+                        striking ? motion.Sample(poseTime) :
                         actor?.Walking == true && walk != null ? walk.Sample(now) : clips.idle.Sample(idleTime);
                 }
                 else if (castingUlt && gesture.Kind == StrikeKind.Support)
@@ -467,7 +470,7 @@ namespace RogueLikeGame.UI
                     lift = (tick % 6 == 2 ? 2 : tick % 6 == 1 ? 1 : 0) * scale;
                 if (actor != null)
                 {
-                    bool walking = actor.Walking && walk == null && !dying && !attack;
+                    bool walking = actor.Walking && walk == null && !dying && !attack && !hit;
                     float bob = walking ? PresentationMath.WalkLift(_clock + phase, _reduced) : 0;
                     lift += Mathf.RoundToInt(bob * _pixels);
                     box.style.rotate = new Rotate(Angle.Degrees(actor.Direction *
@@ -492,6 +495,16 @@ namespace RogueLikeGame.UI
 #endif
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
                 SetBase(image, left / _pixels, bottom / _pixels);
+                if (actor != null)
+                {
+                    var opaque = Silhouette(texture);
+                    float px = fit * scale / _pixels;
+                    float pivot = clips == null ? texture.width * .5f : data.anchor[0];
+                    var stretch = image.style.scale.value.value;
+                    float x = (facing > 0 ? opaque.xMin - pivot : pivot - opaque.xMax) * Mathf.Abs(stretch.x);
+                    actor.Shape = new Rect(x * px, -((opaque.yMax - feet) * stretch.y + (float)lift / scale) * px,
+                        opaque.width * Mathf.Abs(stretch.x) * px, opaque.height * stretch.y * px);
+                }
                 if (gauges != null && boardSlot != null && !dying)
                 {
                     var r = Silhouette(texture);
