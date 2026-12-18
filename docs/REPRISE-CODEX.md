@@ -8,10 +8,12 @@ Mis à jour le 18/12 vers 17 h 30. Directeur créatif : Woody (toujours en fran�
 - Lancer Codex : `codex exec -c 'windows.sandbox="unelevated"' -s workspace-write -` (sinon aucune commande ne passe).
 - Build : `./build.ps1 -Version X` puis autoshots 720p/1080p ; les tests marqués Unity (icônes, assets) ne tournent qu'au build.
 
-## Prochains lots
-1. Livrer 1.03 (#183).
-2. Légendaires suivants par paquets de 3 (docs/design/roster-legendaires-epiques.md : Mère Braisière, Virecric, Mèchambre, Sourdent, L'Enversière), puis 9 épiques. Concept validé par Woody avant tout dessin ; pipeline : master magenta (route_media codex-cli) → to_sprite → planche d'animation → decouper_animations.py.
-3. Synergies et terrain visibles en combat, boss à phases, problèmes tactiques, écart duo spécialiste (49 %), défis facultatifs, ennemis restants à animer.
+## Prochains lots (mis à jour le 18/12 au soir)
+1. **1.11** — #192 (taille d'Aurun, barres de vie au-dessus des têtes, altérations sur le flanc, emprise des ennemis) puis #194 (coop : événement sans choix, « Retour au menu » seul). Briefs dans le scratchpad de Claude ; Codex tourne sur `codex/192-194`.
+2. **1.12** — #193 combat vivant : lecture en temps continu (toutes les unités agissent en même temps, façon TFT), mêlées qui marchent vers leur cible, animations d'attaque/hit/mort sur chaque unité, chocs. Présentation seulement : simulation, coop et équilibrage inchangés. Phase 2 éventuelle : déplacements réels dans les règles.
+3. Animations manquantes (liste produite par #193) et cycles de marche, par paquets.
+4. Épiques du JDR restants : Estald Colmund, le Troll lanceur de vache, l'Ours de flamme (concept validé : docs/sources/art/epiques-jdr-concept.png).
+5. **Héros Aldo Cinano, le Désaccordé** (barde au violon, masque vénitien noir et rouge, balafre joue gauche) — fiche fournie par Woody le 18/12 (PDF dans ses Téléchargements, non copié). Woody d'accord pour le faire après le combat vivant. Retirer « Sigil » (D&D). À confirmer : à qui appartient le personnage (accord du joueur) ; planche de concept à faire valider avant tout dessin.
 
 ## En attente de Woody
 Retours de jeu (lisibilité, retenue d'Ultime, difficulté, son), coop en ligne 2 PC (protocole 15), playtest externe, nom du studio.

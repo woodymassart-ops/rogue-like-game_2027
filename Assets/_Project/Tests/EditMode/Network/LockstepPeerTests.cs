@@ -236,9 +236,177 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.AreEqual(7, RunEngine.RecruitCapacity(1, 6));
         }
 
+        [Test]
+        public void EveryEncounterHasAPlayableExitForSoloHostAndGuest()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            _engine = PrototypeManor.CreateEngine(db, 22,
+                new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1));
+            for (ulong seed = 1; seed <= 32; seed++)
+            for (int n = 1; n <= RunEngine.EncounterCount + 1; n++)
+            {
+                string context = $"Graine {seed}, rencontre {n}";
+                void Setup(RunState state)
+                {
+                    state.Events.Pending = n;
+                    if (n == 9) state.Events.Chess = 1 + (int)(seed % 2);
+                    if (n == 17) state.Events.Promise = 1 + (int)(seed % 2);
+                    if (n == 18) state.Events.Loans = (int)(seed % (1UL << state.Players.Length));
+                    state.Events.Relics = (int)(seed % 3);
+                    if (seed % 3 == 0)
+                        foreach (var oath in state.Oaths) oath.Progress = oath.Target;
+                    state.Veil = seed % 2 == 0 ? 1 : 10;
+                    foreach (var p in state.Players) p.Lueurs = seed % 2 == 0 ? 0 : 20;
+                    if (seed % 5 == 0) state.Players[0].Lueurs = 0;
+                }
+                int Pick(RunState state, int seat)
+                {
+                    Assert.AreEqual(Visit.Mystery, VisitFlow.Next(state, RoomKind.Mystery, seat, true), context);
+                    var options = Enumerable.Range(1, RunEngine.ChoiceCount(n))
+                        .Where(c => _engine.Blocked(state, seat, c) == null).ToArray();
+                    if (options.Length > 0) return options[(int)(seed % (ulong)options.Length)];
+                    Assert.IsNull(_engine.Blocked(state, seat, 0), context);
+                    return 0;
+                }
+                var solo = _engine.Create(seed);
+                Setup(solo);
+                var result = _engine.Apply(solo, Command.Mystery(solo.Round, Pick(solo, 0)));
+                Assert.IsTrue(result.Success, context + result.Error);
+                Assert.Zero(solo.Events.Pending, context);
+
+                var duo = Start(seed);
+                duo.Pump();
+                Setup(duo.Host);
+                Setup(duo.Guest);
+                int host = Pick(duo.Host, 0), guest = Pick(duo.Guest, 1);
+                void VoteBoth(int a, int b)
+                {
+                    void Guest() => duo.GuestPeer.Submit(Command.Vote(1, duo.Guest, b));
+                    void Host() => Assert.IsTrue(duo.HostPeer.Submit(Command.Vote(0, duo.Host, a)).Success, context);
+                    if (seed % 2 == 0) Guest(); else Host();
+                    duo.Pump();
+                    Assert.AreEqual(seed % 2 == 0 ? 2 : 1, duo.Host.Events.Voter, context);
+                    Assert.AreEqual(duo.Host.Events.Voter, duo.Guest.Events.Voter, context);
+                    Assert.AreEqual(n, duo.Guest.Events.Pending, context);
+                    if (seed % 2 == 0) Host(); else Guest();
+                    duo.Pump();
+                    Assert.Zero(duo.Host.Events.Voter, context);
+                    Assert.IsEmpty(duo.Desyncs, context);
+                }
+                VoteBoth(host, guest);
+                if (duo.Host.Events.Pending != 0)
+                {
+                    Assert.IsEmpty(duo.Host.Events.Choices, context);
+                    VoteBoth(0, 0);
+                }
+                Assert.Zero(duo.Host.Events.Pending, context);
+                Assert.Zero(duo.Guest.Events.Pending, context);
+                Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(duo.Guest), context);
+            }
+        }
+
+        [Test]
+        public void IncompatibleSleepVotesCanBeRetriedWithoutLosingEitherSeat()
+        {
+            var duo = Start(194);
+            duo.Pump();
+            duo.Host.Events.Pending = duo.Guest.Events.Pending = 5;
+            duo.GuestPeer.Submit(Command.Vote(1, duo.Guest, 1));
+            duo.HostPeer.Submit(Command.Vote(0, duo.Host, 1));
+            duo.Pump();
+            Assert.AreEqual(5, duo.Host.Events.Pending);
+            Assert.IsEmpty(duo.Guest.Events.Choices);
+            duo.GuestPeer.Submit(Command.Vote(1, duo.Guest, 1));
+            duo.Pump();
+            duo.HostPeer.Submit(Command.Vote(0, duo.Host, 0));
+            duo.Pump();
+            Assert.Zero(duo.Guest.Events.Pending);
+            Assert.AreEqual(1, duo.Host.Events.Choices.Single().Second);
+            Assert.Zero(duo.Guest.Events.Choices.Single().First);
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [Test]
+        public void DelayedGuestVoteSurvivesReconnectAndCanBeChanged()
+        {
+            var duo = Start(194);
+            duo.Pump();
+            duo.Host.Events.Pending = duo.Guest.Events.Pending = 5;
+            duo.HostScreen = false;
+            duo.GuestPeer.Submit(Command.Vote(1, duo.Guest, 1));
+            duo.Pump();
+            Assert.IsEmpty(duo.HostPeer.Log);
+            duo.HostScreen = true;
+            duo.GuestScreen = false;
+            duo.Pump();
+            Assert.AreEqual(2, duo.Host.Events.Voter);
+            Assert.IsEmpty(duo.GuestPeer.Log);
+            duo.GuestLink.Close();
+            duo.Pump();
+            var link = duo.HostLink.Reconnect();
+            var copy = new SoloRun(_engine, 194, null, 2) { Seat = 1 };
+            copy.State.Events.Pending = 5;
+            duo.GuestPeer = copy.Link = new LockstepPeer(false, link, "v", copy.State.CatalogFingerprint, 0,
+                copy.Apply, checksum: () => LockstepPeer.Checksum(copy.State));
+            copy.Link.Welcomed += (_, log) =>
+            {
+                Assert.IsNull(copy.CatchUp(log));
+                copy.Link.Resume(log.Count);
+            };
+            duo.Pump();
+            Assert.AreEqual(2, copy.State.Events.Voter);
+            Assert.AreEqual(1, copy.State.Events.Vote);
+            copy.Send(Command.Vote(1, copy.State, 0));
+            duo.Pump();
+            duo.HostPeer.Submit(Command.Vote(0, duo.Host, 1));
+            duo.Pump();
+            Assert.Zero(copy.State.Events.Pending);
+            Assert.AreEqual(0, copy.State.Events.Choices.Single().Second);
+            Assert.AreEqual(LockstepPeer.Checksum(duo.Host), LockstepPeer.Checksum(copy.State));
+        }
+
+        [Test]
+        public void ObservationReopensBothVotesAndStaleEncounterIsRejected()
+        {
+            var duo = Start(194);
+            duo.Pump();
+            duo.Host.Events.Pending = duo.Guest.Events.Pending = 28;
+            var stale = Command.Vote(0, duo.Host, 1);
+            stale.Encounter = 27;
+            Assert.IsFalse(duo.HostPeer.Submit(stale).Success);
+            duo.HostPeer.Submit(Command.Vote(0, duo.Host, 1));
+            duo.Pump();
+            int before = duo.Guest.Players[1].Lueurs;
+            duo.GuestPeer.Submit(Command.Observe(1, duo.Guest.Round));
+            duo.Pump();
+            Assert.AreEqual(before - 1, duo.Guest.Players[1].Lueurs);
+            Assert.AreEqual(2, duo.Host.Events.Observer);
+            Assert.Zero(duo.Guest.Events.Voter);
+            duo.HostPeer.Submit(Command.Vote(0, duo.Host, 3));
+            duo.GuestPeer.Submit(Command.Vote(1, duo.Guest, 3));
+            duo.Pump();
+            Assert.Zero(duo.Host.Events.Pending);
+            Assert.AreEqual(3, duo.Guest.Events.Choices.Single().First);
+            Assert.IsEmpty(duo.Desyncs);
+        }
+
+        [TestCase(158, true)]
+        [TestCase(159, false)]
+        public void MismatchedWelcomeIsRefusedBeforeReplay(int seed, bool sameCatalog)
+        {
+            var (_, link) = MemoryLink.Pair();
+            var peer = new LockstepPeer(false, link, "v", "", 0, _ => default);
+            link.Inject($"WELCOME|{seed}|" + JsonUtility.ToJson(new Wrapper
+                { Encounters = sameCatalog ? LockstepPeer.EncounterHash : "old" }));
+            peer.Pump();
+            Assert.IsNotNull(peer.Refusal);
+            Assert.IsFalse(peer.Joined);
+        }
+
         private sealed class Duo
         {
             public RunState Host, Guest;
+            public bool HostScreen = true, GuestScreen = true;
             public LockstepPeer HostPeer, GuestPeer;
             public MemoryLink HostLink, GuestLink;
             public readonly List<string> Desyncs = new List<string>();
@@ -254,14 +422,14 @@ namespace RogueLikeGame.Tests.EditMode.Network
             (duo.HostLink, duo.GuestLink) = MemoryLink.Pair();
             duo.Host = _engine.Create(seed, 2, relicPool: relicPool);
             duo.HostPeer = new LockstepPeer(true, duo.HostLink, "v", duo.Host.CatalogFingerprint, seed,
-                c => _engine.Apply(duo.Host, c, online: true), null, () => LockstepPeer.Checksum(duo.Host));
+                c => _engine.Apply(duo.Host, c, online: true), () => duo.HostScreen, () => LockstepPeer.Checksum(duo.Host));
             duo.GuestPeer = new LockstepPeer(false, duo.GuestLink, guestVersion, duo.Host.CatalogFingerprint, 0,
                 c =>
                 {
                     var r = _engine.Apply(duo.Guest, c, online: true);
                     guestDrift?.Invoke(duo.Guest);
                     return r;
-                }, null, () => LockstepPeer.Checksum(duo.Guest));
+                }, () => duo.GuestScreen, () => LockstepPeer.Checksum(duo.Guest));
             duo.GuestPeer.Welcomed += (s, log) =>
             {
                 duo.Guest = _engine.Create(s, 2, relicPool: relicPool);
@@ -466,7 +634,8 @@ namespace RogueLikeGame.Tests.EditMode.Network
 
             var command = Command.Ready(0, 1);
             command.ExpectedUnitId = new string('é', 1500);
-            string welcome = "WELCOME|159|" + JsonUtility.ToJson(new Wrapper { Commands = new[] { command } });
+            string welcome = "WELCOME|159|" + JsonUtility.ToJson(new Wrapper
+                { Catalog = _engine.Create(159, 2).CatalogFingerprint, Commands = new[] { command } });
             buffers.Send(welcome);
             while (buffers.Next != null)
             {
@@ -519,7 +688,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
             RunState guestState = null;
             var peer = new LockstepPeer(false, guest, "v", state.CatalogFingerprint, 0, c => _engine.Apply(guestState, c));
             peer.Welcomed += (s, log) => { guestState = _engine.Create(s, 2); peer.Resume(0); };
-            guest.Inject("WELCOME|77|" + JsonUtility.ToJson(new Wrapper()));
+            guest.Inject("WELCOME|77|" + JsonUtility.ToJson(new Wrapper { Seed = 77, Catalog = state.CatalogFingerprint }));
             peer.Pump();
             Assert.IsNotNull(guestState);
 
@@ -542,6 +711,8 @@ namespace RogueLikeGame.Tests.EditMode.Network
         private sealed class Wrapper
         {
             public int ProtocolVersion = LockstepPeer.Protocol;
+            public ulong Seed = 159;
+            public string Catalog = "", Encounters = LockstepPeer.EncounterHash;
             public string Version = "v";
             public HeroTree GuestTree = new HeroTree { Hero = 1 };
             public Command[] Commands = new Command[0];

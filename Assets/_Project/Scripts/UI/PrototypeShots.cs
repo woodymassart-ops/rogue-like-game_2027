@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using RogueLikeGame.Gameplay.Combat;
 using RogueLikeGame.Gameplay.Run;
+using RogueLikeGame.Network;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -181,25 +182,14 @@ namespace RogueLikeGame.UI
                 var piece = (CombatReplay.Piece)bar.userData;
                 var tracks = bar.Query(className: "pip").ToList();
                 CheckZones(tracks.ToArray());
-                var labels = bar.Query<Label>().ToList();
+                var effects = bar.parent.Q(className: "flankEffects");
+                var labels = bar.Query<Label>().ToList().Concat(effects.Query<Label>().ToList()).ToList();
                 CheckZones(labels.ToArray());
                 if (labels.Any(l => l.isElided)) throw new InvalidOperationException("Compteur tronqué · " + piece.Unit.Name);
-                if (tracks.Count != 1 + (piece.Shield > 0 ? 1 : 0) + (piece.Unit.MaxMana > 0 ? 1 : 0) ||
-                    tracks[0].worldBound.height < 7 || bar.Query(className: "effectChip").ToList().Count > 2)
-                    throw new InvalidOperationException("Jauges ou effets invalides · " + piece.Unit.Name);
-                if (name is "174-solo" or "174-duo" or "175-duo" or "175-solo")
-                {
-                    var image = bar.parent.Q<Image>(className: "unitSprite");
-                    if (!(image?.image is Texture2D texture)) throw new InvalidOperationException("Silhouette absente");
-                    var bounds = Silhouette(texture);
-                    var rect = image.LocalToWorld(new Rect(bounds.x * image.contentRect.width / texture.width,
-                        (texture.height - bounds.yMax) * image.contentRect.height / texture.height,
-                        bounds.width * image.contentRect.width / texture.width, bounds.height * image.contentRect.height / texture.height));
-                    float gap = Mathf.Max(rect.xMin - bar.worldBound.xMax, bar.worldBound.xMin - rect.xMax);
-                    if (gap > 16 * _pixels || bar.worldBound.center.y < rect.yMin || bar.worldBound.center.y > rect.yMax) throw new InvalidOperationException($"Jauge éloignée · {piece.Unit.Name} {gap}");
-                    if (rect.width <= 0 || rect.height <= 0 || bars.Any(b => b.worldBound.Overlaps(rect)))
-                        throw new InvalidOperationException($"Jauge sur {piece.Unit.Name} · {rect}");
-                }
+                if (tracks.Count != 1 + (piece.Unit.MaxMana > 0 ? 1 : 0) ||
+                    (piece.Shield > 0) != (effects.Q(className: "shieldChip")?.Q<Image>() != null) ||
+                    tracks[0].worldBound.height < 7 || effects.Query(className: "effectChip").ToList().Count > 2)
+                    throw new InvalidOperationException($"Jauges ou effets invalides · {piece.Unit.Name} · {tracks.Count} pistes, hauteur {tracks[0].worldBound.height}, bouclier {piece.Shield}");
             }
             if (name == "174-inspection")
             {
@@ -221,9 +211,37 @@ namespace RogueLikeGame.UI
                 throw new InvalidOperationException("Application et déclenchement ambigus dans le journal");
             if (name == "174-mana-statuts" && (_stage.Q(className: "manaFull") == null ||
                 _stage.Q(className: "manaBlocked")?.parent.Q<Label>(className: "moreEffects")?.text != "+1" ||
-                _stage.Q(className: "ward") == null || _stage.Q(className: "criticalHp") == null ||
+                _stage.Q<Label>(className: "shieldCount")?.text != "15" || _stage.Q(className: "criticalHp") == null ||
                 !_stage.Query<Label>(className: "effectCount").ToList().Any(l => l.text == "3 ch.")))
                 throw new InvalidOperationException("Mana, bouclier ou compteurs absents");
+        }
+
+        private Rect VisibleSprite(Image image)
+        {
+            if (!(image?.image is Texture2D texture)) throw new InvalidOperationException("Silhouette absente");
+            if (!texture.isReadable) texture = _masks.First(pair => pair.Value == texture).Key;
+            var r = Silhouette(texture);
+            float x = image.contentRect.width / texture.width, y = image.contentRect.height / texture.height;
+            return image.LocalToWorld(new Rect(r.x * x, (texture.height - r.yMax) * y, r.width * x, r.height * y));
+        }
+
+        private void CheckHeadAndFlank(VisualElement bar, VisualElement effects, CombatReplay.Piece piece,
+            VisualElement[] bars, bool resting)
+        {
+            var rect = VisibleSprite(bar.parent.Q<Image>(className: "unitSprite"));
+            var gauge = bar.worldBound;
+            if (gauge.width <= 0 || gauge.height <= 0 || gauge.yMax > rect.yMin + 1 || rect.yMin - gauge.yMax > 12 ||
+                gauge.xMax < rect.xMin || gauge.xMin > rect.xMax)
+                throw new InvalidOperationException($"Jauge hors tête · {piece.Unit.Id} {gauge} {rect}");
+            if (resting && bars.FirstOrDefault(b => b != bar && b.worldBound.Overlaps(rect)) is VisualElement other)
+                throw new InvalidOperationException($"Jauge {other.worldBound} sur le rang précédent · {piece.Unit.Id} {rect}");
+            foreach (var chip in effects.Children())
+            {
+                var r = chip.worldBound;
+                float gap = piece.Side == CombatSide.Enemy ? r.xMin - rect.xMax : rect.xMin - r.xMax;
+                if (r.width <= 0 || r.height <= 0 || gap < -1 || gap > 20 || r.center.y < rect.yMin || r.center.y > rect.yMax || gauge.Overlaps(r))
+                    throw new InvalidOperationException($"Effet hors flanc · {piece.Unit.Id} {r} {rect}");
+            }
         }
 
         private void CheckRestingUnits(bool duo = false)
@@ -311,7 +329,7 @@ namespace RogueLikeGame.UI
             {
                 if (element == _foreground || element == _terrainIcons || element.ClassListContains("terrainBand") ||
                     element.ClassListContains("unitSprite") || element.ClassListContains("unitOutline") ||
-                    element.ClassListContains("overhead") ||
+                    element.ClassListContains("overhead") || element.ClassListContains("flankEffects") ||
                     element.ClassListContains("enemyRestIcons")) return;
                 var style = element.resolvedStyle;
                 if (style.display == DisplayStyle.None || style.opacity <= 0) return;
@@ -333,6 +351,20 @@ namespace RogueLikeGame.UI
                 : _replay.Pieces.Where(p => !p.Dead || p.Dying).Select(p => (p.Side, p.Row, p.Column)).Distinct().Count();
             if (sprites.Count != expected)
                 throw new InvalidOperationException($"{shot} · {sprites.Count}/{expected} unités");
+
+            if (!_preparingBoard)
+            {
+                var bars = _stage.Query(className: "overhead").ToList();
+                if (bars.Count != sprites.Count) throw new InvalidOperationException($"{shot} · Jauge manquante");
+                bool resting = shot is "174-solo" or "174-duo" or "175-duo" or "175-solo" or "183-combat" or "184-combat-duo";
+                var visible = bars.Where(b => b.resolvedStyle.display != DisplayStyle.None).ToArray();
+                foreach (var bar in bars)
+                {
+                    var piece = (CombatReplay.Piece)bar.userData;
+                    if (piece.Dying) continue;
+                    CheckHeadAndFlank(bar, bar.parent.Q(className: "flankEffects"), piece, visible, resting);
+                }
+            }
 
             // Parcours du premier plan vers le fond. Un pixel couvert par deux voisins ne compte qu’une fois.
             var covered = new System.Collections.Generic.HashSet<Vector2Int>();
@@ -372,6 +404,53 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private void CheckBodies()
+        {
+            // Sur ces poses de repos, les armes et étincelles sont hors des 13 colonnes du buste.
+            float Body(string id)
+            {
+                var cell = _unitCells.First(x => x.unit.Id == id && !x.unit.OnBench).cell;
+                var image = cell.Q<Image>(className: "unitSprite");
+                var texture = (Texture2D)image.image;
+                var data = AnimationsFor(id);
+                int foot = texture.height - data.anchor[1];
+                var pixels = texture.GetPixels32();
+                for (int y = texture.height - 1; y >= foot; y--)
+                {
+                    int opaque = 0;
+                    for (int x = data.anchor[0] - 6; x <= data.anchor[0] + 6; x++)
+                        if (pixels[y * texture.width + x].a >= 32) opaque++;
+                    if (opaque < 2) continue;
+                    float h = (y + 1 - foot) * image.contentRect.height / texture.height;
+                    return Vector2.Distance(image.LocalToWorld(Vector2.zero), image.LocalToWorld(Vector2.up * h));
+                }
+                throw new InvalidOperationException("Corps absent · " + id);
+            }
+            var sample = new[] { "primas", "kelemis", "gileon", "thierry", "herdoick", "tavernier", "elise" }
+                .Select(Body).OrderBy(h => h).ToArray();
+            float aurun = Body("auron"), median = sample[sample.Length / 2];
+            if (!(aurun >= median && median > 0))
+                throw new InvalidOperationException($"Corps d’Aurun {aurun:F2} sous la médiane {median:F2}");
+        }
+
+        private void CheckEnemyArea(string shot)
+        {
+            var enemies = _enemyTiles.Values.Select(c => c.Q<Image>(className: "unitSprite"))
+                .Where(i => i != null).Select(VisibleSprite).ToArray();
+            if (enemies.Length != 6) throw new InvalidOperationException("Camp ennemi incomplet");
+            float width = enemies.Max(r => r.xMax) - enemies.Min(r => r.xMin);
+            float height = enemies.Max(r => r.yMax) - enemies.Min(r => r.yMin);
+            // Boîtes visibles en unités de panneau 1.09, hors marges transparentes.
+            float reference = _mobile ? 161 * (shot == "182-plateau" ? 161 : 201)
+                : 310 * (shot == "182-plateau" ? 335 : 421);
+            var hero = _unitCells.First(x => x.unit.Id == "auron" && !x.unit.OnBench).cell.Q<Image>(className: "unitSprite");
+            float body = hero.worldBound.height * 60 / hero.image.height;
+            if (enemies.Any(r => r.height < body))
+                throw new InvalidOperationException($"{shot} · pièce plus petite que le corps d’Aurun ({body:F1})");
+            if (!(width * height < reference))
+                throw new InvalidOperationException($"{shot} · emprise ennemie {width:F1} × {height:F1} ≥ {reference}");
+        }
+
         private void CheckLegendaryHeights(string shot)
         {
             bool bench = shot == "183-banc";
@@ -387,6 +466,7 @@ namespace RogueLikeGame.UI
                 return Vector2.Distance(image.LocalToWorld(Vector2.zero), image.LocalToWorld(Vector2.up * height));
             }
             float aurun = Height("auron");
+            float correction = bench || !_duo ? 1.08f : _preparingBoard ? 1.08f * .68f / .5f : 1.08f * .52f / .425f;
             if (!bench)
             {
                 // Référence 1.03 à 720p, pose de repos de 63 px, indépendante du zoom courant.
@@ -394,13 +474,14 @@ namespace RogueLikeGame.UI
                 float duo = _preparingBoard ? (_mobile ? 65.52f : 57f) : (_mobile ? 53.55f : 46.59f);
                 float reference = _duo ? duo : solo;
                 float actual = aurun * Screen.height / _session.Page.panel.visualTree.layout.height;
-                float minimum = .9f * reference * Screen.height / 720f;
+                float minimum = .9f * reference * correction * Screen.height / 720f;
                 if (!(actual >= minimum))
-                    throw new InvalidOperationException($"{shot} · Aurun {actual:F1} px, minimum 1.03 −10 % {minimum:F1} px");
+                    throw new InvalidOperationException($"{shot} · Aurun {actual:F1} px, minimum #192 −10 % {minimum:F1} px");
             }
             foreach (string id in new[] { "dalleva", "don-gabriel", "maitre-brumes" })
             {
-                float ratio = Height(id) / aurun;
+                // Comparer les légendaires au gabarit historique de 63 px.
+                float ratio = Height(id) * correction / aurun;
                 bool valid = id == "dalleva" ? Mathf.Abs(ratio - 1) < .1f :
                     bench ? Mathf.Abs(ratio - 95f / 63) < .1f : ratio >= 1.2f && ratio <= 1.5f;
                 if (!valid)
@@ -731,6 +812,63 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private IEnumerator CoopEncounterShots(Func<string, IEnumerator> capture)
+        {
+            CreateRun(ReferenceSeed);
+            var solo = _session.Run;
+            CreateRun(ReferenceSeed, 2);
+            var host = _session.Run;
+            CreateRun(ReferenceSeed, 2);
+            var guest = _session.Run;
+            guest.Seat = 1;
+            var (server, client) = MemoryLink.Pair();
+            host.Link = new LockstepPeer(true, server, "shot", host.State.CatalogFingerprint, ReferenceSeed, host.Apply);
+            guest.Link = new LockstepPeer(false, client, "shot", guest.State.CatalogFingerprint, 0, guest.Apply);
+            guest.Link.Welcomed += (_, log) => guest.Link.Resume(log.Count);
+            host.Link.Pump();
+            guest.Link.Pump();
+            host.Link.Pump();
+            if (!guest.Link.Joined) throw new InvalidOperationException("Connexion simulée impossible.");
+            guest.Link.Applied += OnNetApplied;
+            foreach (var run in new[] { solo, host, guest })
+            {
+                _session.Run = run;
+                bool CanContinue() => _session.Page.Query<Button>().ToList().Any(b =>
+                    b.enabledInHierarchy && b.text == "Continuer");
+                foreach (var visit in new[] { Visit.Mystery, Visit.Treasure, Visit.Merchant, Visit.Rest, Visit.Vigil, Visit.Offering })
+                {
+                    ShowVisit(visit, Me);
+                    if (!CanContinue()) throw new InvalidOperationException($"{visit} vide sans sortie pour J{Me+1}");
+                }
+                for (int n = 1; n <= RunEngine.EncounterCount + 1; n++)
+                {
+                    State.Events.Pending = n;
+                    OpenMystery();
+                    if (!_session.Page.Query<Button>().ToList().Any(b => b.enabledInHierarchy &&
+                        (b.text == "Continuer" || b.ClassListContains("illustrated"))))
+                        throw new InvalidOperationException($"Rencontre {n} sans choix pour J{Me+1}");
+                }
+                if (!run.Remote) continue;
+                State.Events.Pending = 4;
+                OpenMystery();
+                yield return capture(Me == 0 ? "194-hote" : "194-invite");
+                var button = _session.Page.Query<Button>(className: "illustrated").ToList()
+                    .First(b => b.enabledInHierarchy);
+                button.Focus();
+                using var submit = NavigationSubmitEvent.GetPooled();
+                button.SendEvent(submit);
+            }
+            host.Link.Pump();
+            guest.Link.Pump();
+            if (State.Events.Pending != 0 || State.Events.Choices.Single().Second != 1 ||
+                LockstepPeer.Checksum(State) != LockstepPeer.Checksum(host.State) ||
+                !_session.Page.Query<Button>().ToList().Any(b => b.enabledInHierarchy && b.text == "Continuer"))
+                throw new InvalidOperationException("Échiquier bloqué ou désynchronisé.");
+            yield return capture("194-bilan");
+            guest.Link.Applied -= OnNetApplied;
+            guest.Link = null;
+        }
+
         private IEnumerator Shots(string folder)
         {
             Boot("Autoshot / dossier");
@@ -763,6 +901,8 @@ namespace RogueLikeGame.UI
                     if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "190-plateau" or "183-banc") CheckShopLayout();
                     bool legendary = name is "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo";
                     CheckUnitVisibility(name);
+                    if (name == "192-corps") CheckBodies();
+                    if (name is "182-plateau" or "190-plateau") CheckEnemyArea(name);
                     if (legendary || name is "182-plateau" or "183-banc") CheckLegendaryHeights(name);
                     if (legendary || name == "185-pieds-libres") CheckBareFeet(name);
                     if (name == "02g-synergies")
@@ -1255,7 +1395,7 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name.StartsWith("190-", StringComparison.Ordinal) || name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
+                    if (name == "192-corps" || name.StartsWith("190-", StringComparison.Ordinal) || name.StartsWith("187-", StringComparison.Ordinal) || name.StartsWith("186-", StringComparison.Ordinal) || name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
                         name.StartsWith("183-", StringComparison.Ordinal) || name.StartsWith("184-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
@@ -1286,11 +1426,25 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return CoopEncounterShots(Capture);
             yield return LegendaryShots(Capture);
             yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
             yield return LegendaryPlateau(Capture, "187-", "sourdent", "enversiere");
             yield return LegendaryPlateau(Capture, "188-", "nerath", "ryujin", "eldrichter");
             yield return LegendaryPlateau(Capture, "190-", "primas", "gileon", "kelemis");
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Player.Rank = 6;
+            GiveUnit("thierry", false, BoardRow.Front, 1);
+            GiveUnit("primas", false, BoardRow.Front, 2);
+            GiveUnit("kelemis", false, BoardRow.Front, 3);
+            GiveUnit("gileon", false, BoardRow.Back, 1);
+            GiveUnit("herdoick", false, BoardRow.Back, 2);
+            GiveUnit("tavernier", false, BoardRow.Back, 3);
+            GiveUnit("elise", false, BoardRow.Back, 4);
+            Prepare();
+            yield return Capture("192-corps");
+            Title();
             yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);

@@ -161,7 +161,7 @@ namespace RogueLikeGame.UI
                 if (entry.ActorId >= 0) return slot.ContainsPoint(slot.WorldToLocal(worldPoint));
                 if (slot.ContainsPoint(slot.WorldToLocal(worldPoint))) return true;
                 var idle = Frames(entry.Unit.Id)[0];
-                float scale = BoardScale / _pixels;
+                float scale = BodyScale(entry.Unit.Id) * BoardScale / _pixels;
                 float height = idle != null ? (Head(idle.texture) - Feet(idle.texture)) * scale : 64f * Logical;
                 float width = idle != null ? Mathf.Clamp(idle.texture.width * scale * .72f, 44f, 112f) : 64f;
                 Vector2 topLeft = anchor.LocalToWorld(new Vector2(slot.LocalFeet.x - width * .5f, slot.LocalFeet.y - height));
@@ -347,7 +347,7 @@ namespace RogueLikeGame.UI
             {
                 var idle = Frames(_activeBubble.Unit.Id)[0];
                 float spriteHeight = idle != null
-                    ? (Head(idle.texture) - Feet(idle.texture)) * BoardScale / _pixels
+                    ? (Head(idle.texture) - Feet(idle.texture)) * BodyScale(_activeBubble.Unit.Id) * BoardScale / _pixels
                     : 64f * Logical;
                 Vector2 feetWorld = anchor.LocalToWorld(slot.LocalFeet);
                 Vector2 headWorld = anchor.LocalToWorld(new Vector2(slot.LocalFeet.x, slot.LocalFeet.y - spriteHeight));

@@ -143,6 +143,15 @@ namespace RogueLikeGame.UI
             return top;
         }
 
+        // Hauteurs tête-pieds relevées sur les planches de repos, hors armes.
+        private static float BodyScale(string id) => id switch
+        {
+            "auron" or "dagslys" => 1.08f,
+            "peikko" => 1.04f,
+            "dorchadas" => 1.05f,
+            _ => 1
+        };
+
         private bool Portrait(VisualElement parent, string id, CombatReplay.Piece piece = null,
             int instanceId = 0)
         {
@@ -181,8 +190,10 @@ namespace RogueLikeGame.UI
                 System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
                     !unit.OnBench && unit.Id is "don-gabriel" or "maitre-brumes"));
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
-            var gauges = piece == null ? null : parent.parent?.Q(className: "overhead");
-            float radius = 1, above = 1, below = 0, leftEdge = 0, rightEdge = 0;
+            var gauges = piece == null ? null : parent.Q(className: "overhead");
+            var effects = gauges?.parent.Q(className: "flankEffects");
+            float bodyScale = BodyScale(id);
+            float radius = 1, above = 1, below = 0;
             if (onboard)
             {
                 box.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
@@ -191,9 +202,7 @@ namespace RogueLikeGame.UI
                     var r = Silhouette(pose);
                     float x = clips == null ? pose.width * .5f : data.anchor[0];
                     float y = clips == null ? Feet(pose) : pose.height - data.anchor[1];
-                    leftEdge = Mathf.Max(leftEdge, x - r.xMin);
-                    rightEdge = Mathf.Max(rightEdge, r.xMax - x);
-                    radius = Mathf.Max(radius, Mathf.Max(leftEdge, rightEdge));
+                    radius = Mathf.Max(radius, Mathf.Max(x - r.xMin, r.xMax - x));
                     above = Mathf.Max(above, r.yMax - y);
                     below = Mathf.Max(below, y - r.yMin);
                 }
@@ -274,7 +283,7 @@ namespace RogueLikeGame.UI
                     mote.style.left = Length.Percent(50);
                     mote.style.bottom = 0;
                 }
-            bool miniature = sharedScale && (parent.ClassListContains("unitHeading") ||
+            bool miniature = (sharedScale || bodyScale > 1) && (parent.ClassListContains("unitHeading") ||
                 parent.parent?.ClassListContains("bench") == true);
             bool centered = miniature || parent.ClassListContains("offerBody") || parent.ClassListContains("unitHeading");
             bool closeUp = parent.ClassListContains("turn");
@@ -314,7 +323,7 @@ namespace RogueLikeGame.UI
                     var bounds = Silhouette(texture);
                     float zoom = Mathf.Min((float)w / bounds.width, (float)h / bounds.height);
                     // Même cadre pour le banc et les fiches, y compris les silhouettes de 95 px.
-                    if (miniature) zoom = Mathf.Min(zoom, Mathf.Min(w / 100f, h / 95f));
+                    if (miniature && sharedScale) zoom = Mathf.Min(zoom, bodyScale * Mathf.Min(w / 100f, h / 95f));
                     image.image = texture;
                     SetSize(image, texture.width * zoom / _pixels, texture.height * zoom / _pixels);
                     float centerX = facing < 0 ? texture.width - bounds.center.x : bounds.center.x;
@@ -325,7 +334,7 @@ namespace RogueLikeGame.UI
                 {
                     // Cadrage au sommet visible, même pour les PNG à marge transparente.
                     var bounds = Silhouette(texture);
-                    float zoom = h / Mathf.Max(1f, bounds.height * .52f);
+                    float zoom = h / Mathf.Max(1f, bounds.height * .52f / bodyScale);
                     float center = facing < 0 ? texture.width - bounds.center.x : bounds.center.x;
                     image.scaleMode = ScaleMode.StretchToFill;
                     image.image = texture;
@@ -334,6 +343,7 @@ namespace RogueLikeGame.UI
                     return;
                 }
                 int scale = onboard ? BoardScale : Mathf.Min(cap, PresentationMath.Scale(maxWidth, maxHeight, w, h));
+                float fit = 1;
                 if (onboard)
                 {
                     // Réserver la respiration, le flottement et les pieds sous le pivot.
@@ -341,28 +351,27 @@ namespace RogueLikeGame.UI
                     float halfWidth = (piece != null ? (_duo ? 17 : 32) : _duo ? 19 : 30) * Logical * _pixels / scale;
                     // Même réserve sous chaque pivot, quelle que soit la pose de la case suivante.
                     float margin = 3 * Logical * _pixels / scale;
-                    float fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
+                    fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
                     // Gabarit de repos d’Aurun (40 px du pivot au bord, 63 px de haut).
                     // Les grandes poses débordent vers le haut, les pieds restent au centre de la case.
-                    if (sharedScale && piece != null)
-                        fit = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / ((63 + 3) * 1.07f)));
+                    float standard = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / (66 * 1.07f)));
+                    if (sharedScale && piece != null) fit = standard;
                     if (piece == null)
                     {
                         // Sur huit files ou face à deux rangs pleins, garder les silhouettes dans leur couloir.
-                        if (_duo) fit = sharedScale ? .5f : .68f;
+                        if (_duo) fit = sharedScale && id != "auron" ? .5f : .68f;
                         else if (enemy && _currentEnemies.Length > 7) fit = _mobile ? .6f : .72f;
                         else fit = crowded ? .65f : Mathf.Max(fit, .9f);
                     }
                     if (id is "don-gabriel" or "maitre-brumes") fit *= 82f / 95; // 1,3 × 63 px
-                    // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
-                    if (gauges != null && parent.parent is RuneSlot tile)
+                    if (_duo && piece != null && id == "auron") fit = .52f;
+                    fit *= bodyScale;
+                    if (enemy && !_duo && id is "pion" or "tour" or "fou" or "chandelier-mere")
                     {
-                        float edge = enemy == (facing > 0) ? rightEdge : leftEdge;
-                        float gap = Mathf.Ceil(edge * fit * scale / _pixels) + 4;
-                        float x = tile.LocalFeet.x + (enemy ? gap : -gap - 72);
-                        if (gauges.style.left.value.value != x) gauges.style.left = x;
+                        float target = piece == null ? .9f : standard;
+                        fit = target * (id == "chandelier-mere" ? 70 : 68) / above;
                     }
                     var size = new Scale(new Vector3(fit, fit, 1));
                     if (!box.style.scale.value.Equals(size)) box.style.scale = size;
@@ -448,6 +457,17 @@ namespace RogueLikeGame.UI
 #endif
                 if (!onboard) bottom = Mathf.Min(bottom, h - height);
                 SetBase(image, left / _pixels, bottom / _pixels);
+                if (gauges != null && boardSlot != null && !dying)
+                {
+                    var r = Silhouette(texture);
+                    float px = fit * scale / _pixels;
+                    float top = boardSlot.LocalFeet.y - (r.yMax - feet + lift / (float)scale) * px;
+                    gauges.style.top = top - 4;
+                    float pivot = clips == null ? texture.width * .5f : data.anchor[0];
+                    float edge = enemy == (facing > 0) ? r.xMax - pivot : pivot - r.xMin;
+                    effects.style.left = boardSlot.LocalFeet.x + (enemy ? 1 : -1) * (edge * px + 6);
+                    effects.style.top = top + r.height * px * .5f;
+                }
                 image.style.opacity = 1 - fall;
                 if (ghosts != null)
                 {

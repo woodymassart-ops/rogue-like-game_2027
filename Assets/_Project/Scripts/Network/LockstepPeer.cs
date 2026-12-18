@@ -62,7 +62,8 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 15;
+        public const int Protocol = 16;
+        public static readonly string EncounterHash = Hash(RunEngine.EncounterCatalog);
         public bool Waiting { get; private set; }
         public bool Alone { get; private set; }
         public RunPhase? SnapshotPhase { get; private set; }
@@ -214,7 +215,7 @@ namespace RogueLikeGame.Network
             _checksum = checksum;
             _phase = phase;
             Joined = host;
-            if (!host) _link.Send(Join("HELLO", Protocol.ToString(CultureInfo.InvariantCulture), Version, Catalog, JsonUtility.ToJson(selection)));
+            if (!host) _link.Send(Join("HELLO", Protocol.ToString(CultureInfo.InvariantCulture), Version, Catalog, JsonUtility.ToJson(selection), EncounterHash));
         }
 
         /// <summary>Une commande du joueur local. L'hôte l'applique tout de suite ; l'invité attend l'écho.</summary>
@@ -388,6 +389,8 @@ namespace RogueLikeGame.Network
                         _link.Send(Join("REFUSE", "Version différente : mets les deux jeux à jour."));
                     else if (part[3] != Catalog)
                         _link.Send(Join("REFUSE", "Catalogue de recrues différent."));
+                    else if (part.Length != 6 || part[5] != EncounterHash)
+                        _link.Send(Join("REFUSE", "Catalogue de rencontres différent."));
                     else
                     {
                         if (!_initialized)
@@ -430,6 +433,9 @@ namespace RogueLikeGame.Network
                     if (snapshot != null && (snapshot.ProtocolVersion != Protocol || snapshot.Version != Version))
                     { Refusal = "Version différente : mets les deux jeux à jour."; return; }
                     if (!ValidSnapshot(snapshot)) { Refusal = "Préparation invalide."; return; }
+                    if (snapshot.Seed != seed) { Refusal = "Graine différente du journal."; return; }
+                    if (snapshot.Catalog != Catalog || snapshot.Encounters != EncounterHash)
+                    { Refusal = "Catalogue différent de celui de l’hôte."; return; }
                     LoadSnapshot(seed, snapshot);
                     Partner = true;
                     Welcomed?.Invoke(Seed, _log);
@@ -505,7 +511,7 @@ namespace RogueLikeGame.Network
 
         private CommandLog Snapshot() => new CommandLog
         {
-            ProtocolVersion = Protocol, Version = Version, Catalog = Catalog, Seed = Seed,
+            ProtocolVersion = Protocol, Version = Version, Catalog = Catalog, Encounters = EncounterHash, Seed = Seed,
             Roster = CurrentRoster?.Invoke() ?? SnapshotRoster,
             ResumeAction = _phase?.Invoke() == RunPhase.Combat ? ResumeAction : 0,
             Commands = _log.ToArray(), StarsVariant = StarsVariant, RetryVariant = RetryVariant,
@@ -523,7 +529,8 @@ namespace RogueLikeGame.Network
             try { snapshot = JsonUtility.FromJson<CommandLog>(json); }
             catch (ArgumentException) { return false; }
             if (!ValidSnapshot(snapshot) || snapshot.ProtocolVersion != Protocol || snapshot.Version != Version ||
-                snapshot.Catalog != Catalog || !snapshot.HasPhase || string.IsNullOrEmpty(snapshot.Sum)) return false;
+                snapshot.Catalog != Catalog || snapshot.Encounters != EncounterHash ||
+                !snapshot.HasPhase || string.IsNullOrEmpty(snapshot.Sum)) return false;
             LoadSnapshot(snapshot.Seed, snapshot);
             _initialized = true;
             _waitingSince = now;
@@ -558,7 +565,7 @@ namespace RogueLikeGame.Network
         private sealed class CommandLog
         {
             public int ProtocolVersion, ResumeAction;
-            public string Version, Catalog, Sum;
+            public string Version, Catalog, Encounters, Sum;
             public string[] Roster;
             public ulong Seed;
             public bool HasPhase;
@@ -595,11 +602,16 @@ namespace RogueLikeGame.Network
         /// <summary>Somme de contrôle d'un état de partie : SHA-256 de sa forme JSON, en hexadécimal court.</summary>
         public static string Checksum(RunState state)
         {
-            using var sha = System.Security.Cryptography.SHA256.Create();
             string json = JsonUtility.ToJson(state);
             // Les anciens journaux ont été signés avant l’ajout de ce champ à RunState.
             if (state.Roster == null)
                 json = json.Replace("\"Roster\":[],", "").Replace("\"Roster\":null,", "");
+            return Hash(json);
+        }
+
+        private static string Hash(string json)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
             byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(json));
             return BitConverter.ToString(hash, 0, 12).Replace("-", "");
         }

@@ -354,7 +354,7 @@ namespace RogueLikeGame.UI
         {
             _cancelPlacement?.Invoke();
             _decor.style.display = StyleKeyword.Null;
-            _guestResult = null;
+            _mysteryReply = null;
             _visitReply = null;
             _refreshVisit = null;
             HideTip();

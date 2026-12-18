@@ -152,3 +152,9 @@ UI Toolkit réutilise la fenêtre défilante, le sprite du grimoire et l’annon
 ## 2026-12-18 — #182 · Premier lot légendaire (Woody, mise en œuvre Codex)
 
 Woody conserve les six légendaires de #181 et valide Le Maître des brumes et Don Gabriel sur son pégase de lumière. L1, L7 et L8 entrent dans le tirage au coût 5. Codex retient la voie de jeu des Pitons Chantants pour la page secrète du dragon, une victoire avec la Harpie déployée ou huit victoires cumulées, sans nouvelle salle. Gabriel demande 100 PV rendus et Dalleva 100 dégâts absorbés. Aucun des trois ne bénéficie d’une affinité initiale. Mer de brume et Charge céleste passent au niveau audiovisuel 4, La voûte tient au niveau 3. La pondération solo et les mesures figurent dans [BALANCE](BALANCE.md#182--premier-lot-de-légendaires). Le catalogue change d’empreinte. Terminer les expéditions 1.01 avant mise à jour et utiliser la même version entre partenaires.
+
+## 2026-12-18 — #194 · Votes de rencontre en ligne — Codex
+
+Le protocole 16 ajoute la commande `VoteMystery`. Chaque joueur envoie son choix pour la rencontre du tour. L’hôte ordonne les commandes et chaque moteur conserve le premier vote dans l’état synchronisé. Le second vote déclenche la validation commune avant toute dépense. Deux choix incompatibles rouvrent le vote. Une observation réussie l’annule aussi pour que le partenaire profite de l’information. La commande groupée reste utilisée en solo, en duo local et avec un partenaire automatique.
+
+Les deux pairs comparent aussi l’empreinte des rencontres. L’invité vérifie la graine annoncée avec celle du journal. Les journaux coop du protocole 15 ne se chargent plus. Terminer les parties en ligne avant la mise à jour des deux postes.

@@ -421,10 +421,9 @@ namespace RogueLikeGame.UI
                 .ExecuteLater(8000);
         }
 
-        // L’invité peut encore lire le bilan du combat quand l’hôte tranche le mystère.
-        // Laisser la commande en file jusqu’à l’ouverture de sa scène et de son bilan.
+        // Chaque siège peut encore lire le bilan du combat quand l’autre vote.
         private bool CanApplyOnline() => _session.Run != null && State.Phase == RunPhase.Preparation && _replay == null &&
-            (Me == 0 || State.Events.Pending == 0 || _guestResult != null);
+            (State.Events.Pending == 0 || _mysteryReply != null);
 
         private string ReplayOnline()
         {
@@ -509,6 +508,12 @@ namespace RogueLikeGame.UI
                 return;
             }
             if (command == null) _session.Selected = null;
+            if (_mysteryReply != null && (command == null || command.Kind is CommandKind.VoteMystery
+                or CommandKind.ResolveMystery or CommandKind.ObserveMystery))
+            {
+                _mysteryReply(command);
+                return;
+            }
             if (_mapBeforePreparation && command == null) return;
             if (_visitReply != null && (command == null || command.PlayerId == Me))
             {
@@ -528,13 +533,6 @@ namespace RogueLikeGame.UI
                 Notice("L’hôte a refusé cette action.");
                 return;
             }
-            if (command.Kind == CommandKind.ResolveMystery)
-            {
-                if (_guestResult != null) _guestResult();
-                else Prepare();
-                return;
-            }
-            if (command.Kind == CommandKind.ObserveMystery) { OpenMystery(); return; }
             if (command.PlayerId == Me)
             {
                 AfterSend(command, result);

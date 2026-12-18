@@ -869,6 +869,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (command.Round != state.Round) return new CommandResult(CommandError.Round, "Round périmé.");
             if (state.Events.Pending != 0)
                 return command.Kind == CommandKind.ObserveMystery ? ObserveSecret(state, command.PlayerId) :
+                    command.Kind == CommandKind.VoteMystery && online ? VoteMystery(state, command) :
                     command.Kind == CommandKind.ResolveMystery ? ResolveMystery(state, command) :
                     new CommandResult(CommandError.Phase, "Termine la rencontre.");
             var p = state.Players[command.PlayerId];

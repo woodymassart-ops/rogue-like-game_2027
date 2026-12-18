@@ -521,7 +521,7 @@ namespace RogueLikeGame.UI
 
                 void Draw(bool moving)
                 {
-                    float scale = .85f + .15f * feet.Y / DomainPaths.Height;
+                    float scale = (.85f + .15f * feet.Y / DomainPaths.Height) * BodyScale(Heroes.Id(shown));
                     if (walkFrames != null)
                     {
                         int frame = forcedWalkFrame >= 0

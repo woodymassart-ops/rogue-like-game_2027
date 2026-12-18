@@ -523,6 +523,7 @@ namespace RogueLikeGame.UI
                 CommandKind.ResolveMystery => RunVeilLoss,
                 CommandKind.ChoosePact => RunVeilLoss,
                 CommandKind.ObserveMystery => MetaPage,
+                CommandKind.VoteMystery => UiClick,
                 CommandKind.ChooseExpeditionRelic => ItemEquip,
                 CommandKind.BuyMerchantSlot => ShopBuy,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Commande inconnue.")

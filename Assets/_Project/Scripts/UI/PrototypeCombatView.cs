@@ -757,7 +757,7 @@ namespace RogueLikeGame.UI
                 var bearer = Bearer(info);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;
                 Inspect(content, p.Unit, piece: p, bearer: bearer, enemy: enemy, unitBubble: true);
-                DrawGauges(cell, p);
+                DrawGauges(content, cell, p);
                 Badge(content, p.Unit, p, bearer?.InstanceId ?? ~p.Id);
                 if (enemy.Ghost) RivalDots(content, enemy);
                 if (p.Unit.Stars > 1 || p.Unit.Awakening != null)
@@ -774,49 +774,56 @@ namespace RogueLikeGame.UI
                 _replay.Headline;
         }
 
-        private void DrawGauges(RuneSlot cell, CombatReplay.Piece p)
+        private void DrawGauges(VisualElement content, RuneSlot cell, CombatReplay.Piece p)
         {
-            var overhead = Box(cell, "overhead");
+            var overhead = Box(content, "overhead");
+            var effects = Box(content, "flankEffects");
+            effects.style.position = Position.Absolute;
+            effects.style.translate = new Translate(Length.Percent(p.Side == CombatSide.Enemy ? 0 : -100), Length.Percent(-50));
+            effects.style.backgroundColor = (Color)new Color32(16, 13, 28, 230);
             overhead.userData = p;
-            if (p.Dying) overhead.style.display = DisplayStyle.None;
+            if (p.Dying) overhead.style.display = effects.style.display = DisplayStyle.None;
             overhead.style.right = StyleKeyword.Auto;
-            overhead.style.width = 72;
-            overhead.style.left = cell.LocalFeet.x + (p.Side == CombatSide.Enemy ? 1 : -1) * (_duo ? 74 : 108) - 36;
-            overhead.style.top = cell.LocalFeet.y - (_mobile ? 31 : 39);
-            overhead.style.translate = new Translate(0, Length.Percent(-50));
+            overhead.style.width = 56;
+            int depth = p.Column % 5;
+            float stagger = _duo && !_mobile ? 0 : (depth % 2 == 0 ? 14 : -14) * (p.Side == CombatSide.Enemy ? -1 : 1);
+            overhead.style.left = cell.LocalFeet.x - 28 + stagger;
+            overhead.style.translate = new Translate(0, Length.Percent(-100));
             overhead.style.backgroundColor = (Color)new Color32(16, 13, 28, 245);
             var life = Box(overhead, "track pip");
-            life.style.width = 72;
-            life.style.height = _mobile ? 14 : 11;
+            life.style.width = 56;
+            life.style.height = _mobile ? 15 : 11;
             Fill(life, p.Health, p.Maximum, "health");
             if (p.Health * 4L <= p.Maximum)
             {
                 life.Q(className: "health").style.backgroundColor = (Color)new Color32(255, 99, 86, 255);
                 var danger = CombatLabel(overhead, "!", "criticalHp");
                 danger.style.position = Position.Absolute;
-                danger.style.left = 29;
+                danger.style.left = 21;
                 danger.style.top = -6;
             }
             if (p.Shield > 0)
             {
-                var ward = Box(overhead, "track pip ward");
-                ward.style.width = 68;
-                ward.style.height = 6;
-                Fill(ward, p.Shield, Mathf.Max(p.Shield, p.Maximum), "shield");
+                var ward = Box(effects, "row shieldChip");
+                Icon(ward, "Shield");
+                if (ward.Q<Image>() is Image icon) icon.style.width = icon.style.height = 16;
+                CombatLabel(ward, p.Shield.ToString(), "shieldCount").style.fontSize = 12;
             }
             if (p.Unit.MaxMana > 0)
             {
                 var mana = Box(overhead, "track pip thin");
-                mana.style.width = 60;
+                mana.style.width = 48;
                 mana.style.height = 7;
                 Fill(mana, p.Mana, p.Unit.MaxMana, "mana");
                 if (p.Mana >= p.Unit.MaxMana && p.CurrentUltimate != null)
                 {
                     bool blocked = p.UltimateBlock(_replay.Time) != null;
-                    CombatLabel(overhead, blocked ? "Bloquée" : "Mana plein", blocked ? "manaBlocked" : "manaFull");
+                    CombatLabel(effects, blocked ? "Bloquée" : "Mana plein", blocked ? "manaBlocked" : "manaFull");
                 }
             }
-            DrawEffects(overhead, p);
+            DrawEffects(effects, p);
+            effects.pickingMode = PickingMode.Ignore;
+            foreach (var item in effects.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
             foreach (var item in overhead.Query<VisualElement>().ToList()) item.pickingMode = PickingMode.Ignore;
             overhead.pickingMode = PickingMode.Position;
         }
@@ -889,25 +896,26 @@ namespace RogueLikeGame.UI
             EffectKind.Regeneration, EffectKind.Haste, EffectKind.FrostWard
         };
 
-        private void DrawEffects(VisualElement overhead, CombatReplay.Piece piece)
+        private void DrawEffects(VisualElement effects, CombatReplay.Piece piece)
         {
+            effects.style.alignItems = piece.Side == CombatSide.Enemy ? Align.FlexStart : Align.FlexEnd;
             int visible = 0;
             int total = piece.Until.Count(s => s.Value > _replay.Time);
             foreach (var key in ControlStatuses)
                 if (piece.Active(key, _replay.Time))
                 {
-                    CombatLabel(overhead, T(key), "controlStatus").style.alignSelf = Align.FlexStart;
+                    CombatLabel(effects, T(key), "controlStatus");
                     visible++;
                 }
+            VisualElement lastChip = null;
             foreach (var kind in EffectPriority)
             {
                 int count = piece.Counters[(int)kind];
                 if (count <= 0) continue;
                 total++;
                 if (visible >= 2) continue;
-                var chip = Box(overhead, "row effectChip");
+                var chip = lastChip = Box(effects, "row effectChip");
                 chip.style.height = 16;
-                chip.style.alignSelf = Align.FlexStart;
                 chip.style.justifyContent = Justify.FlexStart;
                 EffectIconElement(chip, kind, 16);
                 var badge = CombatLabel(chip, CombatReplay.Counter(kind, count, true), "effectCount");
@@ -916,13 +924,7 @@ namespace RogueLikeGame.UI
             }
             if (total > visible)
             {
-                var more = CombatLabel(overhead, "+" + (total - visible), "moreEffects");
-                if (visible > 0)
-                {
-                    more.style.position = Position.Absolute;
-                    more.style.right = more.style.bottom = 0;
-                    more.style.fontSize = 12;
-                }
+                CombatLabel(lastChip ?? effects, "+" + (total - visible), "moreEffects").style.fontSize = 12;
             }
         }
 

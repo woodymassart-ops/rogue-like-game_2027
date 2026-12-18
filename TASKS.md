@@ -1,4 +1,18 @@
-> #191 · Claude · À relire · Codex · À relire — Domaine Steinhart : plus de socle sous les pieds du héros (demande de Woody).
+> #194 · Codex · relu par Claude · Fait (1.11.0)
+>
+> 18/12 · codex/192-194 · Gameplay, Network, UI, EditMode, [décision](docs/DECISIONS.md) et [plan QA](docs/QA/plans/194-rencontres-coop.md). L’écran invité des Mystères et de la taverne ne proposait que le retour au menu. Chaque siège envoie désormais son vote. Repli « Continuer » sans offre, nouveau vote si désaccord invalide, reprise du premier vote après coupure. Protocole 16 · même version requise, journaux coop 15 incompatibles.
+>
+> 788/788 EditMode hors Unity, dont 32 graines × 36 rencontres et un identifiant inconnu, solo et deux pairs en mémoire. Compilation Roslyn Gameplay, Network et UI réussie. Autoshot ciblé sur copie du lecteur Windows en 1280 × 720, PC et HUD mobile simulé, sorties 0. Captures hôte, invité et bilan dans Builds/verify194/{second,mobile}. Relay réel et appareil tactile à vérifier.
+
+> #192 · Codex · relu par Claude · Fait (1.11.0)
+>
+> 18/12 · Branche codex/192-194 · Scripts/UI. Hauteurs tête-pieds sur les quatre poses de repos, mesurées entre le pivot et le haut opaque des 13 colonnes centrales, hors armes et effets. Projection solo PC 1080p avant correction · Aurun et Dagslys 141 px, Peikko 143–153, Dorchadas 141–148, Fab 150–153, Lysanne 148–155, Yunnah 150–155. Facteurs individuels respectifs ×1,08, ×1,08, ×1,04, ×1,05, puis ×1 pour les trois derniers. Gabarit d’Aurun ajusté en duo. Échelle globale et grands légendaires conservés. Domaine, banc, portraits et survol inclus.
+>
+> 192-corps · Primas, Kelemis, Gileon, Thierry, Herdoick, Tavernier et Elise (coûts 1 à 4). Sur les poses capturées, Aurun 101,5 px contre 98,7 de médiane à 720p et 152,2 contre 145,6 à 1080p. Échec sous 100 %. Référence #184 actualisée. Jauges au-dessus des poses, bouclier chiffré et altérations sur le flanc. Combat en quinconce, charge de Don Gabriel le long du rang. Pièces du Chandelier resserrées. Boîtes ennemies visibles PC 1080p en unités de panneau · 182-plateau 310,5 × 335,0 → 273,6 × 342,2 (−10,0 % de surface), 190-plateau 310,4 × 421,2 → 273,6 × 420,1 (−12,1 %).
+>
+> 782/782 EditMode hors Unity, compilation UI Roslyn OK. Copie du lecteur Windows, UI recompilée et rendu hors écran. Autoshot complet jusqu’à 160-carte-xp, quatre sorties 0. Journaux et JPEG de contrôle dans Builds/full192/{suite1280,suite1920,suite1280-mobileHud,final1920-mobileHud} · 235/225/222/222 captures. Sur 4 814 silhouettes, maxima 12,89 % au total et 23,76 % en bas, seuils inchangés à 25 %. HUD mobile simulé, appareil tactile non testé. #191 conservé.
+
+> #191 · Claude · relu · Fait (1.10.0) — Domaine Steinhart : plus de socle sous les pieds du héros (demande de Woody).
 > #190 · Codex · relu par Claude · Fait (1.09.0)
 >
 > Suite 1.09 · En préparation solo PC, les poses de Don Gabriel et du Maître des brumes au premier plan empiétaient sur le bas de Dalleva. Pas vertical de 46 à 50 autour du même centre (204), échelle et deux seuils de 25 % inchangés. Les textures découpées à l’exécution par Motion.Load n’ont pas de nom. Le diagnostic utilise désormais l’identifiant du portrait (dalleva). Sur 182-serments PC 1080p, 1 235/7 649 en bas, puis maximum de 22,65 % en 90 prises supplémentaires.

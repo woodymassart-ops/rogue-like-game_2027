@@ -12,13 +12,16 @@ namespace RogueLikeGame.UI
         {
             public static void Show(PrototypeGameController ui)
             {
-                int n = ui.State.Events.Pending, player = 0, mask = 0;
+                bool online = ui._session.Run.Remote && !ui._partnerGone;
+                int n = ui.State.Events.Pending, player = online ? ui.Me : 0, mask = 0;
                 var choices = new int[2];
                 var gifts = new int[2];
                 var targets = new int[2];
                 var donations = new int[2];
                 bool duo = ui.State.Players.Length == 2;
-                var card = n == RunEngine.Tavern
+                bool availableCard = RunEngine.AvailableEncounter(n, ui.State.Players.Length) &&
+                    (n == RunEngine.Tavern || n <= Stories.Length);
+                var card = !availableCard ? new[] { "Mystère", "Le couloir est désert." } : n == RunEngine.Tavern
                     ? new[] { UiText.T("ui.tavern.title"), UiText.T("ui.tavern.story") } : Stories[n-1];
                 var engine = ui._session.Run.Engine;
                 var art = n == RunEngine.Tavern ? RoomKind.Rest : RoomKind.Mystery;
@@ -26,15 +29,6 @@ namespace RogueLikeGame.UI
                 var before = ui.State.Players.Select(p => p.Inventory.ToDictionary(item => item.InstanceId, item => item.Definition.Name)).ToArray();
                 var units = ui.State.Players.Select(p => p.Units.ToDictionary(u => u.InstanceId, u => (u.Id, u.Stars))).ToArray();
                 void Result() => ui.MysteryResult(card[0], art, n, before, units, veil);
-                if (ui._session.Run.Remote && ui.Me == 1)
-                {
-                    var waiting = ui.VisitPage(art, card[0], card[1]);
-                    ui._guestResult = Result;
-                    ui._netStatus = Text(waiting, "Ton hôte règle la rencontre pour toi et ton allié.", "detail center");
-                    ui.Click(waiting, "Retour au menu", ui.Title, "eventChoice");
-                    ui.FocusFirst();
-                    return;
-                }
                 int resident = RunEngine.Resident(n);
                 int rep = resident == 0 ? 0 : RunEngine.Reputation(ui.State.Events,resident);
                 ui._audio.Play(Sound.MetaPage, forcedTake: 2);
@@ -42,14 +36,22 @@ namespace RogueLikeGame.UI
 
                 void Render(string error = "")
                 {
-                    var panel = ui.VisitPage(art, card[0], "", RunEngine.ChoiceCount(n));
+                    int count = availableCard ? RunEngine.ChoiceCount(n) : 0;
+                    var panel = ui.VisitPage(art, card[0], "", count);
                     var p = ui.State.Players[player];
                     var header = Box(panel,"row");
                     Text(header,"Voile  ","gold");
                     header.Add(HudControls.Number(ui.State.Veil.ToString(),"gold"));
                     Text(header,$"    {p.Lueurs} lueurs","gold");
-                    string who = player == 0 ? "À toi" : "À ton allié";
-                    if (duo) Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold");
+                    string who = online || player == 0 ? "À toi" : "À ton allié";
+                    var events = ui.State.Events;
+                    if (online) ui._mysteryReply = Reply;
+                    if (online && events.Voter != 0)
+                    {
+                        string vote = events.Vote == 0 ? "passer" : "option " + events.Vote;
+                        who = events.Voter == player + 1 ? $"Ton choix · {vote} · modifiable" : $"Ton allié · {vote} · à toi";
+                    }
+                    var status = duo ? Text(panel,who + (RunEngine.Shared(n) ? " · Vote commun" : " · Choix personnel"),"center gold wrap") : null;
                     var scroll = panel;
                     string story = card[1];
                     bool variant = n == 9 && ui.State.Events.Chess == 1 || n == 17 && ui.State.Events.Promise == 2 ||
@@ -65,13 +67,15 @@ namespace RogueLikeGame.UI
                             Text(scroll,face[rep > 0 ? 1 : 2],"detail");
                     }
                     Text(scroll,story,"detail");
-                    if (duo && RunEngine.Information(n,3) == Disclosure.Hidden)
+                    if (count > 0 && duo && RunEngine.Information(n,3) == Disclosure.Hidden)
                     {
                         if (ui.State.Events.Observer == 0)
                         {
                             ui.Click(scroll,"Observer pour ton allié · −1 lueur" + (p.Lueurs > 0 ? "" : " · Lueurs insuffisantes"),() =>
                             {
-                                var result = ui._session.Run.Send(Command.Observe(player,ui.State.Round));
+                                var observe = Command.Observe(player,ui.State.Round);
+                                if (online) { SendVote(observe); return; }
+                                var result = ui._session.Run.Send(observe);
                                 if (result.Success)
                                 {
                                     ui._audio.CommandSound(CommandKind.ObserveMystery);
@@ -121,7 +125,8 @@ namespace RogueLikeGame.UI
                     if (n == RunEngine.Tavern && offer.stars == 0)
                         Cycle(targets,RunEngine.SealTargets(p).Select(u => (u.InstanceId,Location(u))).ToArray(),"À renforcer");
                     string gift = Name(RunEngine.Gift(p,gifts[player]));
-                    for (int k = 1; k <= RunEngine.ChoiceCount(n); k++)
+                    bool playable = false;
+                    for (int k = 1; k <= count; k++)
                     {
                         int c = k;
                         string item = ManorItems.Find(RunEngine.EventItem(ui.State,player,c-1)).Name;
@@ -143,7 +148,7 @@ namespace RogueLikeGame.UI
                             10 when c != 2 => $"Acheter {item} · −{8-rep} lueurs",
                             21 when c > 2 => $"Forger {item} · −8 lueurs",
                             21 => "Fondre deux communs · " + ManorItems.Find(RunEngine.ForgeRelics(ui.State,player).ElementAtOrDefault(c-1) ?? "")?.Name,
-                            RunEngine.DuoKey when c < 3 => (c == 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
+                            RunEngine.DuoKey when c < 3 => (c == player + 1 ? "Le coffre pour toi" : "Le coffre pour ton allié") + " · +6 à l’autre si accord",
                             RunEngine.DuoKey => "Forcer · 50 % un commun chacun, sinon −2 Voile",
                             RunEngine.DuoBook => c switch
                             {
@@ -151,7 +156,7 @@ namespace RogueLikeGame.UI
                                 3 => "Offrir " + gift, _ => "Offrir " + (p.Chest.FirstOrDefault(x => x.InstanceId == donations[player])?.Definition.Name ?? "un objet")
                             },
                             RunEngine.DuoUrn when c == 1 => $"Offrir {gift} comme Revenant · une relique pour l’autre",
-                            RunEngine.DuoUrn => $"−3 Voile avec accord · +1 ★ pour {(c-2 == player ? Name(RunEngine.StarTarget(p,targets[player])) : "la recrue de l’autre")} ({(c == 2 ? "toi" : "allié")})",
+                            RunEngine.DuoUrn => $"−3 Voile avec accord · +1 ★ pour {(c-2 == player ? Name(RunEngine.StarTarget(p,targets[player])) : "la recrue de l’autre")} ({(c-2 == player ? "toi" : "allié")})",
                             _ => card[c + (variant ? 3 : 1)]
                         };
                         if ((n,c) is (7,1) or (14,1) or (16,1) or (19,1)) label += " Intérêt du duc +1.";
@@ -164,32 +169,65 @@ namespace RogueLikeGame.UI
                         if (n == 20 || n == 12 && c == 3) label += " · " + (c == 1 || n == 12 ? gift + " → " : "") +
                             (n == 20 ? Name(RunEngine.StarTarget(p,targets[player])) : "Rival");
                         string reason = ui._session.Run.Engine.Blocked(ui.State,player,c,gifts[player],targets[player],donations[player]);
+                        if (online) label = c + " · " + label;
                         var button = ui.Click(scroll,label + (reason == null ? "" : " — " + reason),() => Pick(c),"eventChoice", quiet: true);
                         button.AddToClassList("illustrated");
                         Add(button, new Image { image = UnityEngine.Resources.Load<UnityEngine.Texture2D>("Manor/" +
                             (n == RunEngine.Tavern ? "PlanRest" : label.Contains("Voile") ? "Veil" :
                             label.Contains("lueur") ? "Light" : "PlanMystery")), pickingMode = PickingMode.Ignore }, "visitIcon");
                         button.SetEnabled(reason == null);
+                        playable |= reason == null;
                     }
                     if (error.Length > 0) Text(panel,error,"error center");
                     var footer = Box(panel,"row");
-                    ui.Click(footer,"Partir",() => Pick(0), quiet: true);
-                    if (duo && RunEngine.Shared(n))
+                    ui.Click(footer,playable ? "Partir" : "Continuer",() => Pick(0), quiet: true);
+                    if (count > 0 && duo && RunEngine.Shared(n))
                     {
                         int bit = 1 << player;
                         bool available = ui.State.Rival.CanVeto(player);
                         Button veto = null;
-                        veto = ui.Click(footer,available ? "Utiliser mon veto (1 par acte)" : "Veto déjà utilisé",() =>
+                        string VetoLabel() => (mask & bit) == 0 ? "Utiliser mon veto (1 par acte)" : "Retirer mon veto";
+                        veto = ui.Click(footer,available ? VetoLabel() : "Veto déjà utilisé",() =>
                         {
                             mask ^= bit;
-                            veto.text = (mask & bit) == 0 ? "Utiliser mon veto (1 par acte)" : "Retirer mon veto";
+                            veto.text = VetoLabel();
                         },"grow voteSummary");
                         veto.SetEnabled(available);
                     }
                     ui.FocusFirst();
+
+                    void SendVote(Command command)
+                    {
+                        var result = ui._session.Run.Send(command);
+                        if (result.Code == CommandError.Pending) status.text = result.Error;
+                        else if (result.Success) Reply(command);
+                        else Render(result.Error);
+                    }
+
+                    void Reply(Command command)
+                    {
+                        if (command?.PlayerId == player || events.Voter == 0) mask = 0;
+                        if (ui.State.Events.Pending == 0)
+                        {
+                            ui._audio.CommandSound(CommandKind.ResolveMystery);
+                            Result();
+                            return;
+                        }
+                        if (command?.PlayerId == player) ui._audio.CommandSound(command.Kind);
+                        Render(command == null ? "Choix refusé · réessaie." :
+                            command.Kind == CommandKind.VoteMystery && ui.State.Events.Voter == 0
+                                ? "Choix incompatibles · choisissez à nouveau ou partez tous les deux." : "");
+                    }
+
+                    void Pick(int c)
+                    {
+                        if (online) SendVote(Command.Vote(player, ui.State, c, mask != 0,
+                            gifts[player], targets[player], donations[player]));
+                        else PickLocal(c);
+                    }
                 }
 
-                void Pick(int c)
+                void PickLocal(int c)
                 {
                     choices[player] = c;
                     if (duo && player == 0 && !ui._partnerGone) { ui._audio.Play(Sound.UiClick); player = 1; Render(); return; }
@@ -204,7 +242,7 @@ namespace RogueLikeGame.UI
             }
         }
 
-        private System.Action _guestResult;
+        private System.Action<Command> _mysteryReply;
 
         private void MysteryResult(string title, RoomKind art, int n,
             System.Collections.Generic.Dictionary<int, string>[] before,
@@ -214,7 +252,7 @@ namespace RogueLikeGame.UI
                 ? "Les voix s’éteignent derrière la porte de la taverne."
                 : "La rencontre prend fin. Le manoir garde la trace de tes choix.");
             VisitLine(panel, "Veil", $"Voile {State.Veil} ({State.Veil-veil:+0;-0;0}) · Intérêt du duc {State.Rival.Interest}/5");
-            var outcome = State.Events.Choices.LastOrDefault();
+            var outcome = State.Events.Choices.LastOrDefault(c => c.Round == State.Round);
             if (outcome?.Winner >= 0)
                 Text(panel,outcome.Winner == Me ? "Ton choix l’emporte" : "Ton allié l’emporte","hint");
             for (int i = 0; i < State.Players.Length; i++)

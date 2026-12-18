@@ -18,6 +18,8 @@ namespace RogueLikeGame.Gameplay.Run
         public int Pending, Loot, Bonus, Promise, Chess, Loans, Relics, Budget;
         public bool Blind, Sold, LegacyRoom;
         public int Observer; // 0 ou numéro du joueur (1, 2)
+        public int Voter, Vote, Veto, Gift, Target, Donation;
+        internal void ClearVote() => Voter = Vote = Veto = Gift = Target = Donation = 0;
         public int[] Mana = new int[2], Bearer = new int[2], ProtectedSales = new int[2];
         public bool[] EnemyStar = new bool[2];
         public List<int> Seen = new List<int>();
@@ -98,6 +100,10 @@ namespace RogueLikeGame.Gameplay.Run
             return s.Events.Loans != 0 && first == (s.Events.Promise == 0) ? 18 : 0;
         }
 
+        public static readonly string EncounterCatalog = string.Join(",", Cards.Select(c =>
+            FormattableString.Invariant($"{c.id}/{c.acts}/{c.weight}/{(int)c.kind}/{c.resident}/{c.shared}/{c.choices}")));
+        public static int EncounterCount => Cards.Length - 1;
+        public static bool AvailableEncounter(int n, int players) => KnownCard(n) && (players == 2 || !DuoOnly(n));
         private static bool KnownCard(int n) => n > 0 && n < Cards.Length;
         public static bool IsVisit(int n) => KnownCard(n) && Cards[n].kind == EncounterKind.Visit;
         private static bool DuoOnly(int n) => KnownCard(n) && Cards[n].kind == EncounterKind.Duo;
@@ -154,6 +160,7 @@ namespace RogueLikeGame.Gameplay.Run
                 return new CommandResult(CommandError.Offer,"Observation impossible.");
             s.Players[player].Lueurs--;
             s.Events.Observer = player + 1;
+            s.Events.ClearVote();
             return new CommandResult(CommandError.None,null);
         }
 
@@ -328,7 +335,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (c == 0) return null;
             var e = s.Events;
             int n = e.Pending;
-            if (n == 0 || c < 0 || c > ChoiceCount(n)) return "Choix inconnu";
+            if (!AvailableEncounter(n, s.Players.Length) || c < 0 || c > ChoiceCount(n)) return "Choix inconnu";
             var p = s.Players[i];
             var other = s.Players[s.Players.Length - 1 - i];
             if (n == Tavern)
@@ -387,6 +394,35 @@ namespace RogueLikeGame.Gameplay.Run
                     return "Deux gobelins requis";
             }
             return null;
+        }
+
+        private CommandResult VoteMystery(RunState s, Command cmd)
+        {
+            var e = s.Events;
+            int seat = cmd.PlayerId;
+            if (s.Players.Length != 2 || cmd.Encounter != e.Pending || (uint)cmd.Amount > 1 ||
+                cmd.Amount == 1 && (!Shared(e.Pending) || !s.Rival.CanVeto(seat)))
+                return new CommandResult(CommandError.Offer, "Vote invalide");
+            string error = Blocked(s, seat, cmd.Slot, cmd.UnitId, cmd.Column, cmd.ItemId);
+            if (error != null) return new CommandResult(CommandError.Offer, error);
+            if (e.Voter == 0 || e.Voter == seat + 1)
+            {
+                e.Voter = seat + 1;
+                e.Vote = cmd.Slot;
+                e.Veto = cmd.Amount << seat;
+                e.Gift = cmd.UnitId;
+                e.Target = cmd.Column;
+                e.Donation = cmd.ItemId;
+                return Success();
+            }
+
+            int[] Pair(int previous, int current) => seat == 0 ? new[] { current, previous } : new[] { previous, current };
+            var votes = Pair(e.Vote, cmd.Slot);
+            var joint = Command.Mystery(s.Round, votes[0], votes[1], e.Veto | (cmd.Amount << seat),
+                Pair(e.Gift, cmd.UnitId), Pair(e.Target, cmd.Column), Pair(e.Donation, cmd.ItemId));
+            // Un désaccord est journalisé sur les deux postes. Les deux joueurs revotent sans débit.
+            if (!ResolveMystery(s, joint).Success) e.ClearVote();
+            return Success();
         }
 
         private CommandResult ResolveMystery(RunState s, Command cmd, bool validateOnly = false)
@@ -451,7 +487,7 @@ namespace RogueLikeGame.Gameplay.Run
                 Donations = new[] { DonationId(0),DonationId(1) }, Gold = players.Select(p => -p.Lueurs).ToArray()
             };
             // Les cessions sont prélevées simultanément, avant toute fusion chez le destinataire.
-            if (n == DuoBook)
+            if (n == DuoBook && duo)
             {
                 var units = players.Select((p,i) => Gift(p,GiftId(i))).ToArray();
                 var items = players.Select((p,i) => Donation(p,DonationId(i))).ToArray();
@@ -686,9 +722,13 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
 
-            e.Seen.Add(n);
             for (int i = 0; i < players.Length; i++) decision.Gold[i] += players[i].Lueurs;
-            e.Choices.Add(decision);
+            if (AvailableEncounter(n, players.Length))
+            {
+                e.Seen.Add(n);
+                e.Choices.Add(decision);
+            }
+            e.ClearVote();
             e.Pending = 0;
             e.Observer = 0;
             e.LegacyRoom = false;

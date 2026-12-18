@@ -447,9 +447,10 @@ namespace RogueLikeGame.UI
             bool front = row == BoardRow.Front;
             if (!_preparingBoard)
             {
-                // Une colonne de jauges vers l'extérieur de chaque rang, même après un KO.
-                int combatX = _duo ? (front ? 288 : 136) - 76 * lane : (front ? 248 : 121) - 2 * depth;
-                int combatY = (_mobile ? 145 : 108) + CombatPitch * depth;
+                // En quinconce, les jauges passent entre les silhouettes du rang précédent.
+                int combatX = _duo ? (front ? 288 : 136) - 76 * lane : (front ? 242 : enemy ? 151 : 116) + (depth % 2 == 0 ? 22 : -22);
+                if (_duo && _mobile) combatX += depth % 2 == 0 ? 10 : -22;
+                int combatY = (_mobile ? 161 - depth : 116 - 2 * depth) + CombatPitch * depth;
                 return new Vector2Int(enemy ? 640 - combatX : combatX, combatY);
             }
             int x, y;
@@ -458,6 +459,13 @@ namespace RogueLikeGame.UI
             {
                 x = (front ? 260 : _mobile ? 187 : 170) + (depth % 2 == 0 ? 18 : -18);
                 y = _mobile ? 136 + 40 * depth : 104 + 50 * depth;
+                if (_mobile && !enemy && front) x += 5;
+                if (enemy && _currentEnemies.Any(e => e.Placement.Definition.Id == "chandelier-mere"))
+                {
+                    int offset = _mobile && !front ? 14 : 19;
+                    x = (front ? 260 : _mobile ? 193 : 192) + (depth % 2 == 0 ? offset : -offset);
+                    y = _mobile ? 144 + 36 * depth : 114 + 45 * depth;
+                }
             }
             else
             {

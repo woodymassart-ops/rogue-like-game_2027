@@ -319,6 +319,7 @@ namespace RogueLikeGame.Tests.EditMode
                 [CommandKind.ResolveMystery] = RunVeilLoss,
                 [CommandKind.ChoosePact] = RunVeilLoss,
                 [CommandKind.ObserveMystery] = MetaPage,
+                [CommandKind.VoteMystery] = UiClick,
                 [CommandKind.ChooseExpeditionRelic] = ItemEquip,
                 [CommandKind.HoldUltimate] = RunReady,
                 [CommandKind.BuyMerchantSlot] = ShopBuy

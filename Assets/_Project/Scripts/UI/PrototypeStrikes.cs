@@ -68,9 +68,13 @@ namespace RogueLikeGame.UI
         private Vector2 UltimateOffset()
         {
             if (_strike.UnitId == "don-gabriel" && !_reduced && ChargePath(out var start, out var end))
-                return (Vector2.Lerp(start, end, Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge))
-                    + Vector2.right * (_strike.Side == CombatSide.Enemy ? 104 : -104)
+            {
+                var point = Vector2.Lerp(start, end, Mathf.InverseLerp(UltRelease, UltImpactTime, _strikeAge));
+                // Longer le bord intérieur du quinconce, y compris devant une case en retrait.
+                if (!_duo) point.x = _strike.Side == CombatSide.Enemy ? Mathf.Max(start.x, end.x) : Mathf.Min(start.x, end.x);
+                return (point + Vector2.right * (_strike.Side == CombatSide.Enemy ? 104 : -104)
                     - Chest(_strike.Caster)) * UltJump * (1 - UltReturn);
+            }
             if (_strike.Clip != null || _strike.UnitId is "dalleva" or "mere-braisiere") return Vector2.zero;
             float k = BoardScale / _pixels * (_reduced ? .3f : 1);
             float direction = _strike.Side == CombatSide.Enemy ? -1 : 1;
