@@ -1,19 +1,20 @@
 # Reprise du projet par Codex (si Claude atteint sa limite)
 
-Mis à jour le 18/12 vers 2 h 20. Le directeur créatif est Woody. Toujours lui répondre en français. Il a carte blanche sur le design.
+Mis à jour le 18/12 vers 17 h 30. Directeur créatif : Woody (toujours en français, carte blanche sur le design).
 
 ## Où en est le projet
+- Dernière version livrée : **1.02.0** (main, origin, zip dans RogueLikeGame-codex/Builds).
+- En cours : **#183** sur la branche `codex/183-fix` du worktree `C:\Users\demol\Games\UnityProjects\RogueLikeGame-codex` : grands légendaires (Maître des brumes, Don Gabriel) affichés trop petits ; noms des légendaires tronqués dans la boutique. Ensuite build 1.03.
+- Lancer Codex : `codex exec -c 'windows.sandbox="unelevated"' -s workspace-write -` (sinon aucune commande ne passe).
+- Build : `./build.ps1 -Version X` puis autoshots 720p/1080p ; les tests marqués Unity (icônes, assets) ne tournent qu'au build.
 
-- **Dernière version livrée** : 0.94.0. Elle est sur `main`, poussée sur `origin` (GitHub privé), et le zip se trouve dans `RogueLikeGame-codex/Builds/`.
-- **Worktree de travail** : `C:\Users\demol\Games\UnityProjects\RogueLikeGame-codex`. Son code n'est pas encore commité, sur la branche `claude/170-ennemis`. Elle contient :
-  - six ennemis animés : alchimiste, archer, chandelier, goule, slime, spectre ;
-  - un correctif de `decouper_animations.py` : la hauteur cible est désormais celle du sprite `_0`, sans minimum de 64 px ;
-  - le redécoupage de l'araignée, de la gargouille, de la porte, du canon et d'Ipapip ;
-  - un correctif des sols de terrain : un nouveau calque `_floors` sous les unités, que `BringToFront` ne fait plus passer devant les personnages (`PrototypeBoard.cs`, `PrototypeShots.cs`, `PrototypeTheme.cs`).
-- **Build 0.94** : lancé, résultat inconnu. Pour le relancer :
-  - `./build.ps1 -Version 0.94.0` dans le worktree ;
-  - puis les autoshots `Builds\Windows\Rogue Like Game.exe -autoshot <dossier> -screen-width 1280 -screen-height 720 -screen-fullscreen 0`, puis la même chose en 1920x1080 ;
-  - enfin, chercher `Exception` dans le dernier `Player.log` sous `%USERPROFILE%\AppData\LocalLow`.
+## Prochains lots
+1. Livrer 1.03 (#183).
+2. Légendaires suivants par paquets de 3 (docs/design/roster-legendaires-epiques.md : Mère Braisière, Virecric, Mèchambre, Sourdent, L'Enversière), puis 9 épiques. Concept validé par Woody avant tout dessin ; pipeline : master magenta (route_media codex-cli) → to_sprite → planche d'animation → decouper_animations.py.
+3. Synergies et terrain visibles en combat, boss à phases, problèmes tactiques, écart duo spécialiste (49 %), défis facultatifs, ennemis restants à animer.
+
+## En attente de Woody
+Retours de jeu (lisibilité, retenue d'Ultime, difficulté, son), coop en ligne 2 PC (protocole 15), playtest externe, nom du studio.
 
 ## Livrer une version
 
@@ -37,25 +38,3 @@ Mis à jour le 18/12 vers 2 h 20. Le directeur créatif est Woody. Toujours lui 
 - Ne jamais affaiblir les ennemis après une défaite : renforcer plutôt le joueur, et vérifier par des simulations.
 - Le héros s'affiche « Aurun Steinhart ». Son identifiant interne `auron` ne change pas.
 - Ne pas modifier companyName ni productName.
-
-## Prochains lots
-
-1. **Finir et livrer la 0.94.**
-2. **#171, familles de Yunnah.** Le brief est `docs/design/brief-171-yunnah.txt` :
-   - la recrue Yunnah n'a aucune famille ;
-   - l'héroïne a la famille « chope », peu cohérente pour elle ;
-   - proposition : lui donner Reflets, plus une 2e famille au palier 3 ;
-   - équilibrage visé : ±2 points.
-3. **Étude du combat** (lisibilité et interaction pendant les combats).
-   - Si `docs/design/combat-interaction-et-lisibilite.md` n'existe pas, la relancer en lecture seule. Woody trouve les informations de combat mal présentées et veut plus d'interaction : comparer avec les auto-battlers solo et proposer 3 options compatibles avec le déterminisme et la coop.
-   - **Woody choisit l'option** avant tout prototype.
-   - Appliquer directement les corrections de lisibilité.
-4. Animer les ennemis restants par paquets de 3. Les feuilles d'animation sont générées avec `route_media.py image --route codex-cli` puis découpées avec `docs/sources/art/antigravity/decouper_animations.py`.
-5. Playtest avec d'autres joueurs, avec `docs/QA/playtest-1-*.md`.
-
-## En attente de Woody
-
-- Tests de la coop en ligne sur 2 PC : déplacements et reconnexion.
-- Avis sur le son.
-- Nom du studio.
-- Choix de l'option d'interaction en combat.

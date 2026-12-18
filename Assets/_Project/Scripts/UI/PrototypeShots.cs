@@ -293,6 +293,30 @@ namespace RogueLikeGame.UI
             if (drag && valid == 0) throw new InvalidOperationException("Aucune destination éclairée");
         }
 
+        private void CheckLegendaryHeights(string shot)
+        {
+            bool bench = shot == "183-banc";
+            float Height(string id)
+            {
+                var cell = shot == "183-combat"
+                    ? _bodies[_replay.Pieces.First(p => p.Side == CombatSide.Player && p.Unit.Id == id).Id]
+                    : _unitCells.First(x => x.unit.Id == id && x.unit.OnBench == bench).cell;
+                var image = cell.Q<Image>(className: bench ? "sprite" : "unitSprite");
+                if (!(image?.image is Texture2D texture)) throw new InvalidOperationException("Sprite absent · " + id);
+                var bounds = Silhouette(texture);
+                float height = image.contentRect.height * bounds.height / texture.height;
+                return Vector2.Distance(image.LocalToWorld(Vector2.zero), image.LocalToWorld(Vector2.up * height));
+            }
+            float aurun = Height("auron");
+            foreach (string id in new[] { "dalleva", "don-gabriel", "maitre-brumes" })
+            {
+                float ratio = Height(id) / aurun;
+                float expected = id == "dalleva" ? 1 : 95f / 63;
+                if (!(Mathf.Abs(ratio - expected) < .1f))
+                    throw new InvalidOperationException($"Hauteur de {id} / Aurun · {ratio:F2}");
+            }
+        }
+
         private void CheckShopLayout()
         {
             if (_offerCards.Length != PlayerState.ShopSlots || _offerCards.Length != 6)
@@ -322,10 +346,17 @@ namespace RogueLikeGame.UI
                     throw new InvalidOperationException("Compteur vide sur une offre.");
                 if (_mobile) continue;
                 var padlock = card.Q<Button>(className: "padlock");
+                var ribbon = surface.Q<Label>(className: "ribbon");
                 if (padlock == null || surface.Contains(padlock) || padlock.layout.width < 44 || padlock.layout.height < 44 ||
-                    surface.Q<Label>(className: "ribbon")?.text != DataFor(id).DisplayName)
+                    ribbon?.text != DataFor(id).DisplayName)
                     throw new InvalidOperationException("Nom ou cadenas indépendant absent · " + id);
-                CheckZonesWithin(card.worldBound, new VisualElement[] { amount, padlock, surface.Q(className: "ribbon") });
+                float width = ribbon.MeasureTextSize(ribbon.text, 0, VisualElement.MeasureMode.Undefined,
+                    0, VisualElement.MeasureMode.Undefined).x;
+                if (ribbon.isElided || width > ribbon.contentRect.width + .5f ||
+                    _session.Run.Engine.GetCost(id) >= 3 && Mathf.Min(ribbon.resolvedStyle.paddingLeft,
+                        ribbon.resolvedStyle.paddingRight) < 10 * ribbon.resolvedStyle.unitySliceScale)
+                    throw new InvalidOperationException($"Nom hors ruban · {ribbon.text} ({width}/{ribbon.contentRect.width})");
+                CheckZonesWithin(card.worldBound, new VisualElement[] { amount, padlock, ribbon });
             }
         }
 
@@ -638,7 +669,8 @@ namespace RogueLikeGame.UI
                 try
                 {
                     if (_shop?.panel != null) CheckPreparationLayout();
-                    if (name.StartsWith("169-2-") || name == "145-boutique") CheckShopLayout();
+                    if (name.StartsWith("169-2-") || name is "145-boutique" or "182-plateau" or "183-banc") CheckShopLayout();
+                    if (name is "182-plateau" or "183-banc" or "183-combat") CheckLegendaryHeights(name);
                     if (name == "02g-synergies")
                     {
                         var first = SynergyView.Lines(Synergies, DeployedDefinitions(), RuneMembers()).First();
@@ -1129,7 +1161,8 @@ namespace RogueLikeGame.UI
                         }
                     }
                     Boot($"{name} / écriture");
-                    if (name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal))
+                    if (name.StartsWith("179-", StringComparison.Ordinal) || name.StartsWith("182-", StringComparison.Ordinal) ||
+                        name.StartsWith("183-", StringComparison.Ordinal))
                         File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
                     else
                         File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
@@ -2150,7 +2183,24 @@ namespace RogueLikeGame.UI
             _session.Run.Engine.AdvanceRival(State, 8);
             State.Round = 7;
             State.Route = new string('0', State.Round);
-            for (int i = 0; i < ids.Length; i++) Player.Offers[i] = ids[i];
+            var bench = Player.Units.Select(u => (unit: u, column: u.Column)).ToArray();
+            for (int i = 0; i < bench.Length; i++)
+            {
+                bench[i].unit.OnBench = true;
+                bench[i].unit.Column = i;
+            }
+            string[] offers = { "kobold", "cultiste", "faconneur", "canon", "maitre-brumes", "don-gabriel" };
+            var original = Player.Offers.ToArray();
+            offers.CopyTo(Player.Offers, 0);
+            PrepareAt(ManorScenes.SceneFor(State.Round, 22));
+            yield return capture("183-banc");
+            foreach (var (unit, column) in bench)
+            {
+                unit.OnBench = false;
+                unit.Column = column;
+            }
+            original.CopyTo(Player.Offers, 0);
+            ids.CopyTo(Player.Offers, 0);
             PrepareAt(ManorScenes.SceneFor(State.Round, 22));
             _ultimateNotice?.RemoveFromHierarchy();
             _ultimateNotice = null;
@@ -2159,6 +2209,7 @@ namespace RogueLikeGame.UI
             State.Events.Mana[0] = 90;
             _speed = 1;
             Send(Command.Ready(0, State.Round));
+            yield return capture("183-combat");
             foreach (string id in ids)
             {
                 _replay = new CombatReplay(_session.Run.Combat);

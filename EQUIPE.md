@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | #180 Codex des Serments | À relire | 18/12 | codex/180-serments |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.02.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 1.03.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -57,6 +57,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 | Heure | Qui | Quoi |
 |---|---|---|
 | 18/12 | Codex | #180 · Codex des Serments, tests et équilibrage terminés sur codex/180-serments. À relire par Claude. |
+| 18/12 | Codex + Claude | **1.03.0 livrée** : grands légendaires (Maître des brumes, Don Gabriel) affichés à 1,5× Aurun, placement en quinconce ; noms des légendaires lisibles en boutique |
 | 18/12 | Codex + Claude | **1.02.0 livrée** : 3 premiers légendaires animés : le Maître des brumes (dragon blanc du JDR), Don Gabriel (pégase de lumière), Dalleva ; fiches des 8 légendaires et 9 épiques ; découpe des planches aux lignes vides |
 | 18/12 | Codex + Claude | **1.01.0 livrée** : Codex des Serments : déblocages en partie des coûts 3–5 (15 conditions fixes, tirées ou secrètes), affinités du héros, progression commune en coop, relance offerte au premier rare libéré ; protocole coop 15 |
 | 18/12 | Codex + Claude | **1.00.0 livrée** : rotation du roster par graine (32 recrues par partie, socle + tirage garanti), encart « Cette expédition » au Portail et fiche en partie, 3 héros tirés au choix ; 5 familles secondaires ajoutées pour garantir les paliers 4 |

@@ -1065,13 +1065,20 @@ namespace RogueLikeGame.UI
                 if (!_mobile)
                 {
                     var name = Text(buy, data.DisplayName, "ribbon");
-                    if (data.DisplayName.Length >= 19)
+                    if (baseCost >= 3)
                     {
-                        name.style.fontSize = 12;
-                        name.style.unityFontStyleAndWeight = FontStyle.Normal;
-                        name.style.paddingLeft = name.style.paddingRight = 0;
+                        // Garder les lettres à l’intérieur des embouts du ruban.
+                        name.style.unitySliceScale = .8f;
+                        name.style.paddingLeft = name.style.paddingRight = 10;
                     }
-                    else if (data.DisplayName.Length >= 13) name.style.fontSize = 14;
+                    OnSizeChanged(name, _ =>
+                    {
+                        float width = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined,
+                            0, VisualElement.MeasureMode.Undefined).x;
+                        if (width > name.contentRect.width)
+                            name.style.fontSize = Mathf.Max(10, Mathf.Floor(name.resolvedStyle.fontSize *
+                                (name.contentRect.width - 2) / width));
+                    });
                 }
                 var body = Box(buy, "row offerBody");
                 Portrait(body, id);

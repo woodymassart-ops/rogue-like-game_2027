@@ -1,3 +1,9 @@
+> #183 · Codex · relu par Claude · Fait (1.03.0)
+>
+> Branche codex/183-fix · Scripts/UI · Don Gabriel et le Maître des brumes à 95/63 de la hauteur d’Aurun, Dalleva à parité. Échelle commune au repos et en animation, au banc et sur la fiche. Cases alliées en quinconce en préparation solo si la rotation contient un des deux grands. Noms ajustés à la largeur utile entre les embouts du ruban.
+>
+> 753/753 tests EditMode hors Unity. Compilation complète et démo réussie. Autoshots JPEG ciblés dans Builds/verify183 à 720p et 1080p avec les deux HUD, lecteur local et visuels existants chargés sur disque. Rapports des silhouettes contrôlés au banc, sur le plateau et en combat, cinq raretés vérifiées sur les cartes avec bandeau. Survol réel et placement en duo à relire dans Unity.
+
 > #182 · Codex · relu par Claude · Fait (1.02.0)
 >
 > Branche codex/182-legendaires · [Fiches L1, L7, L8](docs/design/roster-legendaires-epiques.md), générateur et 15 assets avec métadonnées, familles, traits personnels, Éveils, rotation, Serments, moteur, aperçu duo et présentation #177. Secret des Pitons par victoire avec la Harpie ou huit victoires cumulées. Aucune nouvelle salle. Compatibilité limitée au même catalogue pour les sauvegardes de run et les partenaires.

@@ -168,7 +168,10 @@ namespace RogueLikeGame.UI
                 parent.ClassListContains("foe");
             var data = onboard ? AnimationsFor(id) : null;
             var clips = data?.animations;
-            bool large = id is "don-gabriel" or "maitre-brumes" or "dalleva";
+            bool sharedScale = id is "auron" or "dalleva" or "don-gabriel" or "maitre-brumes";
+            bool crowded = onboard && piece == null && sharedScale && (_mobile || _duo) &&
+                System.Array.Exists(State.Players, player => player.Units.Exists(unit =>
+                    !unit.OnBench && unit.Id is "don-gabriel" or "maitre-brumes"));
             // Enveloppe commune aux poses de repos pour éviter les changements de taille.
             var gauges = piece == null ? null : parent.parent?.Q(className: "overhead");
             float radius = 1, above = 1, below = 0, leftEdge = 0, rightEdge = 0;
@@ -263,7 +266,9 @@ namespace RogueLikeGame.UI
                     mote.style.left = Length.Percent(50);
                     mote.style.bottom = 0;
                 }
-            bool centered = parent.ClassListContains("offerBody") || parent.ClassListContains("unitHeading");
+            bool miniature = sharedScale && (parent.ClassListContains("unitHeading") ||
+                parent.parent?.ClassListContains("bench") == true);
+            bool centered = miniature || parent.ClassListContains("offerBody") || parent.ClassListContains("unitHeading");
             bool closeUp = parent.ClassListContains("turn");
             int cap = piece != null ? 2 : 1;
 
@@ -300,6 +305,8 @@ namespace RogueLikeGame.UI
                 {
                     var bounds = Silhouette(texture);
                     float zoom = Mathf.Min((float)w / bounds.width, (float)h / bounds.height);
+                    // Même cadre pour le banc et les fiches, y compris les silhouettes de 95 px.
+                    if (miniature) zoom = Mathf.Min(zoom, Mathf.Min(w / 100f, h / 95f));
                     image.image = texture;
                     SetSize(image, texture.width * zoom / _pixels, texture.height * zoom / _pixels);
                     float centerX = facing < 0 ? texture.width - bounds.center.x : bounds.center.x;
@@ -329,8 +336,12 @@ namespace RogueLikeGame.UI
                     float fit = Mathf.Min(1, Mathf.Min(halfWidth / radius,
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
-                    // Le plancher de taille de la préparation ne doit pas empiéter sur les jauges en combat.
-                    if (piece == null && !large) fit = Mathf.Max(fit, .9f);
+                    // Gabarit de repos d’Aurun (40 px du pivot au bord, 63 px de haut).
+                    // Les grandes poses débordent vers le haut, les pieds restent sur la rune.
+                    if (sharedScale && piece != null)
+                        fit = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / ((63 + 3) * 1.07f)));
+                    if (piece == null)
+                        fit = crowded ? (_duo ? .52f : .65f) : Mathf.Max(fit, .9f);
                     // Coller la jauge au bord extérieur des poses de repos, sans suivre la respiration.
                     if (gauges != null && parent.parent is RuneSlot tile)
                     {
