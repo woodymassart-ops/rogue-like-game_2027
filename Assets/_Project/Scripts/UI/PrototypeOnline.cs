@@ -316,7 +316,7 @@ namespace RogueLikeGame.UI
                 if (attempt != _onlineAttempt) { link.Close(); return; }
                 _netLink = link;
                 if (codeFile != null) System.IO.File.WriteAllText(codeFile, link.JoinCode);
-                ulong seed = TitleSeed();
+                ulong seed = codeFile == null && !restore && _portalSeed != 0 ? _portalSeed : FreshSeed();
                 StartOnlineRun(seed, host: true);
                 if (restore)
                 {
@@ -426,7 +426,12 @@ namespace RogueLikeGame.UI
         private bool CanApplyOnline() => _session.Run != null && State.Phase == RunPhase.Preparation && _replay == null &&
             (Me == 0 || State.Events.Pending == 0 || _guestResult != null);
 
-        private string ReplayOnline() => _session.Run.CatchUp(_peer.Log, _peer.SnapshotPhase, _peer.SnapshotSum);
+        private string ReplayOnline()
+        {
+            if (_peer.SnapshotRoster?.Length > 0 && !System.Linq.Enumerable.SequenceEqual(_peer.SnapshotRoster, State.Roster))
+                return "Reprise impossible · les recrues de l’expédition ont changé.";
+            return _session.Run.CatchUp(_peer.Log, _peer.SnapshotPhase, _peer.SnapshotSum);
+        }
 
         private void StartOnlineRun(ulong seed, bool host)
         {
@@ -438,6 +443,7 @@ namespace RogueLikeGame.UI
             _peer = new LockstepPeer(true, _netLink, Application.version, State.CatalogFingerprint, seed,
                 command => _session.Run.Apply(command), CanApplyOnline, () => LockstepPeer.Checksum(State),
                 ReadCamp()?.RunTree ?? default, State.Threat, State.StarsVariant, State.RetryVariant, () => State.Phase);
+            _peer.CurrentRoster = () => State.Roster;
             _peer.CheckpointChanged += SaveOnline;
             _peer.GuestPrepared += tree =>
             {
@@ -611,11 +617,5 @@ namespace RogueLikeGame.UI
             if (_session.Run != null) _session.Run.Link = null;
         }
 
-        private static ulong TitleSeed()
-        {
-            byte[] bytes = Guid.NewGuid().ToByteArray();
-            ulong seed = BitConverter.ToUInt64(bytes, 0);
-            return seed == 0 ? 1 : seed;
-        }
     }
 }

@@ -182,8 +182,8 @@ namespace RogueLikeGame.Gameplay.Run
             if (kind == TerrainKind.Spring) return Toughness(u) + 3 * u.Speed;
             if (kind == TerrainKind.Mist) return Toughness(u);
             int families = Goblin(u) ? 1 : 0;
-            if (u.Element is Element.Earth or Element.Void or Element.Celestial) families++;
-            if (u.Race is Race.Spirit or Race.GoblinSpirit) families++;
+            if (u.Element == Element.Earth || CombatFamilies.VoidMember(u) || CombatFamilies.HaloMember(u)) families++;
+            if (CombatFamilies.SpiritMember(u)) families++;
             if (CombatFamilies.Has(CombatFamilies.Atelier, u)) families++;
             if (CombatFamilies.Has(CombatFamilies.Chope, u)) families++;
             if (CombatFamilies.Has(CombatFamilies.Reflets, u)) families++;
@@ -423,7 +423,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (runeMembers != null) distinct.AddRange(runeMembers);
             int Tier(int count, int top) => Math.Min(top, count / 2 * 2);
             return (Tier(distinct.Count(x => x.Element == Element.Earth), 6),
-                Tier(distinct.Count(x => x.Element == Element.Void), 4), Tier(distinct.Count(Goblin), 8));
+                Tier(distinct.Count(CombatFamilies.VoidMember), 4), Tier(distinct.Count(Goblin), 8));
         }
 
         private List<CombatStartModifier> StartBonuses(List<UnitPlacement> board,
@@ -439,15 +439,15 @@ namespace RogueLikeGame.Gameplay.Run
             bool enemy = deployed == null;
             bool hasHero = !enemy && deployed.Any(x => x.Hero && Heroes.Index(x.Id) >= 0);
             // Halo (famille Céleste) : à 2, chaque Céleste commence avec 10 de bouclier et 10 mana ; à 4, 20 et 20.
-            int celestial = synergyPool.Where(x => x.Element == Element.Celestial).Select(x => x.Id).Distinct().Count()
-                + runeMembers.Count(x => x.Element == Element.Celestial);
+            int celestial = synergyPool.Where(CombatFamilies.HaloMember).Select(x => x.Id).Distinct().Count()
+                + runeMembers.Count(CombatFamilies.HaloMember);
             int halo = celestial >= 4 ? 20 : celestial >= 2 ? 10 : 0;
             // Chez le Rival, seuls les paliers des familles portées par une pierre sont ouverts.
             if (enemy)
             {
                 if (!runeMembers.Any(x => x.Element == Element.Earth)) earth = 0;
-                if (!runeMembers.Any(x => x.Element == Element.Void)) abyss = 0;
-                if (!runeMembers.Any(x => x.Element == Element.Celestial)) halo = 0;
+                if (!runeMembers.Any(CombatFamilies.VoidMember)) abyss = 0;
+                if (!runeMembers.Any(CombatFamilies.HaloMember)) halo = 0;
                 if (!runeMembers.Any(Goblin)) goblins = 0;
             }
             var leftmost = new RunUnit[players?.Length ?? 0];
@@ -487,8 +487,8 @@ namespace RogueLikeGame.Gameplay.Run
                     }
                 }
                 bool isEarth = cell.Definition.Element == Element.Earth || borrowed == Element.Earth;
-                bool isCelestial = cell.Definition.Element == Element.Celestial || borrowed == Element.Celestial;
-                bool isVoid = cell.Definition.Element == Element.Void || borrowed == Element.Void;
+                bool isCelestial = CombatFamilies.HaloMember(cell.Definition) || borrowed == Element.Celestial;
+                bool isVoid = CombatFamilies.VoidMember(cell.Definition) || borrowed == Element.Void;
                 if (cell.Row == BoardRow.Front && isEarth)
                     shield += earth >= 4 ? 18 : earth >= 2 ? 8 : 0;
                 if (isCelestial)

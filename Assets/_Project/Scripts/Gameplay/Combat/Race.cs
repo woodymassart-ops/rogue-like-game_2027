@@ -71,6 +71,14 @@ namespace RogueLikeGame.Gameplay.Combat
             _ => null
         };
 
+        // Affiliations de famille uniquement. Les éléments des Ultimes restent inchangés.
+        public static bool VoidMember(UnitDefinition u) => u.Element == Element.Void ||
+            !u.Principal && (u.Id == "cultiste" || u.Id == "bibliothecaire");
+        public static bool HaloMember(UnitDefinition u) => u.Element == Element.Celestial ||
+            !u.Principal && (u.Id == "rayat" || u.Id == "elena");
+        public static bool SpiritMember(UnitDefinition u) =>
+            u.Race is Race.Spirit or Race.GoblinSpirit || u.Id == "idole";
+
         public static bool HeroHas(string family, UnitDefinition unit) =>
             family != null && (family == HeroClass(unit.Id) || family == unit.TalentFamily);
 

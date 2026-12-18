@@ -39,6 +39,9 @@ namespace RogueLikeGame.UI
     public static class SynergyView
     {
         public static bool Belongs(SynergyData synergy, UnitDefinition unit) =>
+            synergy.Id == "neant" ? CombatFamilies.VoidMember(unit) :
+            synergy.Id == "celeste" ? CombatFamilies.HaloMember(unit) :
+            synergy.Id == "esprits" ? CombatFamilies.SpiritMember(unit) :
             synergy.Units.Count > 0 ? (unit.Principal ? CombatFamilies.HeroHas(synergy.Id, unit) : synergy.Units.Contains(unit.Id)) :
             synergy.Races.Count > 0 ? synergy.Races.Contains(unit.Race) : synergy.Element != Element.None && unit.Element == synergy.Element;
 

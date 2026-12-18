@@ -25,10 +25,10 @@ namespace RogueLikeGame.Gameplay.Combat
                 int Total(Func<UnitDefinition, bool> matches) =>
                     side == CombatSide.Enemy && !stones.Any(matches) ? 0 : _members.Count(matches);
                 _earth = Total(x => x.Element == Element.Earth);
-                _void = Total(x => x.Element == Element.Void);
-                _halo = Total(x => x.Element == Element.Celestial);
+                _void = Total(CombatFamilies.VoidMember);
+                _halo = Total(CombatFamilies.HaloMember);
                 _goblins = Total(x => x.Race is Race.Goblin or Race.Hobgoblin or Race.GoblinSpirit);
-                Spirits = _members.Count(x => x.Race is Race.Spirit or Race.GoblinSpirit);
+                Spirits = _members.Count(CombatFamilies.SpiritMember);
                 _sleeping = Count(CombatFamilies.Dormeur) > 0;
                 _prisms = Count(CombatFamilies.Prismatiques);
                 if (_prisms >= 2)

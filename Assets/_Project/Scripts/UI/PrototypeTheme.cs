@@ -413,13 +413,13 @@ namespace RogueLikeGame.UI
                         if (saved) ForgetSave();
                         if (daily)
                         {
-                            ui.CreateRun(Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow), forceDiscovery: false);
+                            ui.CreateRun(ui._portalSeed, forceDiscovery: false);
                             ui._lesson = Lesson.Off;
                         }
                         else
                         {
                             // Le tutoriel garde sa graine fixe ; chaque nouvelle partie tire la sienne.
-                            ui.CreateRun(tutorial ? ReferenceSeed : FreshSeed(), players);
+                            ui.CreateRun(tutorial ? ReferenceSeed : ui._portalSeed, players);
                             if (tutorial) ui._lesson = Lesson.Buy;
                         }
                         ui.Prepare();
@@ -430,7 +430,8 @@ namespace RogueLikeGame.UI
                         else Play();
                     }
                     if (tutorial) Launch();
-                    else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch, duo: players == 2);
+                    else ui.Camp(open: Gameplay.Run.CampPlace.Gate, depart: Launch, duo: players == 2,
+                        seed: daily ? Gameplay.Run.RunTicket.DailySeed(System.DateTimeOffset.UtcNow) : (ulong?)null);
                 }
                 ui.Click(menu, T("ui.title.play"), () => StartGame(false), saved ? "choice" : "primary").name = "solo";
                 ui.Click(menu, T("ui.title.local"), () => StartGame(false, false, 2), "choice");
@@ -554,6 +555,7 @@ namespace RogueLikeGame.UI
             var resume = Click(menu, "Reprendre la partie", Resume, "primary");
             menu.schedule.Execute(resume.Focus);
             Click(menu, T("ui.title.options"), () => OpenOptions(false), "choice").name = "options";
+            Click(menu, "Cette expédition", RosterSheet, "choice");
             Click(menu, "État de la partie", () =>
             {
                 var options = MenuPanel(PreparationMenu);

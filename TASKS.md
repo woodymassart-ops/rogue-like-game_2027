@@ -1,3 +1,13 @@
+> #179 · Codex · relu par Claude · Fait (1.00.0)
+>
+> Branche codex/179-rotation · Gameplay, Data, UI, Network, Tests/EditMode et docs. Socle de 20 et 12 recrues tirées. Les 10 familles atteignent 4 avec les recrues seules. Cinq affiliations secondaires proposées dans DECISIONS pour les familles trop courtes. Les monstres du Rival restent inchangés. Ses Revenants viennent des recrues de l’expédition.
+>
+> Portail et fiche en préparation. Le héros du profil reste proposé parmi trois. Le tirage dépend de la graine et des titulaires, y compris en défi. Sélection libre pour l’invité avant réception de la graine. Ancien état local sans roster repris avec catalogue complet. Ancien journal coop rejoué avec la rotation historique, sous réserve de compatibilité de version et de somme.
+>
+> 742/742 tests EditMode hors Unity, dont reprise et pairs simulés. Le scénario de victoire démo utilise la graine 2004. UI complète et démo compilées. Captures JPEG 179-portail et 179-roster dans Builds/verify179, 720p et 1080p avec et sans -mobileHud. Réseau réel, anciens journaux sur lecteur et appareil tactile à vérifier.
+>
+> Comparatif 0.99.0 sur 2001–4000 dans BALANCE. M0 solo +1,15 pt et duo −0,70 pt. M3 solo +0,10 pt et duo +1,10 pt. Dispersion sur huit tirages fixes de 1,20 à 2,29 pts. Pondération des doublons en solo, aucun ennemi affaibli.
+
 > #178 · Codex · relu par Claude · Fait (0.99.0)
 >
 > Rythme et bilan de partie · Scripts/UI, Scripts/Gameplay/Run et Tests/EditMode. Vitesse mémorisée localement, minimum des deux choix en ligne. Décompte ordinaire déjà vu écourtable au toucher. Équipement et Malle dans le même choix, sans reçu intermédiaire pour les trésors et offrandes. Animations préservées pour les élites, gardiens, niveaux et nouvelles Menaces.

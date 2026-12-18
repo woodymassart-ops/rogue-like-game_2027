@@ -523,7 +523,7 @@ namespace RogueLikeGame.UI
                 var start = frame.Q<Button>("depart");
                 int seats = name.Contains("duo") ? 2 : 1;
                 if (!start.enabledSelf || frame.Query<Button>(className: "primary").ToList().Count != 1 ||
-                    frame.Query<Button>(className: "heroPick").ToList().Count != seats * Heroes.Count ||
+                    frame.Query<Button>(className: "heroPick").ToList().Count != seats * (name.Contains("duo") ? 3 : Heroes.Count) ||
                     frame.Query<Button>(className: "heroPick").ToList().Count(b => b.ClassListContains("selected")) != seats ||
                     frame.Query<Label>(className: "heroSummary").ToList().Count != seats ||
                     frame.Q(className: "gateRules").resolvedStyle.display != DisplayStyle.None ||
@@ -852,7 +852,7 @@ namespace RogueLikeGame.UI
                             throw new InvalidOperationException("Bilan du Domaine absent");
                         var buttons = panel.contentContainer.Query<Button>().ToList();
                         if (name == "138-portail" && !_mobile &&
-                            panel.Query<Image>(className: "heroPortrait").ToList().Count != Heroes.Count)
+                            panel.Query<Image>(className: "heroPortrait").ToList().Count != 3)
                             throw new InvalidOperationException("Portraits incomplets au Portail");
                         if (ending && _mobile)
                         {
@@ -1128,8 +1128,11 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException("Pion hors trajet");
                         }
                     }
-                    Boot($"{name} / écriture PNG");
-                    File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
+                    Boot($"{name} / écriture");
+                    if (name.StartsWith("179-", StringComparison.Ordinal))
+                        File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), texture.EncodeToJPG(93));
+                    else
+                        File.WriteAllBytes(Path.Combine(folder, name + ".png"), texture.EncodeToPNG());
                     Boot($"{name} / enregistré");
                 }
                 catch (Exception error)
@@ -1156,6 +1159,7 @@ namespace RogueLikeGame.UI
             }
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
+            yield return RosterShots(Capture);
             yield return WindowShots(Capture);
             yield return ProgressionShots(Capture);
             yield return SpeedShot(Capture);
@@ -2121,6 +2125,29 @@ namespace RogueLikeGame.UI
             history.ReversalRound = 7;
             history.Allies = 1;
             history.Enemies = 3;
+        }
+
+        private IEnumerator RosterShots(Func<string, IEnumerator> capture)
+        {
+            var veteran = CampProfile.New();
+            veteran.Archives = 100;
+            Camp(veteran, CampPlace.Gate);
+            yield return null;
+            yield return null;
+            var title = _session.Page.Q<Label>("rosterTitle");
+            if (title == null || _session.Page.Query<Button>(className: "heroPick").ToList().Count != 3)
+                throw new InvalidOperationException("Roster ou sélection des héros absent.");
+            if (_mobile) title.GetFirstAncestorOfType<ScrollView>().scrollOffset = new Vector2(0, title.layout.y);
+            yield return capture("179-portail");
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Prepare();
+            RosterSheet();
+            if (RelicModal.Q<Label>("rosterTitle")?.text != title.text)
+                throw new InvalidOperationException("Roster différent du Portail.");
+            yield return capture("179-roster");
+            CloseRelic();
+            Title();
         }
 
         private IEnumerator SpeedShot(Func<string, IEnumerator> capture)

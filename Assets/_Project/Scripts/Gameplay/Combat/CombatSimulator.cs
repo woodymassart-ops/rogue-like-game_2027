@@ -73,7 +73,7 @@ namespace RogueLikeGame.Gameplay.Combat
         private bool FamilyActive(string[] family, CombatSide side) => _depth[(int)side].Count(family) >= 2;
 
         private static bool Spirit(CombatUnit unit) => !unit.IsSummon &&
-            unit.Definition.Race is Race.Spirit or Race.GoblinSpirit;
+            CombatFamilies.SpiritMember(unit.Definition);
         private CombatOutcome _outcome;
         private CombatEndReason _endReason;
 

@@ -229,7 +229,7 @@ namespace RogueLikeGame.UI
             void Play()
             {
                 ForgetSave();
-                CreateRun(FreshSeed());
+                CreateRun(_portalSeed);
                 Prepare();
             }
             if (PlayerPrefs.HasKey(SaveKey)) ConfirmMenu("Remplacer la partie sauvegardée ?", "Nouvelle partie", Play, Title);
@@ -263,8 +263,42 @@ namespace RogueLikeGame.UI
             At(parent, new Image { image = texture, scaleMode = ScaleMode.StretchToFill }, x, y, texture.width, texture.height);
 
         private void Camp(CampProfile demo = null, CampPlace? open = null, Action depart = null,
-            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null, bool duo = false, bool onlineHost = false) =>
+            int walkDirection = 0, int walkFrame = -1, Point? startFeet = null, bool duo = false, bool onlineHost = false,
+            ulong? seed = null)
+        {
+            _portalSeed = seed ?? (_shooting ? ReferenceSeed : FreshSeed());
+            _portalHeroes = null;
             CampScreen.Show(this, demo, open, depart ?? DepartSolo, walkDirection, walkFrame, startFeet, duo, onlineHost);
+        }
+
+        private ulong _portalSeed;
+        private int[] _portalHeroes;
+
+        private void RosterSummary(VisualElement panel, string[] ids, bool details)
+        {
+            var units = ids.Select(DataFor).ToArray();
+            var definitions = units.Select(u => u.ToDefinition()).ToArray();
+            var families = Synergies.Where(s => s.Id != "prismatiques" && s.Id != "dormeur" &&
+                definitions.Any(u => SynergyView.Belongs(s, u))).Select(s => s.DisplayName);
+            Text(panel, $"Cette expédition · {ids.Length} recrues", "gold center").name = "rosterTitle";
+            Text(panel, string.Join(" · ", families), "detail center wrap");
+            for (int cost = 5; cost >= (details ? 1 : 4); cost--)
+            {
+                string tier = cost switch { 5 => "Légendaires", 4 => "Épiques", 3 => "Rares",
+                    2 => "Peu communes", _ => "Communes" };
+                var names = units.Where(u => (u.Id == "auron" ? 2 : u.Cost) == cost).Select(u => u.DisplayName);
+                Text(panel, tier + " · " + string.Join(", ", names), cost >= 4 ? "gold center wrap" : "detail center wrap");
+            }
+        }
+
+        private void RosterSheet()
+        {
+            var panel = MenuPanel(PreparationMenu);
+            RosterSummary(panel, State.Roster?.Length > 0 ? State.Roster : State.Reserve.Select(s => s.Id).ToArray(), true);
+            var back = Click(panel, "Retour", PreparationMenu, "choice");
+            if (!_mobile) panel.schedule.Execute(back.Focus);
+            else panel.schedule.Execute(() => panel.Q("rosterTitle").GetFirstAncestorOfType<ScrollView>()?.ScrollTo(panel.Q("rosterTitle")));
+        }
 
         private static class CampScreen
         {
@@ -699,10 +733,12 @@ namespace RogueLikeGame.UI
         private int _partnerHero = 4;
 
         private void HeroSelector(VisualElement panel, CampProfile profile, Action refresh, bool duo,
-            VisualElement summary)
+            VisualElement summary, int[] offers = null)
         {
             int main = profile.Tree.Hero;
-            if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 4 : 0;
+            if (offers != null && (_partnerHero == main || !offers.Contains(_partnerHero)))
+                _partnerHero = offers.First(i => i != main);
+            else if (_partnerHero == main || !profile.Available(_partnerHero)) _partnerHero = main == 0 ? 4 : 0;
             string initial = profile.Available(1) ? "" : T("ui.portal.start");
             var explanation = new Label(initial);
             void Row(bool partner)
@@ -716,9 +752,11 @@ namespace RogueLikeGame.UI
                 var group = Box(panel, "heroGroup");
                 if (duo) Text(group, T("ui.team.seat", seat, _mobile ? specialty : name), "center wrap heroSeat");
                 VisualElement row = null;
+                int shown = 0;
                 for (int i = 0; i < Heroes.Count; i++)
                 {
-                    if (i % (_mobile ? 2 : 4) == 0) row = Box(group, "row");
+                    if (offers != null && profile.Available(i) && !offers.Contains(i)) continue;
+                    if (shown++ % (_mobile ? 2 : 4) == 0) row = Box(group, "row");
                     int index = i;
                     bool available = profile.Available(i);
                     bool taken = partner && i == main;
@@ -798,7 +836,14 @@ namespace RogueLikeGame.UI
             if (message.Length > 0) Text(panel, message, "error");
             // Le héros se choisit au Portail ; la Tente montre l'arbre du héros choisi (place limitée en 720p).
             if (tab == CampPlace.Gate)
-                HeroSelector(panel, p, () => save(false), duo, header);
+            {
+                _portalHeroes ??= p.HeroOffers(_portalSeed);
+                HeroSelector(panel, p, () => save(false), duo, header, _portalHeroes);
+                var engine = PrototypeManor.CreateEngine(_database, ExpeditionRounds, hero: p.Tree.Hero,
+                    partner: duo ? _partnerHero : (int?)null);
+                RosterSummary(panel, engine.ExpeditionRoster(_portalSeed, duo ? 2 : 1), false);
+                if (onlineHost) Text(panel, "Aperçu provisoire · le héros invité peut remplacer une recrue.", "detail center wrap");
+            }
             if (tab == CampPlace.Tent)
             {
                 int hero = p.Tree.Hero;

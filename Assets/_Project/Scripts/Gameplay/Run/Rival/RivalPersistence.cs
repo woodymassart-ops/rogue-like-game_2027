@@ -232,7 +232,8 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             if (r.Revenants == null || r.Revenants.Any(g => g == null || g.Id == null ||
-                !_catalog.ContainsKey(g.Id) || g.Round < state.Round || g.Round > FinalRound || Plan[g.Round].Hand || (uint)g.Owner >= r.Sides.Length ||
+                !_catalog.ContainsKey(g.Id) || state.Roster?.Length > 0 && !state.Roster.Contains(g.Id) ||
+                g.Round < state.Round || g.Round > FinalRound || Plan[g.Round].Hand || (uint)g.Owner >= r.Sides.Length ||
                 g.InstanceId <= 0 || g.InstanceId >= state.NextUnitId ||
                 state.Players.Any(p => p.Units.Any(u => u.InstanceId == g.InstanceId)) ||
                 g.Stars < 1 || g.Stars > Plan[g.Round].RivalMaxStars ||

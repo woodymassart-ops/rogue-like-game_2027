@@ -225,6 +225,16 @@ namespace RogueLikeGame.Gameplay.Run
             return tree;
         }
 
+        // Le choix mémorisé à l’ouverture reste proposé pendant toute la sélection.
+        public int[] HeroOffers(ulong seed)
+        {
+            var pool = Enumerable.Range(0, Heroes.Count).Where(i => i != Tree.Hero && Available(i)).ToList();
+            var rng = new Random.Pcg32(seed, 0).Fork("heroes");
+            while (pool.Count > 2) pool.RemoveAt(rng.NextInt(pool.Count));
+            pool.Insert(0, Tree.Hero);
+            return pool.ToArray();
+        }
+
         public bool SelectHero(int index)
         {
             if (!Available(index)) return false;

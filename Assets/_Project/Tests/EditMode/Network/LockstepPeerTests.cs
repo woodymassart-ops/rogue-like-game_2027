@@ -739,6 +739,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 Host.Link = new LockstepPeer(true, _server, "v", Host.State.CatalogFingerprint, 1202, Host.Apply,
                     () => Host.State.Phase == RunPhase.Preparation, () => LockstepPeer.Checksum(Host.State),
                     phase: () => Host.State.Phase);
+                Host.Link.CurrentRoster = () => Host.State.Roster;
                 Host.Link.Desynced += reason => Assert.Fail(reason);
             }
 
@@ -752,6 +753,7 @@ namespace RogueLikeGame.Tests.EditMode.Network
                 peer.Welcomed += (seed, log) =>
                 {
                     Assert.AreEqual(Host.State.Seed, seed);
+                    CollectionAssert.AreEqual(Guest.State.Roster, peer.SnapshotRoster);
                     Assert.IsNull(Guest.CatchUp(log, peer.SnapshotPhase, peer.SnapshotSum));
                     peer.Resume(log.Count);
                 };

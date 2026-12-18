@@ -246,7 +246,8 @@ namespace RogueLikeGame.UI
                 round => PrototypeManor.Enemies(_database, round), players, pactShot ? 2 : 0, threat, discovery,
                 relicPool, enginePool,
                 onlineSeat >= 0 && !handshake ? _peer.StarsVariant : _options.StarsVariant,
-                onlineSeat >= 0 && !handshake ? _peer.RetryVariant : _options.RetryVariant);
+                onlineSeat >= 0 && !handshake ? _peer.RetryVariant : _options.RetryVariant,
+                legacyRotation: onlineSeat >= 0 && !handshake && _peer.LegacyRotation);
             if (onlineSeat >= 0) _session.Run.Seat = onlineSeat;
             RunEngine.ApplyTree(State, 0, first);
             if (second.HasValue) RunEngine.ApplyTree(State, 1, second.Value);

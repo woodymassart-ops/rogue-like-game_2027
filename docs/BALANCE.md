@@ -1251,3 +1251,31 @@ Bases de PV et d’attaque de RoundPlan avant les coefficients de reliques, de D
 R21 reste une Veillée. À R22, la première tentative ajoute à chaque ennemi un cinquième de ses PV et de son attaque en solo, un sixième en duo, arrondis vers le bas. Le bonus de départ s’ajoute à celui de Menace et disparaît dès la première défaite. Le coefficient de base reste 127. Aucun changement de revenu, de soin, de Compensation ou de Détermination.
 
 Les trois empreintes de simulation du mini-boss R7 ont été recalculées hors Unity après la hausse de PV et d’attaque. L’équipe de référence perd toujours, à 360 tics au lieu de 400 (417155941FC97C41). Le journal de présentation donne D02BDEFB687ABE06 et la relecture du parcours long hérité donne 9950425420702071066. Les empreintes R1–6 et celle du boss final du parcours court restent identiques.
+
+## #179 · Rotation par graine — 18 décembre 2026
+
+Référence recalculée avant modification sur 90ad922 (0.99.0). Même banc hors Unity sur les deux versions, RunSimulation.Play, graines 2001 à 4000 incluses, 22 rounds, bot Raisonnable, Rival 1, E0R3, Progress neuf, 3 reliques solo ou 10 duo, hors Découverte, sans rétention manuelle. Aurun seul ou avec Dagslys. Chaque ligne porte sur 2 000 parties par version.
+
+| Mode | Victoires 0.99 | Victoires #179 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 684 (34,20 %) | 707 (35,35 %) | +1,15 |
+| M0 duo | 659 (32,95 %) | 645 (32,25 %) | −0,70 |
+| M3 solo | 343 (17,15 %) | 345 (17,25 %) | +0,10 |
+| M3 duo | 328 (16,40 %) | 350 (17,50 %) | +1,10 |
+
+Les quatre écarts restent sous deux points. Au premier essai sans pondération, la dilution des copies avec 32 recrues limitait le solo M0 à 214 victoires. Le solo réutilise donc les poids de la boutique pondérée pour les unités possédées, ×1,5 en acte 1 et ×2 ensuite. Le duo garde ses poids. Aucun changement de revenu, de stock unitaire, de budget adverse ou de statistiques ennemies.
+
+Paramètres dans PrototypeManor.Core et RotationSize. Avec Aurun, 20 fixes et 12 parmi 17. En duo, Dagslys sort aussi du tirage et les 12 viennent des 16 restantes. Pour 40 actives avec ce socle, régler RotationSize à 20. Le plafond de six par coût reste en Découverte acte 1 et dans les anciens journaux.
+
+### Dispersion entre tirages
+
+Huit compositions fixées successivement en remplaçant seulement la graine passée à ExpeditionRoster par 2001 à 2008 dans une copie de simulation. Pour chacune, les mêmes 2 000 graines de partie 2001–4000 dans les quatre modes, soit 64 000 parties supplémentaires. Écart-type de population des huit taux en points. Les extrêmes portent sur cet échantillon et comprennent le bruit des combats. Les identifiants listés sont les absents du catalogue éligible, titulaires déjà exclus.
+
+| Mode | σ | Pire tirage | Meilleur tirage |
+|---|---:|---|---|
+| M0 solo | 2,29 | 2008 · 34,10 % · crocs, elena, kobold, nalthevos, tronc | 2005 · 40,20 % · brikk, dorchadas, lysanne, nalthevos, peikko |
+| M0 duo | 1,71 | 2003 · 30,45 % · elena, fab, peikko, yunnah | 2006 · 35,35 % · brikk, fab, toltaak, yunnah |
+| M3 solo | 1,75 | 2004 · 16,95 % · kobold, lysanne, nalthevos, peikko, toltaak | 2005 · 21,85 % · brikk, dorchadas, lysanne, nalthevos, peikko |
+| M3 duo | 1,20 | 2004 · 14,75 % · dorchadas, kobold, lysanne, seredon | 2006 · 18,50 % · brikk, fab, toltaak, yunnah |
+
+Les écarts-types restent sous 2,3 points. L’amplitude maximale de 6,10 points en solo M0 mérite un nouveau contrôle lors de l’extension du catalogue.

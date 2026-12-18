@@ -181,6 +181,9 @@ namespace RogueLikeGame.Network
         public string Version { get; }
         public string Catalog { get; }
         public ulong Seed { get; private set; }
+        public string[] SnapshotRoster { get; private set; }
+        public bool LegacyRotation { get; private set; }
+        public Func<string[]> CurrentRoster { private get; set; }
         public bool Joined { get; private set; }
         public bool Partner { get; private set; }
         public string Refusal { get; private set; }
@@ -503,6 +506,7 @@ namespace RogueLikeGame.Network
         private CommandLog Snapshot() => new CommandLog
         {
             ProtocolVersion = Protocol, Version = Version, Catalog = Catalog, Seed = Seed,
+            Roster = CurrentRoster?.Invoke() ?? SnapshotRoster,
             ResumeAction = _phase?.Invoke() == RunPhase.Combat ? ResumeAction : 0,
             Commands = _log.ToArray(), StarsVariant = StarsVariant, RetryVariant = RetryVariant,
             Threat = Threat, HostTree = HostTree, GuestTree = GuestTree,
@@ -536,6 +540,8 @@ namespace RogueLikeGame.Network
         private void LoadSnapshot(ulong seed, CommandLog snapshot)
         {
             Seed = seed;
+            SnapshotRoster = snapshot.Roster;
+            LegacyRotation = !(SnapshotRoster?.Length > 0);
             StarsVariant = snapshot.StarsVariant;
             RetryVariant = snapshot.RetryVariant;
             Threat = snapshot.Threat;
@@ -553,6 +559,7 @@ namespace RogueLikeGame.Network
         {
             public int ProtocolVersion, ResumeAction;
             public string Version, Catalog, Sum;
+            public string[] Roster;
             public ulong Seed;
             public bool HasPhase;
             public RunPhase Phase;
@@ -589,7 +596,11 @@ namespace RogueLikeGame.Network
         public static string Checksum(RunState state)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();
-            byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(state)));
+            string json = JsonUtility.ToJson(state);
+            // Les anciens journaux ont été signés avant l’ajout de ce champ à RunState.
+            if (state.Roster == null)
+                json = json.Replace("\"Roster\":[],", "").Replace("\"Roster\":null,", "");
+            byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(json));
             return BitConverter.ToString(hash, 0, 12).Replace("-", "");
         }
     }

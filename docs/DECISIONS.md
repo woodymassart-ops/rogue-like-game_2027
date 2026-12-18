@@ -136,3 +136,9 @@ Peikko héros conserve Gobelins et reçoit Chope de base à la demande de Woody.
 Chaque attaque ordinaire déploie une tourelle si Peikko n’en a plus et qu’une case est libre. Sans choix, elle inflige Poison 1. Venin et Feu liquide portent la puissance à 2 pendant deux actions. Poste double complète le parc jusqu’à deux tourelles. Obus explosif applique la munition en zone. Chaque tourelle est ciblable et ne compte pas pour la victoire.
 
 Les quatre indices de choix sont conservés. Le journal 5 relit depuis le début les anciens combats avec Peikko héros déployé. Le protocole coop 12 évite que deux versions simulent des invocations différentes.
+
+## 2026-12-18 — #179 · Rotation par graine (Woody, mise en œuvre Codex)
+
+Woody retient un socle fixe et une rotation pour aller vers 40 recrues actives sur 60 et environ dix héros. Codex utilise le flux PCG « expedition » séparé des achats et le flux « heroes » pour le Portail. Les identifiants triés sont conservés dans la sauvegarde et le journal réseau. La reprise locale sans roster rouvre le catalogue complet en conservant les offres. Les journaux coop sans roster rejouent les anciennes boutiques pour retrouver les commandes signées.
+
+À valider par Woody pour garantir quatre membres sans changer les dégâts élémentaires des Ultimes ni les races narratives, Codex ajoute cinq affiliations secondaires. L’Idole compte comme Esprit, le Frère repenti et la Bibliothécaire pour le Néant, Rayât et Elena pour Céleste. Le catalogue initial ne contenait que trois Esprits et trois Néant. Les titulaires possibles réduisaient encore ces effectifs et ceux des Célestes. Les noms techniques sont dans CombatFamilies. Les dix familles sont testées avec chaque paire de héros.

@@ -39,10 +39,16 @@ namespace RogueLikeGame.Gameplay.Run
         /// <summary>Round dont la victoire termine la run (7 au prototype, 22 pour une run complète).</summary>
         public int FinalRound { get; }
 
+        private readonly IReadOnlyList<string> _core;
+        private readonly int _rotationSize;
+
         public RunEngine(IEnumerable<CatalogUnit> catalog, UnitDefinition hero = null, UnitDefinition secondHero = null,
             int finalRound = 7, IEnumerable<ItemDefinition> items = null, RivalSettings rival = null,
-            (string shortRun, string longRun, string rival) previousCatalog = default)
+            (string shortRun, string longRun, string rival) previousCatalog = default,
+            IReadOnlyList<string> core = null, int rotationSize = 0)
         {
+            _core = core;
+            _rotationSize = rotationSize;
             _previousCatalog = previousCatalog;
             _catalog = catalog.ToDictionary(x => x.Definition.Id, StringComparer.Ordinal);
             if (finalRound < 1) throw new ArgumentOutOfRangeException(nameof(finalRound));
@@ -331,6 +337,13 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
                 state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
+            bool Active(string id) => _catalog.ContainsKey(id) &&
+                (!(state.Roster?.Length > 0) || state.Roster.Contains(id));
+            if (state.Roster?.Length > 0 &&
+                (state.Roster.Distinct().Count() != state.Roster.Length ||
+                 state.Roster.Any(id => id == null || !_catalog.ContainsKey(id) ||
+                     state.Players.Length == 2 && id == _heroes[1]?.Id) ||
+                 state.Reserve.Any(s => s.Remaining != 0 && !Active(s.Id)))) return invalid;
             state.History ??= new RunHistory();
             if (!state.History.Valid(state.Round, VeilLimit(state.Threat))) return invalid;
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
@@ -383,11 +396,11 @@ namespace RogueLikeGame.Gameplay.Run
                     (p.OfferedUnitId != 0 && (!p.RelayUsed || !p.Units.Any(u => u != null &&
                         u.InstanceId == p.OfferedUnitId && u.OnBench && !u.Hero && !u.PendingAwakening))) ||
                     (p.ShopRandom.Increment & 1) == 0 ||
-                    p.Offers.Any(id => !string.IsNullOrEmpty(id) && !_catalog.ContainsKey(id)) ||
+                    p.Offers.Any(id => !string.IsNullOrEmpty(id) && !Active(id)) ||
                     p.Units.Any(u => u?.Id == null || u.Stars < 1 || u.Stars > 3 ||
                         (uint)u.GrantedCopies >= RivalTables.Copies(u.Stars) || !AwakeningCoherent(u) || (p.Ready && u.PendingAwakening) ||
                         (u.Hero ? _heroes[i]?.Id != u.Id ||
-                            (Heroes.Index(u.Id) >= 0 && p.Tree.Hero != Heroes.Index(u.Id)) : !_catalog.ContainsKey(u.Id)))) return invalid;
+                            (Heroes.Index(u.Id) >= 0 && p.Tree.Hero != Heroes.Index(u.Id)) : !Active(u.Id)))) return invalid;
             }
             if (migrate)
             {
@@ -417,6 +430,18 @@ namespace RogueLikeGame.Gameplay.Run
                     foreach (var p in state.Players) p.Ready = false;
                 }
             }
+            if (_core != null && !(state.Roster?.Length > 0))
+            {
+                // v14 avant #179 : ne restituer que les stocks écartés par l’ancienne rotation.
+                string partner = state.Players.Length == 2 ? _heroes[1]?.Id : null;
+                var old = RotationIds(state.Seed, false, partner);
+                if (state.Discovery) old.UnionWith(RotationIds(state.Seed, true));
+                state.Roster = state.Reserve.Select(s => s.Id).Where(id => id != partner).ToArray();
+                foreach (var stock in state.Reserve)
+                    if (stock.Id != partner && !old.Contains(stock.Id) && stock.Remaining == 0 &&
+                        !state.Players.Any(p => p.Offers.Contains(stock.Id) || p.Units.Any(u => u.Id == stock.Id)))
+                        stock.Remaining = _catalog[stock.Id].Copies;
+            }
             foreach (var p in state.Players) SyncRelics(p);
             return Success();
         }
@@ -433,7 +458,7 @@ namespace RogueLikeGame.Gameplay.Run
         private static int ChallengeFor(int threat) => threat >= 5 ? 2 : threat >= 3 ? 1 : 0;
 
         public RunState Create(ulong seed, int playerCount = 1, int challengeMode = 0, int threat = 0, bool discovery = false, int relicPool = 0, int engineItemPool = -1,
-            int starsVariant = 0, int retryVariant = 0)
+            int starsVariant = 0, int retryVariant = 0, bool legacyRotation = false)
         {
             if ((uint)threat > 5) throw new ArgumentOutOfRangeException(nameof(threat));
             if (threat > 0) challengeMode = ChallengeFor(threat);
@@ -456,6 +481,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (playerCount == 2 && _heroes[1] != null)
                 foreach (var stock in state.Reserve)
                     if (stock.Id == _heroes[1].Id) stock.Remaining = 0;
+            state.Roster = legacyRotation ? null : ExpeditionRoster(seed, playerCount);
             Rotate(state);
             for (int i = 0; i < playerCount; i++)
             {
@@ -626,13 +652,16 @@ namespace RogueLikeGame.Gameplay.Run
         private void Fill(RunState state, PlayerState player)
         {
             var rng = new Pcg32(player.ShopRandom);
-            var allowed = state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
+            var allowed = ShopFilter(state);
+            // Avec 32 recrues, le solo a besoin de la pondération des doublons dès la première partie.
+            bool weighted = state.WeightedShop || state.Roster?.Length > 0 && state.Players.Length == 1;
             for (int i = 0; i < player.Offers.Length; i++)
-                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed, Plan[state.Round].Act, state.WeightedShop ? player : null);
+                if (!player.Locked[i]) player.Offers[i] = Draw(state.Reserve, player.Rank, rng, GetCost, allowed,
+                    Plan[state.Round].Act, weighted ? player : null);
             player.ShopRandom = rng.GetState();
         }
 
-        /// <summary>Roster tournant (choix de Woody, 0.32.0) : au plus 6 recrues par coût dans la boutique d'une partie (6 : Ignaf ★★★ sur 37 graines sur 40).</summary>
+        /// <summary>Plafond par coût de l’acte 1 Découverte et des anciens journaux.</summary>
         public const int RotationPerCost = 6;
 
         /// <summary>Quatre familles lisibles retenues en Acte 1 du mode Découverte (#125).</summary>
@@ -641,22 +670,65 @@ namespace RogueLikeGame.Gameplay.Run
         /// <summary>Indique si une recrue appartient à l'une des quatre familles du mode Découverte.</summary>
         public static bool IsDiscoveryUnit(UnitDefinition unit) => unit != null && (
             unit.Element == Element.Earth ||
-            unit.Element == Element.Celestial ||
-            unit.Element == Element.Void ||
+            CombatFamilies.HaloMember(unit) ||
+            CombatFamilies.VoidMember(unit) ||
             Goblin(unit));
 
         /// <summary>Vrai pendant l'Acte 1 d'une partie en mode Découverte ; à partir de l'Acte 2 tout revient à la normale.</summary>
         public bool IsDiscoveryAct(RunState state) => state != null && state.Discovery && Plan[state.Round].Act == 1;
 
+        private static readonly Func<UnitDefinition, bool>[] Families =
+        {
+            u => u.Element == Element.Earth, CombatFamilies.VoidMember, CombatFamilies.HaloMember,
+            Goblin, CombatFamilies.SpiritMember, u => CombatFamilies.Has(CombatFamilies.Atelier, u),
+            u => CombatFamilies.Has(CombatFamilies.Chope, u), u => CombatFamilies.Has(CombatFamilies.Ordre, u),
+            u => CombatFamilies.Has(CombatFamilies.Reflets, u), u => CombatFamilies.Has(CombatFamilies.Labyrinthe, u)
+        };
+
+        // Retirer dans un ordre aléatoire évite les relances sans borne sur les familles rares.
+        public string[] ExpeditionRoster(ulong seed, int players)
+        {
+            if (_core == null) return null;
+            var active = _catalog.Values.Where(x => x.Cost > 0 && (players != 2 || x.Definition.Id != _heroes[1]?.Id))
+                .OrderBy(x => x.Definition.Id, StringComparer.Ordinal).ToList();
+            var candidates = active.Where(x => !_core.Contains(x.Definition.Id)).ToList();
+            var rng = new Pcg32(seed, 0).Fork("expedition");
+            int size = _core.Count + _rotationSize;
+            int epics = active.Count(x => x.Cost == 4) > 3 ? 3 : 2;
+            bool Valid() => active.Count(x => x.Cost == 4) >= epics && active.Any(x => x.Cost == 5) &&
+                Families.All(match => active.Count(x => match(x.Definition)) >= 4);
+            while (active.Count > size && candidates.Count > 0)
+            {
+                int i = rng.NextInt(candidates.Count);
+                var unit = candidates[i];
+                candidates.RemoveAt(i);
+                int index = active.IndexOf(unit);
+                active.RemoveAt(index);
+                if (!Valid()) active.Insert(index, unit);
+            }
+            if (active.Count != size || !Valid() || !_core.All(id => active.Any(x => x.Definition.Id == id)))
+                throw new InvalidOperationException("Composition du roster impossible.");
+            return active.Select(x => x.Definition.Id).ToArray();
+        }
+
+        private HashSet<string> ShopFilter(RunState state)
+        {
+            if (state.Roster?.Length > 0)
+                return IsDiscoveryAct(state) ? RotationIds(state.Seed, true, roster: state.Roster) :
+                    new HashSet<string>(state.Roster, StringComparer.Ordinal);
+            return state.Discovery ? RotationIds(state.Seed, IsDiscoveryAct(state)) : null;
+        }
+
         /// <summary>Recrues autorisées en boutique au round courant.</summary>
         public IReadOnlyCollection<string> ShopPool(RunState state) =>
+            state.Roster?.Length > 0 ? ShopFilter(state) :
             RotationIds(state.Seed, IsDiscoveryAct(state), state.Players.Length == 2 ? _heroes[1]?.Id : null);
 
-        internal HashSet<string> RotationIds(ulong seed, bool discoveryAct, string excluded = null)
+        internal HashSet<string> RotationIds(ulong seed, bool discoveryAct, string excluded = null, string[] roster = null)
         {
             var rng = new Pcg32(seed, 0).Fork(discoveryAct ? "rotation-discovery" : "rotation");
             var ordered = _catalog.Values.OrderBy(x => x.Definition.Id, StringComparer.Ordinal)
-                .Where(x => x.Cost > 0 && x.Definition.Id != excluded);
+                .Where(x => x.Cost > 0 && x.Definition.Id != excluded && (roster == null || roster.Contains(x.Definition.Id)));
             if (discoveryAct)
             {
                 var filtered = ordered.Where(x => IsDiscoveryUnit(x.Definition)).ToList();
@@ -676,9 +748,14 @@ namespace RogueLikeGame.Gameplay.Run
             return allowed;
         }
 
-        // shortcut: une copie rendue par un fantôme du Rival peut ramener une recrue hors rotation ; à revoir si ça se voit.
         private void Rotate(RunState state)
         {
+            if (state.Roster?.Length > 0)
+            {
+                foreach (var stock in state.Reserve)
+                    if (!state.Roster.Contains(stock.Id)) stock.Remaining = 0;
+                return;
+            }
             if (!state.Discovery)
             {
                 var rng = new Pcg32(state.Seed, 0).Fork("rotation");

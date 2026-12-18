@@ -115,7 +115,7 @@ Pour éviter de submerger un joueur lors de ses toutes premières parties, une o
 | Aspect | Comportement en mode Découverte | Retour à la normale |
 |---|---|---|
 | **Activation automatique** | En **solo** uniquement, pour les **2 premières parties** réglées du profil tant que la **Menace est à 0**. | Coupée automatiquement dès la 3e partie, dès que la Menace passe au-dessus de 0, ou manuellement via la case à cocher (écran de Menace du Portail et menu Options en partie). Toujours désactivée en **duo** (local ou en ligne) et sur la graine du jour. |
-| **Boutique (Acte 1)** | Rotation déterministe (au plus 6 recrues par coût) restreinte à **4 familles lisibles** : **Terre**, **Céleste** (liée à Aurun Steinhart), **Néant** et **Peuple gobelin**. | À partir de l'**Acte 2** (round 8), la boutique bascule sur la rotation complète habituelle (toutes les familles, au plus 6 recrues par coût). |
+| **Boutique (Acte 1)** | Rotation déterministe (au plus 6 recrues par coût) restreinte à **4 familles lisibles** : **Terre**, **Céleste** (liée à Aurun Steinhart), **Néant** et **Peuple gobelin**. | À partir de l'**Acte 2** (round 8), la boutique bascule sur les 32 recrues de l’expédition, toutes familles confondues. |
 | **Cases de terrain (Acte 1)** | Uniquement **2 terrains simples et positifs** : **Autel** (+20 % dégâts directs) et **Source** (régénération de 2 PV par action). | À partir de l'**Acte 2** (round 8), les 7 types de terrain habituels reprennent leur tirage normal. |
 | **Bandeaux « Nouveau »** | Un bandeau court (étiquette « Nouveau » + une phrase en français, bouton « OK » et fermeture automatique) s'affiche à la **première apparition** de chaque système : **Combinaison d'éléments**, **Case de terrain**, **Effet sur la durée** et **Ultime**. | Chaque sujet vu est mémorisé dans le profil méta (`CampProfile`) pour ne plus jamais revenir. |
 
@@ -201,7 +201,13 @@ Les familles se composent sur l’ensemble du plateau allié. Les paliers, les e
 
 ### 5.3 Rareté et coût
 
-Les 36 recrues coûtent de 1 à 5 lueurs, de commune à légendaire. Dès le round 8, deux communes identiques du même niveau suffisent pour fusionner.
+Le Portail fixe la graine avant le départ. « Cette expédition » indique les dix familles et les noms des épiques et légendaires. La même fiche, complétée par les trois autres raretés, se consulte dans le menu en préparation.
+
+Le socle de 20 recrues garde au moins deux membres de chaque famille et les cinq raretés. La graine ajoute 12 recrues. Les dix familles doivent chacune compter quatre recrues distinctes, sans héros ni pierre. Les Prismatiques et le Dormeur sont des mécaniques spéciales. Une légendaire et deux épiques sont garanties. Le minimum passe à trois épiques dès que le catalogue en propose quatre, pour garder une variation. Le Rival a ses propres monstres. Ses Revenants viennent des recrues cédées pendant la partie.
+
+Au Portail, le héros sélectionné dans le profil sert de favori. La graine propose jusqu’à deux autres héros débloqués. Le duo local partage ces choix et doit retenir deux titulaires différents. Le salon invité conserve le choix libre car la graine arrive après la sélection. L’hôte voit un aperçu provisoire. Le défi du jour utilise la graine UTC du Portail. Comme une recrue titulaire sort du catalogue, un changement de héros peut modifier le tirage, y compris en défi. Les deux pairs ayant les mêmes titulaires obtiennent le même roster.
+
+Les 37 recrues coûtent de 1 à 5 lueurs, de commune à légendaire. Dès le round 8, deux communes identiques du même niveau suffisent pour fusionner.
 
 ### 5.4 Niveaux et fusion
 - En règle générale, trois exemplaires identiques du même niveau fusionnent automatiquement. L’exception des communes au §5.3 vaut aux deux niveaux.
@@ -295,7 +301,7 @@ Bonus de design : la liste de commandes permet un **revoir du combat** et la **s
 
 ## 9. Contenu jouable
 
-Le Manoir se joue en solo ou en duo. Le catalogue comprend sept héros, 36 recrues, dix familles, dix reliques d’expédition et dix objets moteurs. Les valeurs historiques de simulation sont datées dans [BALANCE](BALANCE.md).
+Le Manoir se joue en solo ou en duo. Le catalogue comprend sept héros, 37 recrues, dix familles, dix reliques d’expédition et dix objets moteurs. Les valeurs historiques de simulation sont datées dans [BALANCE](BALANCE.md).
 
 ## 10. Historique des questions du prototype
 

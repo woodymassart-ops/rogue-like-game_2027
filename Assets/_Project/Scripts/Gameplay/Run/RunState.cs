@@ -202,6 +202,8 @@ namespace RogueLikeGame.Gameplay.Run
         public List<string> ClaimedRelics = new List<string>();
         public int NextUnitId = 1;
         public PlayerState[] Players;
+        // Absence du champ en v14 historique : catalogue intégral et ancienne boutique.
+        public string[] Roster;
         public Stock[] Reserve;
     }
 

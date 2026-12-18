@@ -294,7 +294,7 @@ namespace RogueLikeGame.Gameplay.Run
 
         private Stock Recruit(RunState s, bool goblin, string exclude = null)
         {
-            var allowed = s.Discovery ? RotationIds(s.Seed, IsDiscoveryAct(s)) : null;
+            var allowed = ShopFilter(s);
             return s.Reserve.Where(x => x.Id != exclude && x.Remaining > 0 &&
                 (allowed == null || allowed.Contains(x.Id)) &&
                 (goblin ? GetCost(x.Id) == 1 && Goblin(_catalog[x.Id].Definition) : GetCost(x.Id) <= 2))

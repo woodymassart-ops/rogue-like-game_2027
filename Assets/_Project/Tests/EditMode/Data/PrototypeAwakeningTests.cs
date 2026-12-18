@@ -94,12 +94,84 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [Test]
-        public void RotationKeepsAtMostSixRecruitsPerCost()
+        public void ExpeditionRosterCoversEveryFamilyAndRarityWithoutPrincipals()
         {
-            var engine = PrototypeManor.CreateEngine(_database, finalRound: 22);
-            foreach (ulong seed in new ulong[] { 1, 2, 3 })
-                foreach (var group in engine.Create(seed).Reserve.Where(x => engine.GetCost(x.Id) > 0).GroupBy(x => engine.GetCost(x.Id)))
-                    Assert.AreEqual(System.Math.Min(group.Count(), RunEngine.RotationPerCost), group.Count(x => x.Remaining > 0), $"coût {group.Key}, graine {seed}");
+            var families = _database.Entries.OfType<SynergyData>()
+                .Where(s => s.Id != "prismatiques" && s.Id != "dormeur").ToArray();
+            Assert.AreEqual(10, families.Length);
+            UnitDefinition Def(string id) => ((UnitData)_database.FindById(id)).ToDefinition();
+            var core = PrototypeManor.Core.Select(Def).ToArray();
+            Assert.AreEqual(20, core.Length);
+            foreach (var family in families)
+                Assert.GreaterOrEqual(core.Count(u => UI.SynergyView.Belongs(family, u)), 2, family.Id);
+            var solo = PrototypeManor.CreateEngine(_database);
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3, 4, 5 }, PrototypeManor.Core.Select(solo.GetCost).Distinct());
+            for (int first = 0; first < Heroes.Count; first++)
+            for (int other = -1; other < Heroes.Count; other++)
+            {
+                if (first == other) continue;
+                int players = other < 0 ? 1 : 2;
+                var engine = PrototypeManor.CreateEngine(_database, hero: first, partner: other < 0 ? null : (int?)other);
+                for (ulong seed = 1; seed <= 16; seed++)
+                {
+                    var state = engine.Create(seed, players);
+                    var ids = state.Roster;
+                    Assert.AreEqual(32, ids.Distinct().Count());
+                    CollectionAssert.IsSubsetOf(PrototypeManor.Core, ids);
+                    CollectionAssert.AreEquivalent(ids, engine.ShopPool(state));
+                    CollectionAssert.AreEquivalent(ids, state.Reserve.Where(s => s.Remaining > 0).Select(s => s.Id));
+                    Assert.False(ids.Contains(Heroes.Id(first)) || other >= 0 && ids.Contains(Heroes.Id(other)));
+                    Assert.GreaterOrEqual(ids.Count(id => engine.GetCost(id) == 4), 2);
+                    Assert.IsTrue(ids.Any(id => engine.GetCost(id) == 5));
+                    var recruits = ids.Select(Def).ToArray();
+                    foreach (var family in families)
+                        Assert.GreaterOrEqual(recruits.Count(u => UI.SynergyView.Belongs(family, u)), 4, family.Id);
+                    foreach (var player in state.Players)
+                        CollectionAssert.IsSubsetOf(player.Offers.Where(id => !string.IsNullOrEmpty(id)).Distinct(), ids);
+                }
+            }
+        }
+
+        [Test]
+        public void DailyRosterAgreesAcrossPeersAndSurvivesSave()
+        {
+            ulong seed = RunTicket.DailySeed(new System.DateTimeOffset(2026, 12, 18, 12, 0, 0, System.TimeSpan.Zero));
+            var engine = PrototypeManor.CreateEngine(_database, 22, hero: 3, partner: 4);
+            var state = engine.Create(seed, 2);
+            var peer = PrototypeManor.CreateEngine(_database, 22, hero: 3, partner: 4);
+            CollectionAssert.AreEqual(state.Roster, peer.Create(seed, 2).Roster);
+            CollectionAssert.AreNotEquivalent(state.Roster, peer.Create(seed + 1, 2).Roster);
+            var loaded = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(state));
+            Assert.IsTrue(peer.ValidateLoad(loaded).Success);
+            CollectionAssert.AreEqual(state.Roster, loaded.Roster);
+            loaded.Players[0].Offers[0] = loaded.Reserve.First(s => !loaded.Roster.Contains(s.Id)).Id;
+            Assert.IsFalse(peer.ValidateLoad(loaded).Success);
+        }
+
+        [Test]
+        public void LegacySaveUsesFullCatalogueAndKeepsOffers()
+        {
+            var engine = PrototypeManor.CreateEngine(_database);
+            var state = engine.Create(31, legacyRotation: true);
+            Assert.IsNull(state.Roster);
+            var offers = state.Players[0].Offers.ToArray();
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            Assert.IsTrue(state.Reserve.All(s => s.Remaining > 0));
+            CollectionAssert.AreEquivalent(state.Reserve.Select(s => s.Id), engine.ShopPool(state));
+            CollectionAssert.AreEqual(offers, state.Players[0].Offers);
+        }
+
+        [Test]
+        public void PortalKeepsFavouriteAndOnlyOffersUnlockedHeroes()
+        {
+            var p = CampProfile.New();
+            CollectionAssert.AreEquivalent(new[] { 0, 4 }, p.HeroOffers(17));
+            p.Archives = 100;
+            Assert.IsTrue(p.SelectHero(5));
+            var choices = p.HeroOffers(17);
+            Assert.AreEqual(3, choices.Distinct().Count());
+            CollectionAssert.Contains(choices, 5);
+            CollectionAssert.AreEqual(choices, p.HeroOffers(17));
         }
 
         // Bot de BALANCE §4.2 : la moitié des lueurs part dans l'équipe, le reste chasse la cible. Round de la ★★★, ou 0.

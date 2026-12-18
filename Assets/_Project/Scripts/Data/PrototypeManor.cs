@@ -12,6 +12,14 @@ namespace RogueLikeGame.Data
         /// <summary>BALANCE §4. Exemplaires de chaque unité dans la réserve commune, par coût (indice 0 inutilisé).</summary>
         public static IReadOnlyList<int> ReserveCopies { get; } = new[] { 0, 14, 12, 11, 10, 9 };
 
+        public const int RotationSize = 12;
+        public static readonly IReadOnlyList<string> Core = Array.AsReadOnly(new[]
+        {
+            "invite", "fee", "elise", "idole", "nox", "cultiste", "harpie", "tavernier",
+            "canon", "simplepaul", "taverniere", "brok", "ricksack", "haraald", "porte",
+            "faconneur", "bibliothecaire", "rayat", "ipapip", "thierry"
+        });
+
         public static RunEngine CreateEngine(GameDatabase database, int finalRound = 7, RivalSettings rival = null,
             int hero = 0, int? partner = null)
         {
@@ -28,7 +36,7 @@ namespace RogueLikeGame.Data
             });
             return new RunEngine(catalog, first, second, finalRound: finalRound, rival: rival,
                 items: database.Entries.OfType<ItemData>().Select(x => x.ToDefinition()),
-                previousCatalog: PreviousCatalog(hero, partner ?? -1));
+                previousCatalog: PreviousCatalog(hero, partner ?? -1), core: Core, rotationSize: RotationSize);
         }
 
         // Empreintes v13 avant #157, par couple de héros. -1 indique une partie sans partenaire explicite.
