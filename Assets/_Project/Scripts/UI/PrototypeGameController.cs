@@ -207,7 +207,7 @@ namespace RogueLikeGame.UI
 
         private void CreateRun(ulong seed, int players = 1, bool pactShot = false, int onlineSeat = -1, bool? forceDiscovery = null, int shotRelicPool = 0, bool handshake = false, bool demoShot = false)
         {
-            _speed = players == 1 ? _options.Speed : 1;
+            _speed = _options.Speed;
             _lesson = players == 1 && PlayerPrefs.GetInt(TutorialKey) == 0 ? Lesson.Buy : Lesson.Off;
             _retry = false;
             ResetDiscoveryQueue();
@@ -220,7 +220,7 @@ namespace RogueLikeGame.UI
             _synergyPrimed = false;
             ClearItem(false);
             _relicPromptRound = 0;
-            _pendingBearerItem = null;
+            _pendingLoot = default;
             _merchantPromptRound = 0;
             _mapPromptRound = 0;
             _database = PrototypeManor.WithLongEntries(_database, _temporaryData);
@@ -299,7 +299,7 @@ namespace RogueLikeGame.UI
         }
 
         // L'ordonnanceur UI Toolkit suspend automatiquement les éléments détachés.
-        private void AnimateUi(VisualElement owner, float duration, Action<float> draw, float delay = 0)
+        private void AnimateUi(VisualElement owner, float duration, Action<float> draw, float delay = 0, Func<bool> skip = null)
         {
             if (_reduced || _shooting) { draw(1); return; }
             float start = Time.unscaledTime + delay;
@@ -307,7 +307,7 @@ namespace RogueLikeGame.UI
             IVisualElementScheduledItem timer = null;
             timer = owner.schedule.Execute(() =>
             {
-                float t = Mathf.Clamp01((Time.unscaledTime - start) / duration);
+                float t = skip?.Invoke() == true ? 1 : Mathf.Clamp01((Time.unscaledTime - start) / duration);
                 draw(t);
                 if (t >= 1) timer.Pause();
             }).Every(16);
@@ -579,7 +579,7 @@ namespace RogueLikeGame.UI
                     FlyPurchase(purchase.Value, _session.Selected.InstanceId);
                 if (_session.Run.Remote && Player.Ready) _session.Page.SetEnabled(false);
                 if (handover) _notice.text = T("ui.team.handover", Me + 1);
-                if (command.Kind == CommandKind.ChooseLoot) OpenLootBearer();
+                if (command.Kind == CommandKind.ChooseLoot) PlaceLoot();
             }
         }
 

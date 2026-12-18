@@ -32,15 +32,17 @@ namespace RogueLikeGame.UI
             if (_peer?.Partner == true)
             {
                 _onlineSpeed = Click(_speeds, "", () =>
-                    _peer.ChooseSpeed(_peer.MySpeed == 4 ? 1 : _peer.MySpeed * 2), "battleSkip");
+                    SetPlaybackSpeed(_peer.MySpeed == 4 ? 1 : _peer.MySpeed * 2), "battleSkip");
                 _onlineSpeed.style.width = _mobile ? 128 : 220;
                 _onlineSpeed.tooltip = T("ui.combat.pair_hint");
                 _onlineSkip = Click(_speeds, "", _peer.ToggleSkip, "battleSkip");
                 _onlineSkip.style.width = _mobile ? 178 : 252;
+                if (_peer.MySpeed != _options.Speed) _peer.ChooseSpeed(_options.Speed);
                 RefreshPlayback();
                 return;
             }
-            foreach (int speed in new[] { 1, 2, 4 })
+            _speed = _options.Speed;
+            foreach (int speed in LocalOptions.Speeds)
             {
                 var button = Click(_speeds, "", () =>
                 {
@@ -55,6 +57,17 @@ namespace RogueLikeGame.UI
         }
         private void SetPlaybackSpeed(int speed)
         {
+            _options.Speed = speed;
+            if (!_shooting)
+            {
+                PlayerPrefs.SetInt(LocalOptions.Prefix + nameof(LocalOptions.Speed), speed);
+                PlayerPrefs.Save();
+            }
+            if (_peer?.Partner == true)
+            {
+                _peer.ChooseSpeed(speed);
+                return;
+            }
             _speed = speed;
             foreach (var segment in _speeds.Query<Button>(className: "segment").ToList())
                 segment.EnableInClassList("current", (int)segment.userData == speed);
@@ -1024,7 +1037,11 @@ namespace RogueLikeGame.UI
             var panel = KitWindow(_session.Page, "summary");
             if (!result.Success) { Text(panel, Preparation.Error(result.Code), "error"); return; }
             EndScreen.Show(this, panel, round, _session.Run.Combat.Outcome, previousXp);
-            panel.schedule.Execute(() => panel.Q<Button>(className: "primary")?.Focus());
+            panel.schedule.Execute(() =>
+            {
+                if (_mobile && panel.ClassListContains("ending")) panel.Q<Button>(className: "scoreToggle")?.Focus();
+                else panel.Q<Button>(className: "primary")?.Focus();
+            });
         }
 
         private void RevealTitle(Label label, bool won)
@@ -1057,7 +1074,7 @@ namespace RogueLikeGame.UI
             });
         }
 
-        private void RewardCounter(Label label, int amount, int beats, float delay, System.Func<int, string> format)
+        private void RewardCounter(Label label, int amount, int beats, float delay, System.Func<int, string> format, System.Func<bool> skip = null)
         {
             if (amount <= 0 || beats <= 0 || _reduced || _shooting) return;
             int last = -1;
@@ -1067,7 +1084,7 @@ namespace RogueLikeGame.UI
                 int value = PresentationMath.CountReward(amount, beats, t * duration);
                 if (value != last) label.text = format(value);
                 last = value;
-            }, delay);
+            }, delay, skip);
         }
 
         private void CombatReport(VisualElement panel)
@@ -1108,6 +1125,89 @@ namespace RogueLikeGame.UI
             Click(panel, T("ui.combat.journal"), LastCombat, "discreet reportJournal");
         }
 
+        private void ExpeditionReport(VisualElement panel, int? unlocked)
+        {
+            var story = State.History;
+            var columns = Box(panel, "row");
+            columns.name = "expeditionReport";
+            columns.style.alignItems = Align.Stretch;
+            columns.style.marginTop = 10;
+            columns.style.marginBottom = 8;
+            VisualElement Column(int percent)
+            {
+                var column = Box(columns, "copy");
+                column.style.width = Length.Percent(percent);
+                column.style.paddingLeft = column.style.paddingRight = 12;
+                column.style.paddingTop = column.style.paddingBottom = 8;
+                column.style.backgroundColor = (Color)new Color32(23, 16, 40, 185);
+                return column;
+            }
+            var left = Column(48);
+            int limit = _session.Run.Engine.VeilLimit(State.Threat);
+            var rounds = story.Rounds;
+            int first = rounds[0].Round;
+            Text(left, $"Voile · {State.Veil}/{limit}     R{first} → R{State.Round}", "gold wrap");
+            var graph = Box(left, "veilChart");
+            graph.style.height = 65;
+            graph.generateVisualContent += ctx =>
+            {
+                var pen = ctx.painter2D;
+                float width = graph.contentRect.width - 10;
+                Vector2 Point(int i) => new Vector2(5 + i * width / Mathf.Max(1, rounds.Count - 1),
+                    59 - 53f * rounds[i].Veil / limit);
+                pen.lineWidth = 1;
+                pen.strokeColor = new Color32(107, 90, 128, 255);
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(5, 59));
+                pen.LineTo(new Vector2(width + 5, 59));
+                pen.Stroke();
+                pen.strokeColor = new Color32(135, 232, 239, 255);
+                pen.lineWidth = 3;
+                pen.BeginPath();
+                pen.MoveTo(Point(0));
+                for (int i = 1; i < rounds.Count; i++) pen.LineTo(Point(i));
+                pen.Stroke();
+                for (int i = 0; i < rounds.Count; i++)
+                {
+                    pen.fillColor = rounds[i].Loss > 0 ? new Color32(255, 143, 111, 255) : pen.strokeColor;
+                    pen.BeginPath();
+                    pen.Arc(Point(i), rounds[i].Loss > 0 ? 4 : 2, 0, 360);
+                    pen.Fill();
+                }
+            };
+            var ticks = Box(left, "row");
+            ticks.style.justifyContent = Justify.SpaceBetween;
+            int intervals = Mathf.Min(4, rounds.Count - 1);
+            for (int i = 0; i <= intervals; i++)
+            {
+                int index = Mathf.RoundToInt((rounds.Count - 1f) * i / Mathf.Max(1, intervals));
+                Text(ticks, $"R{rounds[index].Round}", "muted");
+            }
+            Text(left, "Rencontres les plus difficiles", "gold wrap");
+            foreach (var r in story.Hardest)
+            {
+                string retry = r.Attempt == 0 ? "" : $" · essai {r.Attempt + 1}";
+                string cost = r.Loss > 0 ? $"−{r.Loss} Voile" :
+                    r.Fallen > 0 ? $"{r.Fallen} au tapis" : $"{r.Actions} actions";
+                Text(left, $"R{r.Round}{retry} · {VisitFlow.RoomName(r.Room)} · {cost}", "wrap");
+            }
+            var right = Column(52);
+            right.style.justifyContent = Justify.SpaceAround;
+            var mvp = story.Mvp;
+            string seat = State.Players.Length == 2 && mvp != null ? $"J{mvp.Seat + 1} · " : "";
+            Text(right, mvp == null ? "MVP · Aucun dégât" : $"MVP · {seat}{mvp.Name} · {mvp.Damage} dégâts", "gold wrap");
+            var best = story.Best;
+            Text(right, best == null ? "Aucune combinaison" :
+                $"Meilleure combinaison · {T("ui.combo." + best.Kind)} ×{best.Uses} dont {best.Wins} en victoire", "wrap");
+            Text(right, story.ReversalRound == 0 ? "Aucun retournement" :
+                $"Retournement R{story.ReversalRound} · {story.Allies} contre {story.Enemies}", "wrap");
+            Text(right, $"Ultimes retenues · {story.Held}", "wrap");
+            string next = State.Threat == 5 ? "Maximum atteint" :
+                unlocked == null ? "Profil indisponible" :
+                $"M{State.Threat + 1} " + (unlocked > State.Threat ? "disponible" : "verrouillée");
+            Text(right, $"Menace {State.Threat} · {next}", "gold wrap");
+        }
+
         private static class EndScreen
         {
             public static void Show(PrototypeGameController ui, VisualElement panel, int round, CombatOutcome result, int previousXp)
@@ -1120,6 +1220,7 @@ namespace RogueLikeGame.UI
                 {
                     bool won = ui.State.Phase == RunPhase.Won;
                     panel.AddToClassList("ending");
+                    if (!ui._mobile) panel.style.width = 1040;
                     bool demo = ui._session.Run.Engine.FinalRound == 14;
                     var title = Text(panel, won && demo ? T("ui.end.demo") :
                         T(won ? "ui.victory.title" : "ui.defeat.title"), "title endTitle");
@@ -1128,8 +1229,8 @@ namespace RogueLikeGame.UI
                         u.Side == CombatSide.Enemy && !u.IsSummon && u.IsAlive);
                     string fact = won ? $"Voile restant {ui.State.Veil}" :
                         $"Ennemis debout {survivors}   ·   Voile perdu {ui._session.Run.VeilLost}";
-                    ui.CampReward(panel);
                     Text(panel, T("ui.end.fact", round, fact), "muted center wrap");
+                    ui.CampReward(panel);
                     ShowLevel();
                     if (demo && won) Text(panel, T("ui.end.steam"), "muted center wrap");
                     var tools = Box(panel, "row endTools");
@@ -1196,6 +1297,26 @@ namespace RogueLikeGame.UI
                 if (!string.IsNullOrEmpty(ui.State.Rival?.ReturnId))
                     Text(panel, T(ui.State.Rival.BenchFull ? "revenant.full" : "revenant.back",
                         ui.DataFor(ui.State.Rival.ReturnId).DisplayName), "gold");
+                bool skipped = false;
+                var encounter = ui.State.History.Rounds.Last();
+                if (encounter.Room == RoomKind.Combat && !ui._session.Run.LevelUp &&
+                    !ui.Player.RelicPending && !ui._shooting && !ui._reduced &&
+                    (ui._session.Run.Income > 0 || ui.State.HeroXp > previousXp))
+                {
+                    const string key = "Seen.RoundReward";
+                    if (PlayerPrefs.HasKey(key))
+                    {
+                        var hint = Text(panel, "Toucher pour terminer le décompte", "muted center");
+                        panel.RegisterCallback<PointerDownEvent>(_ =>
+                        {
+                            skipped = true;
+                            ui._audio.CancelScheduled(Sound.RunGlimmer);
+                            hint.style.visibility = Visibility.Hidden;
+                        });
+                        hint.schedule.Execute(() => hint.style.visibility = Visibility.Hidden).StartingIn(1950);
+                    }
+                    else panel.schedule.Execute(() => PlayerPrefs.SetInt(key, 1)).StartingIn(1950);
+                }
                 var gains = Box(panel, "row gains");
                 Icon(gains, "Veil");
                 int loss = ui._session.Run.VeilLost;
@@ -1209,7 +1330,7 @@ namespace RogueLikeGame.UI
                     Icon(gains, "Light");
                     string Income(int n) => n < 0 ? T("ui.result.net", n) : T("ui.result.lueurs_gained", n);
                     var lights = Text(gains, Income(income), "gold gainText");
-                    ui.RewardCounter(lights, income, Mathf.Min(8, income), 1.2f, Income);
+                    ui.RewardCounter(lights, income, Mathf.Min(8, income), 1.2f, Income, () => skipped);
                 }
                 int xp = ui.State.HeroXp;
                 if (xp > previousXp)
@@ -1222,7 +1343,7 @@ namespace RogueLikeGame.UI
                         float value = Mathf.Lerp(previousXp, xp, t);
                         float part = value >= RunState.MaxHeroXp ? 1 : value % RunState.LevelCost / RunState.LevelCost;
                         fill.style.width = Length.Percent(100 * part);
-                    });
+                    }, skip: () => skipped);
                 }
                 if (deferred)
                 {

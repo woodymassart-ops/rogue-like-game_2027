@@ -687,6 +687,77 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         }
 
         [Test]
+        public void LegacyCheckpointStartsHistoryAtResumeAndRejectsFutureRounds()
+        {
+            Start(2);
+            string legacy = JsonUtility.ToJson(_state).Replace("\"History\"", "\"PreviousHistory\"");
+            _state = JsonUtility.FromJson<RunState>(legacy);
+            Assert.IsTrue(_engine.ValidateLoad(_state).Success);
+            Resolve(Enemy("a"));
+            var entry = _state.History.Rounds.Single();
+            Assert.AreEqual(2, entry.Round);
+            entry.Round = _state.Round + 1;
+            Assert.AreEqual(CommandError.InvalidState, _engine.ValidateLoad(_state).Code);
+        }
+
+        [Test]
+        public void HistorySurvivesCheckpointWithoutCountingReplayTwice()
+        {
+            Start(1);
+            Resolve(Enemy("a"), Enemy("b", 1));
+            Assert.AreEqual(2, _state.History.Mvp.Damage);
+            Assert.AreEqual(1, _state.History.ReversalRound);
+            Assert.AreEqual(2, _state.History.Enemies);
+            var original = _state;
+            Ok(Cmd(Ready));
+            var wave = new[] { Enemy("c", hp: 4) };
+            var setup = _engine.BuildCombatSetup(original, wave);
+            var resumed = JsonUtility.FromJson<RunState>(JsonUtility.ToJson(original));
+            Assert.IsTrue(_engine.ValidateLoad(resumed).Success);
+            Assert.AreEqual(1, resumed.History.Rounds.Count);
+            var result = CombatSimulator.Run(setup);
+            Assert.IsTrue(_engine.ApplyCombatResult(original, result).Success);
+            Assert.IsTrue(_engine.ApplyCombatResult(resumed, CombatSimulator.Run(_engine.BuildCombatSetup(resumed, wave))).Success);
+            Assert.AreEqual(JsonUtility.ToJson(original.History), JsonUtility.ToJson(resumed.History));
+            Assert.AreEqual(6, resumed.History.Mvp.Damage);
+            Assert.AreEqual(2, resumed.History.Rounds.Count);
+            Assert.AreEqual(20, resumed.History.Rounds.Last().Veil);
+        }
+
+        [Test]
+        public void HistoryCountsAlliedCombinationsInVictories()
+        {
+            var spell = new SkillDefinition("Feu", SkillTrigger.ManaFull, TargetRule.EnemyMelee,
+                new[] { SkillEffect.Damage(100) });
+            var hero = new UnitDefinition("mage", "Mage", Race.None, Element.Flame, 100, 25, 8,
+                maxMana: 50, startingMana: 50, ultimate: spell);
+            var ally = new UnitDefinition("a", "A", Race.None, Element.Poison, 100, 1, 2);
+            var engine = new RunEngine(new[] { new CatalogUnit(ally, 1, 10) }, hero);
+            var state = engine.Create(42);
+            state.Players[0].Units.Add(new RunUnit { Id = "a", InstanceId = state.NextUnitId++, Column = 1 });
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+            var result = CombatSimulator.Run(engine.BuildCombatSetup(state, new[] { Enemy("mur", hp: 20) }));
+            Assert.IsTrue(engine.ApplyCombatResult(state, result).Success);
+            Assert.AreEqual(UltimateCombo.Brasier, state.History.Best.Kind);
+            Assert.AreEqual(1, state.History.Best.Wins);
+            Assert.AreEqual(1, state.History.Best.Uses);
+        }
+
+        [Test]
+        public void HistoryRanksCostsAndIncludesTerminalLoss()
+        {
+            Start(1);
+            Resolve(Enemy("a"));
+            Resolve(Enemy("b"));
+            Resolve(Enemy("elite", hp: 100, attack: 100, speed: 10, weight: 3));
+            _state.Veil = 1;
+            Resolve(Enemy("boss", hp: 100, attack: 100, speed: 10));
+            CollectionAssert.AreEqual(new[] { 3, 4, 1 }, _state.History.Hardest.Select(r => r.Round));
+            Assert.AreEqual(0, _state.History.Rounds.Last().Veil);
+            Assert.AreEqual(4, _state.History.Rounds.Count);
+        }
+
+        [Test]
         public void WeightedDefeatAndVeilCaps()
         {
             Start(6);

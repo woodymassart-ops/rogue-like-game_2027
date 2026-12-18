@@ -698,7 +698,9 @@ namespace RogueLikeGame.Gameplay.Run
 
             var line = Plan[state.Round];
             bool won = result.Outcome == CombatOutcome.Victory;
-            int xp = Experience(CombatRoom(state));
+            int before = state.Veil;
+            var room = CombatRoom(state);
+            int xp = Experience(room);
             state.HeroXp = Math.Min(RunState.MaxHeroXp, state.HeroXp + xp);
             if (state.ChallengeMode > 0 && state.Rival != null) RememberPlan(state, won);
             state.Rival?.Finish(state.Round, result);
@@ -713,7 +715,7 @@ namespace RogueLikeGame.Gameplay.Run
             if (won)
             {
                 // Une défaite peut aussi faire avancer la carte.
-                switch (CombatRoom(state))
+                switch (room)
                 {
                     case RoomKind.MiniBoss: state.MiniBossWins++; break;
                     case RoomKind.FinalBoss: state.BossWins++; break;
@@ -746,7 +748,10 @@ namespace RogueLikeGame.Gameplay.Run
                 scaleRewards[seat] = Math.Min(2, kills);
             }
             state.DefeatCause = won ? "" : ExplainDefeat(result);
-            if (state.Veil == 0 || (won && state.Round >= FinalRound))
+            bool ended = state.Veil == 0 || (won && state.Round >= FinalRound);
+            if (!ended && won && line.Halt) state.Veil = Math.Min(VeilLimit(state.Threat), state.Veil + RunPlan.HaltHeal);
+            state.History.Record(state, result, room, before);
+            if (ended)
             {
                 state.Phase = won ? RunPhase.Won : RunPhase.Lost;
                 return Success();
@@ -754,7 +759,6 @@ namespace RogueLikeGame.Gameplay.Run
 
             if (won && line.Loot == LootKind.Relic)
                 foreach (var player in state.Players) player.RelicPending = true;
-            if (won && line.Halt) state.Veil = Math.Min(VeilLimit(state.Threat), state.Veil + RunPlan.HaltHeal);
             int reward = won && state.Rival != null &&
                 Map(state).Audacious(state.Round, state.Rival.Teams[0].Door, state.Rival.Level)
                 ? RivalTables.AudacityReward : 0;

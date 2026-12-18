@@ -168,8 +168,7 @@ namespace RogueLikeGame.UI
                 void Save()
                 {
                     _rollback = null;
-                    if (_options.Speed != draft.Speed && State?.Players.Length == 1 && _replay == null)
-                        _speed = draft.Speed;
+                    if (_options.Speed != draft.Speed && _replay != null) SetPlaybackSpeed(draft.Speed);
                     _options = draft.Copy();
                     _options.Save(PlayerPrefs.SetInt);
                     PlayerPrefs.Save();

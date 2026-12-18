@@ -240,18 +240,20 @@ namespace RogueLikeGame.UI
             }
             if (!gift || !more)
             {
-                Click(footerHost, more && !trade ? "Plus tard" : "Continuer", () =>
+                Click(footerHost, more && !trade ? "Plus tard" : "Continuer", Leave,
+                    (more && !trade ? "choice" : "primary") + (cardsLayout ? " eventChoice grow" : " eventChoice"));
+            }
+            void Leave()
+            {
+                if (handover && !_session.Run.Remote && seat + 1 < State.Players.Length &&
+                    (trade || visit == Visit.Treasure || gift && State.Players[seat + 1].RelicChoices.Length > 0))
+                    ShowVisit(visit, seat + 1);
+                else
                 {
-                    if (handover && !_session.Run.Remote && seat + 1 < State.Players.Length &&
-                        (trade || visit == Visit.Treasure || gift && State.Players[seat + 1].RelicChoices.Length > 0))
-                        ShowVisit(visit, seat + 1);
-                    else
-                    {
-                        ContinueVisit();
-                        if (visit == Visit.Treasure && more && _notice?.panel != null)
-                            _notice.text = UiText.T("ui.loot.resume");
-                    }
-                }, (more && !trade ? "choice" : "primary") + (cardsLayout ? " eventChoice grow" : " eventChoice"));
+                    ContinueVisit();
+                    if (visit == Visit.Treasure && p.Loot.Count > 0 && _notice?.panel != null)
+                        _notice.text = UiText.T("ui.loot.resume");
+                }
             }
             if (cardsLayout && footerHost.childCount == 0) footerHost.style.display = DisplayStyle.None;
             FocusFirst();
@@ -328,6 +330,12 @@ namespace RogueLikeGame.UI
                         if (ok) _audio.CommandSound(command.Kind);
                         else _audio.Play(Sound.ShopDenied);
                         string gain = UiText.T(relic ? "ui.loot.applied" : "ui.loot.kept", name) + (trade ? $" · −{price} lueurs" : "");
+                        if (ok && (gift || visit == Visit.Treasure && p.Loot.Count == 0))
+                        {
+                            Leave();
+                            if (_notice?.panel != null) _notice.text = gain;
+                            return;
+                        }
                         ShowVisit(visit, seat, ok ? (receipt == "" ? gain : receipt + "\n" + gain) : receipt, handover);
                     }
                 }

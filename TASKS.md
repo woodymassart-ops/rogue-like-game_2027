@@ -1,3 +1,11 @@
+> #178 · Codex · relu par Claude · Fait (0.99.0)
+>
+> Rythme et bilan de partie · Scripts/UI, Scripts/Gameplay/Run et Tests/EditMode. Vitesse mémorisée localement, minimum des deux choix en ligne. Décompte ordinaire déjà vu écourtable au toucher. Équipement et Malle dans le même choix, sans reçu intermédiaire pour les trésors et offrandes. Animations préservées pour les élites, gardiens, niveaux et nouvelles Menaces.
+>
+> Historique dans RunState à la résolution de chaque combat et visite. Une ancienne sauvegarde solo commence son historique à la reprise. Difficulté par perte de Voile, puis alliés tombés et nombre d’actions. MVP par dégâts effectifs cumulés par instance. Combinaison par déclenchements en combat gagné, puis total. Retournement par plus grand écart numérique surmonté, hors invocations. Seules les Ultimes effectivement retenues comptent.
+>
+> 739/739 tests EditMode hors Unity, dont reprise et coop simulée. UI complète et démo compilées avec assertions. Autoshots 178-bilan-victoire (démo), 178-bilan-defaite et 178-vitesse-conservee validés sur copie du lecteur Windows en 720p et 1080p avec et sans -mobileHud. Historique antérieur au boss préparé pour les captures. À vérifier sur appareil tactile et en réseau réel. Section 14.2 lue dans la copie principale voisine.
+
 > #177 · Codex · relu par Claude · Fait (0.98.0)
 >
 > Scripts/UI, Tests/EditMode et [mixage](docs/AUDIO.md). Quatre niveaux dans CombatReplay, priorité aux protections et Ultimes, regroupement des impacts et atténuation des effets secondaires. Seuils proposés pour le Voile bas (≤ 25 %) et le retournement (victoire après un contre trois ou plus, hors invocations). Banque existante, simulation inchangée.

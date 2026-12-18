@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 🤖 **Codex** | Disponible : plan vision-0.36 et #121 terminés | 🟢 Disponible | 15/12 | — |
 | 🛰️ **Antigravity** | Relais de Codex pour les images ; sprites des 13 adversaires livrés | 🟢 Disponible | 15/12 | — |
-| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.98.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
+| 🧭 **Claude** | Coordination, relecture, builds ; a livré 0.33.1 → 0.99.0 ; carte blanche de Woody sur le design depuis le 15/12 | 🟢 Disponible | 15/12, 3 h | `main` |
 | 🎮 **Woody** | Test en duo à deux PC (Woody cherche un 2e joueur) ; personnages de ses JDR pour les héros 2 et 3 ; accès Discord | ⏳ À toi | 15/12 | — |
 
 ## Prochaines étapes (dans l'ordre)
@@ -56,6 +56,7 @@ Plan complet : [docs/QA/vision-0.36.md](docs/QA/vision-0.36.md).
 
 | Heure | Qui | Quoi |
 |---|---|---|
+| 18/12 | Codex + Claude | **0.99.0 livrée** : vitesse de combat mémorisée, récompenses accélérables et regroupées, bilan de fin de partie (courbe du Voile, 3 combats les plus durs, MVP, meilleure combinaison, retournement, Ultimes retenues, Menace suivante) |
 | 18/12 | Codex + Claude | **0.98.0 livrée** : 4 niveaux d'intensité visuelle et sonore ; sons Ultime prête, bouclier, Ultime libérée, combinaisons ; impacts regroupés et ducking ; musique adaptative |
 | 18/12 | Codex + Claude | **0.97.0 livrée** : difficulté mesurée round par round (docs/QA/difficulte-par-round.md) ; pics R7, R13–14, R20–22 renforcés, respirations R8 et R15 ; Voile restant des gagnants 21→15 (solo), 22→17 (duo) |
 | 18/12 | Codex + Claude | **0.96.0 livrée** : option B : retenir l'Ultime du héros (1 fois par combat, portrait ou U/O, coop en ligne protocole 14) ; jauges rapprochées des unités, panneau FRISE vide remplacé par les commandes de héros |

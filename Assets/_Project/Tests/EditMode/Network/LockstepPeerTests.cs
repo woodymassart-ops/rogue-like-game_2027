@@ -147,6 +147,10 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.IsTrue(restored.Finish().Success);
             Assert.AreEqual(0, restored.Player.HoldFrom);
             Assert.IsFalse(restored.Finish().Success);
+            Assert.AreEqual(1, restored.State.History.Held);
+            var next = NewRun();
+            Assert.IsTrue(next.TryLoad(restored.Save(), out _));
+            Assert.AreEqual(JsonUtility.ToJson(restored.State.History), JsonUtility.ToJson(next.State.History));
         }
 
         [Test]
@@ -215,6 +219,11 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.AreEqual(simultaneous ? 2 : 1, host.Combat.Events.Count(e => e.Type == CombatEventType.UltimateHeld));
             foreach (var e in host.Combat.Events.Where(e => e.Type == CombatEventType.UltimateHeld))
                 Assert.IsTrue(host.State.Players.Any(p => p.HoldFrom == 3 && RunEngine.CombatHero(p, host.Combat).Id == e.Actor));
+            Assert.AreEqual(0, session.Host.State.History.Held);
+            Assert.IsTrue(session.Host.Finish().Success);
+            Assert.IsTrue(session.Guest.Finish().Success);
+            Assert.AreEqual(simultaneous ? 2 : 1, session.Host.State.History.Held);
+            Assert.AreEqual(LockstepPeer.Checksum(session.Host.State), LockstepPeer.Checksum(session.Guest.State));
         }
 
         [Test]

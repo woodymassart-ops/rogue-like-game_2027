@@ -139,13 +139,15 @@ namespace RogueLikeGame.UI
         private void CampReward(VisualElement panel)
         {
             var score = new RunScore(State);
-            Text(panel, UiText.T("ui.end.score", score.Total), "gold center finalValue").name = "scoreTotal";
-            var receiptLabel = Text(panel, "", "center finalValue");
+            var totals = Box(panel, "row endTools");
+            Text(totals, UiText.T("ui.end.score", score.Total), "gold center finalValue").name = "scoreTotal";
+            var receiptLabel = Text(totals, "", "center finalValue");
+            receiptLabel.style.marginLeft = 24;
             receiptLabel.name = "campReceipt";
             var details = new VisualElement { name = "scoreDetails" };
             Button toggle = null;
             bool expanded = false;
-            toggle = Click(panel, UiText.T("ui.end.expand"), () =>
+            toggle = Click(totals, UiText.T("ui.end.expand"), () =>
             {
                 expanded = !expanded;
                 details.style.display = expanded ? DisplayStyle.Flex : DisplayStyle.None;
@@ -173,7 +175,9 @@ namespace RogueLikeGame.UI
             int prevMaxThreat = profile?.MaxThreat ?? 0;
             bool paid = profile != null && profile.Settle(_session.Run.RunId, State);
             bool newThreat = paid && profile.MaxThreat > prevMaxThreat;
-            if (profile == null || (!_shooting && paid && !WriteCamp(profile)))
+            bool available = profile != null && (_shooting || !paid || WriteCamp(profile));
+            ExpeditionReport(panel, available ? profile.MaxThreat : null);
+            if (!available)
             {
                 Text(panel, "Archives non versées · profil indisponible", "error");
                 return;
@@ -206,6 +210,7 @@ namespace RogueLikeGame.UI
             if (newThreat) _audio.Schedule(Sound.BoardRankUp, finalDelay);
             else _audio.Schedule(Sound.RunGlimmer, finalDelay, 1.26f, 2f);
             float endAt = Time.unscaledTime + finalDelay;
+            if (newThreat) return;
             panel.RegisterCallback<PointerDownEvent>(_ =>
             {
                 if (skipped || Time.unscaledTime >= endAt) return;
@@ -215,8 +220,7 @@ namespace RogueLikeGame.UI
                 _audio.CancelScheduled(Sound.FamilyTier);
                 _audio.CancelScheduled(Sound.BoardRankUp);
                 _audio.CancelScheduled(Sound.RunGlimmer);
-                if (newThreat) _audio.Play(Sound.BoardRankUp);
-                else _audio.Play(Sound.RunGlimmer, pitch: 1.26f, gainDb: 2f);
+                _audio.Play(Sound.RunGlimmer, pitch: 1.26f, gainDb: 2f);
             });
         }
 

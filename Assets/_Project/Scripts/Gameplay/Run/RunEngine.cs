@@ -331,6 +331,8 @@ namespace RogueLikeGame.Gameplay.Run
                 state.Reserve.Any(x => x?.Id == null || !_catalog.TryGetValue(x.Id, out var item) ||
                     x.Remaining < 0 || x.Remaining > item.Copies) ||
                 state.Reserve.Select(x => x.Id).Distinct().Count() != _catalog.Count) return invalid;
+            state.History ??= new RunHistory();
+            if (!state.History.Valid(state.Round, VeilLimit(state.Threat))) return invalid;
             bool Family(int id) => id == 0 || id == (int)Counter.Break + 1 ||
                 id == (int)Counter.Guard + 1 || id == (int)Counter.Toll + 1;
             foreach (var player in state.Players)
@@ -1036,6 +1038,7 @@ namespace RogueLikeGame.Gameplay.Run
                         else
                         {
                             // Une visite ne rapporte ni butin ni revenant. Libérer les copies réservées.
+                            state.History.Visit(state);
                             ResolveRevenant(state, false);
                             AdvanceRoom(state);
                             PrepareArrival(state, 0, 0, new int[state.Players.Length]);

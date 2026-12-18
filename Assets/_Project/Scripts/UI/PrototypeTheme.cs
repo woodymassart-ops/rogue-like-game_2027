@@ -498,7 +498,7 @@ namespace RogueLikeGame.UI
                 return;
             }
             _lesson = _session.Run.SavedLesson;
-            _speed = State.Players.Length == 1 ? _options.Speed : 1;
+            _speed = _options.Speed;
             if (_session.Run.Combat != null)
             {
                 SelectDecor(CurrentScene);

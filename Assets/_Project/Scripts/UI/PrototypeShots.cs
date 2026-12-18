@@ -810,11 +810,18 @@ namespace RogueLikeGame.UI
                         throw new InvalidOperationException("Chiffre critique absent");
                     if (name == "164-fusion-celebree" && _fusionOverlay?.Q(className: "fusionBanner") == null)
                         throw new InvalidOperationException("Célébration absente");
-                    bool ending = name is "06-fin" or "163-fin-demo" or "164-victoire" or "169-3-ui-lot3-victoire-demo";
+                    if (name == "178-vitesse-conservee" && (_speed != 4 ||
+                        _speeds.Q<Button>(className: "current")?.userData is not 4))
+                        throw new InvalidOperationException("Vitesse ×4 oubliée.");
+                    if (name.StartsWith("178-bilan-") && (_session.Page.Q("expeditionReport") == null ||
+                        _session.Page.Q(className: "veilChart")?.worldBound.width < 100 || State.History.Hardest.Count() != 3))
+                        throw new InvalidOperationException("Souvenirs de partie incomplets.");
+                    bool ending = name.StartsWith("178-bilan-") || name is "06-fin" or "163-fin-demo" or "164-victoire" or "169-3-ui-lot3-victoire-demo";
                     if (ending || name.StartsWith("169-3-ui-lot3-resultat-"))
                     {
                         var primary = _session.Page.Q<Button>(className: "primary");
-                        if (primary == null || primary.focusController.focusedElement != primary ||
+                        var focus = ending && _mobile ? _session.Page.Q<Button>(className: "scoreToggle") : primary;
+                        if (primary == null || focus == null || primary.focusController.focusedElement != focus ||
                             primary.isElided || primary.worldBound.height < 43.9f)
                             throw new InvalidOperationException("Continuation inaccessible ou sans focus.");
                     }
@@ -830,8 +837,8 @@ namespace RogueLikeGame.UI
                         _stage.Q(className: "castTarget") == null))
                         throw new InvalidOperationException("Lanceur ou cible sans repère.");
                     if (name.StartsWith("169-3-ui-lot3-recompense-") &&
-                        (RelicModal.Q<Label>(className: "lootStep")?.text != UiText.T(
-                            name.EndsWith("porteur") ? "ui.loot.bearer" : "ui.loot.next") ||
+                        (RelicModal.Q<Label>(className: "lootStep")?.text != UiText.T("ui.loot.next") ||
+                         RelicModal.Q(className: "bearers").childCount != Player.Units.Count ||
                          RelicModal.Query<Button>().ToList().Any(b => b.isElided)))
                         throw new InvalidOperationException("Étape de butin incomplète.");
                     if (ending || name.StartsWith("169-4-ui-lot4-arbre-talents") || name is "34-campement" or "34c-arbre" or "165-arbre-talents" or "34d-menace" || name.StartsWith("137-") || name.StartsWith("138-portail") || name.StartsWith("138-arbre-"))
@@ -847,7 +854,14 @@ namespace RogueLikeGame.UI
                         if (name == "138-portail" && !_mobile &&
                             panel.Query<Image>(className: "heroPortrait").ToList().Count != Heroes.Count)
                             throw new InvalidOperationException("Portraits incomplets au Portail");
-                        CheckZones(panel);
+                        if (ending && _mobile)
+                        {
+                            var viewport = panel.GetFirstAncestorOfType<ScrollView>();
+                            CheckZones(viewport);
+                            CheckWindowActions(panel, viewport);
+                            CheckZones(panel.Q(className: "endTitle"), panel.Q(className: "veilChart"));
+                        }
+                        else CheckZones(panel);
                         if (panel is ScrollView scroll)
                         {
                             CheckWindowActions(panel, scroll);
@@ -1144,6 +1158,7 @@ namespace RogueLikeGame.UI
             yield return Capture("01-titre");
             yield return WindowShots(Capture);
             yield return ProgressionShots(Capture);
+            yield return SpeedShot(Capture);
             yield return DemoEndShot(Capture);
             if (ExpeditionRounds == 14)
             {
@@ -2054,12 +2069,11 @@ namespace RogueLikeGame.UI
             _pickRelic(0);
             yield return capture("05b-relique");
             yield return capture("169-3-ui-lot3-recompense-objet");
-            _confirmRelic();
-            if (_relicOverlay == null || Player.Relics.Count == 0) { Fail("porteur absent"); yield break; }
             yield return capture("05c-porteur");
             yield return capture("169-3-ui-lot3-recompense-porteur");
-            CloseRelic();
-            Equip(Player.Chest.Single(x => x.Id == "razolnilas"), thierry);
+            _confirmRelic(thierry);
+            if (_relicOverlay != null || !thierry.Items.Any(x => x.Id == "razolnilas"))
+                throw new InvalidOperationException("Butin non équipé en une fenêtre.");
             yield return capture("05d-relique-portee");
         }
 
@@ -2090,6 +2104,43 @@ namespace RogueLikeGame.UI
             }
         }
 
+        // Les scénarios de fin sautent directement au boss. Préparer les rounds précédents.
+        private void EarlierRounds()
+        {
+            var history = State.History;
+            int limit = _session.Run.Engine.VeilLimit(State.Threat);
+            for (int i = 1; i < State.Round; i++)
+            {
+                int veil = limit - (limit - State.Veil) * (i / 3) / ((State.Round - 1) / 3);
+                history.Rounds.Add(new RunHistory.RoundEntry { Round = i, Veil = veil,
+                    Fight = true, Room = i == 7 ? RoomKind.MiniBoss : RoomKind.Combat,
+                    Actions = 10 + i, Loss = (i == 1 ? limit : history.Rounds.Last().Veil) - veil });
+            }
+            history.Held = 4;
+            history.Combos.Add(new RunHistory.Combination { Kind = UltimateCombo.Brasier, Uses = 6, Wins = 4 });
+            history.ReversalRound = 7;
+            history.Allies = 1;
+            history.Enemies = 3;
+        }
+
+        private IEnumerator SpeedShot(Func<string, IEnumerator> capture)
+        {
+            int speed = _options.Speed;
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Prepare();
+            Send(Command.Ready(0, State.Round));
+            SetPlaybackSpeed(4);
+            FinishReplay();
+            CreateRun(ReferenceSeed);
+            _lesson = Lesson.Off;
+            Prepare();
+            Send(Command.Ready(0, State.Round));
+            yield return capture("178-vitesse-conservee");
+            SetPlaybackSpeed(speed);
+            FinishReplay();
+        }
+
         private IEnumerator DemoEndShot(Func<string, IEnumerator> capture)
         {
             CreateRun(ReferenceSeed, demoShot: true);
@@ -2100,6 +2151,7 @@ namespace RogueLikeGame.UI
             State.MiniBossWins = 1;
             State.EliteWins = 2;
             State.Veil = 17;
+            EarlierRounds();
             Player.Rank = _session.Run.Engine.MaxRank;
             GiveUnit("thierry", false, BoardRow.Front, 1).Stars = 3;
             GiveUnit("brok", false, BoardRow.Front, 2).Stars = 3;
@@ -2119,6 +2171,7 @@ namespace RogueLikeGame.UI
             }
             yield return capture("163-fin-demo");
             yield return capture("164-victoire");
+            yield return capture("178-bilan-victoire");
             yield return capture("169-3-ui-lot3-victoire-demo");
         }
 
@@ -2132,11 +2185,13 @@ namespace RogueLikeGame.UI
             State.MiniBossWins = 2;
             State.EliteWins = 2;
             State.Veil = 1;
+            EarlierRounds();
             SelectDecor(CurrentScene);
             Send(Command.Ready(0, State.Round));
             if (_replay != null) FinishReplay();
             if (State.Phase != RunPhase.Lost) { Fail("fin de partie absente"); yield break; }
             yield return capture("06-fin");
+            yield return capture("178-bilan-defaite");
             yield return capture("156-fin-domaine");
             var demo = CampProfile.New();
             Camp(demo);

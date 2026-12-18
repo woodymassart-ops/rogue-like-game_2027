@@ -194,6 +194,7 @@ namespace RogueLikeGame.Gameplay.Run
         public int Determination => RetryVariant >= 2 ? Math.Min(Attempt, 3) * 8 : 0;
         public string Variant => $"E{StarsVariant}R{RetryVariant}";
         public int MiniBossWins, BossWins, EliteWins;
+        public RunHistory History = new RunHistory();
         public int Veil = 20;
         public int Streak; // positif après victoire, négatif après défaite
         public RunPhase Phase;
