@@ -22,6 +22,19 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         public void ResetState() => _state = null;
 
         [Test]
+        public void Version14MigratesBetweenBattlesButRejectsOldTimeline()
+        {
+            var engine = new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) }, Unit("hero"));
+            var state = engine.Create(42);
+            state.Version = 14;
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+            Assert.AreEqual(15, state.Version);
+            Assert.IsTrue(engine.Apply(state, Command.Ready(0, 1)).Success);
+            state.Version = 14;
+            Assert.IsFalse(engine.ValidateLoad(state).Success);
+        }
+
+        [Test]
         public void LegacyHeroSaveUsesCurrentDisplayName()
         {
             RunEngine Engine(string name) => new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) },
@@ -118,7 +131,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         [Test]
         public void ForecastSwapsOnlyInPreviewAndStopsAtElimination()
         {
-            var engine = new RunEngine(new[] { new CatalogUnit(Unit("a"), 1, 10) }, Unit("hero"));
+            UnitDefinition Shooter(string id) => new UnitDefinition(id, id, Race.None, Element.None, 20, 10, 5, range: 12);
+            var engine = new RunEngine(new[] { new CatalogUnit(Shooter("a"), 1, 10) }, Shooter("hero"));
             var state = engine.Create(43); // #134 : sans Brume pour que le premier coup élimine la cible.
             var hero = state.Players[0].Units.Single();
             var recruit = new RunUnit { Id = "a", InstanceId = state.NextUnitId++, Column = 1 };

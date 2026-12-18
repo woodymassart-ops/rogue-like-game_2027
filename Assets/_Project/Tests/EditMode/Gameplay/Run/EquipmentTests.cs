@@ -14,7 +14,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         private static UnitDefinition Unit(string id, int speed = 5, SkillDefinition offensive = null,
             SkillDefinition ultimate = null) =>
             new UnitDefinition(id, id, Race.None, Element.None, 500, 5, speed, maxMana: 50,
-                offensive: offensive, ultimate: ultimate, manaPerAttack: 10, manaPerHitTaken: 0);
+                offensive: offensive, ultimate: ultimate, manaPerAttack: 10, manaPerHitTaken: 0, range: 12);
 
         private static RunEnemy[] Wave(UnitDefinition enemy = null) => new[]
         {
@@ -315,7 +315,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
         {
             Equip("orbe");
             var result = CombatSimulator.Run(_engine.BuildCombatSetup(_state, Wave(
-                new UnitDefinition("e", "e", Race.None, Element.None, 500, 140, 6))));
+                new UnitDefinition("e", "e", Race.None, Element.None, 500, 140, 6, range: 12))));
             Assert.AreEqual(1, result.Events.Count(e => e.Type == CombatEventType.ManaChanged &&
                 e.Time % 24 != 0 && e.Amount == 10));
             _engine = new RunEngine(new[] { new CatalogUnit(Unit("x"), 1, 20) }, Unit("auron"));

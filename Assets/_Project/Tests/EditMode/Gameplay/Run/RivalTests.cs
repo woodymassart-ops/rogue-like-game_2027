@@ -992,8 +992,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var e = Engine();
             var state = e.Create(1);
             var before = Wave(e.EnemiesOf(state));
-            var turns = e.ForecastTurnOrder(state,6).Select(t => (t.actor,t.time)).ToArray();
-            Assert.IsTrue(e.Apply(state,Command.Move(0,1,1,4)).Success);
+            var move = Command.Move(0,1,1,4);
+            var turns = e.ForecastTurnOrder(state, 6, move).Select(t => (t.actor,t.time)).ToArray();
+            Assert.IsTrue(e.Apply(state,move).Success);
             Assert.AreEqual(before,Wave(e.EnemiesOf(state)));
             CollectionAssert.AreEqual(turns,e.ForecastTurnOrder(state,6).Select(t => (t.actor,t.time)));
         }
@@ -1238,7 +1239,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
             var wearer = s.Rival.Teams[0].Cells.First(c => c.Items.Length > 0);
             s.Players[0].Units[0].Items = wearer.Items.Select((id,i) => new ItemInstance { Id = id, InstanceId = i+1 }).ToList();
             var mods = e.BuildCombatSetup(s).StartModifiers;
-            var a = mods.Single(m => m.Side == CombatSide.Player);
+            var a = mods.Single(m => m.Side == CombatSide.Player && m.Sources.Count > 0);
             var b = mods.Single(m => m.Side == CombatSide.Enemy && m.Row == wearer.Row && m.Column == wearer.Column);
             Assert.AreEqual((a.Attack,a.MaxHealth,a.Armor,a.Mana),(b.Attack,b.MaxHealth,b.Armor,b.Mana));
             CollectionAssert.AreEqual(a.Sources.Select(x => x.effects),b.Sources.Select(x => x.effects));
@@ -1314,9 +1315,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                     "V2XRGdqPlNpIReY8qjygxK5/6rupwsD/ekzvAdX7PvM=",s.CatalogFingerprint);
                 ulong[] fingerprints =
                 {
-                    16759561562207825187UL, 7966392642392309920UL, 9511239104352253765UL,
-                    6664956996422481554UL, 2699647570923291358UL, 8059415326138839594UL,
-                    rounds == 7 ? 8059957735081131721UL : 9950425420702071066UL // #176 : seul le mini-boss du parcours long change.
+                    1471734497268450455UL, 9972538695343638732UL, 16605240063069865589UL,
+                    6076349789165845253UL, 5515338412367629296UL, 6253833692934547083UL,
+                    rounds == 7 ? 13948756389210418397UL : 13908231866745774595UL // #176 : seul le mini-boss du parcours long change.
                 };
                 s.Version = 4;
                 Assert.IsTrue(active.ValidateLoad(s).Success);

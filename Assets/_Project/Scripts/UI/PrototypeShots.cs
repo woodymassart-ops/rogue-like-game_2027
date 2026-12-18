@@ -390,6 +390,8 @@ namespace RogueLikeGame.UI
                         if (masked) lowerHidden++;
                     }
                 }
+                if ((shot == "195-duo-repos" || shot == "195-solo-repos") && hidden > 0)
+                    throw new InvalidOperationException($"{shot} · {image.userData} · {hidden} pixels masqués au repos");
                 // Une tête volumineuse peut diluer le masquage des jambes sur le plateau.
                 if (transit && total > 0)
                 {
@@ -2042,6 +2044,41 @@ namespace RogueLikeGame.UI
             _session.Page.SetEnabled(true);
         }
 
+        // Attendre un pas visible au lieu de photographier l'instant exact du départ.
+        private bool MidStep() => _living.Any(a => a.Walking &&
+            Vector2.Distance(a.Pos, a.Goal) > HexWidth * .2f && Vector2.Distance(a.Pos, a.Goal) < HexWidth * .46f);
+
+        private bool RangedShot()
+        {
+            foreach (var strike in _strikes)
+            {
+                if (strike.Slot != SkillSlot.Offensive || strike.Age < strike.Wind * .5f || strike.Age > strike.Wind ||
+                    !_actors.TryGetValue(strike.Caster, out var a) || a.Melee || a.Walking) continue;
+                foreach (int id in strike.Targets)
+                    if (_actors.TryGetValue(id, out var b) && b.Piece.Side != a.Piece.Side &&
+                        a.Piece.Hex.Distance(b.Piece.Hex) > 1 && a.Piece.Hex.Distance(b.Piece.Hex) <= a.Piece.Unit.Range)
+                        return true;
+            }
+            return false;
+        }
+
+        private bool ArenaContact()
+        {
+            bool melee = false, shooting = false;
+            foreach (var a in _living)
+            {
+                if (a.Walking) continue;
+                foreach (var b in _living)
+                {
+                    if (a.Piece.Side == b.Piece.Side || b.Walking) continue;
+                    int distance = a.Piece.Hex.Distance(b.Piece.Hex);
+                    if (a.Melee && distance == 1 && Mathf.Abs(a.Pos.x - 640) <= HexWidth) melee = true;
+                    if (!a.Melee && distance > 1 && distance <= a.Piece.Unit.Range) shooting = true;
+                }
+            }
+            return melee && shooting;
+        }
+
         private IEnumerator LivingShots(Func<string, IEnumerator> capture)
         {
             CreateRun(ReferenceSeed);
@@ -2054,7 +2091,8 @@ namespace RogueLikeGame.UI
             Send(Command.Ready(0, State.Round));
             _livingShot = false;
             SetPlaybackSpeed(1);
-            bool advance = false, contact = false, returning = false;
+            yield return capture("195-solo-repos");
+            bool shot = false, advance = false, contact = false, returning = false;
             float elapsed = 0, next = 0;
             int frame = 0, tick = 0;
             _overlapSince.Clear();
@@ -2069,22 +2107,21 @@ namespace RogueLikeGame.UI
                     catch (Exception error) { Fail(error.Message); yield break; }
                     yield return null;
                 }
-                if (!advance && _clock >= .24f)
+                if (!advance && MidStep())
                 {
-                    if (!_living.Any(a => a.Melee && a.Direction > 0 && a.Root.Offset.x > 15) ||
-                        !_living.Any(a => a.Melee && a.Direction < 0 && a.Root.Offset.x < -15))
-                        throw new InvalidOperationException("Marche absente");
                     yield return capture("193-avance");
+                    yield return capture("195-solo-avance");
                     advance = true;
                 }
-                if (!contact && _strikes.Count(s => s.Age >= 0 && s.Age < s.Wind + .18f) >= 2 &&
-                    _living.Any(a => a.Melee && a.Attack != null && a.Attack.Age >= a.Attack.Wind + .07f && a.Attack.Age < a.Attack.Wind + .15f))
+                if (!shot && RangedShot())
                 {
-                    if (!_living.Any(a => a.Melee && a.Target != null && (a.Target.Pos.x - a.Pos.x) * a.Direction > 0 &&
-                        Vector2.Distance(a.Pos, a.Target.Pos) < 1.5f * Spacing) ||
-                        _living.Any(a => !a.Melee && Vector2.Distance(a.Pos, a.Home) > 30))
-                        throw new InvalidOperationException("Distance de contact ou de tir incorrecte");
+                    yield return capture("195-solo-tir");
+                    shot = true;
+                }
+                if (!contact && ArenaContact())
+                {
                     yield return capture("193-contact");
+                    yield return capture("195-solo-contact");
                     contact = true;
                 }
                 if (!returning && _ending >= PresentationMath.Settle + .25f)
@@ -2100,7 +2137,7 @@ namespace RogueLikeGame.UI
                     next += _previousSeconds / 16;
                 }
             }
-            if (!advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
+            if (!shot || !advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
                 _living.Any(a => a.Root.Offset.magnitude > 1))
                 throw new InvalidOperationException($"Combat vivant · avance {advance}, contact {contact}, retour {returning}, {elapsed}/{_previousSeconds}");
             File.WriteAllText(Path.Combine(_shotFolder, "193-duree.txt"), $"R1 x1 · {elapsed:F2} s / {_previousSeconds:F2} s");
@@ -2275,12 +2312,31 @@ namespace RogueLikeGame.UI
                 throw new InvalidOperationException("Retenue J2 incorrecte");
             yield return capture("175-duo");
             _continuous = true;
+            _actors.Clear();
             foreach (var slot in _slots) slot.Actor = null;
             DrawFrame();
+            MoveActors(0);
+            yield return capture("195-duo-repos");
             _overlapSince.Clear();
-            for (int i = 0; i < 120; i++)
+            bool shot = false, advance = false, contact = false;
+            for (int i = 0; i < 2400 && (!contact || !shot); i++)
             {
-                TickCombat(1f / 60);
+                if (TickCombat(1f / 60)) break;
+                if (!advance && MidStep())
+                {
+                    yield return capture("195-duo-avance");
+                    advance = true;
+                }
+                if (!shot && RangedShot())
+                {
+                    yield return capture("195-duo-tir");
+                    shot = true;
+                }
+                if (!contact && advance && ArenaContact())
+                {
+                    yield return capture("195-duo-contact");
+                    contact = true;
+                }
                 if (i % 6 != 5) continue;
                 yield return null;
                 yield return new WaitForEndOfFrame();
@@ -2288,6 +2344,7 @@ namespace RogueLikeGame.UI
                 catch (Exception error) { Fail(error.Message); yield break; }
                 yield return null;
             }
+            if (!contact || !shot) throw new InvalidOperationException($"Duo · contact {contact}, tir {shot}");
             yield return capture("193-duo");
             FinishReplay();
         }

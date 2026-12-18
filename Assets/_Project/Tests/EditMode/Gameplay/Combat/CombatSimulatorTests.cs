@@ -14,7 +14,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         private const ulong Seed = 1234;
 
         /// <summary>Empreinte de référence du scénario ReferenceScenario (voir ce test).</summary>
-        private const ulong ReferenceFingerprint = 0x0abbf310065c05fdUL; // #042 : plateau par défaut à 5 colonnes (CombatStarted)
+        private const ulong ReferenceFingerprint = 0x57b53888f0cbc800UL; // #195 : initiative par Id et positions hexagonales
 
         // --- Résolution simple et frise ---
 
@@ -65,10 +65,8 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         }
 
         [Test]
-        public void SimultaneousTurnsAlternateSidesThenUseColumnNotRow()
+        public void SimultaneousTurnsAlternateSidesThenUseId()
         {
-            // Quatre unités au tic 24 : joueur, ennemi, joueur, ennemi ; dans chaque camp, la colonne la plus
-            // à gauche d'abord, même si elle est au rang arrière.
             var settings = Rules(timeLimit: 25);
             CombatResult result = Run(settings,
                 Place(Unit("front-right", 100, 0), CombatSide.Player, BoardRow.Front, 1),
@@ -78,7 +76,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 
             Assert.That(Actors(OfType(result, CombatEventType.TurnStarted)), Is.EqualTo(new[]
             {
-                IdOf(result, "back-left"), IdOf(result, "foe-left"), IdOf(result, "front-right"), IdOf(result, "foe-right")
+                IdOf(result, "front-right"), IdOf(result, "foe-right"), IdOf(result, "back-left"), IdOf(result, "foe-left")
             }));
         }
 
@@ -96,7 +94,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         // --- Ciblage ---
 
         [Test]
-        public void MeleeTargetsFrontRowFirstAndRangedTargetsTheFacingColumn()
+        public void MeleeAndRangedPreferTheNearestHex()
         {
             // « back » est en face (colonne 0) mais au rang arrière ; « front » est au rang avant, colonne 3.
             UnitDefinition melee = Unit("melee", 100, 10);
@@ -111,7 +109,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             List<CombatEvent> hits = OfType(result, CombatEventType.Damage);
             Assert.That(hits.Count, Is.EqualTo(2));
             Assert.That(hits[0].Actor, Is.EqualTo(IdOf(result, "melee")));
-            Assert.That(hits[0].Target, Is.EqualTo(IdOf(result, "front")), "Melee must hit the front row first.");
+            Assert.That(hits[0].Target, Is.EqualTo(IdOf(result, "back")));
             Assert.That(hits[1].Actor, Is.EqualTo(IdOf(result, "archer")));
             Assert.That(hits[1].Target, Is.EqualTo(IdOf(result, "back")), "Ranged must hit the facing column.");
         }
@@ -536,8 +534,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 
         /// <summary>
         /// Empreinte figée : MixedPlacements(false), graine 1234 (new Pcg32(1234, 0)), CombatSettings.Default.
-        /// Déroulé au moment du calcul (2026-12-12) : défaite au tic 310 après 43 actions et 193 événements,
-        /// dont 21 critiques, 3 étourdissements, 2 Défensifs, 2 Ultimes et 1 vague du Silence (tic 300).
+        /// #195 · 18 décembre 2026 · portées réelles, fin au tic 270, 55 actions et 224 événements.
         /// Si elle change, une règle du moteur, l'ordre ou le contenu des événements, ou Pcg32 a changé :
         /// vérifier que c'est voulu, puis mettre à jour la constante (et le noter dans la PR).
         /// </summary>
@@ -547,9 +544,9 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             CombatResult result = CombatSimulator.Run(new CombatSetup(MixedPlacements(false), Seed));
 
             Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Defeat));
-            Assert.That(result.EndTime, Is.EqualTo(310));
-            Assert.That(result.ActionCount, Is.EqualTo(43));
-            Assert.That(result.Events.Count, Is.EqualTo(193));
+            Assert.That(result.EndTime, Is.EqualTo(270));
+            Assert.That(result.ActionCount, Is.EqualTo(55));
+            Assert.That(result.Events.Count, Is.EqualTo(224));
             Assert.That(result.Fingerprint, Is.EqualTo(ReferenceFingerprint), $"Fingerprint is 0x{result.Fingerprint:x16}.");
         }
 
@@ -591,12 +588,12 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         private static UnitDefinition Unit(string id, int health, int attack, int speed = 5, int armor = 0,
             int maxMana = 0, int startingMana = 0, int crit = 0, SkillDefinition offensive = null,
             SkillDefinition defensive = null, SkillDefinition ultimate = null, int? manaPerAttack = null,
-            int? manaPerHitTaken = null)
+            int? manaPerHitTaken = null, int? range = 12)
         {
             if (offensive == null && attack == 0)
                 offensive = Idle;
             return new UnitDefinition(id, id, Race.Human, Element.Earth, health, attack, speed, armor, maxMana,
-                startingMana, crit, offensive, defensive, ultimate, manaPerAttack, manaPerHitTaken);
+                startingMana, crit, offensive, defensive, ultimate, manaPerAttack, manaPerHitTaken, range: range); // Isoler les règles de tour sans trajet préalable.
         }
 
         private static readonly SkillDefinition Idle = new SkillDefinition("Idle", SkillTrigger.EveryTurn,
@@ -628,7 +625,6 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 
         /// <summary>
         /// 3 contre 3 avec critiques, zone, soins, boucliers, vol de mana, étourdissement et Ultimes
-        /// (l'invocation du prêtre n'a pas lieu avec la graine 1234 ; elle a ses propres tests).
         /// Sert au déterminisme et à l'empreinte de référence : ne pas modifier sans mettre à jour ReferenceFingerprint.
         /// </summary>
         private static List<UnitPlacement> MixedPlacements(bool reversed)
@@ -636,7 +632,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var heal = new SkillDefinition("Prayer", SkillTrigger.AllyHealthAtOrBelow, TargetRule.AllyMostWounded,
                 new[] { SkillEffect.Heal(150) }, manaCost: 10, thresholdNumerator: 1, thresholdDenominator: 2);
             var dawn = new SkillDefinition("Dawn", SkillTrigger.ManaFull, TargetRule.AllyAll,
-                new[] { SkillEffect.Summon(Unit("spawn", 30, 5)), SkillEffect.Heal(0, 8) });
+                new[] { SkillEffect.Summon(Unit("spawn", 30, 5, range: null)), SkillEffect.Heal(0, 8) });
             var quake = new SkillDefinition("Quake", SkillTrigger.ManaFull, TargetRule.EnemyFrontRow,
                 new[] { SkillEffect.Damage(150), SkillEffect.Stun(20) });
             var bomb = new SkillDefinition("Bomb", SkillTrigger.EveryTurn, TargetRule.EnemySplash,
@@ -648,14 +644,14 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 
             var list = new List<UnitPlacement>
             {
-                Place(Unit("tank", 220, 14, speed: 4, armor: 3, maxMana: 40, crit: 30, defensive: wall, ultimate: quake),
+                Place(Unit("tank", 220, 14, range: null, speed: 4, armor: 3, maxMana: 40, crit: 30, defensive: wall, ultimate: quake),
                     CombatSide.Player, BoardRow.Front, 1),
-                Place(Unit("bomber", 110, 18, speed: 5, crit: 50, offensive: bomb), CombatSide.Player, BoardRow.Back, 1),
-                Place(Unit("priest", 100, 12, speed: 5, maxMana: 30, startingMana: 20, defensive: heal, ultimate: dawn,
+                Place(Unit("bomber", 110, 18, range: null, speed: 5, crit: 50, offensive: bomb), CombatSide.Player, BoardRow.Back, 1),
+                Place(Unit("priest", 100, 12, range: null, speed: 5, maxMana: 30, startingMana: 20, defensive: heal, ultimate: dawn,
                     offensive: SkillDefinition.BasicAttack(TargetRule.EnemyRanged)), CombatSide.Player, BoardRow.Back, 2),
-                Place(Unit("brute", 240, 16, speed: 4, armor: 2, crit: 40, manaPerHitTaken: 2), CombatSide.Enemy, BoardRow.Front, 1),
-                Place(Unit("rogue", 120, 20, speed: 6, maxMana: 30, crit: 50, offensive: steal), CombatSide.Enemy, BoardRow.Front, 2),
-                Place(Unit("archer", 90, 15, speed: 5, crit: 50,
+                Place(Unit("brute", 240, 16, range: null, speed: 4, armor: 2, crit: 40, manaPerHitTaken: 2), CombatSide.Enemy, BoardRow.Front, 1),
+                Place(Unit("rogue", 120, 20, range: null, speed: 6, maxMana: 30, crit: 50, offensive: steal), CombatSide.Enemy, BoardRow.Front, 2),
+                Place(Unit("archer", 90, 15, range: null, speed: 5, crit: 50,
                     offensive: SkillDefinition.BasicAttack(TargetRule.EnemyLowestHealth)), CombatSide.Enemy, BoardRow.Back, 0)
             };
             if (reversed)

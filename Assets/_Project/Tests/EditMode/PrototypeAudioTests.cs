@@ -146,7 +146,7 @@ namespace RogueLikeGame.Tests.EditMode
                 [SilenceTick] = CmbSilenceTick, [CombatEnded] = CmbEnd, [DefensiveFailed] = None,
                 [StatChanged] = None, [StatusApplied] = None, [EffectNegated] = StsNegated, [Combo] = CmbCombo,
                 [EffectApplied] = None, [EffectUpdated] = None, [EffectTick] = None, [EffectEnded] = None,
-                [UltimateHeld] = None, [PhaseChanged] = CmbBossPhase
+                [UnitMoved] = None, [UltimateHeld] = None, [PhaseChanged] = CmbBossPhase
             };
             foreach (CombatEventType type in Enum.GetValues(typeof(CombatEventType)))
                 Assert.AreEqual(expected[type], PrototypeAudio.Cue(Event(type)), type.ToString());

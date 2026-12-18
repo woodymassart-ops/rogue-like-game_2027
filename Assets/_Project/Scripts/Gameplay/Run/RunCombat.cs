@@ -333,6 +333,14 @@ namespace RogueLikeGame.Gameplay.Run
                 }
             }
             var modifiers = StartBonuses(placements, deployed, state.Events, state.Players, runeList.ToArray(), borrowedList, state.Determination);
+            // #195 : Orsolf conserve ses statistiques à chaque tentative.
+            if (state.Round >= 8 && state.Players.Length == 1)
+            {
+                int boost = state.Round == 22 && state.Attempt > 0 ? 30 : 6;
+                foreach (var ally in placements)
+                    modifiers.Add(new CombatStartModifier(ally.Side, ally.Row, ally.Column,
+                        maxHealth: ally.Definition.MaxHealth * boost / 100, attack: ally.Definition.Attack * boost / 100));
+            }
             var weights = new List<EnemyWeight>();
             int sourceId = 1_000_000;
             if (state.Rival != null || enemies == null) enemies = EnemiesOf(state);
@@ -341,9 +349,9 @@ namespace RogueLikeGame.Gameplay.Run
             {
                 var cell = enemy.Placement ?? throw new ArgumentException("Ennemi absent.", nameof(enemies));
                 placements.Add(cell);
-                if (state.Round == 22 && state.Attempt == 0)
+                if (state.Round == 22)
                 {
-                    int divisor = state.Players.Length == 1 ? 5 : 6;
+                    int divisor = state.Players.Length == 2 && state.Threat >= 4 ? 4 : 5;
                     modifiers.Add(new CombatStartModifier(cell.Side, cell.Row, cell.Column,
                         maxHealth: cell.Definition.MaxHealth / divisor, attack: cell.Definition.Attack / divisor));
                 }

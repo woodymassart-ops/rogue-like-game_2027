@@ -269,8 +269,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }, 42UL, Settings().ToDefinition());
             var result = CombatSimulator.Run(setup);
             Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Victory));
-            Assert.That(result.ActionCount, Is.EqualTo(3));
-            Assert.That(result.Events[result.Events.Count - 1].Time, Is.EqualTo(48));
+            Assert.That(result.ActionCount, Is.EqualTo(5));
+            Assert.That(result.Events[result.Events.Count - 1].Time, Is.EqualTo(60));
         }
 
         [Test]

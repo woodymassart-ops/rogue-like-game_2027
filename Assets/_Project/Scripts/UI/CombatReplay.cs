@@ -24,7 +24,7 @@ namespace RogueLikeGame.UI
             ShieldGained or Stunned or EffectNegated or StatusApplied or Summoned or SilenceTick or UltimateHeld => 2,
             EffectApplied when e.Effect is EffectKind.Freeze or EffectKind.Mute => 2,
             CombatStarted or UnitPlaced or TurnStarted or SkillUsed or Damage or Heal or ManaChanged or
-                PositionChanged or CombatEnded or DefensiveFailed or StatChanged or EffectApplied or
+                UnitMoved or PositionChanged or CombatEnded or DefensiveFailed or StatChanged or EffectApplied or
                 EffectUpdated or EffectTick or EffectEnded => 1,
             _ => throw new System.ArgumentOutOfRangeException(nameof(e))
         };
@@ -67,6 +67,7 @@ namespace RogueLikeGame.UI
             public CombatSide Side { get; }
             public BoardRow Row { get; internal set; }
             public int Column { get; internal set; }
+            public HexCoord Hex { get; internal set; }
             public int Health, Maximum, Mana, Shield;
             public bool Dead;
             public bool InPhaseTwo { get; internal set; }
@@ -215,7 +216,7 @@ namespace RogueLikeGame.UI
             int best = int.MaxValue;
             foreach (var other in Pieces)
             {
-                int distance = System.Math.Abs(other.Column - actor.Column) * 2 + (other.Row == BoardRow.Front ? 0 : 1);
+                int distance = other.Hex.Distance(actor.Hex);
                 if (!other.Dead && other.Side != actor.Side && distance < best) { closest = other; best = distance; }
             }
             return closest;
@@ -470,7 +471,11 @@ namespace RogueLikeGame.UI
                     p = new Piece(_result.Units[id]);
                     _pieces.Add(id, p);
                     goto case PositionChanged;
+                case UnitMoved:
+                    _pieces[e.Actor].Hex = e.Hex;
+                    break;
                 case PositionChanged:
+                    p.Hex = e.Hex;
                     p.Row = e.Row;
                     p.Column = e.Column;
                     break;

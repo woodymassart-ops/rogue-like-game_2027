@@ -268,11 +268,14 @@ namespace RogueLikeGame.UI
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
             _floors = Camp(board, "floors"); // sols de terrain : toujours sous les unités, jamais ramenés devant
+            if (!preparation)
+                _floors.generateVisualContent += context => DrawArena(context.painter2D);
             _highlights = Camp(board, "lights");
             _terrainIcons = Camp(board, "terrainIcons");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
             foreach (var cell in _terrain) DrawTerrain(cell);
-            if (_mobile) board.Add(_foreground);
+            if (!preparation) board.Insert(0, _foreground);
+            else if (_mobile) board.Add(_foreground);
             else
             {
                 _foregroundLayer = Box(_session.Page, "plateau");
@@ -292,7 +295,7 @@ namespace RogueLikeGame.UI
             if (_highlights != null && _highlights.parent == plateau)
             {
                 if (_terrainIcons?.parent == plateau) _terrainIcons.BringToFront();
-                if (_foreground.parent == plateau) _foreground.BringToFront();
+                if (_preparingBoard && _foreground.parent == plateau) _foreground.BringToFront();
             }
             return camp;
         }
@@ -314,6 +317,19 @@ namespace RogueLikeGame.UI
         {
             bool enemy = cell.Side == CombatSide.Enemy;
             var feet = CaseFeet(enemy, cell.Row, cell.Column);
+            if (!_preparingBoard)
+            {
+                var spawn = _session.Run.Combat.Events.FirstOrDefault(e => e.Type == CombatEventType.UnitPlaced &&
+                    e.Side == cell.Side && e.Row == cell.Row && e.Column == cell.Column);
+                if (spawn.Type == CombatEventType.UnitPlaced)
+                    feet = Vector2Int.RoundToInt(HexFeet(spawn.Hex) / Logical);
+                else if (_duo) return; // Une adresse vide de préparation n'a pas d'hexagone réservé.
+                else
+                {
+                    int x = cell.Row == BoardRow.Front ? 1 : 0;
+                    feet = Vector2Int.RoundToInt(HexFeet(HexCoord.At(enemy ? 5 - x : x, cell.Column)) / Logical);
+                }
+            }
             var (glyph, color, _) = TerrainStyle(cell.Kind);
             int half = _duo ? 42 : 60;
             var band = Box(_floors, "terrainBand");
@@ -438,6 +454,41 @@ namespace RogueLikeGame.UI
 
         private static bool HitSlot(VisualElement cell, Vector2 point) => cell is RuneSlot
             ? cell.ContainsPoint(cell.WorldToLocal(point)) : cell.worldBound.Contains(point);
+
+        private float HexWidth => _duo ? 132 : 168;
+        private float HexPitch => (_mobile ? 296f : 400f) / (_duo ? 5 : 4);
+
+        private Vector2 HexFeet(HexCoord h) => new Vector2(
+            640 + (h.X + (h.R % 2 == 0 ? -.25f : .25f) - (_duo ? 3.5f : 2.5f)) * HexWidth,
+            (_mobile ? 322 : 232) + h.R * HexPitch);
+
+        private void DrawArena(Painter2D pen)
+        {
+            int width = _duo ? 8 : 6;
+            for (int line = 0; line < (_duo ? 6 : 5); line++)
+            for (int x = 0; x < width; x++)
+            {
+                var c = HexFeet(HexCoord.At(x, line));
+                float w = HexWidth * .48f, h = HexPitch * .63f;
+                bool neutral = x >= 2 && x < width - 2;
+                Color ink = neutral ? new Color(1, .84f, .52f, .36f) :
+                    x < 2 ? new Color(.45f, .85f, 1, .2f) : new Color(1, .56f, .4f, .2f);
+                pen.lineWidth = 2;
+                pen.strokeColor = ink;
+                ink.a *= .22f;
+                pen.fillColor = ink;
+                pen.BeginPath();
+                pen.MoveTo(c + new Vector2(0, -h));
+                pen.LineTo(c + new Vector2(w, -h / 2));
+                pen.LineTo(c + new Vector2(w, h / 2));
+                pen.LineTo(c + new Vector2(0, h));
+                pen.LineTo(c + new Vector2(-w, h / 2));
+                pen.LineTo(c + new Vector2(-w, -h / 2));
+                pen.ClosePath();
+                pen.Fill();
+                pen.Stroke();
+            }
+        }
 
         private int CombatPitch => _mobile ? 38 : 54;
 

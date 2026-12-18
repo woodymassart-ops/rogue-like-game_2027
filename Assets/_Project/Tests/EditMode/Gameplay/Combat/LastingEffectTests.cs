@@ -141,7 +141,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var awakening = new AwakeningDefinition("test", "Éveil", "", SkillSlot.Offensive, extraEffects: new[] { pulse });
             var hero = new UnitDefinition("test", "Test", Race.Human, Element.Earth, 200, 7, 5,
                 offensive: Skill(SkillTrigger.EveryTurn, TargetRule.EnemyMelee, Damage(100), pulse),
-                stars: 3, awakening: awakening);
+                stars: 3, awakening: awakening, range: 12);
             var charm = Skill(SkillTrigger.ManaFull, TargetRule.EnemyHighestAttack,
                 Lasting(Corruption, 2, 6), SkillEffect.Charm(40));
             var result = Run(Rules(limit), Place(hero, CombatSide.Player, BoardRow.Front, 0),

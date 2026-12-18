@@ -158,3 +158,5 @@ Woody conserve les six légendaires de #181 et valide Le Maître des brumes et D
 Le protocole 16 ajoute la commande `VoteMystery`. Chaque joueur envoie son choix pour la rencontre du tour. L’hôte ordonne les commandes et chaque moteur conserve le premier vote dans l’état synchronisé. Le second vote déclenche la validation commune avant toute dépense. Deux choix incompatibles rouvrent le vote. Une observation réussie l’annule aussi pour que le partenaire profite de l’information. La commande groupée reste utilisée en solo, en duo local et avec un partenaire automatique.
 
 Les deux pairs comparent aussi l’empreinte des rencontres. L’invité vérifie la graine annoncée avec celle du journal. Les journaux coop du protocole 15 ne se chargent plus. Terminer les parties en ligne avant la mise à jour des deux postes.
+
+- 2026-12-18 — #195 · Woody choisit B1 et Q2 C pour le combat. Codex garde les adresses de préparation et sépare les positions physiques hexagonales pour préserver la propriété en duo, les terrains de départ et les commandes de retenue. Protocole 17 et sauvegarde 15. [Détails du lot 1](design/combat-phase-2.md).

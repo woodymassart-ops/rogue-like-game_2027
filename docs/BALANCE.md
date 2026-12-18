@@ -1,5 +1,22 @@
 # BALANCE — Chiffrage du prototype
 
+## #195 · Première courbe hexagonale · 18 décembre 2026 · Codex
+
+Chaque cellule donne les victoires sur 1 000 parties de 22 manches, graines 10 001 à 11 000 incluses. RunSimulation.Play hors Unity, bot raisonnable, Rival 1, E0R3, hors Découverte, profil complet (quatre talents option 1, domaine 7), Aurun seul ou avec Dagslys, réserve de 3 ou 10 reliques. Même panel avant et après réglage. Le cas explicite RunSimulation.HexArenaWinRates reproduit le panel final. Le premier essai hexagonal utilisait encore l’ancien bonus ennemi limité au premier R22 et la Botte réservée aux échanges.
+
+| Menace | Solo 1.12 | Solo hex initial | Solo retenu | Duo 1.12 | Duo hex initial | Duo retenu |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 | 659 | 445 | **541** | 589 | 737 | **549** |
+| M1 | 624 | 407 | **502** | 563 | 728 | **541** |
+| M2 | 513 | 309 | **379** | 475 | 644 | **466** |
+| M3 | 444 | 238 | **304** | 366 | 589 | **402** |
+| M4 | 305 | 162 | **214** | 304 | 537 | **288** |
+| M5 | 278 | 111 | **163** | 215 | 417 | **222** |
+
+Le solo rentre dans les intervalles historiques M0 (48–60 %), M4 (18–30 %) et M5 (12–22 %). Le duo M0 atteint 54,9 % dans la plage 45–60 %. Les valeurs M1 à M5 en duo sont des mesures, sans borne spécifique identifiée. L’écart M0–M1 du duo reste faible (0,8 point). Les chiffres décrivent le profil complet et ne prédisent pas le taux d’un nouveau joueur.
+
+Depuis R8, les alliés solo gagnent 6 % des PV et de l’attaque de leur définition, arrondis par défaut. Sur une revanche R22, ce bonus passe à 30 % au total. La Détermination existante s’ajoute selon la variante. Tous les ennemis de R22 gardent leur renfort à chaque essai (+20 %, ou +25 % en duo M4–M5). La défaite ne retire plus ce renfort. La Botte compte les pas réels et conserve son plafond de cinq déclenchements.
+
 ## #163 · Démo et courbe M0 · 17 décembre 2026 · Codex
 
 Chaque ligne couvre 2 000 parties, graines 2 001 à 4 000 incluses. Même protocole que #160, bot raisonnable, Rival 1, E0R3, alternance A/B, Aurun seul ou avec Dagslys, 3 ou 10 reliques. Contrôle hors Découverte sauf mention contraire. Catalogue en mémoire. Reproduction par les cas explicites de `RunSimulation.Control163`. Le témoin utilise la courbe et Aurun de 0.84.0.

@@ -29,7 +29,7 @@ namespace RogueLikeGame.Gameplay.Run
         }
 
         private readonly string _fingerprint, _legacyFingerprint;
-        public const int CurrentVersion = 14;
+        public const int CurrentVersion = 15;
         private readonly (string shortRun, string longRun, string rival) _previousCatalog;
         private readonly RivalSettings _rival;
         private readonly string _rivalFingerprint;
@@ -242,6 +242,8 @@ namespace RogueLikeGame.Gameplay.Run
         // À appeler après désérialisation, avant de reprendre la partie.
         public CommandResult ValidateLoad(RunState state)
         {
+            // Les commandes de retenue v14 référencent la frise sans déplacements.
+            if (state?.Version == 14 && state.Phase != RunPhase.Combat) state.Version = CurrentVersion;
             bool previous = state?.Version is >= 5 and <= 13;
             if (previous && state.Players != null)
             {

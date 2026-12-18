@@ -8,6 +8,86 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
 {
     public sealed class CombatPropertyTests
     {
+        [TestCase("soldat", TargetRule.EnemyMelee, 1)]
+        [TestCase("thierry", TargetRule.EnemyMelee, 2)]
+        [TestCase("mage", TargetRule.EnemyRanged, 3)]
+        [TestCase("archer", TargetRule.EnemyRanged, 4)]
+        public void WalksExactlyToRangeBeforeFirstHit(string id, TargetRule rule, int range)
+        {
+            var unit = new UnitDefinition(id, id, Race.None, Element.None, 100, 5, 6,
+                offensive: SkillDefinition.BasicAttack(rule));
+            var slow = new UnitDefinition("slow", "slow", Race.None, Element.None, 100, 5, 1);
+            var result = CombatSimulator.Run(new CombatSetup(new[] {
+                new UnitPlacement(unit, CombatSide.Player, BoardRow.Back, 2),
+                new UnitPlacement(slow, CombatSide.Enemy, BoardRow.Back, 2)
+            }, 42UL));
+            Assert.AreEqual(range, unit.Range);
+            var first = result.Events.First(e => e.Type == CombatEventType.Damage);
+            var steps = result.Events.Where(e => e.Type == CombatEventType.UnitMoved && e.Time < first.Time).ToArray();
+            Assert.AreEqual(5 - range, steps.Length);
+            Assert.AreEqual(20 + 10 * steps.Length, first.Time);
+            for (int i = 0; i < steps.Length; i++)
+            {
+                Assert.AreEqual(10, steps[i].Value3);
+                Assert.AreEqual(HexCoord.At(i + 1, 2), steps[i].Hex);
+            }
+        }
+
+        [Test]
+        public void BlockedFrontForcesDeterministicDetour()
+        {
+            var unit = new UnitDefinition("walker", "walker", Race.None, Element.None, 100, 5, 6);
+            var slow = new UnitDefinition("slow", "slow", Race.None, Element.None, 100, 5, 1);
+            var board = new[] {
+                new UnitPlacement(unit, CombatSide.Player, BoardRow.Back, 2),
+                new UnitPlacement(slow, CombatSide.Player, BoardRow.Front, 2),
+                new UnitPlacement(slow, CombatSide.Enemy, BoardRow.Front, 2)
+            };
+            var result = CombatSimulator.Run(new CombatSetup(board, 42UL));
+            Assert.AreEqual(HexCoord.At(0, 2).Distance(HexCoord.At(1, 1)), 2);
+            var first = result.Events.First(e => e.Type == CombatEventType.UnitMoved);
+            Assert.AreEqual(HexCoord.At(0, 1), first.Hex);
+            Assert.AreEqual(result.Fingerprint, CombatSimulator.Run(new CombatSetup(board.Reverse(), 42UL)).Fingerprint);
+        }
+
+        [TestCase(5, 6, 5)]
+        [TestCase(10, 8, 6)]
+        public void EveryStepReservesOneFreeHex(int columns, int width, int height)
+        {
+            var placements = new List<UnitPlacement>();
+            var unit = new UnitDefinition("guard", "guard", Race.None, Element.None, 100, 12, 6);
+            foreach (var side in new[] { CombatSide.Player, CombatSide.Enemy })
+                for (int i = 0; i < columns; i++)
+                    placements.Add(new UnitPlacement(unit, side, i % 2 == 0 ? BoardRow.Front : BoardRow.Back, i));
+            var settings = new CombatSettings(columns: columns);
+            var result = CombatSimulator.Run(new CombatSetup(placements, 42UL, settings));
+            var positions = new Dictionary<int, HexCoord>();
+            int moves = 0;
+            foreach (var e in result.Events)
+            {
+                if (e.Type == CombatEventType.UnitDied) positions.Remove(e.Target);
+                if (e.Type == CombatEventType.SkillUsed)
+                    Assert.AreEqual(1, positions[e.Actor].Distance(positions[e.Target]));
+                if (e.Type != CombatEventType.UnitPlaced && e.Type != CombatEventType.UnitMoved) continue;
+                Assert.IsFalse(positions.ContainsValue(e.Hex), e.ToString());
+                Assert.That(e.Hex.X, Is.InRange(0, width - 1));
+                Assert.That(e.Hex.R, Is.InRange(0, height - 1));
+                if (e.Type == CombatEventType.UnitMoved)
+                {
+                    Assert.AreEqual(1, positions[e.Actor].Distance(e.Hex));
+                    moves++;
+                }
+                else
+                {
+                    Assert.IsTrue(e.Side == CombatSide.Player ? e.Hex.X < 2 : e.Hex.X >= width - 2);
+                    if (columns == 10) Assert.AreEqual(e.Column / 5, e.Hex.R / 3);
+                }
+                positions[e.Actor] = e.Hex;
+            }
+            Assert.Greater(moves, 0);
+            Assert.LessOrEqual(result.EndTime, settings.TimeLimit);
+        }
+
         [Test, Timeout(30000)]
         public void TwoHundredBoardsRespectJournalAndReplayInvariants()
         {

@@ -111,7 +111,7 @@ namespace RogueLikeGame.Gameplay.Run
                 ItemSlot.Adornment, new ItemEffects { Rule = ItemRule.ReboundBell }, ItemRarity.CommonEngine),
             new ItemDefinition("marteau_egide", "Marteau d’égide", "L’Attaque ajoute 50 % du bouclier actuel (max. +30). Les soins excédentaires deviennent du bouclier (max. +40).",
                 ItemSlot.Weapon, new ItemEffects { Rule = ItemRule.AegisHammer }, ItemRarity.CommonEngine),
-            new ItemDefinition("botte_roque", "Botte de roque", "Chaque déplacement en combat réapplique le terrain d’arrivée et donne +15 mana et +3 Atq (max. 5).",
+            new ItemDefinition("botte_roque", "Botte de roque", "Chaque déplacement en combat donne +15 mana et +3 Atq (max. 5).",
                 ItemSlot.Adornment, new ItemEffects { Rule = ItemRule.CastlingBoot }, ItemRarity.CommonEngine),
             new ItemDefinition("cendre_vive", "Cendre vive", "La Brûlure posée se cumule (jusqu’à 5 charges, max. 15) et ignore la moitié de l’armure.",
                 ItemSlot.Adornment, new ItemEffects { Rule = ItemRule.LiveEmber }, ItemRarity.RareEngine),

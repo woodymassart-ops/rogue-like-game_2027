@@ -5,7 +5,7 @@ namespace RogueLikeGame.Gameplay.Combat
 {
     /// <summary>
     /// Choix des cibles selon les règles fixes du GDD §4.2. Aucun hasard : tous les départages sont explicites
-    /// (écart de colonne avec le lanceur, puis colonne la plus à gauche, puis rang avant, puis identifiant).
+    /// (distance hexagonale, puis identifiant).
     /// Statuts (BALANCE §2.2 et §6.3) :
     /// - une unité charmée n'est ciblable par personne (zones comprises) et, quand elle lance, ses camps sont inversés ;
     /// - les règles ennemies à cible unique visent d'abord un ennemi qui provoque (le plus proche s'il y en a plusieurs) ;
@@ -22,10 +22,13 @@ namespace RogueLikeGame.Gameplay.Combat
             CombatUnit Spawn(UnitPlacement p, int id) =>
                 new CombatUnit(id, p.Definition, p.Side, p.Row, p.Column, false, -1);
             var cells = new List<UnitPlacement>(wave);
+            cells.Sort((a, b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.Column.CompareTo(b.Column));
             var units = new List<CombatUnit>();
             foreach (var cell in cells) units.Add(Spawn(cell, units.Count));
             var caster = Spawn(source, units.Count);
             units.Add(caster);
+            var board = new CombatBoard(units.Exists(u => u.Column >= 5) ? 10 : 5);
+            foreach (var u in units) board.Place(u, u.Row, u.Column);
             var targets = new List<CombatUnit>();
             Select(caster.Offensive, caster, units, targets, 0);
             return targets.Count == 0 || targets[0] == caster ? null : cells[targets[0].Id];
@@ -84,14 +87,14 @@ namespace RogueLikeGame.Gameplay.Combat
                         int secondColumn = -1;
                         if (rule == TargetRule.EnemyTwoColumns)
                             foreach (var other in units)
-                                if (foes.Accepts(other) && other.Column != primary.Column &&
-                                    (secondColumn < 0 || Math.Abs(other.Column - primary.Column) < Math.Abs(secondColumn - primary.Column) ||
-                                     (Math.Abs(other.Column - primary.Column) == Math.Abs(secondColumn - primary.Column) && other.Column < secondColumn)))
-                                    secondColumn = other.Column;
+                                if (foes.Accepts(other) && other.Line != primary.Line &&
+                                    (secondColumn < 0 || Math.Abs(other.Line - primary.Line) < Math.Abs(secondColumn - primary.Line) ||
+                                     (Math.Abs(other.Line - primary.Line) == Math.Abs(secondColumn - primary.Line) && other.Line < secondColumn)))
+                                    secondColumn = other.Line;
                         foreach (CombatUnit unit in units)
                         {
-                            if (foes.Accepts(unit) && (unit.Column == primary.Column ||
-                                (rule == TargetRule.EnemyTwoColumns && unit.Column == secondColumn)))
+                            if (foes.Accepts(unit) && (unit.Line == primary.Line ||
+                                (rule == TargetRule.EnemyTwoColumns && unit.Line == secondColumn)))
                                 result.Add(unit);
                         }
 
@@ -121,9 +124,9 @@ namespace RogueLikeGame.Gameplay.Combat
                         if (!allies.Accepts(guard) || guard.Row != BoardRow.Front || guard.Shield <= 0) continue;
                         CombatUnit first = null;
                         foreach (var foe in units)
-                            if (foes.Accepts(foe) && foe.Column == guard.Column &&
+                            if (foes.Accepts(foe) && foe.Line == guard.Line &&
                                 (first == null || foe.Row == BoardRow.Front)) first = foe;
-                        AddIfFound(result, first);
+                        if (first != null && !result.Contains(first)) result.Add(first);
                     }
                     SortByPosition(result, 0);
                     break;
@@ -148,8 +151,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     result.Add(caster);
                     foreach (CombatUnit unit in units)
                     {
-                        if (unit != caster && allies.Accepts(unit) && unit.Row == caster.Row
-                            && Math.Abs(unit.Column - caster.Column) == 1)
+                        if (unit != caster && allies.Accepts(unit) && AreOrthogonalNeighbours(unit, caster))
                             result.Add(unit);
                     }
 
@@ -186,7 +188,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 AddNeighbours(result, units, skill.ExtraTargets, now);
         }
 
-        /// <summary>Ajoute jusqu'à count voisines orthogonales de la première cible : même rang d'abord, puis gauche.</summary>
+        /// <summary>Ajoute jusqu'à count voisines hexagonales de la première cible, même rang puis Id.</summary>
         private static void AddNeighbours(List<CombatUnit> result, List<CombatUnit> units, int count, long now)
         {
             CombatUnit primary = result[0];
@@ -198,7 +200,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     extra.Add(unit);
             }
 
-            extra.Sort((a, b) => a.Row != b.Row ? (a.Row == primary.Row ? -1 : 1) : a.Column.CompareTo(b.Column));
+            extra.Sort((a, b) => a.Row != b.Row ? (a.Row == primary.Row ? -1 : 1) : a.Id.CompareTo(b.Id));
             for (int i = 0; i < extra.Count && i < count; i++)
                 result.Add(extra[i]);
         }
@@ -246,8 +248,6 @@ namespace RogueLikeGame.Gameplay.Combat
             switch (rule)
             {
                 case TargetRule.EnemyMelee:
-                    return NearestInRow(units, caster, foes, BoardRow.Front) ?? NearestInRow(units, caster, foes, BoardRow.Back);
-
                 case TargetRule.EnemyRanged:
                     return NearestAnyRow(units, caster, foes);
 
@@ -307,13 +307,13 @@ namespace RogueLikeGame.Gameplay.Combat
                 result.Add(unit);
         }
 
-        /// <summary>Gauche, droite (même rang) ou autre rang de la même colonne.</summary>
+        /// <summary>Six cases adjacentes.</summary>
         internal static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
         {
-            return a.Row == b.Row ? Math.Abs(a.Column - b.Column) == 1 : a.Column == b.Column;
+            return a.Hex.Distance(b.Hex) == 1;
         }
 
-        /// <summary>Aucun allié vivant et non charmé de son camp sur une case orthogonalement voisine.</summary>
+        /// <summary>Aucun allié vivant et non charmé de son camp sur une case voisine.</summary>
         private static bool IsIsolated(CombatUnit unit, List<CombatUnit> units, long now)
         {
             foreach (CombatUnit other in units)
@@ -326,17 +326,12 @@ namespace RogueLikeGame.Gameplay.Combat
             return true;
         }
 
-        /// <summary>Vrai si a est « plus proche » que b du lanceur : écart de colonne, colonne, rang, identifiant.</summary>
+        /// <summary>Vrai si a est « plus proche » que b du lanceur : distance hexagonale, puis identifiant</summary>
         private static bool IsCloser(CombatUnit a, CombatUnit b, CombatUnit caster)
         {
-            int distanceA = Math.Abs(a.Column - caster.Column);
-            int distanceB = Math.Abs(b.Column - caster.Column);
-            if (distanceA != distanceB)
-                return distanceA < distanceB;
-            if (a.Column != b.Column)
-                return a.Column < b.Column;
-            if (a.Row != b.Row)
-                return a.Row < b.Row;
+            int distanceA = a.Hex.Distance(caster.Hex);
+            int distanceB = b.Hex.Distance(caster.Hex);
+            if (distanceA != distanceB) return distanceA < distanceB;
             return a.Id < b.Id;
         }
 
@@ -384,8 +379,8 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private static bool IsLeftThenFront(CombatUnit a, CombatUnit b)
         {
-            if (a.Column != b.Column)
-                return a.Column < b.Column;
+            if (a.Line != b.Line)
+                return a.Line < b.Line;
             if (a.Row != b.Row)
                 return a.Row < b.Row;
             return a.Id < b.Id;
@@ -431,31 +426,20 @@ namespace RogueLikeGame.Gameplay.Combat
             return best;
         }
 
-        /// <summary>Voisin de rang (±1 colonne) qui a perdu le plus de PV (égalité : à gauche) ; à défaut, l'allié de l'autre rang.</summary>
+        /// <summary>Voisin hexagonal qui a perdu le plus de PV, puis Id.</summary>
         private static CombatUnit MostWoundedNeighbour(List<CombatUnit> units, CombatUnit caster, Filter filter)
         {
             CombatUnit best = null;
-            CombatUnit otherRow = null;
             foreach (CombatUnit unit in units)
             {
-                if (unit == caster || !filter.Accepts(unit))
-                    continue;
-                if (unit.Row != caster.Row)
-                {
-                    if (unit.Column == caster.Column)
-                        otherRow = unit;
-                    continue;
-                }
-
-                if (Math.Abs(unit.Column - caster.Column) != 1)
-                    continue;
+                if (!filter.Accepts(unit) || !AreOrthogonalNeighbours(unit, caster)) continue;
                 int lost = unit.MaxHealth - unit.Health;
                 int bestLost = best == null ? 0 : best.MaxHealth - best.Health;
-                if (best == null || lost > bestLost || (lost == bestLost && unit.Column < best.Column))
+                if (best == null || lost > bestLost || (lost == bestLost && unit.Id < best.Id))
                     best = unit;
             }
 
-            return best ?? otherRow;
+            return best;
         }
 
         private static void AddRow(List<CombatUnit> units, Filter filter, BoardRow row, List<CombatUnit> result)
@@ -506,8 +490,8 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             if (a.Row != b.Row)
                 return a.Row < b.Row ? -1 : 1;
-            if (a.Column != b.Column)
-                return a.Column < b.Column ? -1 : 1;
+            if (a.Line != b.Line)
+                return a.Line < b.Line ? -1 : 1;
             return a.Id.CompareTo(b.Id);
         }
     }

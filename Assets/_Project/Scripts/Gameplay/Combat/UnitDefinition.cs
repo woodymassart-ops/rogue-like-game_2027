@@ -15,7 +15,7 @@ namespace RogueLikeGame.Gameplay.Combat
             int? manaPerAttack = null, int? manaPerHitTaken = null,
             BoardRow? preferredRow = null, SkillDefinition periodic = null, SkillDefinition onDeath = null,
             int stars = 1, AwakeningDefinition awakening = null,
-            SkillDefinition phaseTwo = null, int phaseThreshold = 50, bool principal = false, string talentFamily = null)
+            SkillDefinition phaseTwo = null, int phaseThreshold = 50, bool principal = false, string talentFamily = null, int? range = null)
         {
             Principal = principal;
             TalentFamily = talentFamily;
@@ -77,6 +77,8 @@ namespace RogueLikeGame.Gameplay.Combat
             StartingMana = startingMana;
             CritChancePercent = critChancePercent;
             Offensive = offensive;
+            if (range <= 0) throw new ArgumentOutOfRangeException(nameof(range));
+            _range = range;
             Defensive = defensive;
             Ultimate = ultimate;
             ManaPerAttack = manaPerAttack;
@@ -110,6 +112,15 @@ namespace RogueLikeGame.Gameplay.Combat
         /// par défaut (BALANCE §1.3) : Offensif 120 / V (V = 3, 4, 5, 6 → 40, 30, 24, 20), Ultime 180 / V.
         /// </summary>
         public int Speed { get; }
+
+        private readonly int? _range;
+
+        /// <summary>Portée de l'Offensif en hexagones. Les sorts ont leur propre ciblage.</summary>
+        public int Range => _range ?? (PreferredRow != BoardRow.Back &&
+            (PreferredRow == BoardRow.Front || Id == "orsolf-ombre" ||
+             Offensive.Targeting is TargetRule.EnemyMelee or TargetRule.EnemyFrontRow)
+            ? (Id is "auron" or "thierry" ? 2 : 1)
+            : (Id is "archer" or "rayat" or "canon" ? 4 : 3));
 
         /// <summary>Réduction fixe de chaque coup reçu d'une unité (un coup inflige toujours au moins 1).</summary>
         public int Armor { get; }
@@ -154,7 +165,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, startingMana,
                 CritChancePercent, offensive, defensive, ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, Stars, Awakening, PhaseTwo, PhaseThreshold, Principal, TalentFamily);
+                Periodic, OnDeath, Stars, Awakening, PhaseTwo, PhaseThreshold, Principal, TalentFamily, _range);
         }
 
         /// <summary>Copie marquée pour l'affichage avec ses étoiles et son Éveil.</summary>
@@ -162,7 +173,7 @@ namespace RogueLikeGame.Gameplay.Combat
         {
             return new UnitDefinition(Id, Name, Race, Element, MaxHealth, Attack, Speed, Armor, MaxMana, StartingMana,
                 CritChancePercent, Offensive, Defensive, Ultimate, ManaPerAttack, ManaPerHitTaken, PreferredRow,
-                Periodic, OnDeath, stars, awakening, PhaseTwo, PhaseThreshold, Principal, TalentFamily);
+                Periodic, OnDeath, stars, awakening, PhaseTwo, PhaseThreshold, Principal, TalentFamily, _range);
         }
     }
 }

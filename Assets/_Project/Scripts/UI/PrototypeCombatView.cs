@@ -156,6 +156,7 @@ namespace RogueLikeGame.UI
                 else while (ui._replay.Cursor < cursor && ui._replay.Step()) { }
                 ui.StartClock(cursor != 0 || ui._peer?.ResumeAction > 1);
                 ui.DrawFrame();
+                if (ui._continuous) ui.MoveActors(0);
                 ui.CheckCombatDiscovery();
                 ui._lesson = Preparation.CombatLesson(ui._lesson);
                 ui.Banner();

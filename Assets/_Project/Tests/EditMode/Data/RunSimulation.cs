@@ -14,6 +14,27 @@ namespace RogueLikeGame.Tests.EditMode.Data
     {
         public enum Bot { Raisonnable, Paresseux, Idiot, Frozen, Adaptive, Archetype }
 
+        [Test, Explicit("Contrôle #195 · 12 000 parties sur la même série de graines")]
+        public void HexArenaWinRates()
+        {
+            var db = PrototypeGenerator.GenerateInMemory(_assets);
+            var rival = new RivalSettings(id => ((UnitData)db.FindById(id)).ToDefinition(), 1);
+            var tree = HeroTree.WithChoices(4, 1, 1, 1, 1);
+            tree.DomainLevel = CampProfile.DomainMax;
+            for (int threat = 0; threat <= 5; threat++)
+            for (int players = 1; players <= 2; players++)
+            {
+                int wins = 0;
+                for (ulong seed = 10001; seed <= 11000; seed++)
+                {
+                    var state = new RunSimulation().Play(db, seed, Bot.Raisonnable, rival: rival,
+                        players: players, threat: threat, tree: tree, retryVariant: 3, relicPool: players == 1 ? 3 : 10);
+                    if (state.Phase == RunPhase.Won) wins++;
+                }
+                Console.WriteLine($"M{threat} · {players} J · {wins}/1000");
+            }
+        }
+
         [TestCase(1)]
         [TestCase(2)]
         public void DemoStopsAfterSecondGuardianAndPaysOnce(int players)

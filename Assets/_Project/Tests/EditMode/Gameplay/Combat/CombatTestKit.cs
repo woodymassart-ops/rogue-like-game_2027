@@ -29,7 +29,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             if (offensive == null && attack == 0)
                 offensive = Idle;
             return new UnitDefinition(id, id, race, Element.Earth, health, attack, speed, armor, maxMana, startingMana, 0,
-                offensive, defensive, ultimate, preferredRow: preferredRow, periodic: periodic, onDeath: onDeath);
+                offensive, defensive, ultimate, preferredRow: preferredRow, periodic: periodic, onDeath: onDeath, range: 12); // Isoler les règles de tour sans trajet préalable.
         }
 
         /// <summary>Mannequin : PV donnés, attaque 0, vitesse 3 (agit aux tics 40, 80…).</summary>

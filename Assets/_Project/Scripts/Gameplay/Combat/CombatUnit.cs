@@ -36,6 +36,8 @@ namespace RogueLikeGame.Gameplay.Combat
         }
 
         public int Id { get; }
+        public HexCoord Hex { get; set; }
+        public int Line => Hex.R;
         public UnitDefinition Definition { get; }
         public CombatSide Side { get; }
         public TerrainKind Terrain;

@@ -36,7 +36,7 @@ namespace RogueLikeGame.Gameplay.Combat
         AllyHealthAtOrBelow = 4,
 
         /// <summary>
-        /// Défensif : un allié vivant orthogonalement adjacent (même rang ±1 colonne, ou autre rang même colonne ;
+        /// Défensif : un allié vivant sur un hexagone voisin (
         /// l'unité elle-même exclue, invocations comprises) a ses PV ≤ fraction de ses PV max (même test).
         /// </summary>
         AdjacentAllyHealthAtOrBelow = 5,
@@ -71,34 +71,33 @@ namespace RogueLikeGame.Gameplay.Combat
     }
 
     /// <summary>
-    /// Règles de ciblage fixes, sans hasard (GDD §4.2). La colonne c d'un camp fait face à la colonne c
-    /// de l'autre. « Le plus proche » = plus petit écart de colonne avec le lanceur, puis colonne la plus
-    /// à gauche (indice le plus petit), puis rang avant.
+    /// Règles de ciblage fixes, sans hasard (GDD §4.2). Les colonnes en vis-à-vis suivent la ligne hexagonale.
+    /// La proximité utilise la distance hexagonale puis l’identifiant.
     /// </summary>
     public enum TargetRule
     {
         /// <summary>Le lanceur lui-même.</summary>
         Self = 0,
 
-        /// <summary>Corps à corps : l'ennemi du rang avant le plus proche ; si le rang avant est vide, le rang arrière.</summary>
+        /// <summary>Corps à corps : l’ennemi le plus proche.</summary>
         EnemyMelee = 1,
 
-        /// <summary>À distance : l'ennemi le plus proche, tous rangs confondus (colonne en face d'abord, rang avant d'abord).</summary>
+        /// <summary>À distance : l'ennemi le plus proche, tous rangs confondus.</summary>
         EnemyRanged = 2,
 
         /// <summary>Assassin : l'ennemi du rang arrière le plus proche ; si le rang arrière est vide, le rang avant.</summary>
         EnemyBackRowFirst = 3,
 
-        /// <summary>L'ennemi qui a le moins de PV actuels, tous rangs (départage : colonne la plus à gauche, puis rang avant).</summary>
+        /// <summary>L'ennemi qui a le moins de PV actuels, tous rangs (départage : ligne la plus haute, puis rang avant).</summary>
         EnemyLowestHealth = 4,
 
         /// <summary>Tout le rang avant ennemi ; s'il est vide, tout le rang arrière.</summary>
         EnemyFrontRow = 5,
 
-        /// <summary>Les deux rangs de la colonne de la cible « à distance ».</summary>
+        /// <summary>La ligne de la cible la plus proche.</summary>
         EnemyColumn = 6,
 
-        /// <summary>La cible « à distance » et ses voisines orthogonales (même rang ±1 colonne, autre rang même colonne).</summary>
+        /// <summary>La cible « à distance » et ses voisines hexagonales.</summary>
         EnemySplash = 7,
 
         /// <summary>Tous les ennemis.</summary>
@@ -113,17 +112,17 @@ namespace RogueLikeGame.Gameplay.Combat
         /// <summary>Tout le rang avant allié (peut être vide).</summary>
         AllyFrontRow = 11,
 
-        /// <summary>Le lanceur et ses voisins de rang (colonnes ±1, même rang).</summary>
+        /// <summary>Le lanceur et ses voisins hexagonaux.</summary>
         SelfAndAdjacentAllies = 12,
 
         /// <summary>
-        /// L'ennemi qui a le plus de mana (départage : colonne la plus à gauche, puis rang avant) ; si aucun n'a de mana,
+        /// L'ennemi qui a le plus de mana (départage : ligne la plus haute, puis rang avant) ; si aucun n'a de mana,
         /// la cible « à distance ».
         /// </summary>
         EnemyHighestMana = 13,
 
         /// <summary>
-        /// L'ennemi isolé (aucun allié vivant orthogonalement adjacent) qui a le moins de PV ; s'il n'y en a aucun,
+        /// L'ennemi isolé (aucun allié vivant sur un hexagone adjacent) qui a le moins de PV ; s'il n'y en a aucun,
         /// l'ennemi qui a le moins de PV (départages de EnemyLowestHealth).
         /// </summary>
         EnemyIsolated = 14,
@@ -135,8 +134,7 @@ namespace RogueLikeGame.Gameplay.Combat
         AllyMostHealthLost = 16,
 
         /// <summary>
-        /// Le voisin de rang du lanceur (colonnes ±1) qui a perdu le plus de PV (départage : colonne la plus à gauche) ;
-        /// à défaut, l'allié de l'autre rang dans sa colonne. Le lanceur est exclu (ajouter un effet de portée Self).
+        /// Le voisin hexagonal qui a perdu le plus de PV, puis le plus petit identifiant.
         /// </summary>
         AdjacentAllyMostHealthLost = 17,
 
@@ -147,8 +145,7 @@ namespace RogueLikeGame.Gameplay.Combat
         AllyWithUnitId = 19,
 
         /// <summary>
-        /// Les deux rangs de la colonne de la cible « à distance » et de la colonne ennemie occupée la plus proche
-        /// de celle-ci (départage : la plus à gauche).
+        /// La ligne de la cible et la ligne ennemie occupée la plus proche.
         /// </summary>
         EnemyTwoColumns = 20,
         EnemyBehindShieldedFront = 21,

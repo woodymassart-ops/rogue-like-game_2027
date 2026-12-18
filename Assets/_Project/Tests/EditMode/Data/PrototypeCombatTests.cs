@@ -260,8 +260,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 new UnitPlacement(Unit("thierry"), CombatSide.Player, BoardRow.Front, 1),
                 new UnitPlacement(Unit(id), CombatSide.Enemy, BoardRow.Back, 1)
             });
-            var gain = result.Events.First(e => e.Type == CombatEventType.ManaChanged && e.Target == 1);
-            Assert.That(gain.Time, Is.EqualTo(20));
+            var gain = result.Events.First(e => e.Type == CombatEventType.ManaChanged && e.Target == 1 && e.Actor == 0);
+            Assert.That(gain.Time, Is.EqualTo(result.Events.First(e => e.Type == CombatEventType.Damage && e.Target == 1).Time));
             Assert.That(gain.Amount, Is.EqualTo(2));
         }
 
@@ -334,13 +334,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         // #159 · Dès R5, Aurun niveau 2 lance Essence partagée à 16 dégâts et 12 soins.
-        [TestCase(1, CombatOutcome.Victory, 90, "12E2AE55C02A90B8")]
-        [TestCase(2, CombatOutcome.Victory, 120, "AAE2946A57E891DC")]
-        [TestCase(3, CombatOutcome.Victory, 100, "70EC9D35746C02CE")]
-        [TestCase(4, CombatOutcome.Victory, 144, "233BBCA3EEA6890D")]
-        [TestCase(5, CombatOutcome.Victory, 228, "47817DA2B1C955E0")]
-        [TestCase(6, CombatOutcome.Victory, 168, "00741619C4E9F994")]
-        [TestCase(7, CombatOutcome.Defeat, 360, "417155941FC97C41")]
+        [TestCase(1, CombatOutcome.Victory, 108, "C4876ABF2A025300")]
+        [TestCase(2, CombatOutcome.Victory, 156, "DDA9DC2EBAC21D93")]
+        [TestCase(3, CombatOutcome.Victory, 150, "D3E6FF0B8F2DEFFC")]
+        [TestCase(4, CombatOutcome.Victory, 165, "00D2A2396E2EB6A5")]
+        [TestCase(5, CombatOutcome.Victory, 250, "FE5C21294CF2CCB4")]
+        [TestCase(6, CombatOutcome.Victory, 210, "1F6CA77D489C7A0A")]
+        [TestCase(7, CombatOutcome.Defeat, 360, "FF0993AACEC88436")]
         public void ManorReferenceTeam(int round, CombatOutcome outcome, int ticks, string fingerprint)
         {
             var result = Manor(round);
@@ -354,7 +354,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
         {
             var result = Manor(1, tutorial: true);
             Assert.That(result.Outcome, Is.EqualTo(CombatOutcome.Victory));
-            Assert.That(result.EndTime, Is.EqualTo(170));
+            Assert.That(result.EndTime, Is.EqualTo(168));
             Assert.That(result.CountSurvivors(CombatSide.Player), Is.EqualTo(4));
         }
     }

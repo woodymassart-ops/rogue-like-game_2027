@@ -467,6 +467,7 @@ namespace RogueLikeGame.UI
                 case CombatEventType.StatusApplied: return e.Status == CombatStatus.Charm ? StsCharm : None;
                 case CombatEventType.EffectNegated: return StsNegated;
                 case CombatEventType.Combo: return CmbCombo;
+                case CombatEventType.UnitMoved:
                 case CombatEventType.UltimateHeld: return None;
                 case CombatEventType.PhaseChanged: return CmbBossPhase;
                 case CombatEventType.EffectApplied: return EffectCue(e.Effect).Sound;

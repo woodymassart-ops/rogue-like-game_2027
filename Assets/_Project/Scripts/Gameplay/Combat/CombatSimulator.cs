@@ -222,7 +222,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 foreach (var back in _units)
                     if (back.Side == side && back.Row == BoardRow.Back && !back.IsSummon && CombatFamilies.Has(CombatFamilies.Atelier, back.Definition))
                     {
-                        CombatUnit front = _board.Get(side, BoardRow.Front, back.Column);
+                        CombatUnit front = _units.Find(u => u.Side == side && u.Row == BoardRow.Front && u.Line == back.Line);
                         if (front != null && front.IsAlive) ChangeMana(back, front, CombatFamilies.RemontageMana);
                     }
             }
@@ -347,7 +347,7 @@ namespace RogueLikeGame.Gameplay.Combat
 
         /// <summary>
         /// Départage de la frise (BALANCE §1.3) : à un nouvel instant, le joueur commence ; au même instant que la
-        /// dernière action, c'est l'autre camp. Puis colonne la plus à gauche, puis identifiant (pas de rang).
+        /// dernière action, c'est l'autre camp. Puis identifiant.
         /// </summary>
         private bool ActsBefore(CombatUnit a, CombatUnit b)
         {
@@ -361,8 +361,6 @@ namespace RogueLikeGame.Gameplay.Combat
                 CombatSide lastSide = a.NextActionTime == _lastActionTime ? _lastActingSide : CombatSide.Enemy;
                 return a.Side != lastSide;
             }
-            if (a.Column != b.Column)
-                return a.Column < b.Column;
             return a.Id < b.Id;
         }
 
@@ -399,7 +397,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 {
                     ApplyLasting(actor, actor, SkillEffect.Lasting(EffectKind.Haste, 30, 2));
                     BoardRow otherRow = actor.Row == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
-                    CombatUnit mate = _board.Get(actor.Side, otherRow, actor.Column);
+                    CombatUnit mate = _units.Find(u => u.IsAlive && u.Side == actor.Side && u.Row == otherRow && u.Line == actor.Line);
                     if (mate != null && mate.IsAlive)
                     {
                         long floor = Math.Max(_time, mate.StunnedUntil) + Floor(mate);
@@ -434,7 +432,23 @@ namespace RogueLikeGame.Gameplay.Combat
             {
                 if (actor.Recovery > 0)
                     actor.NextActionTime = Math.Max(_time + Floor(actor), actor.NextActionTime - actor.Recovery);
-                CastSkill(actor, actor.Offensive, SkillSlot.Offensive);
+                var skill = PassageSkill(actor, actor.Offensive);
+                var targets = new List<CombatUnit>();
+                Targeting.Select(skill, actor, _units, targets, _time);
+                if (targets.Count > 0 && (targets[0].Side == actor.Side) == charmed &&
+                    actor.Hex.Distance(targets[0].Hex) > definition.Range)
+                {
+                    int cost = ClampToInt(Delay(actor, 60, definition.Speed, SpeedPercent(actor)));
+                    actor.NextActionTime = _time + cost;
+                    if (_board.Step(actor, targets[0]))
+                    {
+                        Emit(CombatEventType.UnitMoved, actor.Id, targets[0].Id, actor.Hex.Q, actor.Hex.R, cost);
+                        OnUnitMoved();
+                    }
+                    return;
+                }
+                if (skill != actor.Offensive) actor.Passage = false;
+                CastSkill(actor, skill, SkillSlot.Offensive, targets);
                 if (actor.IsAlive && !actor.TourneeServed && _tournee[(int)actor.Side] && !actor.IsSummon &&
                     CombatFamilies.Has(CombatFamilies.Chope, actor.Definition))
                 {
@@ -451,23 +465,30 @@ namespace RogueLikeGame.Gameplay.Combat
                 ChangeMana(actor, actor, definition.ManaPerAttack ?? _settings.ManaPerBasicAttack);
         }
 
+        private static SkillDefinition PassageSkill(CombatUnit caster, SkillDefinition skill)
+        {
+            if (caster.Passage && skill.ExtraTargets == 0 &&
+                skill.Targeting is TargetRule.EnemyMelee or TargetRule.EnemyRanged or TargetRule.EnemyBackRowFirst
+                    or TargetRule.EnemyLowestHealth or TargetRule.EnemyHighestAttack or TargetRule.EnemyIsolated
+                    or TargetRule.EnemyBackRowLowestHealth or TargetRule.EnemyHighestMana)
+            {
+                return skill.With(TargetRule.EnemyHighestMana);
+            }
+            return skill;
+        }
+
         /// <summary>
         /// Cibles choisies une fois, puis effets dans l'ordre. Pour une Ultime, les cibles adverses testent d'abord leur
         /// Défensif FirstEnemyUltimate et consomment une protection d'Ultime : les effets ne les touchent pas. Une
         /// compétence à la mort (OnDeath) s'exécute alors que son lanceur est mort ; ses effets de portée Self sont ignorés.
         /// </summary>
-        private void CastSkill(CombatUnit caster, SkillDefinition skill, SkillSlot slot)
+        private void CastSkill(CombatUnit caster, SkillDefinition skill, SkillSlot slot, List<CombatUnit> targets = null)
         {
-            var targets = new List<CombatUnit>();
-            if (slot == SkillSlot.Offensive && caster.Passage && skill.ExtraTargets == 0 &&
-                skill.Targeting is TargetRule.EnemyMelee or TargetRule.EnemyRanged or TargetRule.EnemyBackRowFirst
-                    or TargetRule.EnemyLowestHealth or TargetRule.EnemyHighestAttack or TargetRule.EnemyIsolated
-                    or TargetRule.EnemyBackRowLowestHealth or TargetRule.EnemyHighestMana)
+            if (targets == null)
             {
-                caster.Passage = false;
-                skill = skill.With(TargetRule.EnemyHighestMana);
+                targets = new List<CombatUnit>();
+                Targeting.Select(skill, caster, _units, targets, _time);
             }
-            Targeting.Select(skill, caster, _units, targets, _time);
             // Une compétence de soutien peut aussi viser un ennemi (Soupe brûlante).
             // Le ciblage allié reste séparé des cibles de l'annonce et des protections.
             var allTargets = targets;
@@ -593,7 +614,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     bool inverted = caster.IsCharmed(_time);
                     foreach (var ally in _units)
                         if (ally.IsAlive && !ally.IsCharmed(_time) && (ally.Side == caster.Side) != inverted &&
-                            (effect.Scope == EffectScope.AlliedFront ? ally.Row == BoardRow.Front : ally.Column == caster.Column))
+                            (effect.Scope == EffectScope.AlliedFront ? ally.Row == BoardRow.Front : ally.Line == caster.Line))
                             ApplyEffect(caster, ally, effect, slot);
                     continue;
                 }
@@ -620,7 +641,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     if (effect.Kind == EffectKind.Damage && halfMana)
                         resolved = SkillEffect.Damage(effect.Percent, effect.Flat * 2);
                 }
-                if (skill.Targeting == TargetRule.EnemyRangedColumn && targets.Count == 2 && effect.Kind == EffectKind.Damage)
+                if (skill.Targeting == TargetRule.EnemyRangedColumn && targets.Count >= 2 && effect.Kind == EffectKind.Damage)
                     resolved = SkillEffect.Damage(effect.Percent, effect.Flat + 10);
                 if (effect.Scope == EffectScope.FallenAllies)
                 {
@@ -641,7 +662,7 @@ namespace RogueLikeGame.Gameplay.Combat
                     CombatUnit target = targets[i];
                     if (effect.Scope is EffectScope.DirectFront or EffectScope.OtherFront)
                     {
-                        bool direct = caster.Row == BoardRow.Back && target.Column == caster.Column;
+                        bool direct = caster.Row == BoardRow.Back && target.Line == caster.Line;
                         if (direct != (effect.Scope == EffectScope.DirectFront)) continue;
                     }
                     if (target.IsAlive && (warded == null || !warded.Contains(target)))
@@ -933,7 +954,7 @@ namespace RogueLikeGame.Gameplay.Combat
             _board.Remove(unit);
             _board.Place(unit, row, column);
             Emit(CombatEventType.PositionChanged, unit.Id, unit.Id, (int)unit.Side, (int)row, column);
-            OnUnitMoved(unit);
+            OnUnitMoved();
         }
 
         /// <summary>Retire les dégâts du bouclier (si autorisé) puis des PV, journalise, gère la mort.</summary>
@@ -1142,12 +1163,13 @@ namespace RogueLikeGame.Gameplay.Combat
                 int targetColumn = target.Column;
                 _board.Remove(caster);
                 _board.Remove(target);
-                _board.Place(caster, targetRow, targetColumn);
-                _board.Place(target, casterRow, casterColumn);
+                var old = caster.Hex;
+                _board.Place(caster, targetRow, targetColumn, target.Hex);
+                _board.Place(target, casterRow, casterColumn, old);
                 Emit(CombatEventType.PositionChanged, caster.Id, caster.Id, (int)caster.Side, (int)targetRow, targetColumn);
                 Emit(CombatEventType.PositionChanged, caster.Id, target.Id, (int)target.Side, (int)casterRow, casterColumn);
-                OnUnitMoved(caster);
-                OnUnitMoved(target);
+                OnUnitMoved();
+                OnUnitMoved();
                 return;
             }
         }
@@ -1170,19 +1192,20 @@ namespace RogueLikeGame.Gameplay.Combat
                 BoardRow to = from == BoardRow.Front ? BoardRow.Back : BoardRow.Front;
                 CombatUnit other = _board.Get(target.Side, to, column);
 
+                var destination = other?.Hex;
                 _board.Remove(target);
                 if (other != null)
                 {
                     _board.Remove(other);
-                    _board.Place(other, from, column);
+                    _board.Place(other, from, column, target.Hex);
                 }
 
-                _board.Place(target, to, column);
+                _board.Place(target, to, column, destination);
                 Emit(CombatEventType.PositionChanged, source.Id, target.Id, (int)target.Side, (int)to, column);
                 if (other != null)
                     Emit(CombatEventType.PositionChanged, source.Id, other.Id, (int)other.Side, (int)from, column);
-                OnUnitMoved(target);
-                if (other != null) OnUnitMoved(other);
+                OnUnitMoved();
+                if (other != null) OnUnitMoved();
             }
         }
 
@@ -1269,7 +1292,7 @@ namespace RogueLikeGame.Gameplay.Combat
                 case SkillTrigger.AdjacentAllyHealthAtOrBelow:
                     foreach (CombatUnit ally in _units)
                     {
-                        if (ally != unit && ally.IsAlive && ally.Side == unit.Side && AreOrthogonalNeighbours(ally, unit)
+                        if (ally != unit && ally.IsAlive && ally.Side == unit.Side && Targeting.AreOrthogonalNeighbours(ally, unit)
                             && IsAtOrBelow(ally, skill))
                             return true;
                     }
@@ -1280,11 +1303,6 @@ namespace RogueLikeGame.Gameplay.Combat
                     // Les Défensifs immédiats (LethalHit, FirstHitReceived, FirstEnemyUltimate) sont testés ailleurs.
                     return false;
             }
-        }
-
-        private static bool AreOrthogonalNeighbours(CombatUnit a, CombatUnit b)
-        {
-            return a.Row == b.Row ? Math.Abs(a.Column - b.Column) == 1 : a.Column == b.Column;
         }
 
         /// <summary>Seuil inclusif sans division : PV × dénominateur ≤ PVmax × numérateur (BALANCE §1.2).</summary>
@@ -1336,6 +1354,8 @@ namespace RogueLikeGame.Gameplay.Combat
 
         private void Emit(CombatEventType type, int actor, int target, int value, int value2, int value3, int flags = 0)
         {
+            if (type == CombatEventType.UnitPlaced) flags = _units[actor].Hex.Packed;
+            if (type is CombatEventType.Summoned or CombatEventType.PositionChanged) flags = _units[target].Hex.Packed;
             _events.Add(new CombatEvent(type, _actionIndex, _time, actor, target, value, value2, value3, flags));
         }
 

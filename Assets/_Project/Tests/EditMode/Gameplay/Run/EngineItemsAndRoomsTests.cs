@@ -443,7 +443,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 ("3.Marteau.FirstHit(5+20)", 25, hammerFirstHit),
                 ("4.Botte.Mana", true, bootMana),
                 ("4.Botte.Attack", true, bootAtk),
-                ("4.Botte.ReapplyMist", true, bootMist),
+                ("4.Botte.NoArrivalMist", false, bootMist),
                 ("5.Cendre.PlainBurnTick", 1, plainBurnTick),
                 ("5.Cendre.StackedHalfArmorTick(3x4-2)", 10, itemBurnTick),
                 ("6.Rouage.Haste", true, gearHaste),

@@ -124,6 +124,8 @@ namespace RogueLikeGame.Tests.EditMode.Network
             Assert.IsTrue(run.Apply(order).Success);
             Assert.IsFalse(run.Apply(order).Success);
             var revised = run.Combat;
+            Assert.AreEqual(17, LockstepPeer.Protocol);
+            Assert.IsTrue(original.Events.Any(e => e.Type == CombatEventType.UnitMoved && e.ActionIndex < cast.ActionIndex));
             CollectionAssert.AreEqual(original.Events.TakeWhile(e => e.ActionIndex < cast.ActionIndex),
                 revised.Events.TakeWhile(e => e.ActionIndex < cast.ActionIndex));
             var held = revised.Events.Single(e => e.Type == CombatEventType.UltimateHeld);

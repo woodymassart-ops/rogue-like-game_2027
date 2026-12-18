@@ -48,11 +48,11 @@ namespace RogueLikeGame.Gameplay.Combat
                 var unit = _board.Get(cell.Side, cell.Row, cell.Column);
                 if (unit == null) continue;
                 unit.Terrain = cell.Kind;
-                ApplyArrivalTerrain(unit, cell.Kind, initial: true);
+                ApplyStartingTerrain(unit, cell.Kind);
             }
         }
 
-        private void ApplyArrivalTerrain(CombatUnit unit, TerrainKind kind, bool initial = false)
+        private void ApplyStartingTerrain(CombatUnit unit, TerrainKind kind)
         {
             if (kind == TerrainKind.None) return;
             bool doubled = Has(unit, ExpeditionRelic.SurveyorCompass);
@@ -62,8 +62,6 @@ namespace RogueLikeGame.Gameplay.Combat
                 ApplyEffect(unit, unit, SkillEffect.NegateNextHit(doubled ? 2 : 1), SkillSlot.Offensive);
             if (kind == TerrainKind.Frost)
                 ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Slow, doubled ? 50 : 25, 3), SkillSlot.Offensive);
-            if (!initial && kind == TerrainKind.Spring)
-                ApplyEffect(unit, unit, SkillEffect.Lasting(EffectKind.Regeneration, doubled ? 4 : 2, 1), SkillSlot.Offensive);
         }
 
         private void Transfer(CombatUnit dead)
@@ -72,7 +70,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (dead.Side != CombatSide.Player || dead.IsSummon || owner >= _rules.Pacts.Length) return;
             var pacts = _rules.Pacts[owner];
             var nearby = Allies().Where(u => Owner(u) == owner)
-                .OrderBy(u => Math.Abs(u.Column - dead.Column) + (u.Row == dead.Row ? 0 : 1)).ThenBy(u => u.Id);
+                .OrderBy(u => u.Hex.Distance(dead.Hex)).ThenBy(u => u.Id);
             if (pacts.Contains(Pact.Breath))
             {
                 var heir = nearby.FirstOrDefault(u => u.Definition.Element == Element.Void);

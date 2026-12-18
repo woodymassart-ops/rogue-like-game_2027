@@ -163,10 +163,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             CombatResult result = Run(Rules(timeLimit: 25),
                 Place(Dummy("left"), CombatSide.Player, BoardRow.Front, 0),
                 Place(brok, CombatSide.Player, BoardRow.Front, 1),
-                Place(Dummy("right"), CombatSide.Player, BoardRow.Front, 2),
+                Place(Unit("right", 100, 1, speed: 3), CombatSide.Player, BoardRow.Front, 2),
                 Place(Dummy("behind"), CombatSide.Player, BoardRow.Back, 1),
                 Place(Unit("n0", 100, 10, speed: 6), CombatSide.Enemy, BoardRow.Front, 0),
-                Place(Unit("n2", 100, 20, speed: 6), CombatSide.Enemy, BoardRow.Front, 2));
+                Place(Unit("n2", 100, 20, speed: 6, offensive: SkillDefinition.BasicAttack(TargetRule.EnemyHighestAttack)), CombatSide.Enemy, BoardRow.Front, 3));
             Assert.That(Targets(OfType(result, CombatEventType.ShieldGained)),
                 Is.EqualTo(new[] { IdOf(result, "brok"), IdOf(result, "right") }));
 
@@ -181,14 +181,14 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         [Test]
         public void SplashDealsDifferentDamageToPrimaryAndNeighbours()
         {
-            // Grand pétard : 10 sur la cible (en face, colonne 1), 5 sur les voisines orthogonales ; la colonne 3 est épargnée.
+            // Grand pétard : 10 sur la cible (en face, colonne 1), 5 sur les voisines hexagonales ; la colonne 3 est épargnée.
             var firecracker = Skill(SkillTrigger.EveryTurn, TargetRule.EnemySplash,
                 SkillEffect.Damage(0, 10, EffectScope.PrimaryTarget), SkillEffect.Damage(0, 5, EffectScope.SecondaryTargets));
 
             CombatResult result = Run(Rules(timeLimit: 25),
                 Place(Unit("crocs", 30, 0, offensive: firecracker), CombatSide.Player, BoardRow.Back, 1),
                 Place(Dummy("p"), CombatSide.Enemy, BoardRow.Front, 1),
-                Place(Dummy("l"), CombatSide.Enemy, BoardRow.Front, 0),
+                Place(Dummy("l"), CombatSide.Enemy, BoardRow.Back, 0),
                 Place(Dummy("r"), CombatSide.Enemy, BoardRow.Front, 2),
                 Place(Dummy("b"), CombatSide.Enemy, BoardRow.Back, 1),
                 Place(Dummy("x"), CombatSide.Enemy, BoardRow.Back, 3));
@@ -196,7 +196,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             List<CombatEvent> hits = HitsBy(result, IdOf(result, "crocs"));
             Assert.That(Targets(hits), Is.EqualTo(new[]
             {
-                IdOf(result, "p"), IdOf(result, "l"), IdOf(result, "r"), IdOf(result, "b")
+                IdOf(result, "p"), IdOf(result, "r"), IdOf(result, "l"), IdOf(result, "b")
             }));
             Assert.That(Amounts(hits), Is.EqualTo(new[] { 10, 5, 5, 5 }));
         }
@@ -208,7 +208,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var castling = new SkillDefinition("Castling", SkillTrigger.SelfHealthAtOrBelow, TargetRule.AllyWithUnitId,
                 new[] { SkillEffect.SwapWithCaster(), SkillEffect.Shield(0, 30, EffectScope.Self) },
                 thresholdNumerator: 1, thresholdDenominator: 2, targetUnitId: "tower");
-            UnitDefinition hero = Unit("hero", 100, 10, offensive: SkillDefinition.BasicAttack(TargetRule.EnemyRanged));
+            UnitDefinition hero = Unit("hero", 100, 10, offensive: SkillDefinition.BasicAttack(TargetRule.EnemyBackRowFirst));
 
             CombatResult result = Run(Rules(timeLimit: 49),
                 Place(hero, CombatSide.Player, BoardRow.Front, 1),
@@ -238,10 +238,10 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var castling = new SkillDefinition("Castling", SkillTrigger.SelfHealthAtOrBelow, TargetRule.AllyWithUnitId,
                 new[] { SkillEffect.SwapWithCaster() }, thresholdNumerator: 1, thresholdDenominator: 2, targetUnitId: "tower");
             UnitDefinition duke = Unit("duke", 40, 8, speed: 3, defensive: castling, preferredRow: BoardRow.Back,
-                offensive: SkillDefinition.BasicAttack(TargetRule.EnemyRanged));
+                offensive: SkillDefinition.BasicAttack(TargetRule.EnemyBackRowFirst));
 
             CombatResult result = Run(Rules(timeLimit: 41),
-                Place(Unit("hero", 1000, 20, offensive: SkillDefinition.BasicAttack(TargetRule.EnemyRanged)), CombatSide.Player, BoardRow.Front, 1),
+                Place(Unit("hero", 1000, 20, offensive: SkillDefinition.BasicAttack(TargetRule.EnemyBackRowFirst)), CombatSide.Player, BoardRow.Front, 1),
                 Place(duke, CombatSide.Enemy, BoardRow.Back, 1),
                 Place(Dummy("tower"), CombatSide.Enemy, BoardRow.Front, 2));
 

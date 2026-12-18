@@ -794,3 +794,11 @@ Remarques de relecture : en sous-liste sous la tâche.
 | #142 | Animations de combat des recrues, paquet 1 : Raider Brok, Crocs-de-Suie, L'Invité, Tavernier | Antigravity (art), Claude · Fait (0.67.0) |
 | #143 | Animations de combat des recrues, paquet 2 : Elena, Miguel, Haraald (Toltaak reporté : quota d'images Antigravity épuisé) | Antigravity (art), Claude · Fait (0.68.0) |
 | #144 | Kit du premier playtest Windows et feuille de route vers la démo Steam | Codex, relu par Claude · Fait |
+
+18/12 · codex/195-hex · Combat phase 2, lot 1. Gameplay, UI, Network, Tests/EditMode, docs/DECISIONS.md, docs/BALANCE.md et [étude complétée](docs/design/combat-phase-2.md). Grilles 6×5 et 8×6, BFS entier, projection des sièges, portée et journal UnitMoved, terrains figés. Coop 17, sauvegarde 15. Les parties v14 migrent hors combat.
+
+798/798 EditMode hors Unity, dont préfixe et retenue. RunSimulation M0–M5, 1 000 graines par mode et niveau, profil complet. Bonus ennemi R22 permanent, soutien solo dès R8 et renfort sur revanche R22. Quatre passages ciblés hors écran sur copie du lecteur Windows, sorties 0. Builds/verify195/Captures195.zip contient 32 PNG solo et duo, PC et HUD mobile à 720p et 1080p. Aucun pixel masqué entre sprites sur les poses de repos contrôlées. Appareil mobile et Relay réel non testés.
+
+Pour l’intégration, inclure docs/design/combat-phase-2.md dans le commit. Le bac à sable a bloqué git add et la demande d’autorisation a échoué. Les approximations du lot 1 sont listées au début de l’étude.
+
+#195 · Codex · relu par Claude · Fait (1.13.0)

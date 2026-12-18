@@ -17,9 +17,9 @@ namespace RogueLikeGame.Tests.EditMode
             try
             {
                 var database = PrototypeGenerator.GenerateInMemory(assets);
-                // #165 · Le replay inclut les boucliers de Relève d’Aurun et Haraald.
-                var fingerprints = new[] { "858CDCE8B5C61027", "7FBC867E16FD4A45", "B5EC794C2289ADAE",
-                    "C3CB394307CB0178", "B604E076FDECB201", "AC9CB876E20CF2D7", "D02BDEFB687ABE06" };
+                // #195 · Les apparitions et les pas hexagonaux entrent dans le journal.
+                var fingerprints = new[] { "1E0ABBF29DAC6A47", "73D21B817FE4E291", "37B8355F2EFC6602",
+                    "8A1C21400BBE5DCD", "EDC619FB9409D004", "97245FCA70629400", "58C0BCA37D4A8DAB" };
                 var actual = new string[fingerprints.Length];
                 for (int round = 1; round <= fingerprints.Length; round++)
                 {

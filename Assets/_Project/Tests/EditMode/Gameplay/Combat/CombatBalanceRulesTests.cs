@@ -10,7 +10,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             SkillDefinition offensive = null, SkillDefinition defensive = null)
         {
             return new UnitDefinition("unit", "Unit", Race.None, Element.None, 300, attack, speed,
-                armor, maxMana: 1000, offensive: offensive, defensive: defensive);
+                armor, maxMana: 1000, offensive: offensive, defensive: defensive, range: 12);
         }
 
         private static CombatResult Duel(UnitDefinition player, UnitDefinition enemy)
@@ -52,7 +52,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             var skill = new SkillDefinition("Ultime", SkillTrigger.ManaFull, TargetRule.EnemyMelee,
                 new[] { SkillEffect.Damage(100) });
             var player = new UnitDefinition("p", "P", Race.None, Element.None, 300, 7, speed,
-                maxMana: 10, ultimate: skill);
+                maxMana: 10, ultimate: skill, range: 12);
             var events = Duel(player, Fighter(speed: 1)).Events;
             var casts = events.Where(e => e.Actor == 0 && e.Type == CombatEventType.SkillUsed).Take(3).ToArray();
             Assert.That(casts.Select(e => e.Slot), Is.EqualTo(new[] { SkillSlot.Offensive, SkillSlot.Ultimate, SkillSlot.Offensive }));
@@ -62,7 +62,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
         }
 
         [Test]
-        public void TiesRestartWithPlayerThenAlternateByColumnAndId()
+        public void TiesRestartWithPlayerThenAlternateById()
         {
             var unit = Fighter();
             var result = CombatSimulator.Run(new CombatSetup(new[]
@@ -75,7 +75,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.Combat
             // Le joueur termine le tic 30 et doit quand même ouvrir le tic 60.
             foreach (int tick in new[] { 30, 60 })
                 Assert.That(result.Events.Where(e => e.Time == tick && e.Type == CombatEventType.TurnStarted)
-                    .Select(e => e.Actor), Is.EqualTo(new[] { 1, 3, 0, 2 }));
+                    .Select(e => e.Actor), Is.EqualTo(new[] { 0, 3, 1, 2 }));
         }
 
         [Test]

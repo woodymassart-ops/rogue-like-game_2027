@@ -338,7 +338,7 @@ namespace RogueLikeGame.Tests.EditMode.Gameplay.RunLayer
                 Place(Dummy("front0"), CombatSide.Enemy, BoardRow.Front, 0),
                 Place(Dummy("back1"), CombatSide.Enemy, BoardRow.Back, 1));
             var first = HitsBy(result, IdOf(result, "p")).Take(2).ToList();
-            CollectionAssert.AreEqual(new[] { IdOf(result, "front1"), IdOf(result, "front0") }, Targets(first));
+            CollectionAssert.AreEqual(new[] { IdOf(result, "front0"), IdOf(result, "front1") }, Targets(first));
         }
 
         [Test]

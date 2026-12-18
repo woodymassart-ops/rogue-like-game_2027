@@ -62,7 +62,7 @@ namespace RogueLikeGame.Network
     /// </summary>
     public sealed class LockstepPeer
     {
-        public const int Protocol = 16;
+        public const int Protocol = 17;
         public static readonly string EncounterHash = Hash(RunEngine.EncounterCatalog);
         public bool Waiting { get; private set; }
         public bool Alone { get; private set; }

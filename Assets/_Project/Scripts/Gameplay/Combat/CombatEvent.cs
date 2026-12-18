@@ -89,7 +89,10 @@ namespace RogueLikeGame.Gameplay.Combat
         EffectTick = 22,
         EffectEnded = 23,
         PhaseChanged = 24,
-        UltimateHeld = 25
+        UltimateHeld = 25,
+
+        /// <summary>Actor avance vers Target. Value et Value2 = q et r, Value3 = durée du pas.</summary>
+        UnitMoved = 26
     }
 
     /// <summary>Indicateurs binaires des événements Damage.</summary>
@@ -136,6 +139,10 @@ namespace RogueLikeGame.Gameplay.Combat
         public int Value2 { get; }
         public int Value3 { get; }
         public int Flags { get; }
+
+        /// <summary>Destination de UnitMoved ou case physique de UnitPlaced, Summoned et PositionChanged.</summary>
+        public HexCoord Hex => Type == CombatEventType.UnitMoved
+            ? new HexCoord(Value, Value2) : new HexCoord(Flags >> 16, Flags & 65535);
 
         // --- Accesseurs nommés (voir CombatEventType pour les types concernés) ---
 

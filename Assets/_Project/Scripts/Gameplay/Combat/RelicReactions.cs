@@ -99,29 +99,8 @@ namespace RogueLikeGame.Gameplay.Combat
             return false;
         }
 
-        private bool AnyCastlingBoot()
+        private void OnUnitMoved()
         {
-            foreach (var u in _units)
-                if (u.IsAlive && u.HasRule(ItemRule.CastlingBoot))
-                    return true;
-            return false;
-        }
-
-        private void OnUnitMoved(CombatUnit moved)
-        {
-            if (!AnyCastlingBoot()) return;
-            if (moved != null && moved.IsAlive)
-            {
-                TerrainKind arrival = TerrainKind.None;
-                foreach (var cell in _rules.Terrain)
-                    if (cell.Side == moved.Side && cell.Row == moved.Row && cell.Column == moved.Column)
-                    {
-                        arrival = cell.Kind;
-                        break;
-                    }
-                moved.Terrain = arrival;
-                ApplyArrivalTerrain(moved, arrival);
-            }
             foreach (var u in _units)
             {
                 if (!u.IsAlive || !u.HasRule(ItemRule.CastlingBoot) || u.CastlingTriggers >= 5) continue;
@@ -157,7 +136,7 @@ namespace RogueLikeGame.Gameplay.Combat
             if (dead.DyingPoison is LastingEffect poison && _transfers++ < MaxReactions)
             {
                 var next = _units.Where(u => u.IsAlive && u.Side == dead.Side)
-                    .OrderBy(u => Math.Abs(u.Column - dead.Column) + (u.Row == dead.Row ? 0 : 1)).FirstOrDefault();
+                    .OrderBy(u => u.Hex.Distance(dead.Hex)).FirstOrDefault();
                 if (next != null)
                 {
                     int excess = poison.Power + (next.Effects.Find(e => e.Kind == EffectKind.Poison)?.Power ?? 0) - 10;

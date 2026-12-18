@@ -11,10 +11,10 @@ namespace RogueLikeGame.UI
         private sealed class CombatActor
         {
             public CombatReplay.Piece Piece;
+            public CombatActor Target;
             public RuneSlot Root;
             public VisualElement Content, Charge;
             public Vector2 Home, Pos, Goal;
-            public CombatActor Target;
             public bool Melee, Walking, Flash;
             public float HitAge = 10, DeathAge = 10, Force, NextFlash, StepTime;
             public Strike Attack;
@@ -66,7 +66,7 @@ namespace RogueLikeGame.UI
             _strikes.RemoveAll(s => s.EventIndex >= _previewCursor);
             foreach (var actor in _living)
                 if (actor.Attack?.EventIndex >= _previewCursor) actor.Attack = null;
-            PlanContact();
+            SyncDestinations();
         }
 
         // L'anticipation ne lit que les cibles. Elle ne dépense ni mana ni action.
@@ -205,7 +205,7 @@ namespace RogueLikeGame.UI
                     _bodies[p.Id] = content;
                     var home = cell.BoardFeet;
                     actor = new CombatActor { Piece = p, Root = cell, Content = content, Home = home,
-                        Pos = _actors.TryGetValue(p.Id, out var prior) ? prior.Pos : home,
+                        Pos = _actors.TryGetValue(p.Id, out var prior) ? prior.Pos : _continuous ? HexFeet(p.Hex) : home,
                         Melee = StrikeStyle.IsMeleeFighter(p.Unit) };
                     slot.Actor = _actors[p.Id] = actor;
                     var info = _session.Run.Combat.Units[p.Id];
@@ -250,81 +250,16 @@ namespace RogueLikeGame.UI
                     else if (_animate == null) root.RemoveFromHierarchy();
                 }
             }
-            if (_continuous) PlanContact();
+            if (_continuous) SyncDestinations();
         }
 
-        private float Spacing => _duo ? 84 : _mobile ? 94 : 104;
-
-        private void PlanContact()
+        private void SyncDestinations()
         {
-            foreach (var a in _living)
+            foreach (var actor in _living)
             {
-                var target = _replay.TargetFor(a.Piece);
-                a.Target = target != null && _actors.TryGetValue(target.Id, out var other) ? other : null;
-                a.Goal = a.Home;
-                if (!a.Melee && a.Target != null)
-                {
-                    float sign = ((_replay.NextAction + a.Piece.Id) & 1) == 0 ? 1 : -1;
-                    a.Goal += new Vector2(a.Direction * (9 + sign * 6), Mathf.Clamp(a.Target.Home.y - a.Home.y, -9, 9));
-                }
-            }
-            foreach (var a in _living)
-            {
-                if (!a.Melee || a.Target == null) continue;
-                var t = a.Target;
-                var point = t.Melee ? new Vector2(640, (a.Home.y + t.Home.y) * .5f) : t.Goal;
-                point.x -= a.Direction * Spacing * (t.Melee ? .5f : 1);
-                a.Goal = point;
-            }
-            // Suivre également une mêlée qui poursuit un tireur hors du centre.
-            foreach (var a in _living)
-                if (a.Melee && a.Target?.Melee == true && a.Target.Target?.Melee == false)
-                    a.Goal = a.Target.Goal - Vector2.right * (a.Direction * Spacing);
-            Separate(true);
-        }
-
-        // Les postes et les trajectoires partagent les mêmes gabarits. En cas d'égalité,
-        // l'ordre stable des cases distribue les assaillants au-dessus et au-dessous.
-        private void Separate(bool goals)
-        {
-            float height = CombatPitch * Logical;
-            float top = (_mobile ? 161 : 116) * Logical;
-            float bottom = top + 4 * (height - (_mobile ? 2 : 4));
-            for (int pass = 0; pass < 12; pass++)
-            {
-                bool changed = false;
-                for (int i = 0; i < _living.Count; i++)
-                for (int j = 0; j < i; j++)
-                {
-                    var a = _living[i];
-                    var b = _living[j];
-                    var x = goals ? a.Goal : a.Pos;
-                    var y = goals ? b.Goal : b.Pos;
-                    var delta = x - y;
-                    float dx = Spacing - Mathf.Abs(delta.x);
-                    float dy = height - Mathf.Abs(delta.y);
-                    if (dx <= .5f || dy <= .5f) continue;
-                    bool horizontal = dx < dy || Mathf.Abs(delta.y) < 1 && a.Piece.Side != b.Piece.Side;
-                    float sign = delta.y == 0 ? 1 : Mathf.Sign(delta.y);
-                    // Dans une file pleine, répartir horizontalement la paire bloquée au bord.
-                    if (pass >= 6 && dy > height * .2f && (x.y <= top || y.y <= top || x.y >= bottom || y.y >= bottom))
-                        horizontal = true;
-                    if (horizontal)
-                    {
-                        float push = (delta.x == 0 ? -a.Direction : Mathf.Sign(delta.x)) * dx * .5f;
-                        x.x = Mathf.Clamp(x.x + push, 72, 1208);
-                        y.x = Mathf.Clamp(y.x - push, 72, 1208);
-                    }
-                    else
-                    {
-                        x.y = Mathf.Clamp(x.y + sign * dy * .5f, top, bottom);
-                        y.y = Mathf.Clamp(y.y - sign * dy * .5f, top, bottom);
-                    }
-                    if (goals) { a.Goal = x; b.Goal = y; }
-                    else { a.Pos = x; b.Pos = y; }
-                    changed = true;
-                }
-                if (!changed) break;
+                actor.Goal = HexFeet(actor.Piece.Hex);
+                var target = _replay.TargetFor(actor.Piece);
+                actor.Target = target != null && _actors.TryGetValue(target.Id, out var other) ? other : null;
             }
         }
 
@@ -338,7 +273,7 @@ namespace RogueLikeGame.UI
                 float left = returning ? PresentationMath.Return + PresentationMath.Settle - _ending :
                     _clock < PresentationMath.Opening ? PresentationMath.Opening - _clock : .32f;
                 float speed = distance / Mathf.Max(step, left + step);
-                if (!returning && _clock >= PresentationMath.Opening) speed = Mathf.Max(a.Melee ? 480 : 100, speed);
+                if (!returning) speed = HexWidth / .24f;
                 a.Walking = distance > 1;
                 a.Pos = Vector2.MoveTowards(a.Pos, goal, step * speed);
                 if (a.Walking && !_reduced && a.StepTime <= _clock)
@@ -347,7 +282,6 @@ namespace RogueLikeGame.UI
                     a.StepTime = _clock + .19f;
                 }
             }
-            if (!returning) Separate(false);
             for (int i = _footDust.Count - 1; i >= 0; i--)
                 if (_clock - _footDust[i].born > .26f) _footDust.RemoveAt(i);
             bool depthChanged = false;

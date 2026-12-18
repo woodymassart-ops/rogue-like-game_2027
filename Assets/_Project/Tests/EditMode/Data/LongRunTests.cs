@@ -241,7 +241,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var foe = new UnitDefinition("cible", "Cible", Race.None, Element.None, 300, 1, 6,
                 maxMana: 100, startingMana: 100, ultimate: volley);
             cells.Add(new UnitPlacement(foe, CombatSide.Enemy, BoardRow.Front, 0));
-            cells.Add(new UnitPlacement(new UnitDefinition("fond", "Fond", Race.None, Element.None, 100, 1, cook || bell ? 1 : 5),
+            cells.Add(new UnitPlacement(new UnitDefinition("fond", "Fond", Race.None, Element.None, 100, 1, cook || bell ? 1 : 5, range: 12),
                 CombatSide.Enemy, BoardRow.Back, 0));
             var start = new CombatStartModifier(CombatSide.Player, row, 2, mana: caster.MaxMana);
             var result = CombatSimulator.Run(new CombatSetup(cells, 186, CombatSettings.Default, new[] { start }));
@@ -963,8 +963,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
         }
 
         [TestCase(1, 5)]
-        [TestCase(2, 6)]
-        public void DukeReinforcementsExpireAfterFirstFight(int players, int divisor)
+        [TestCase(2, 5)]
+        public void DukeReinforcementsPersistOnRetry(int players, int divisor)
         {
             var state = _engine.Create(42, players, retryVariant: 3);
             state.Round = 22;
@@ -981,7 +981,8 @@ namespace RogueLikeGame.Tests.EditMode.Data
             }
             state.Attempt = 1;
             var retry = _engine.BuildCombatSetup(state, wave);
-            Assert.IsFalse(retry.StartModifiers.Any(m => m.Side == CombatSide.Enemy));
+            CollectionAssert.AreEqual(first.StartModifiers.Where(m => m.Side == CombatSide.Enemy).Select(m => (m.Row, m.Column, m.MaxHealth, m.Attack)),
+                retry.StartModifiers.Where(m => m.Side == CombatSide.Enemy).Select(m => (m.Row, m.Column, m.MaxHealth, m.Attack)));
             Assert.AreEqual(8, state.Determination);
             Assert.IsTrue(state.Compensation);
         }
@@ -1015,7 +1016,11 @@ namespace RogueLikeGame.Tests.EditMode.Data
             var boss = PrototypeManor.Enemies(_db, 22).Single(x => x.Weight == 0);
             foreach (int hp in new[] { 1, 1000 })
             {
-                var hero = new UnitDefinition("test", "test", Race.None, Element.None, hp, 1000, 4);
+                // La première frappe tue le duc, puis l’Ombre doit avoir le temps d’arriver au contact.
+                var strike = new SkillDefinition("Assaut", SkillTrigger.ManaFull, TargetRule.EnemyMelee,
+                    new[] { SkillEffect.Damage(100), SkillEffect.Stun(80, EffectScope.Self) });
+                var hero = new UnitDefinition("test", "test", Race.None, Element.None, hp, 1000, 4,
+                    maxMana: 100, startingMana: 100, ultimate: strike);
                 var setup = new CombatSetup(new[] { new UnitPlacement(hero, CombatSide.Player, BoardRow.Front, 2),
                     boss.Placement }, 42UL, CombatSettings.Default);
                 var result = CombatSimulator.Run(setup);
@@ -1121,9 +1126,9 @@ namespace RogueLikeGame.Tests.EditMode.Data
             {
                 first.Clear();
                 seed = s;
-                a = sim.Play(_db, s, RunSimulation.Bot.Raisonnable, first);
+                a = sim.Play(_db, s, RunSimulation.Bot.Raisonnable, first, retryVariant: 3);
             }
-            var b = sim.Play(_db, seed, RunSimulation.Bot.Raisonnable, second, true);
+            var b = sim.Play(_db, seed, RunSimulation.Bot.Raisonnable, second, true, retryVariant: 3);
             Assert.AreEqual(RunPhase.Won, a.Phase, "Aucune victoire du bot raisonnable sur les graines 1 à 100.");
             Assert.AreEqual(22, a.Round);
             Assert.AreEqual(first, second);
