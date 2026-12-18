@@ -271,6 +271,8 @@ namespace RogueLikeGame.UI
                 }
                 if (_strike.UnitId is "mechambre" or "virecric" or "mere-braisiere")
                     color = PaintSecondLegends(paint, from, glow);
+                if (_strike.UnitId is "nerath" or "ryujin" or "eldrichter")
+                    color = PaintEpics(paint, glow);
                 bool lastLegend = _strike.UnitId is "sourdent" or "enversiere";
                 if (lastLegend && _strike.Targets.Length > 0) PaintLastLegends(paint, glow);
                 foreach (int target in _strike.Targets) Zone(paint, TileRect(target), color, t);
@@ -307,6 +309,39 @@ namespace RogueLikeGame.UI
                 if (flight >= 0 && _strike.Kind != StrikeKind.Melee)
                     Projectile(paint, _strike.Kind, from, to, flight, color);
             }
+        }
+
+        private Color32 PaintEpics(Painter2D paint, float glow)
+        {
+            bool blade = _strike.UnitId == "nerath";
+            bool storm = _strike.UnitId == "ryujin";
+            var tint = blade ? new Color32(201, 88, 255, 255) : new Color32(74, 212, 255, 255);
+            float scale = BoardScale / _pixels;
+            foreach (int target in _strike.Targets)
+            {
+                var center = Chest(target);
+                void Line(int x, int y, int dx, int dy)
+                {
+                    var a = center + new Vector2(x, y) * scale;
+                    var b = center + new Vector2(dx, dy) * scale;
+                    Segment(paint, a, b, 5 * scale, Fade(tint, glow));
+                    Segment(paint, a, b, 2 * scale, Fade(Color.white, glow));
+                }
+                if (blade) Line(-18, 19, 18, -22);
+                else if (storm)
+                {
+                    Line(6, -40, -7, -15);
+                    Line(-7, -15, 5, -17);
+                    Line(5, -17, -4, 4);
+                }
+                else
+                    for (int sign = -1; sign <= 1; sign += 2)
+                    {
+                        Line(0, -21, sign * 16, -3);
+                        Line(sign * 16, -3, 0, 21);
+                    }
+            }
+            return tint;
         }
 
         private void PaintLastLegends(Painter2D paint, float glow)

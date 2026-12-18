@@ -82,6 +82,8 @@ namespace RogueLikeGame.UI
                 for (int i = 0; i < frames.Length; i++)
                     frames[i] = Resources.Load<Sprite>($"PrototypeUnits/{id}_{i}");
                 var first = System.Array.Find(frames, sprite => sprite != null) ?? Resources.Load<Sprite>($"PrototypeUnits/{id}");
+                if (first == null && id is "nerath" or "ryujin" or "eldrichter")
+                    first = Frames(id == "nerath" ? "nox" : id == "ryujin" ? "yunnah" : "brok")[0];
                 if (first == null && id is "sourdent" or "enversiere")
                     first = Frames(id == "sourdent" ? "nox" : "idole")[0];
                 if (first == null && id is "mere-braisiere" or "virecric" or "mechambre")

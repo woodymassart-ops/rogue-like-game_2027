@@ -1422,3 +1422,53 @@ Chaque nombre compte des expéditions. « Acte III » indique une page déjà ou
 | M3 duo | L’Enversière | 710 | 469 | 710 | 4 | 4 | 2 |
 
 Le banc mesure l’effet global de la rotation. Avec seulement 2 à 5 déploiements par recrue et par mode en duo, il ne permet pas de classer les deux unités. En playtest, relever la jauge avant la frappe de Sourdent et le nombre de colonnes encore pleines au tir de L’Enversière.
+
+## #188 · Les trois premières épiques des JDR · 18 décembre 2026 · Codex
+
+Le [premier lot](design/roster-legendaires-epiques.md#neuf-épiques--4-lueurs-chacune) porte le catalogue à six épiques. Le socle et les douze places de rotation restent inchangés. Le moteur garantit désormais au moins trois épiques par expédition. Toltaak reste libre. En son absence, Seredon est libre. Si les deux manquent, la première nouvelle épique par identifiant dans la rotation est disponible sans Serment. Une recrue libre reste payante.
+
+| Recrue et famille | PV / ATQ / armure / vitesse / mana | Défense et Ultime à une étoile | Serment ou affinité |
+|---|---|---|---|
+| Nerath · Néant | 78 / 8 / 1 / 4 / 80 | 16 PV pour 20 mana. Lame du néant inflige 36 à l’ennemi le plus bas en PV. | 4 éliminations hors invocations ou Dorchadas |
+| Ryujin · Reflets | 48 / 7 / 0 / 3 / 85 | 12 de bouclier pour 15 mana. Le grain frappe la colonne pour 20 et retarde les survivants de 15 instants. | 12 Ultimes ou Yunnah |
+| Eldrichter · Terre | 84 / 6 / 3 / 3 / 80 | 16 de bouclier pour 20 mana. Les portes donnent 20 de bouclier à tout l’avant allié. | 100 dégâts absorbés ou Fab |
+
+Les deux options d’Éveil par recrue se déclenchent au premier Offensif. Les affaiblissements touchent tous les ennemis et les bonus toute l’équipe.
+
+- **Nerath** · Plaie noire inflige 4 de Saignement sur deux actions. Souffle emprunté régénère 3 PV sur trois actions.
+- **Ryujin** · Vent debout ralentit de 25 % sur trois actions. Vent arrière donne 20 % de Hâte sur trois actions.
+- **Eldrichter** · Herse donne 1 d’armure pendant 160 instants. Source royale rend 12 mana.
+
+### Banc #180 contre la 1.07.0
+
+Référence b0fd3cb recalculée hors Unity. Pour chaque version, 2 000 parties par mode, graines 2001 à 4000 incluses, 22 rounds, Raisonnable, Rival 1, E0R3, progression neuve, Aurun seul ou avec Dagslys, 3 ou 10 reliques, sans Découverte ni retenue manuelle.
+
+| Mode | Victoires 1.07.0 | Victoires #188 | Écart en points |
+|---|---:|---:|---:|
+| M0 solo | 706 (35,30 %) | 742 (37,10 %) | +1,80 |
+| M0 duo | 648 (32,40 %) | 671 (33,55 %) | +1,15 |
+| M3 solo | 379 (18,95 %) | 393 (19,65 %) | +0,70 |
+| M3 duo | 325 (16,25 %) | 357 (17,85 %) | +1,60 |
+
+En M0 solo, le premier essai atteignait 756 victoires (+2,50 points). Pour réduire les coups ordinaires du finisseur, Nerath est passé de 9 à 8 en attaque et de 5 à 4 en vitesse (749 victoires). Ryujin est ensuite passé de 4 à 3 en vitesse pour aligner sa cadence de contrôle sur celle du Canon. Les quatre écarts finaux respectent ±2 points. Aucun ennemi, aucune vague ni règle adverse modifiés.
+
+### Présence et recrutement
+
+Chaque colonne compte des expéditions. « Acte II » compte les recrues déjà éligibles à la première préparation de cet acte, secours compris. Toutes les recrues présentes en rotation ont fini par être accessibles sur ces graines. La dernière colonne compte les victoires avec déploiement.
+
+| Mode | Recrue | Rotation | Acte II | Achat | Déploiement | Victoires |
+|---|---|---:|---:|---:|---:|---:|
+| M0 solo | Nerath | 959 | 959 | 105 | 104 | 46 |
+| M0 solo | Ryujin | 987 | 981 | 116 | 116 | 35 |
+| M0 solo | Eldrichter | 1036 | 815 | 116 | 116 | 42 |
+| M0 duo | Nerath | 1020 | 1020 | 11 | 11 | 6 |
+| M0 duo | Ryujin | 1027 | 1027 | 7 | 7 | 5 |
+| M0 duo | Eldrichter | 1045 | 1026 | 14 | 14 | 11 |
+| M3 solo | Nerath | 959 | 950 | 84 | 84 | 32 |
+| M3 solo | Ryujin | 987 | 969 | 96 | 96 | 29 |
+| M3 solo | Eldrichter | 1036 | 927 | 87 | 87 | 18 |
+| M3 duo | Nerath | 1020 | 1014 | 10 | 10 | 5 |
+| M3 duo | Ryujin | 1027 | 1016 | 9 | 9 | 3 |
+| M3 duo | Eldrichter | 1045 | 1035 | 13 | 13 | 6 |
+
+Avec 7 à 14 déploiements par recrue et par mode en duo, le banc permet de vérifier la courbe globale. Les résultats individuels en duo restent trop rares pour classer les trois recrues. En playtest, vérifier surtout la première protection d’Eldrichter face aux équipes rapides.

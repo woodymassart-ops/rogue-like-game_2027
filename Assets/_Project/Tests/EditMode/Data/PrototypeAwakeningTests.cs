@@ -126,7 +126,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
                     Assert.IsTrue(state.Oaths.Any(o => o.Goal == OathGoal.Secret && !o.Open));
                     CollectionAssert.AreEquivalent(ids, state.Reserve.Where(s => s.Remaining > 0).Select(s => s.Id));
                     Assert.False(ids.Contains(Heroes.Id(first)) || other >= 0 && ids.Contains(Heroes.Id(other)));
-                    Assert.GreaterOrEqual(ids.Count(id => engine.GetCost(id) == 4), 2);
+                    Assert.GreaterOrEqual(ids.Count(id => engine.GetCost(id) == 4), 3);
                     Assert.IsTrue(ids.Any(id => engine.GetCost(id) == 5));
                     var recruits = ids.Select(Def).ToArray();
                     foreach (var family in families)
@@ -185,6 +185,36 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.IsFalse(engine.ShopPool(engine.Create(state.Seed, 2)).Contains("ipapip"));
             loaded.Oaths[0].Progress = -1;
             Assert.IsFalse(engine.ValidateLoad(loaded).Success);
+        }
+
+        [Test]
+        public void EpicOathsLeaveOneRecruitFreeEvenWithoutToltaakAndSeredon()
+        {
+            var engine = PrototypeManor.CreateEngine(_database);
+            var state = Enumerable.Range(1, 512).Select(seed => engine.Create((ulong)seed))
+                .First(s => !s.Roster.Contains("toltaak") && !s.Roster.Contains("seredon"));
+            string[] epics = { "eldrichter", "nerath", "ryujin" };
+            var free = epics.First(state.Roster.Contains);
+            Assert.IsTrue(engine.ShopPool(state).Contains(free));
+            Assert.IsFalse(state.Oaths.Any(o => o.Id == free));
+            Assert.IsTrue(engine.ValidateLoad(state).Success);
+        }
+
+        [TestCase("nerath", "dorchadas", OathGoal.Kills)]
+        [TestCase("ryujin", "yunnah", OathGoal.Ultimates)]
+        [TestCase("eldrichter", "fab", OathGoal.Shields)]
+        public void EpicOathSharesThePartnersAffinity(string id, string partner, OathGoal goal)
+        {
+            var engine = PrototypeManor.CreateEngine(_database, hero: 0, partner: Heroes.Index(partner));
+            foreach (int players in new[] { 1, 2 })
+            {
+                var state = Enumerable.Range(1, 128).Select(seed => engine.Create((ulong)seed, players))
+                    .First(s => s.Oaths.Any(o => o.Id == id));
+                var oath = state.Oaths.Single(o => o.Id == id);
+                Assert.AreEqual(goal, oath.Goal);
+                Assert.AreEqual(players == 2, oath.Affinity);
+                Assert.AreEqual(players == 2, engine.ShopPool(state).Contains(id));
+            }
         }
 
         [TestCase(1, true)]

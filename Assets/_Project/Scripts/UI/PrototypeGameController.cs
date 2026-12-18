@@ -948,6 +948,8 @@ namespace RogueLikeGame.UI
             label.schedule.Execute(label.RemoveFromHierarchy).StartingIn(2800);
         }
 
+        private static string OfferName(UnitData data) => data.Id == "eldrichter" ? "Eldrichter" : data.DisplayName;
+
         private void Shop()
         {
             RecordDiscoveries(Player.Offers.Concat(Player.Units.Select(u => u.Id)));
@@ -1061,7 +1063,7 @@ namespace RogueLikeGame.UI
                 }
                 if (!_mobile)
                 {
-                    var name = Text(buy, data.DisplayName, "ribbon");
+                    var name = Text(buy, OfferName(data), "ribbon");
                     if (baseCost >= 3)
                     {
                         // Garder les lettres à l’intérieur des embouts du ruban.

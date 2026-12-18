@@ -58,6 +58,12 @@ namespace RogueLikeGame.Gameplay.Run
                 Add("seredon", "fab dorchadas", OathGoal.Eclipse, splash ? OathGoal.Held : OathGoal.Ultimates,
                     OathGoal.Families, OathGoal.Comeback);
             }
+            // Sans Toltaak ni Seredon, laisser libre la première nouvelle épique de la rotation triée.
+            string free = state.Roster.Any(id => id is "toltaak" or "seredon") ? null :
+                state.Roster.FirstOrDefault(id => id is "eldrichter" or "nerath" or "ryujin");
+            if (free != "nerath") Add("nerath", "dorchadas", OathGoal.Kills);
+            if (free != "ryujin") Add("ryujin", "yunnah", OathGoal.Ultimates);
+            if (free != "eldrichter") Add("eldrichter", "fab", OathGoal.Shields);
             Add("dalleva", "", OathGoal.Shields);
             Add("don-gabriel", "", OathGoal.Healing);
             Add("maitre-brumes", "", OathGoal.Peaks);

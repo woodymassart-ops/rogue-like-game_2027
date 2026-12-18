@@ -1,0 +1,289 @@
+{
+  "character": "nerath",
+  "canvas": [
+    99,
+    71
+  ],
+  "anchor": [
+    30,
+    69
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/nerath_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "nerath_idle_sheet.png",
+      "frameSize": [
+        99,
+        71
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            6,
+            58,
+            69
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            6,
+            57,
+            69
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            6,
+            58,
+            69
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            6,
+            58,
+            69
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "nerath_attack_sheet.png",
+      "frameSize": [
+        99,
+        71
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            6,
+            64,
+            68
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            13,
+            84,
+            68
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            14,
+            97,
+            68
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            12,
+            83,
+            68
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            7,
+            57,
+            68
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "nerath_hit_sheet.png",
+      "frameSize": [
+        99,
+        71
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            5,
+            70,
+            63
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            11,
+            68,
+            63
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "nerath_death_sheet.png",
+      "frameSize": [
+        99,
+        71
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            1,
+            62,
+            60
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            9,
+            68,
+            60
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            4,
+            1,
+            81,
+            60
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            19,
+            73,
+            60
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "nerath_ultimate_sheet.png",
+      "frameSize": [
+        99,
+        71
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            4,
+            54,
+            70
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            71,
+            70
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            94,
+            70
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            15,
+            89,
+            71
+          ]
+        }
+      ]
+    }
+  }
+}

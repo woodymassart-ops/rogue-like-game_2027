@@ -1,7 +1,7 @@
 # Dernier Rempart · Dix-sept recrues de haut rang
 
-**#181, #182, #186 et #187 · Codex · 18 décembre 2026**
-**Woody valide les noms et les apparences avant tout dessin.** Les chiffres sont des valeurs de départ à tester. Les effets conditionnels et les nouvelles pages sont des propositions de conception.
+**#181, #182, #186, #187 et #188 · Codex · 18 décembre 2026**
+**Woody a validé les neuf personnages épiques et leur planche.** Les chiffres sont des valeurs de départ à tester. Les effets conditionnels et les nouvelles pages sont des propositions de conception.
 
 Woody conserve les six propositions et ajoute deux personnages de son JDR. Le premier lot intégré comprend **Dalleva, Le Maître des brumes et Don Gabriel**. Le deuxième lot (#186) ajoute **Mèchambre, Mère Braisière et Virecric**. Le troisième (#187) ajoute **Sourdent et L’Enversière**. Avec Simple Paul, les neuf légendaires sont jouables. Une fois les dix-sept fiches intégrées, le catalogue comptera neuf légendaires et douze épiques, soit 55 profils avant le choix des héros, 54 recrues possibles en solo et 53 en duo.
 
@@ -148,7 +148,148 @@ Woody conserve les six propositions et ajoute deux personnages de son JDR. Le pr
 
 ## Neuf épiques · 4 lueurs chacune
 
-Chaque ligne de statistiques suit le même ordre que les légendaires. Les affinités citées sont des propositions. Les noms courts des familles renvoient au tableau final.
+Les numéros suivent la [planche validée par Woody le 18 décembre](../sources/art/epiques-jdr-concept.png). Les personnages viennent de [ses JDR](../sources/JDR-WOODY.md). E1 à E3 sont jouables avec #188. E4 à E9 restent des propositions de jeu. Les choix de retenue concernent le héros de l’équipe.
+
+### E1 · Nerath Pyrlos · nerath
+
+**Finisseur · avant · Néant · Néant** · 78 / 8 / 1 / 4 / 80 · Défense **Absorption d’âme**, se soigne de 16 PV pour 20 mana.
+
+**Lame du néant** · Frappe l’ennemi qui a le moins de PV pour 36. Depuis qu’il a pris l’âme d’un soldat, le barbare esitnaéen se souvient de deux maisons.
+
+**Construire autour** · Entamer l’arrière avec le Canon à éther. Une fois la brèche faite, Nerath peut achever le tireur derrière son garde. **Retenue** · Si Nerath frappe avant la prochaine riposte et peut finir seul, garder la salve de Peikko pour les survivants.
+
+**Serment fixe** · Vaincre 4 ennemis hors invocations. Affinité Dorchadas.<br>
+**Dessin** · Crinière blanche, peau mauve veinée de violet, manteau de plumes noires sur une épaule. Lame dentelée dressée, vide noir au cœur du fil.
+
+### E2 · Ryujin · ryujin
+
+**Contrôle · arrière · Nature · Reflets** · 48 / 7 / 0 / 3 / 85 · Défense **Œil du cyclone**, 12 pour 15.
+
+**Grain de Port-Vaillant** · Inflige 20 dégâts aux deux rangs de la colonne visée et retarde chaque survivant de 15 instants. Le maître des tempêtes est l’un des Anciens. Il sait encore le nom des barques qui manquent à l’appel.
+
+**Construire autour** · Viser une colonne pleine. Un autre Reflet plus rapide peut lui offrir une demi-jauge et avancer le premier orage. **Retenue** · Si l’éclair repousse les deux attaques au-delà du prochain tour de Dagslys, attendre les blessures avant de soigner.
+
+**Serment fixe** · Lancer 12 Ultimes. Affinité Yunnah.<br>
+**Dessin** · Chignon haut piqué d’or, barbe blanche, manches ivoire à volutes vert jade. Deux petits nuages gris et un éclair bleu au-dessus de la paume.
+
+### E3 · Eldrichter WaterBellow · eldrichter
+
+**Protecteur · avant · Terre · Terre** · 84 / 6 / 3 / 3 / 80 · Défense **Eau de roche**, 16 pour 20.
+
+**Les portes de StoneGuard** · Donne 20 de bouclier à chaque allié de l’avant, roi compris s’il y est encore. Le roi nain frappe la dalle avec son marteau. Au fond de la gemme d’eau, on entend les charrettes de Valtonas.
+
+**Construire autour** · Étendre l’avant et faire jouer Dalleva juste après le roi pour armer sa voûte. **Retenue** · Si le marteau protège déjà toute la ligne jusqu’au prochain tour de Lysanne, réserver Sanctuaire pour la seconde salve.
+
+**Serment fixe** · Absorber 100 dégâts avec des boucliers. Affinité Fab.<br>
+**Dessin** · Couronne d’argent, barbe rousse en trois tresses, cape bleue et col de fourrure. Marteau carré haut comme le roi, losange turquoise et jet d’eau.
+
+### E4 · Primas · primas
+
+**Duelliste · avant · Céleste · Céleste** · 74 / 8 / 1 / 5 / 75 · Défense **Garde royale**, 14 pour 15.
+
+**La botte du Faucon** · Pique l’adversaire de mêlée pour 24. Si Primas a encore un bouclier, il porte une seconde touche de 14. Le prince de Drakeron salue la place vide de son ami avant chaque duel.
+
+**Construire autour** · Aligner Seredon pour renouveler la garde du prince de l’Ordre du Faucon doré. **Retenue** · Si la pointe part avant l’ennemi, libérer Sanctuaire tout de suite pour garantir la seconde touche.
+
+**Serment fixe** · Déclencher Éclipse. Affinité Aurun.<br>
+**Dessin** · Boucles blondes sous un laurier d’or, faucon sur le pourpoint blanc, cape écarlate. Rapière fine levée au-dessus du front.
+
+### E5 · Kelemis · kelemis
+
+**Briseur · avant · Destruction · Gardiens du Labyrinthe** · 82 / 9 / 1 / 4 / 85 · Défense **Fer froid**, 16 pour 20.
+
+**Frappe divine** · Inflige 32 dégâts à l’ennemi le plus puissant et lui retire 1 d’armure pendant 60 instants. Kelemis remet sa lame au fourreau sans un mot. La neige fond là où il attendait.
+
+**Construire autour** · Faire suivre la fracture de plusieurs petites frappes sur la même cible. **Retenue** · Si un seul adversaire reste debout, attendre la fracture avec Peikko, à condition de pouvoir encaisser jusque-là.
+
+**Serment fixe** · Gagner en moins de 40 actions. Affinité Fab.<br>
+**Dessin** · Cheveux noirs, balafre au sourcil, armure lie-de-vin et cape déchirée. Mains jointes au pommeau d’une large épée noire fendue de lave, pointe au sol.
+
+### E6 · Gileon Aebald · gileon
+
+**Entrave · arrière · Cristallisation · Reflets** · 46 / 6 / 0 / 4 / 85 · Défense **Facette**, 12 pour 15.
+
+**Les heures de verre** · Inflige 16 dégâts à l’avant ennemi et ralentit les victimes de 25 % pour deux actions. L’archimage de l’Ordre du Sceptre de Cristal conserve dans son bâton la dernière minute d’un été.
+
+**Construire autour** · Couvrir son temps de charge avec un avant solide. Les tireurs rapides profitent des intervalles ouverts par le cristal. **Retenue** · Si l’avant ralenti ne menace plus personne, garder le drain de Dorchadas pour une jauge presque pleine.
+
+**Serment fixe** · Appliquer 40 affaiblissements. Affinité Lysanne.<br>
+**Dessin** · Chevelure argentée, ample manteau indigo bordé de blanc. Un grand cristal bleu dans la fourche du sceptre et quatre éclats en suspension.
+
+### E7 · Estald Colmund · estald
+
+**Assassin · avant · Néant · Néant** · 70 / 8 / 1 / 6 / 80 · Défense **Pas de côté**, 12 pour 15.
+
+**Présents à l’appel** · Les deux dagues frappent chacune pour 15 le même ennemi de l’arrière, à défaut celui de l’avant. Le capitaine de la Légion de la Dague d’Azure récite encore les noms par deux.
+
+**Construire autour** · Placer Estald face à un soutien peu cuirassé. Les deux coups paient chacun l’armure. **Retenue** · Si la cible tombe aux deux dagues, garder le drain de Dorchadas pour la jauge suivante.
+
+**Serment fixe** · Vaincre 4 ennemis hors invocations. Affinité Dorchadas.<br>
+**Dessin** · Silhouette basse, foulard bleu rejeté en arrière, baudriers bruns. Deux dagues bleu glacier tournées vers le sol, une de chaque côté des bottes.
+
+### E8 · Le Troll · troll
+
+**Perturbateur · avant · Nature · La Chope salée** · 88 / 7 / 2 / 3 / 85 · Défense **Mousse fraîche**, se soigne de 16 PV pour 20 mana.
+
+**Lancer de vache** · Inflige 22 dégâts à la cible à distance et 10 à ses voisins orthogonaux. La vache repart en trottant. Le troll des forêts reste un instant les bras en l’air, à écouter la cloche s’éloigner.
+
+**Construire autour** · Viser le centre d’un groupe compact. Mettre un blessé à côté du Troll pour la Tournée. **Retenue** · Si la cloche doit laisser plusieurs ennemis à quelques PV, attendre son passage pour libérer la salve de Peikko.
+
+**Serment fixe** · Soigner 100 PV. Affinité Peikko.<br>
+**Dessin** · Bras olive en arche, barbe de feuilles, défenses ivoire et pâquerette. Au-dessus, vache pie à cloche dorée, pattes tendues et yeux ronds.
+
+### E9 · L’Ours de flamme · ours-flamme
+
+**Usure · avant · Flamme · Gardiens du Labyrinthe** · 86 / 8 / 2 / 3 / 80 · Défense **Poil de braise**, 14 pour 15.
+
+**La piste chaude** · Inflige 14 dégâts à l’avant ennemi et applique une Brûlure de 5 pendant trois actions. Au matin, les petits viennent dormir dans ses empreintes.
+
+**Construire autour** · Protéger l’Ours jusqu’au premier embrasement. Les adversaires rapides consument leurs trois actions plus tôt. **Retenue** · Si la prochaine brûlure suffit à finir le dernier garde avant qu’il frappe, conserver la salve de Peikko pour l’arrière.
+
+**Serment fixe** · Combattre plus de 300 instants. Affinité Yunnah.<br>
+**Dessin** · Quadrupède massif au museau bas, fourrure rouge sombre, griffes claires. Crête de feu sur le dos et bracelets de flammes aux pattes.
+
+## Effectifs et rotation
+
+Comptage par identifiant de recrue, avant retrait des titulaires. Avant #182, les 37 unités à coût positif du générateur s’ajoutent à Aurun, recrutable pour 2 si un autre héros est choisi. Les héros sur le plateau, invocations, ennemis et pierres n’ajoutent aucune ligne. Élise compte à la fois comme gobeline et Esprit. Les cinq affiliations secondaires de #179 sont incluses. Prismatiques et traits personnels restent à part.
+
+| Famille | Avant | Légendaires | Épiques | Après |
+|---|---:|---|---|---:|
+| Esprits du manoir | 4 | L2 | — | 5 |
+| Terre | 5 | L1 | E3 | 7 |
+| Néant | 5 | L3, L7 | E1, E7 | 9 |
+| La Chope salée | 5 | L4 | E8 | 7 |
+| Atelier de Gromvir | 6 | L5 | — | 7 |
+| Peuple gobelin | 7 | — | — | 7 |
+| Gardiens du Labyrinthe | 7 | L7 | E5, E9 | 10 |
+| Ordre du Dernier Rempart | 7 | L1, L8 | — | 9 |
+| Reflets | 7 | L6 | E2, E6 | 10 |
+| Céleste | 8 | L8 | E4 | 10 |
+
+**Lecture pour une partie.** Avec Aurun titulaire, Céleste passe de 7 à 9 recrues et le total de 37 à 54. En duo, retirer aussi les affiliations de recrue du second titulaire. Les 20 affiliations supplémentaires viennent de dix-sept recrues. L1, L7 et L8 comptent chacune deux fois. Aucun nouveau palier de synergie.
+
+**Point de vigilance #179–180.** Le socle de 20 comprend déjà Simple Paul et le Canon. Avec 12 places tirées, les garanties portent sur quatre recrues par famille, trois épiques et une légendaire avant serments. Une graine peut donc ne proposer que Paul au coût 5. Conserver au moins une épique libre dans chaque tirage. Avec #188, Toltaak reste libre, ou Seredon en son absence. Sans les deux, la première nouvelle épique de la rotation par identifiant est libre sans Serment.
+
+## Ordre de production proposé
+
+| Lot | Recrues | Première vérification en jeu après validation |
+|---|---|---|
+| 1 · #182 | Dalleva, Le Maître des brumes, Don Gabriel | Boucliers préexistants, drain de zone, charge et soins de colonne. |
+| 2 · #186 | Mère Braisière, Virecric, Mèchambre | Voisins indemnes, case avant vide, écho d’Esprit, sacrifice de la Dame et sept victoires. |
+| 3 · #187 | Sourdent, L’Enversière | Demi-jauge exacte, colonne solitaire, Marque sur les survivants. |
+| 1 · Épiques #188 | Nerath, Ryujin, Eldrichter | Cible blessée, colonne pleine et bouclier de l’avant. |
+| 2 · Épiques | Primas, Kelemis, Gileon | Perte du bouclier, armure et durée du ralentissement. |
+| 3 · Épiques | Estald, Le Troll, L’Ours de flamme | Arrière vide, croix au bord du plateau et durée de Brûlure. |
+
+Pour #186, les trois traits sont personnels. Les six Éveils proposés se déclenchent au premier Offensif. La rotation vise au plus quatre légendaires, Paul compris, sous réserve des garanties de familles. Le lot #186 est comparé à la 1.05. Pour #187, les écarts face à la 1.06 vont de −0,50 à +0,85 point, sans ajustement.
+
+Résultats et Éveils dans [BALANCE](../BALANCE.md). Reprendre le banc #180 sur les graines 2001 à 4000, solo et duo, M0 et M3, à ±2 points de la version précédente. Vérifier séparément la retenue manuelle.
+
+**Références internes** · [GDD §5.3 et Codex](../GDD.md) · [BALANCE §1, #121, #179 et #180](../BALANCE.md) · [Noms et ton](../NARRATIVE.md) · [Sprites](../ART.md) · [Hiérarchie #177](../AUDIO.md) · [Familles](../../Assets/_Project/Scripts/Gameplay/Combat/Race.cs) · [Unités](../../Assets/_Project/Editor/PrototypeGenerator.cs) · [Catalogue](../../Assets/_Project/Scripts/Data/PrototypeManor.cs) · [Serments](../../Assets/_Project/Scripts/Gameplay/Run/Serments.cs)
+
+## Réserve
+
+Anciennes propositions de #181, hors rotation. Les numéros ci-dessous appartiennent à cette première série.
 
 ### E1 · Ormelette
 
@@ -230,39 +371,3 @@ Chaque ligne de statistiques suit le même ordre que les légendaires. Les affin
 
 **Serment tiré** · Un combat de plus de 300 instants ou trois familles de deux membres distincts dans un combat. Affinité Lysanne.  
 **Dessin** · Automate haut et étroit, corps de fer bleui, œil ambre dans une serrure. Demi-roue en bronze d’un côté et grand pied plat de l’autre, distinct de la Porte parlante.
-
-## Effectifs et rotation
-
-Comptage par identifiant de recrue, avant retrait des titulaires. Avant #182, les 37 unités à coût positif du générateur s’ajoutent à Aurun, recrutable pour 2 si un autre héros est choisi. Les héros sur le plateau, invocations, ennemis et pierres n’ajoutent aucune ligne. Élise compte à la fois comme gobeline et Esprit. Les cinq affiliations secondaires de #179 sont incluses. Prismatiques et traits personnels restent à part.
-
-| Famille | Avant | Légendaires | Épiques | Après |
-|---|---:|---|---|---:|
-| Esprits du manoir | 4 | L2 | E3, E4 | 7 |
-| Terre | 5 | L1 | E1, E2 | 8 |
-| Néant | 5 | L3, L7 | E5 | 8 |
-| La Chope salée | 5 | L4 | E6 | 7 |
-| Atelier de Gromvir | 6 | L5 | E7 | 8 |
-| Peuple gobelin | 7 | — | E8 | 8 |
-| Gardiens du Labyrinthe | 7 | L7 | E9 | 9 |
-| Ordre du Dernier Rempart | 7 | L1, L8 | — | 9 |
-| Reflets | 7 | L6 | — | 8 |
-| Céleste | 8 | L8 | — | 9 |
-
-**Lecture pour une partie.** Avec Aurun titulaire, Céleste passe de 7 à 8 recrues et le total de 37 à 54. En duo, retirer aussi les affiliations de recrue du second titulaire. Les 20 affiliations supplémentaires viennent de dix-sept recrues. L1, L7 et L8 comptent chacune deux fois. Aucun nouveau palier de synergie.
-
-**Point de vigilance #179–180.** Le socle de 20 comprend déjà Simple Paul et le Canon. Avec 12 places tirées, les garanties portent sur quatre recrues par famille, trois épiques et une légendaire avant serments. Une graine peut donc ne proposer que Paul au coût 5. Conserver au moins une épique libre dans chaque tirage. Si Toltaak et Seredon sont absents et que toutes les épiques sont verrouillées, proposer d’ouvrir d’emblée la première épique par identifiant du tirage. Cette extension de la règle de secours reste à valider.
-
-## Ordre de production proposé
-
-| Lot | Trois recrues | Première vérification en jeu après validation |
-|---|---|---|
-| 1 · #182 | Dalleva, Le Maître des brumes, Don Gabriel | Boucliers préexistants, drain de zone, charge et soins de colonne. |
-| 2 · #186 | Mère Braisière, Virecric, Mèchambre | Voisins indemnes, case avant vide, écho d’Esprit, sacrifice de la Dame et sept victoires. |
-| 3 · #187 | Sourdent, L’Enversière | Demi-jauge exacte, colonne solitaire, Marque sur les survivants. |
-| 3 · Épiques | Drapine, Suiflot, Videplume | Rejouer le retour à 1 PV et vérifier qu’un Mutisme ne vide pas la jauge. |
-| 4 · Épiques | Ormelette, Grèsille, Tirelie | Vérifier les durées sur la frise, la limite de réduction d’armure et la croix au bord du plateau. |
-| 5 · Épiques | Clavette, Grignèche, Gondine | Vérifier le ciblage après déplacement et l’accès à une épique sans affinité. |
-
-Résultats des lots #182, #186 et #187 dans [BALANCE](../BALANCE.md). Pour #186, les trois traits sont personnels. Les six Éveils proposés se déclenchent au premier Offensif. La rotation vise au plus quatre légendaires, Paul compris, sous réserve des garanties de familles. Le lot #186 est comparé à la 1.05. Pour #187, les écarts face à la 1.06 vont de −0,50 à +0,85 point, sans ajustement. Pour les lots suivants, reprendre le banc #180 sur les graines 2001 à 4000 en solo et duo, M0 et M3. Comparer les taux de victoire à la référence #180 (tolérance de ±2 points), puis relever pour chaque recrue sa présence en rotation, son ouverture avant le premier achat possible et ses achats. Vérifier séparément la retenue manuelle, absente de ce banc, et les silhouettes à taille réelle. Ces contrôles restent à faire après réalisation.
-
-**Références internes** · [GDD §5.3 et Codex](../GDD.md) · [BALANCE §1, #121, #179 et #180](../BALANCE.md) · [Noms et ton](../NARRATIVE.md) · [Sprites](../ART.md) · [Hiérarchie #177](../AUDIO.md) · [Familles](../../Assets/_Project/Scripts/Gameplay/Combat/Race.cs) · [Unités](../../Assets/_Project/Editor/PrototypeGenerator.cs) · [Catalogue](../../Assets/_Project/Scripts/Data/PrototypeManor.cs) · [Serments](../../Assets/_Project/Scripts/Gameplay/Run/Serments.cs)

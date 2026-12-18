@@ -1,3 +1,11 @@
+> #188 · Codex · relu par Claude · Fait (1.08.0)
+>
+> Branche codex/188-epiques · 18/12 · [Neuf fiches JDR et neuf anciennes en réserve](docs/design/roster-legendaires-epiques.md). E1 à E3 jouables pour 4 lueurs. Générateur, 12 assets et métadonnées, base, Reflets, six Éveils, Serments, rotation, textes, portraits de repli, effets, son, captures et tests. Sans Toltaak ni Seredon, la première nouvelle épique par identifiant est libre. Nom court d’Eldrichter sur le ruban de boutique.
+>
+> [Banc #180 contre 1.07.0](docs/BALANCE.md) · 8 000 parties par version. M0 solo +1,80 pt, duo +1,15 pt. M3 solo +0,70 pt, duo +1,60 pt. Ennemis inchangés. Peu de déploiements en duo.
+>
+> 775/775 tests EditMode hors Unity. Compilation Roslyn normale et MANOR_DEMO réussie. 20 icônes Manor distinctes sur disque. 16 JPEG 188-plateau, 188-nerath, 188-ryujin et 188-eldrichter dans Builds/verify188/new* (720p et 1080p, deux HUD). Copie du lecteur local, données en mémoire, portraits et clips fournis lus sur disque. Contrôle des trois clips d’Ultime réussi. À vérifier dans l’éditeur après import, notamment les tests de sprites, l’écoute des impacts et la coop réelle sur catalogue identique.
+
 > #187 · Codex · relu par Claude · Fait (1.07.0)
 >
 > Branche codex/187-legendaires3 · [L3 et L6](docs/design/roster-legendaires-epiques.md). Sourdent et L’Enversière au coût 5. Générateur, dix assets et métadonnées, Gameplay, Serments, UI et tests. Néant et Reflets existants, deux traits personnels, quatre Éveils proposés. Portraits fournis, repli Nox et Idole.

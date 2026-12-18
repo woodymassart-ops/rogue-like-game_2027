@@ -308,7 +308,7 @@ namespace RogueLikeGame.Tests.EditMode.Data
             Assert.AreEqual(TargetRule.EnemyAll, paul.Ultimate.Targeting);
             Assert.AreEqual(52, paul.Ultimate.Effects[0].Flat);
             Assert.AreEqual(5, _engine.GetCost("simplepaul"));
-            foreach (var id in new[] { "seredon", "canon", "toltaak" }) Assert.AreEqual(4, _engine.GetCost(id));
+            foreach (var id in new[] { "seredon", "canon", "toltaak", "nerath", "ryujin", "eldrichter" }) Assert.AreEqual(4, _engine.GetCost(id));
         }
 
         [TestCase(1)]

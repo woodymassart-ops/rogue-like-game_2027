@@ -424,7 +424,7 @@ namespace RogueLikeGame.UI
                 var padlock = card.Q<Button>(className: "padlock");
                 var ribbon = surface.Q<Label>(className: "ribbon");
                 if (padlock == null || surface.Contains(padlock) || padlock.layout.width < 44 || padlock.layout.height < 44 ||
-                    ribbon?.text != DataFor(id).DisplayName)
+                    ribbon?.text != OfferName(DataFor(id)))
                     throw new InvalidOperationException("Nom ou cadenas indépendant absent · " + id);
                 float width = ribbon.MeasureTextSize(ribbon.text, 0, VisualElement.MeasureMode.Undefined,
                     0, VisualElement.MeasureMode.Undefined).x;
@@ -1280,6 +1280,7 @@ namespace RogueLikeGame.UI
             yield return LegendaryShots(Capture);
             yield return LegendaryPlateau(Capture, "186-", "mere-braisiere", "virecric", "mechambre");
             yield return LegendaryPlateau(Capture, "187-", "sourdent", "enversiere");
+            yield return LegendaryPlateau(Capture, "188-", "nerath", "ryujin", "eldrichter");
             yield return OathShots(Capture);
             yield return RosterShots(Capture);
             yield return WindowShots(Capture);
@@ -2336,7 +2337,11 @@ namespace RogueLikeGame.UI
             Player.Rank = 6;
             GiveUnit(ids[0], false, BoardRow.Front, 2);
             GiveUnit(ids[1], false, BoardRow.Back, 2);
-            if (ids.Length > 2) GiveUnit(ids[2], false, BoardRow.Back, 1);
+            if (ids.Length > 2)
+            {
+                var row = DataFor(ids[2]).RecommendedRow;
+                GiveUnit(ids[2], false, row, row == BoardRow.Front ? 3 : 1);
+            }
             foreach (var oath in State.Oaths.Where(o => ids.Contains(o.Id))) oath.Progress = oath.Target;
             _session.Run.Engine.AdvanceRival(State, 8);
             State.Round = 7;

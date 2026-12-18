@@ -143,6 +143,20 @@ namespace RogueLikeGame.EditorTools
                 Defense("idole", "Reflet poli", 20, Shield(14)),
                 Ult("idole", "Face à face", EnemyHighestAttack, new Effect(EffectKind.Charm, 40), "Le plus gros bras ennemi frappe son propre reflet."),
                 3, Race.None, Element.Crystallization);
+            // #188 · Épiques des JDR de Woody.
+            Unit("nerath", "Nerath Pyrlos", Front, 78, 8, 1, 4, 80, "Entaille",
+                Defense("nerath", "Absorption d’âme", 20, Heal(16)),
+                Ult("nerath", "Lame du néant", EnemyLowestHealth, Damage(36)),
+                4, Race.Human, Element.Void);
+            Unit("ryujin", "Ryujin", Back, 48, 7, 0, 3, 85, "Éclair",
+                Defense("ryujin", "Œil du cyclone", 15, Shield(12)),
+                Ult("ryujin", "Grain de Port-Vaillant", EnemyColumn, Damage(20),
+                    second: new Effect(EffectKind.Stun, 15)),
+                4, Race.None, Element.Nature);
+            Unit("eldrichter", "Eldrichter WaterBellow", Front, 84, 6, 3, 3, 80, "Marteau du roi",
+                Defense("eldrichter", "Eau de roche", 20, Shield(16)),
+                Ult("eldrichter", "Les portes de StoneGuard", AllyFrontRow, Shield(20)),
+                4, Race.Dwarf, Element.Earth);
             Unit("dalleva", "Dalleva", Front, 96, 6, 3, 3, 90, "Maillet",
                 Defense("dalleva", "Joint de plomb", 20, Shield(20)),
                 Ult("dalleva", "La voûte tient", EnemyBehindShieldedFront,

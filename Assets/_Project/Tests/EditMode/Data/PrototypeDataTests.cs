@@ -154,7 +154,13 @@ namespace RogueLikeGame.Tests.EditMode.Data
                 if (unit.Ultimate != null) Assert.IsNotNull(definition.Ultimate, unit.Id);
                 units.Add(unit.Id, definition);
             }
-            Assert.That(units.Count, Is.EqualTo(79)); // #187 · Deux légendaires de plus.
+            Assert.That(units.Count, Is.EqualTo(82)); // #188 · Trois épiques de plus.
+            Assert.AreEqual(EffectKind.Heal, units["nerath"].Defensive.Effects[0].Kind);
+            Assert.AreEqual(TargetRule.EnemyLowestHealth, units["nerath"].Ultimate.Targeting);
+            Assert.AreEqual(TargetRule.EnemyColumn, units["ryujin"].Ultimate.Targeting);
+            Assert.AreEqual(EffectKind.Stun, units["ryujin"].Ultimate.Effects[1].Kind);
+            Assert.AreEqual(TargetRule.AllyFrontRow, units["eldrichter"].Ultimate.Targeting);
+            Assert.AreEqual(EffectKind.Shield, units["eldrichter"].Ultimate.Effects[0].Kind);
             var settings = database.Settings.ToDefinition();
             Assert.That(new[] { settings.SilenceStartTime, settings.SilenceInterval, settings.SilenceBaseDamage,
                 settings.SilenceDamageStep, settings.TimeLimit }, Is.EqualTo(new[] { 300, 20, 2, 2, 500 }));
