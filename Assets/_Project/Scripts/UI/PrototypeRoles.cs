@@ -136,7 +136,7 @@ namespace RogueLikeGame.UI
             _saleTarget.style.display = DisplayStyle.None;
             foreach (var mark in _roleMarks) mark.RemoveFromHierarchy();
             _roleMarks.Clear();
-            ShowDestinations(_session.Selected);
+            ShowDestinations(null);
             foreach (var tile in _allyTiles) { tile.Cell.RemoveFromClassList("good"); tile.Cell.RemoveFromClassList("bad"); }
             StopAim();
         }

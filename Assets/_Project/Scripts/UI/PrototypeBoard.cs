@@ -7,7 +7,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _floors, _runeFloor, _highlights, _terrainIcons, _thread, _moon;
+        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _floors, _highlights, _terrainIcons, _thread, _moon;
         private Image _wall, _far;
         private float _look, _angle;
         private int _zoom = 2;
@@ -184,7 +184,7 @@ namespace RogueLikeGame.UI
             _far.style.translate = new Translate(2 * Mathf.Round(_angle), 0);
             _wall.style.translate = new Translate(2 * Mathf.Round(2 * _angle), 0);
             _foreground.style.translate = new Translate(-2 * Mathf.Round(6 * _angle), 0);
-            bool playing = _runeFloor != null;
+            bool playing = _highlights != null;
             bool combat = playing && !_preparingBoard;
             _moon.style.opacity = _reduced ? 0 : .03f * (1 + Mathf.Sin(t * 6.283f / 7));
             float pulse = _pulseBase + _pulseAmplitude * Mathf.Sin(Mathf.PI * t);
@@ -228,17 +228,16 @@ namespace RogueLikeGame.UI
             }
             if (!playing) return;
             bool overlap = false;
-            for (int i = 0; i < _runeFloor.childCount; i++)
+            for (int i = 0; i < _highlights.childCount; i++)
             {
-                var mark = _runeFloor[i];
+                var mark = _highlights[i];
                 var slot = (RuneSlot)mark.userData;
                 if (slot.panel == null)
                 {
-                    slot.Light.RemoveFromHierarchy();
-                    _runeFloor.RemoveAt(i--);
+                    _highlights.RemoveAt(i--);
                     continue;
                 }
-                slot.Refresh(_preparingBoard, mark);
+                slot.Refresh(_preparingBoard);
                 if (slot.Edge && slot.PortraitBox?.panel != null) overlap = true;
             }
             _foreground.style.opacity = overlap ? .65f : 1;
@@ -273,7 +272,6 @@ namespace RogueLikeGame.UI
             board.SendToBack();
             board.pickingMode = PickingMode.Ignore;
             _floors = Camp(board, "floors"); // sols de terrain : toujours sous les unités, jamais ramenés devant
-            _runeFloor = Camp(board, "marks");
             _highlights = Camp(board, "lights");
             _terrainIcons = Camp(board, "terrainIcons");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
@@ -287,7 +285,6 @@ namespace RogueLikeGame.UI
                 _foregroundLayer.style.scale = _decor.style.scale;
                 _foregroundLayer.Add(_foreground);
             }
-            if (_duo && preparation) Text(board, "<color=#3ddcdc>◆ J1</color>    <color=#ff8c42>◆ J2</color>", "laneKey");
             return board;
         }
 
@@ -317,7 +314,6 @@ namespace RogueLikeGame.UI
             _ => ("sceau", new Color32(220, 121, 255, 255), "Pierre runique · +1 membre dans chaque famille de l’occupant.")
         };
 
-        // La couche des runes de repos disparaît en combat. Seuls les pictogrammes de terrain passent devant les sprites.
         private void DrawTerrain(TerrainCell cell)
         {
             bool enemy = cell.Side == CombatSide.Enemy;
@@ -391,7 +387,7 @@ namespace RogueLikeGame.UI
             public TerrainKind Terrain;
             public string TerrainReason;
             public Image Light;
-            public Texture2D Hover, Valid, Target;
+            public Texture2D Hover, Valid;
             public bool Edge;
             public Rect CombatZone;
             public Vector2 BoardFeet, LocalFeet;
@@ -402,6 +398,11 @@ namespace RogueLikeGame.UI
             public bool Moving;
 #endif
             private bool _hover;
+
+            public bool HighlightUnit => _hover || panel?.focusController.focusedElement == this ||
+                ClassListContains("selected") || ClassListContains("forecastLit") || ClassListContains("acting") ||
+                ClassListContains("kin") || ClassListContains("family") || ClassListContains("fused") ||
+                ClassListContains("target");
 
             public RuneSlot()
             {
@@ -416,7 +417,7 @@ namespace RogueLikeGame.UI
                 return r.width > 0 && r.height > 0 && ((localPoint - r.center) / r.size).sqrMagnitude <= .25f;
             }
 
-            public void Refresh(bool preparation, VisualElement mark)
+            public void Refresh(bool preparation)
             {
                 if (TerrainBand != null)
                 {
@@ -425,19 +426,12 @@ namespace RogueLikeGame.UI
                     float opacity = _hover || panel.focusController.focusedElement == this ? 1 : rest;
                     if (TerrainBand.style.opacity.value != opacity) TerrainBand.style.opacity = opacity;
                 }
-                Texture2D art = null;
-                if (ClassListContains("acting") || ClassListContains("forecastLit") ||
-                    ClassListContains("target") || ClassListContains("selected") || ClassListContains("kin") ||
-                    ClassListContains("family") || ClassListContains("fused") || parent.ClassListContains("target") ||
-                    panel.focusController.focusedElement == this) art = Target;
-                if (preparation && (ClassListContains("dropValid") || ClassListContains("itemValid"))) art = Valid;
-                if (preparation && (_hover || ClassListContains("hoverDrop") || ClassListContains("itemOver"))) art = Hover;
-                bool occupied = PortraitBox?.panel != null;
-                bool moving = preparation && ClassListContains("moving");
-                if (!occupied && !moving) art = null;
-                // Conserver la géométrie des repères pour les contrôles d’ancrage.
-                var visibility = preparation && (occupied || moving) ? Visibility.Visible : Visibility.Hidden;
-                if (mark.style.visibility.value != visibility) mark.style.visibility = visibility;
+                if (!preparation) return;
+                bool over = ClassListContains("hoverDrop") || ClassListContains("itemOver");
+                bool valid = ClassListContains("dropValid") || ClassListContains("itemValid");
+                var art = over ? Hover : valid ? Valid : null;
+                Color tint = over && !valid ? new Color32(255, 92, 108, 255) : Color.white;
+                if (Light.tintColor != tint) Light.tintColor = tint;
                 if (Light.image != art)
                 {
                     Light.image = art;
@@ -492,7 +486,6 @@ namespace RogueLikeGame.UI
             int x = point.x, y = point.y;
             bool front = row == BoardRow.Front;
             tile.Edge = Mathf.Min(x, 640 - x) < 145;
-            tile.EnableInClassList("secondLane", column >= 5);
             tile.BoardFeet = (Vector2)point * Logical;
             tile.LocalFeet = _duo ? new Vector2(46, 34) : new Vector2(64, 40);
             if (!_preparingBoard)
@@ -538,21 +531,16 @@ namespace RogueLikeGame.UI
             }
             string prefix = "runes/rune-" + (enemy ? "enemy-" : "ally-") + (front ? "avant-" : "arriere-");
             int width = _duo ? 42 : 60;
-            var mark = Layer(_runeFloor, prefix + "repos", x - width / 2, y - 10, width, 20);
-            mark.userData = tile;
-            mark.style.visibility = Visibility.Hidden;
 #if UNITY_ASSERTIONS
-            var expected = new Vector2(x, y) * Logical;
             ScheduleGuarded(tile, () =>
             {
-                if (tile.panel == null || !(tile.layout.width > 0) || !(mark.layout.width > 0)) return;
-                Vector2 center = BoardPoint(mark);
-                Debug.Assert(Vector2.Distance(center, expected) <= 1 &&
-                    Vector2.Distance(BoardPoint(tile), expected) <= 1, $"Rune {enemy}/{row}/{column} hors case");
+                if (tile.panel == null || !(tile.layout.width > 0)) return;
+                Vector2 center = camp.parent.WorldToLocal(tile.LocalToWorld(tile.contentRect.center));
+                Debug.Assert(Vector2.Distance(center, tile.BoardFeet) <= 1, $"Case {enemy}/{row}/{column} décalée");
                 if (!_preparingBoard && _fx?.panel != null)
                 {
                     Vector2 aim = camp.parent.WorldToLocal(_fx.LocalToWorld(Chest(tile) + Vector2.up * (28 * BoardScale / _pixels)));
-                    Debug.Assert(Vector2.Distance(aim, center) <= 1, $"Cible combat {enemy}/{row}/{column} hors rune");
+                    Debug.Assert(Vector2.Distance(aim, center) <= 1, $"Cible combat {enemy}/{row}/{column} hors case");
                 }
                 var sprite = tile.UnitImage;
                 if (sprite?.panel == null || sprite.layout.width <= 0 || tile.Moving ||
@@ -561,15 +549,13 @@ namespace RogueLikeGame.UI
                 var feet = tile.FrameAnchor ?? new Vector2(rect.center.x, rect.yMax - rect.height * Feet(texture) / texture.height);
                 Vector2 rendered = camp.parent.WorldToLocal(sprite.LocalToWorld(feet));
                 Debug.Assert(Vector2.Distance(rendered, center) <= 1,
-                    $"Pieds {enemy}/{row}/{column} en {rendered}, rune en {center}");
+                    $"Pieds {enemy}/{row}/{column} en {rendered}, case en {center}");
             }).Every(250);
-            Vector2 BoardPoint(VisualElement element) =>
-                camp.parent.WorldToLocal(element.LocalToWorld(element.contentRect.center));
 #endif
             tile.Light = Layer(_highlights, prefix + "survol", x - width / 2, y - 10, width, 20);
             tile.Hover = (Texture2D)tile.Light.image;
             tile.Valid = DecorTexture(prefix + "valide");
-            tile.Target = DecorTexture(prefix + "cible");
+            tile.Light.userData = tile;
             tile.Light.style.display = DisplayStyle.None;
             tile.Light.image = null;
             return tile;

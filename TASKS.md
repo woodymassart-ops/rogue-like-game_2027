@@ -1,3 +1,9 @@
+> #185 · Codex · relu par Claude · Fait (1.05.0)
+>
+> Branche codex/185-socles · Scripts/UI et Prototype.uss. Placement et combat solo/duo sans rune de repos, socle ni ombre de contact. Terrain conservé. Contour de silhouette pour sélection, survol, focus, synergies et acteur. Étoiles, jauges et alertes inchangées. Légende des couleurs J1/J2 retirée. Repères au sol pendant le déplacement ou l’équipement uniquement.
+>
+> EditMode hors Unity 753/753. Roslyn complète et démo OK. Autoshots ciblés sur lecteur local à 720p et 1080p, HUD PC et mobile, dont glisser simulé et retour au repos. 185-pieds-libres détecte aussi la réintroduction expérimentale de la rune dans une copie de test. JPEG et journaux dans Builds/verify185/new*. À relire dans Unity avec la feuille USS réimportée et sur écran tactile.
+
 > #184 · Codex · relu par Claude · Fait (1.04.0)
 >
 > Branche codex/184-overlap · Scripts/UI · Échelles 1.03 rétablies. Seuls Don Gabriel et le Maître des brumes passent de 95 à 82 px pour 63 px de référence sur le terrain. Tri existant par profondeur, quinconce étendu aux ennemis en préparation solo et huit files ajustées en duo mobile. Banc et fiches inchangés.

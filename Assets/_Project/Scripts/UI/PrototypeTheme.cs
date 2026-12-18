@@ -361,7 +361,7 @@ namespace RogueLikeGame.UI
             ExplainTerm(null);
             _unitBubbles.Clear();
             ClearDiscoveryBanner();
-            _stage = _foregroundLayer = _floors = _runeFloor = _highlights = _terrainIcons = null;
+            _stage = _foregroundLayer = _floors = _highlights = _terrainIcons = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
             _session.Page.RemoveFromClassList("salon");

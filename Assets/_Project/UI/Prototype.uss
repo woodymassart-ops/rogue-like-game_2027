@@ -250,11 +250,6 @@
 .unitMarks { position: absolute; right: 6px; bottom: 4px; flex-direction: row; align-items: center; }
 .unitMarks .awake { margin-left: 4px; }
 .bench .unitMarks { right: 2px; bottom: 1px; }
-.socle { position: absolute; left: 25%; right: 25%; bottom: 2px; height: 10px; border-width: 2px; background-color: rgba(17,12,38,0.55); }
-.socle.empty { display: none; }
-.socle.s1 { border-color: #b8743a; }
-.socle.s2 { border-color: #d6dde9; background-color: rgba(214,221,233,0.25); }
-.socle.s3 { border-color: #ffd75e; background-color: rgba(255,215,94,0.3); }
 .tile.kin, .cell.kin { border-width: 3px; border-color: #9dfff4; background-color: rgba(157,255,244,0.22); }
 .tile.fused, .cell.fused { border-width: 3px; border-color: #fff1a8; background-color: rgba(255,241,168,0.3); }
 .fusionVeil { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(8,7,23,0.35); }
@@ -489,17 +484,9 @@
 .shop .rarity { height: 22px; min-width: 0; }
 
 .shop .buy { width: 102px; }
-.contactShadow {
-    position: absolute; left: 50%; bottom: 50%; margin-left: -30px; margin-bottom: -6px;
-    width: 60px; height: 12px; border-radius: 6px; background-color: rgba(14,6,24,0.59);
-}
-.tile .socle { left: 18.75%; right: 18.75%; border-radius: 10px; border-color: #3ddcdc; height: 16px; bottom: 50%; margin-bottom: -8px; }
-.tile.secondLane .socle { border-color: #ff8c42; }
-.tile.foe .socle { border-color: #ff4d6d; }
 .tile.foe .unitMarks { bottom: 50%; margin-bottom: 6px; left: 0; right: 0; justify-content: center; }
 .ghost.onboard { width: 0; height: 0; }
 .ghost.onboard .roleLine { top: 10px; }
-.laneKey { position: absolute; top: 82px; left: 570px; }
 .duo .stock .bench .portrait { width: 32px; height: 54px; }
 .duo .stock .bench .cell, .duo .stock .chest .socket { min-width: 36px; margin: 1px; }
 .duo .familyPips, .duo .steps { display: none; }

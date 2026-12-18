@@ -139,20 +139,14 @@ namespace RogueLikeGame.UI
             var frames = Frames(id);
             if (frames[0] == null) return false;
 
-            // Les pieds restent au centre de la rune pendant les animations.
+            // Les pieds restent au centre de la case pendant les animations.
             bool onboard = parent.ClassListContains("onboard");
+            var boardSlot = onboard ? parent as RuneSlot ?? parent.parent as RuneSlot : null;
             var box = Box(parent, onboard ? "portrait standee" : piece == null ? "portrait" : "portrait battle");
             if (onboard)
             {
-                var anchor = Vector2.zero;
-                if ((parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot slot)
-                {
-                    anchor = slot.LocalFeet;
-                    slot.PortraitBox = box;
-                    var shadow = Box(parent, "contactShadow");
-                    shadow.pickingMode = PickingMode.Ignore;
-                    shadow.SendToBack();
-                }
+                var anchor = boardSlot?.LocalFeet ?? Vector2.zero;
+                if (boardSlot != null) boardSlot.PortraitBox = box;
                 float s = Logical;
                 box.pickingMode = PickingMode.Ignore;
                 box.style.left = anchor.x;
@@ -237,12 +231,12 @@ namespace RogueLikeGame.UI
                     var ring = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
                     if (ring.style.scale != image.style.scale) ring.style.scale = image.style.scale;
                     ring.AddToClassList("sprite");
+                    ring.AddToClassList("unitOutline");
                     box.Insert(0, ring);
                     glow.Add(ring);
                 }
             }
             if ((attack || ultimate) && onboard) CreateGlow();
-            else if (onboard && piece == null) box.userData = (System.Action)CreateGlow;
             Image[] ghosts = null;
             if (clips == null && ultimate && !_reduced && _replay.Casting &&
                 StrikeStyle.Of(piece.Unit, _replay.CastSlot) == StrikeKind.Melee)
@@ -337,7 +331,7 @@ namespace RogueLikeGame.UI
                         (pitch - margin) / ((above + 3) * 1.07f)));
                     if (below > 0) fit = Mathf.Min(fit, margin / (below * 1.07f));
                     // Gabarit de repos d’Aurun (40 px du pivot au bord, 63 px de haut).
-                    // Les grandes poses débordent vers le haut, les pieds restent sur la rune.
+                    // Les grandes poses débordent vers le haut, les pieds restent au centre de la case.
                     if (sharedScale && piece != null)
                         fit = Mathf.Min(1, Mathf.Min(halfWidth / 40, (pitch - margin) / ((63 + 3) * 1.07f)));
                     if (piece == null)
@@ -455,9 +449,9 @@ namespace RogueLikeGame.UI
                         SetBase(ghost, left / _pixels - lag.x, bottom / _pixels + lag.y);
                     }
                 }
-                if (onboard && _options.Contrast && glow.Count == 0) CreateGlow();
                 bool lit = onboard && (castingUlt || attack && age < PresentationMath.Wind + .1f ||
-                    piece == null && parent.ClassListContains("forecastLit"));
+                    boardSlot?.HighlightUnit == true);
+                if (onboard && (lit || _options.Contrast) && glow.Count == 0) CreateGlow();
                 for (int i = 0; i < glow.Count; i++)
                 {
                     var ring = glow[i];

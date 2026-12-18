@@ -507,11 +507,7 @@ namespace RogueLikeGame.UI
                 if (ghost) continue;
                 var cell = p.Side == CombatSide.Enemy ? _enemyTiles[(p.Row, p.Column)] :
                     _allyTiles.First(x => x.Row == p.Row && x.Column == p.Column).Cell;
-                tile.RegisterCallback<PointerEnterEvent>(_ =>
-                {
-                    if (cell.Q(className: "standee")?.userData is System.Action light) light();
-                    cell.AddToClassList("forecastLit");
-                });
+                tile.RegisterCallback<PointerEnterEvent>(_ => cell.AddToClassList("forecastLit"));
                 tile.RegisterCallback<PointerLeaveEvent>(_ => cell.RemoveFromClassList("forecastLit"));
                 tile.RegisterCallback<DetachFromPanelEvent>(_ => cell.RemoveFromClassList("forecastLit"));
             }
@@ -750,7 +746,6 @@ namespace RogueLikeGame.UI
                 if (p.Dead && !p.Dying) continue;
                 var content = Box(cell, "fighterContent onboard");
                 _bodies[p.Id] = content;
-                Box(content, SocleClass(p.Unit.Stars)).pickingMode = PickingMode.Ignore;
                 var info = _session.Run.Combat.Units[p.Id];
                 var bearer = Bearer(info);
                 var enemy = info.Side == CombatSide.Enemy && !info.IsSummon ? EnemyAt(info.StartRow, info.StartColumn) : default;

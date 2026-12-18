@@ -39,7 +39,7 @@ namespace RogueLikeGame.UI
             return row;
         }
 
-        // Étoiles et Éveil d’une unité posée (plateau ou banc) ; le socle est posé par la case.
+        // Étoiles et Éveil d’une unité posée (plateau ou banc).
         private void Rank(VisualElement cell, RunUnit unit)
         {
             var mark = Box(cell, "unitMarks");
@@ -48,8 +48,6 @@ namespace RogueLikeGame.UI
             if (_session.Run.Engine.ChosenAwakening(unit) != null) Glyph(mark, PrototypeGlyphs.Awakening, 2, "glyph awake");
             if (unit.PendingAwakening) mark.AddToClassList("pending");
         }
-
-        private static string SocleClass(int stars) => "socle s" + Mathf.Clamp(stars, 1, 3);
 
         // La réserve exclut déjà toutes les offres, y compris les cartes verrouillées.
         private bool Assisted(string id) => _session.Run.Engine.PairFusion(State, id);

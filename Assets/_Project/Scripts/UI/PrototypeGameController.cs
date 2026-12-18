@@ -678,7 +678,6 @@ namespace RogueLikeGame.UI
                             continue;
                         }
                         var unit = enemy.Placement.Definition;
-                        Box(cell, SocleClass(unit.Stars)).pickingMode = PickingMode.Ignore;
                         ui.Badge(cell, unit, instanceId: -1 - 2 * i - (int)rank);
                         if (unit.Stars > 1)
                         {
@@ -810,7 +809,6 @@ namespace RogueLikeGame.UI
             if (_session.Selected?.OnBench == true || placing) _benchFolded = false;
             var bench = StockPanel(units, headings, Bench, RunEngine.BenchSize, true);
             for (int i = 0; i < RunEngine.BenchSize; i++) Slot(bench, BoardRow.Front, i, true);
-            ShowDestinations(_session.Selected);
             RefreshSynergies();
             Forecast();
             Banner();
@@ -880,7 +878,6 @@ namespace RogueLikeGame.UI
             {
                 if (unit == null) EmptyTerrainTip(cell);
                 _allyTiles.Add(new AllyTile { Cell = cell, Row = rank, Column = column, Unit = unit });
-                Box(cell, SocleClass(unit?.Stars ?? 1) + (unit == null ? " empty" : "")).pickingMode = PickingMode.Ignore;
             }
             if (!_session.Run.OwnsSlot(column, bench))
             {

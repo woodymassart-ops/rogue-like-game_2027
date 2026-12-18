@@ -558,7 +558,6 @@ namespace RogueLikeGame.UI
             _dragIcon = null;
             _detail.RemoveFromHierarchy();
             _chest.RemoveFromClassList("itemValid");
-            ShowDestinations(_session.Selected);
             foreach (var (_, cell) in _unitCells)
             {
                 cell.RemoveFromClassList("itemValid");

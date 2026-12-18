@@ -280,17 +280,47 @@ namespace RogueLikeGame.UI
             if (_tipPinned || UnitBubbleOpen != (name == "167-fiche-clic-droit"))
                 throw new InvalidOperationException("Inspection inattendue ou manquante");
             int valid = 0;
-            foreach (var mark in _runeFloor.Children())
+            foreach (var mark in _highlights.Children())
             {
                 var cell = (RuneSlot)mark.userData;
-                if (cell.PortraitBox?.panel != null) continue;
-                bool expected = drag && cell.ClassListContains("spot");
-                if (expected != (mark.style.visibility.value == Visibility.Visible) ||
-                    (!expected && cell.Light.image != null))
-                    throw new InvalidOperationException("Anneau de destination incohérent");
-                if (expected && cell.ClassListContains("dropValid") && cell.Light.image != null) valid++;
+                bool over = cell.ClassListContains("hoverDrop");
+                bool destination = cell.ClassListContains("dropValid");
+                var expected = over ? cell.Hover : destination ? cell.Valid : null;
+                if (!drag && (over || destination) || cell.Light.image != expected ||
+                    (over || destination) != (cell.Light.resolvedStyle.display != DisplayStyle.None))
+                    throw new InvalidOperationException("Repère de dépôt incohérent");
+                if (destination && cell.Light.image != null) valid++;
             }
             if (drag && valid == 0) throw new InvalidOperationException("Aucune destination éclairée");
+        }
+
+        private void CheckBareFeet(string shot)
+        {
+            var occupied = _stage.Query<RuneSlot>().ToList().Where(c => c.PortraitBox?.panel != null).ToList();
+            if (!occupied.Any(c => c.ClassListContains("foe")) || !occupied.Any(c => !c.ClassListContains("foe")))
+                throw new InvalidOperationException($"{shot} · Un camp manque au contrôle des pieds");
+
+            // Examiner aussi les couches indépendantes des cases, quel que soit le nom du décor.
+            foreach (var cell in occupied)
+            {
+                var rect = cell.worldBound;
+                Check(_stage, new Rect(rect.x, rect.center.y - rect.height * .1f, rect.width, rect.height * .4f));
+            }
+
+            void Check(VisualElement element, Rect feet)
+            {
+                if (element == _foreground || element == _terrainIcons || element.ClassListContains("terrainBand") ||
+                    element.ClassListContains("unitSprite") || element.ClassListContains("unitOutline") ||
+                    element.ClassListContains("overhead") ||
+                    element.ClassListContains("enemyRestIcons")) return;
+                var style = element.resolvedStyle;
+                if (style.display == DisplayStyle.None || style.opacity <= 0) return;
+                if (style.visibility == Visibility.Visible && feet.Overlaps(element.worldBound) &&
+                    (element is Image img && (img.image != null || img.sprite != null) ||
+                     style.backgroundImage != default || style.backgroundColor.a > 0 || style.borderTopWidth > 0))
+                    throw new InvalidOperationException($"{shot} · Décor sous les pieds · {element} {element.worldBound}");
+                foreach (var child in element.Children()) Check(child, feet);
+            }
         }
 
         private void CheckAllyVisibility(string shot)
@@ -723,6 +753,8 @@ namespace RogueLikeGame.UI
                         CheckAllyVisibility(name);
                         CheckLegendaryHeights(name);
                     }
+                    if (name is "185-pieds-libres" or "183-combat" or "184-duo" or "184-placement-duo" or "184-combat-duo")
+                        CheckBareFeet(name);
                     if (name == "183-banc") CheckLegendaryHeights(name);
                     if (name == "02g-synergies")
                     {
@@ -991,7 +1023,7 @@ namespace RogueLikeGame.UI
                             bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
                             bands.Any(b => b.worldBound.width <= 0) || _terrainIcons.childCount != bands.Count ||
                             _terrainIcons.Children().Any(m => m.Q<Image>()?.image == null) ||
-                            _stage.IndexOf(_floors) >= _stage.IndexOf(_runeFloor) || _stage.IndexOf(_runeFloor) >= _stage.IndexOf(_highlights) ||
+                            _stage.IndexOf(_floors) >= _stage.IndexOf(_highlights) ||
                             !_stage.Children().Any(c => c.ClassListContains("arena") || c.ClassListContains("allies")) ||
                             _stage.Children().Where(c => c.ClassListContains("arena") || c.ClassListContains("allies") ||
                                 c.ClassListContains("preview")).Any(c => _stage.IndexOf(c) <= _stage.IndexOf(_highlights) ||
@@ -2258,6 +2290,7 @@ namespace RogueLikeGame.UI
             _ultimateNotice?.RemoveFromHierarchy();
             _ultimateNotice = null;
             yield return capture("182-plateau");
+            yield return capture("185-pieds-libres");
             // Approcher les trois jauges du plafond pour observer chaque lancement dans le même combat.
             State.Events.Mana[0] = 90;
             _speed = 1;
