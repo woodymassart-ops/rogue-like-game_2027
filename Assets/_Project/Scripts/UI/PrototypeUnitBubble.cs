@@ -29,6 +29,14 @@ namespace RogueLikeGame.UI
         private UnitBubbleEntry _activeBubble;
         private bool _tipPinned;
         private (int hp, int max, int shield, int mana, int rev, string status) _bubbleSnapshot;
+        private TerrainKind _bubbleTerrain;
+
+        private TerrainKind CombatTerrain(HexCoord hex)
+        {
+            for (int i = 0; i < _terrain.Count; i++)
+                if (_terrain[i].Hex is HexCoord cell && cell.Distance(hex) == 0) return _terrain[i].Kind;
+            return TerrainKind.None;
+        }
 
         private bool UnitBubbleOpen => _activeBubble != null && _unitBubble != null &&
             _unitBubble.style.display != DisplayStyle.None;
@@ -284,11 +292,12 @@ namespace RogueLikeGame.UI
             }
             var anchor = ResolveBubbleAnchor(_activeBubble);
             var slot = anchor as RuneSlot ?? anchor?.parent as RuneSlot;
-            if (slot != null && slot.Terrain != TerrainKind.None)
+            _bubbleTerrain = piece != null ? CombatTerrain(piece.Hex) : slot?.Terrain ?? TerrainKind.None;
+            if (_bubbleTerrain != TerrainKind.None)
             {
-                var (_, color, help) = TerrainStyle(slot.Terrain);
+                var (_, color, help) = TerrainStyle(_bubbleTerrain);
                 var chip = Box(EnsureEffectsRow(), "unitBubbleEffectChip");
-                var art = PrototypeGlyphs.TerrainIcon(slot.Terrain);
+                var art = PrototypeGlyphs.TerrainIcon(_bubbleTerrain);
                 if (art != null)
                 {
                     var icon = Add(chip, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "effectIcon");
@@ -297,7 +306,7 @@ namespace RogueLikeGame.UI
                 }
                 var label = Text(chip, help.Split('·')[0].Trim(), "unitBubbleEffectText");
                 label.style.color = color;
-                if (slot.TerrainReason != null) Text(_unitBubble, slot.TerrainReason, "wrap detail");
+                if (slot?.TerrainReason != null) Text(_unitBubble, slot.TerrainReason, "wrap detail");
             }
 
             // Accès au panneau complet actuel.
@@ -337,7 +346,7 @@ namespace RogueLikeGame.UI
                 var piece = _replay.Pieces.FirstOrDefault(p => p.Id == _activeBubble.ActorId);
                 if (piece == null || piece.Dead) { HideUnitBubble(); return; }
                 var next = (piece.Health, piece.Maximum, piece.Shield, piece.Mana, piece.Revision, piece.DetailStatus(_replay.Time));
-                if (!next.Equals(_bubbleSnapshot)) RebuildUnitBubbleContent();
+                if (!next.Equals(_bubbleSnapshot) || _bubbleTerrain != CombatTerrain(piece.Hex)) RebuildUnitBubbleContent();
             }
             var anchor = ResolveBubbleAnchor(_activeBubble);
             if (anchor == null || anchor.panel == null) { HideUnitBubble(); return; }

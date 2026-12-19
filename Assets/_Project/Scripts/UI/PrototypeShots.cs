@@ -250,8 +250,7 @@ namespace RogueLikeGame.UI
                 var tile = (RuneSlot)entry.Value;
                 var icons = tile.RestIcons;
                 int items = EnemyAt(entry.Key.Item1, entry.Key.Item2).Items?.Count ?? 0;
-                int expected = items + (tile.Terrain == TerrainKind.None ? 0 : 1);
-                if (icons.childCount != expected || tile.TerrainBand?.resolvedStyle.opacity > .85f)
+                if (icons.childCount != items || tile.TerrainBand?.Floor == null && tile.Terrain != TerrainKind.None)
                     throw new InvalidOperationException($"Indicateurs ennemis incorrects au repos en {entry.Key}");
                 foreach (var icon in icons.Children())
                 {
@@ -300,7 +299,7 @@ namespace RogueLikeGame.UI
 
             void Check(VisualElement element, Rect feet)
             {
-                if (element == _foreground || element == _terrainIcons || element.ClassListContains("terrainBand") ||
+                if (element == _foreground || element.ClassListContains("terrainBand") ||
                     element.ClassListContains("unitSprite") || element.ClassListContains("unitOutline") ||
                     element.ClassListContains("overhead") ||
                     element.ClassListContains("enemyRestIcons")) return;
@@ -963,7 +962,7 @@ namespace RogueLikeGame.UI
                     {
                         var focused = _enemyTiles.Values.OfType<RuneSlot>()
                             .Single(t => t.panel.focusController.focusedElement == t);
-                        if (focused.TerrainBand.resolvedStyle.opacity < 1 || focused.RestIcons.resolvedStyle.opacity > 0)
+                        if (!focused.TerrainBand.Focused || focused.RestIcons.resolvedStyle.opacity > 0)
                             throw new InvalidOperationException("Bande de terrain absente ou pastille encore visible au focus");
                     }
                     if (name == "146-glossaire" && (_definition.resolvedStyle.display == DisplayStyle.None ||
@@ -1172,25 +1171,26 @@ namespace RogueLikeGame.UI
                                 throw new InvalidOperationException("Aucune option active surlignée dans la Salle d’armes");
                         }
                     }
-                    if (name is "03-placement" or "04-combat" or "156-combat-terrain" or "31a-frise-contres")
+                    if (name.StartsWith("214-") || name is "03-placement" or "04-combat" or "156-combat-terrain" or "31a-frise-contres")
                     {
                         var bands = _floors.Query<VisualElement>(className: "terrainBand").ToList();
                         CheckZones(bands.ToArray());
                         if (bands.Count < 2 || bands.Count != _terrain.Count ||
                             bands.Select(b => ((TerrainCell)b.userData).Side).Distinct().Count() != 2 ||
-                            bands.Any(b => b.worldBound.width <= 0) || _terrainIcons.childCount != bands.Count ||
-                            _terrainIcons.Children().Any(m => m.Q<Image>()?.image == null) ||
+                            bands.Any(b => b is not GroundMark mark || mark.Floor == null || b.worldBound.height <= 0 ||
+                                b.worldBound.height >= b.worldBound.width || b.childCount != 0) ||
+                            _stage.Q(className: "terrainFoot") != null || _stage.Q(className: "enemyTerrainIcon") != null ||
                             _stage.IndexOf(_floors) >= _stage.IndexOf(_highlights) ||
                             !_stage.Children().Any(c => c.ClassListContains("arena") || c.ClassListContains("allies")) ||
                             _stage.Children().Where(c => c.ClassListContains("arena") || c.ClassListContains("allies") ||
-                                c.ClassListContains("preview")).Any(c => _stage.IndexOf(c) <= _stage.IndexOf(_highlights) ||
-                                    _stage.IndexOf(c) >= _stage.IndexOf(_terrainIcons)))
+                                c.ClassListContains("preview")).Any(c => _stage.IndexOf(c) <= _stage.IndexOf(_highlights)))
                             throw new InvalidOperationException("Marques de terrain absentes ou incomplètes");
                     }
                     if (name == "31b-terrain")
                     {
                         CheckZones(_tip);
-                        if (_tip.worldBound.width <= 0 || _tip.Query<Label>().ToList().Any(l => l.isElided))
+                        if (_tip.Q<Image>(className: "terrainTipIcon")?.image == null ||
+                            _tip.worldBound.width <= 0 || _tip.Query<Label>().ToList().Any(l => l.isElided))
                             throw new InvalidOperationException("Infobulle de terrain absente ou tronquée");
                     }
                     if (name == "31a-frise-contres")
@@ -1435,6 +1435,24 @@ namespace RogueLikeGame.UI
             Boot("SplashScreen terminé");
             yield return Capture("01-titre");
             yield return PlateShots(Capture);
+            foreach (int round in new[] { 1, 8, 15 })
+            {
+                CreateRun(ReferenceSeed);
+                var engine = Data.PrototypeManor.CreateEngine(_database, 22, hero: 0);
+                _session.Run = new SoloRun(engine, ReferenceSeed, _ => new[]
+                {
+                    new RunEnemy(new UnitPlacement(DataFor("brok").ToDefinition(), CombatSide.Enemy, BoardRow.Front, 2), 1)
+                });
+                State.Round = round;
+                State.Route = new string('0', round);
+                _lesson = Lesson.Off;
+                PrepareAt(CurrentScene);
+                _livingShot = true;
+                Send(Command.Ready(0, State.Round));
+                _livingShot = false;
+                yield return Capture($"214-terrains-{_scene.ToString().ToLowerInvariant()}");
+                Title();
+            }
             yield return HexTerrainShots(Capture);
             yield return LivingShots(Capture);
             yield return DuelShots(Capture);
@@ -2252,6 +2270,11 @@ namespace RogueLikeGame.UI
                         {
                             claimed = true;
                             yield return capture("198-conquete");
+                            for (int i = 0; i < 6; i++) TickCombat(1f / 60);
+                            AnimateGround();
+                            if (!_floors.Children().OfType<GroundMark>().Any(m => m.Cell.Column == -1 && m.Wave < 1))
+                                throw new InvalidOperationException("Onde de conquête absente");
+                            yield return capture("214-terrain-conquis");
                         }
                         if (!pushed && _replay.Cursor > index)
                         {

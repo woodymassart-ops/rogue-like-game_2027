@@ -361,7 +361,7 @@ namespace RogueLikeGame.UI
             ExplainTerm(null);
             _unitBubbles.Clear();
             ClearDiscoveryBanner();
-            _stage = _foregroundLayer = _floors = _highlights = _terrainIcons = null;
+            _stage = _foregroundLayer = _floors = _highlights = null;
             if (_foreground.parent != _decor) _decor.Add(_foreground);
             _foreground.style.opacity = 1;
             _session.Page.RemoveFromClassList("salon");
@@ -608,6 +608,8 @@ namespace RogueLikeGame.UI
                 int silence = _session.Run.Combat.SilencePercent();
                 if (silence > 0) Text(history, $"Silence · {silence} % des dégâts subis", "historyLine");
             }
+            foreach (var kind in _session.Run.Combat.Terrain.Select(cell => cell.Kind).Distinct())
+                Text(history, TerrainStyle(kind).help, "historyLine");
             var replay = new CombatReplay(_session.Run.Combat);
             while ((_replay == null || replay.Cursor < _replay.Cursor) && replay.Step())
                 if (!string.IsNullOrEmpty(replay.Message))

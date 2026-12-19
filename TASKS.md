@@ -863,5 +863,10 @@ Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. C
 > 19/12 · codex/204-fluidite · Scripts/UI et Tests/EditMode. Projection des trois salles en préparation et combat, horizon remonté et premier plan élargi pour dégager les chandeliers. Trajectoires lissées par distance, marche procédurale (aucune planche walk présente), évitement, miroir et respiration. QA P2/P3/P4/P7. Simulation, données, réseau et équilibrage inchangés.
 >
 > 871/871 EditMode hors éditeur sur les données du projet. Lecteur Windows local hors écran, UI recompilée avec assertions. Quatre parcours complets, sorties 0. Builds/verify204/validated1280 et validated1920, puis variantes -mobileHud. Captures 204-arene-haut et 204-marche-1 à 4. Pieds contrôlés dans les six configurations. Thierry à 1× sur 0,5 s à 60 i/s, aucun palier, maximum 3,34/5,00 px sur PC et 3,83/5,75 px avec HUD mobile. À apprécier en jeu sur appareil réel, notamment les croisements en duo et la retenue en ligne.
-> #214 · Codex · À faire — Cases de terrain intégrées au sol de l arène (marques peintes en perspective, bords adoucis, animation discrète, plus d icône carrée en combat). Demande de Woody 19/12.
 > #215 · Woody · En attente — Repenser les arrière-plans des salles pour l arène hexagonale (sol dégagé et lisible, perspective cohérente) : décision artistique de Woody avant production.
+
+> #214 · Codex · relu par Claude · Fait (1.23.0)
+>
+> 19/12 · codex/214-terrains · Scripts/UI, UI/Prototype.uss et Tests/EditMode. Les sept textures -sol existantes sont projetées sous les unités avec masque radial, teinte, animation par type et onde de 0,42 s à l’arrivée. Icônes réservées aux infobulles et fiches, effets rappelés dans le journal. Simulation et assets inchangés.
+>
+> 872/872 tests EditMode hors éditeur sur les données du projet. Le contrôle Unity de chargement des sprites reste à lancer dans l’éditeur. Lecteur Windows local hors écran, UI recompilée avec assertions. Quatre parcours terminés avec code 0, contrôles #196, #197, #200 et #204 verts, aucun arrêt sur les 30 intervalles mesurés. Les 16 captures 214-* sont dans Builds/verify214/final1280 et final1920 et leurs variantes -mobileHud. HUD mobile simulé sur PC.

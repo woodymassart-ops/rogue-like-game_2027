@@ -7,7 +7,7 @@ namespace RogueLikeGame.UI
 {
     public sealed partial class PrototypeGameController
     {
-        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _floors, _highlights, _terrainIcons, _thread, _moon;
+        private VisualElement _stage, _foregroundLayer, _decor, _foreground, _floors, _highlights, _thread, _moon;
         private Image _wall, _far;
         private float _look, _angle;
         private int _zoom = 2;
@@ -270,7 +270,6 @@ namespace RogueLikeGame.UI
             board.pickingMode = PickingMode.Ignore;
             _floors = Camp(board, "floors"); // sols de terrain : toujours sous les unités, jamais ramenés devant
             _highlights = Camp(board, "lights");
-            _terrainIcons = Camp(board, "terrainIcons");
             _terrain = preparation ? _session.Run.Engine.TerrainFor(State) : _session.Run.Combat.Terrain;
             foreach (var cell in _terrain) DrawTerrain(cell);
             if (!preparation) board.Insert(0, _foreground);
@@ -291,11 +290,7 @@ namespace RogueLikeGame.UI
             var camp = Box(plateau, "camp " + classes);
             camp.pickingMode = PickingMode.Ignore;
             camp.style.width = camp.style.height = Length.Percent(100);
-            if (_highlights != null && _highlights.parent == plateau)
-            {
-                if (_terrainIcons?.parent == plateau) _terrainIcons.BringToFront();
-                if (_preparingBoard && _foreground.parent == plateau) _foreground.BringToFront();
-            }
+            if (_preparingBoard && _foreground.parent == plateau) _foreground.BringToFront();
             return camp;
         }
 
@@ -314,61 +309,149 @@ namespace RogueLikeGame.UI
 
         private void DrawTerrain(TerrainCell cell)
         {
-            bool enemy = cell.Side == CombatSide.Enemy;
-            var feet = cell.Hex.HasValue ? Vector2Int.RoundToInt(HexFeet(cell.Hex.Value) / Logical)
-                : CaseFeet(enemy, cell.Row, cell.Column);
-            var (glyph, color, _) = TerrainStyle(cell.Kind);
-            int half = _duo ? 42 : 60;
-            var band = Box(_floors, "terrainBand");
-            band.pickingMode = PickingMode.Ignore;
-            SetBounds(band, feet.x * Logical - half, feet.y * Logical - 20, 2 * half, 40);
-            band.style.position = Position.Absolute;
-            var floor = PrototypeGlyphs.TerrainFloor(cell.Kind);
-            if (floor != null)
+            Vector2 feet = cell.Hex.HasValue ? HexFeet(cell.Hex.Value) :
+                (Vector2)CaseFeet(cell.Side == CombatSide.Enemy, cell.Row, cell.Column) * Logical;
+            float depth = Mathf.InverseLerp(BackEdge, FrontEdge, feet.y);
+            float width = FloorHalf(feet.y) / (_duo ? 4.1f : 3.1f);
+            float pitch = (FrontEdge - BackEdge) / (_duo ? 5 : 4);
+            float height = Mathf.Min(width * .54f, pitch * .86f) * Mathf.Lerp(.9f, 1.06f, depth);
+            var mark = Add(_floors, new GroundMark(cell), "terrainBand");
+            mark.style.position = Position.Absolute;
+            SetBounds(mark, feet.x - width / 2, feet.y - height / 2, width, height);
+            if (_preparingBoard)
             {
-                // Le sol dessiné remplace l'ovale coloré ; même rectangle, un peu plus haut pour garder ses proportions.
-                SetBounds(band, feet.x * Logical - half, feet.y * Logical - half * .38f, 2 * half, half * .76f);
-                band.style.backgroundColor = Color.clear;
-                band.style.borderTopWidth = band.style.borderBottomWidth =
-                    band.style.borderLeftWidth = band.style.borderRightWidth = 0;
-                var ground = Add(band, new Image { image = floor, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore }, "terrainFloor");
-                ground.style.position = Position.Absolute;
-                ground.style.left = ground.style.top = ground.style.right = ground.style.bottom = 0;
+                mark.pickingMode = PickingMode.Ignore;
+                mark.Occupied = cell.Side == CombatSide.Enemy
+                    ? EnemyAt(cell.Row, cell.Column).Placement != null
+                    : State.Players.Any(p => p.Units.Any(u => !u.OnBench && u.Row == cell.Row && u.Column == cell.Column));
             }
-            else
+            else Tooltip(mark, false, false, () => TerrainTipHeader(_tip, cell.Kind));
+        }
+
+        private void AnimateGround()
+        {
+            if (_floors == null) return;
+            for (int i = 0; i < _floors.childCount; i++)
             {
-                band.style.backgroundColor = new Color(color.r, color.g, color.b, .48f);
-                band.style.borderTopColor = band.style.borderBottomColor =
-                    band.style.borderLeftColor = band.style.borderRightColor = color;
+                var mark = (GroundMark)_floors[i];
+                if (!_preparingBoard && mark.Cell.Hex is HexCoord hex)
+                {
+                    CombatActor occupant = null;
+                    foreach (var actor in _living)
+                        if (!actor.Piece.Dead && actor.Piece.Hex.Distance(hex) == 0 &&
+                            (actor.Pos - HexFeet(hex)).sqrMagnitude <= 22 * 22)
+                        {
+                            occupant = actor;
+                            break;
+                        }
+                    mark.Enter(occupant, _clock);
+                }
+                mark.Tick(_preparingBoard ? Time.unscaledTime : _clock, _reduced);
             }
-            var marker = Box(_terrainIcons, "terrainFoot");
-            marker.pickingMode = PickingMode.Ignore;
-            marker.style.position = Position.Absolute;
-            SetBounds(marker, feet.x * Logical + (enemy ? half - 22 : -half), feet.y * Logical, 22, 22);
-            band.userData = cell;
-            marker.userData = band;
-            var art = PrototypeGlyphs.TerrainIcon(cell.Kind);
-            if (art != null)
+        }
+
+        private sealed class GroundMark : VisualElement
+        {
+            public readonly TerrainCell Cell;
+            public readonly Texture2D Floor;
+            public bool Occupied;
+            private bool _focused;
+            public bool Focused
             {
-                var icon = Add(marker, new Image { image = art, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "terrainIcon");
-                icon.style.position = Position.Absolute;
-                icon.style.left = icon.style.top = 0;
-                icon.style.width = icon.style.height = 22;
-                icon.style.backgroundColor = new Color(.08f, .07f, .14f, .86f);
-                icon.style.borderTopColor = icon.style.borderBottomColor =
-                    icon.style.borderLeftColor = icon.style.borderRightColor = color;
-                icon.style.borderTopWidth = icon.style.borderBottomWidth =
-                    icon.style.borderLeftWidth = icon.style.borderRightWidth = 1;
-                icon.style.borderTopLeftRadius = icon.style.borderTopRightRadius =
-                    icon.style.borderBottomLeftRadius = icon.style.borderBottomRightRadius = 4;
+                get => _focused;
+                set
+                {
+                    if (_focused == value) return;
+                    _focused = value;
+                    MarkDirtyRepaint();
+                }
             }
-            else
+            private readonly Color _color;
+            private int? _occupant;
+            private float _arrival = -1, _time = -1;
+            private bool _initialized;
+            public float Wave { get; private set; } = 1;
+
+            public GroundMark(TerrainCell cell)
             {
-                var icon = Glyph(marker, glyph, 2);
-                icon.style.position = Position.Absolute;
-                icon.style.left = icon.style.top = 0;
-                icon.style.width = icon.style.height = 22;
-                icon.style.backgroundColor = color;
+                userData = Cell = cell;
+                Floor = PrototypeGlyphs.TerrainFloor(cell.Kind);
+                _color = TerrainStyle(cell.Kind).color;
+                generateVisualContent += Paint;
+            }
+
+            public override bool ContainsPoint(Vector2 point) =>
+                ((point - contentRect.center) / contentRect.size).sqrMagnitude <= .25f;
+
+            public void Enter(CombatActor actor, float now)
+            {
+                int? id = actor?.Piece.Id;
+                if (_initialized && id.HasValue && id != _occupant) _arrival = now;
+                _initialized = true;
+                _occupant = id;
+                Occupied = id.HasValue;
+            }
+
+            public void Tick(float now, bool reduced)
+            {
+                Wave = reduced ? 1 : Mathf.Clamp01((now - _arrival) / .42f);
+                int rate = Wave < 1 ? 30 : 12;
+                float time = reduced ? 0 : Mathf.Floor(now * rate) / rate;
+                if (time == _time) return;
+                _time = time;
+                MarkDirtyRepaint();
+            }
+
+            private void Paint(MeshGenerationContext context)
+            {
+                // Moduler les sommets garde la texture d'origine, même si elle est non lisible sur CPU.
+                const int n = 16;
+                var mesh = context.Allocate((n + 1) * (n + 1), n * n * 6, Floor);
+                var rect = contentRect;
+                float t = _time + Cell.Column * .71f;
+                Color ink = Floor == null ? _color : Color.Lerp(Color.white, _color, .25f);
+                for (int y = 0; y <= n; y++)
+                for (int x = 0; x <= n; x++)
+                {
+                    float u = (float)x / n, v = (float)y / n;
+                    float r = 2 * new Vector2(u - .5f, v - .5f).magnitude;
+                    float light = Cell.Kind switch
+                    {
+                        TerrainKind.Embers => .65f * Mathf.Sin(t * 3) + .35f * Mathf.Sin(t * 7 + x + y),
+                        TerrainKind.Rune => Mathf.Sin(t * 1.8f - r),
+                        TerrainKind.Spring => Mathf.Sin(t * 3.4f - r * 12 + u * 4),
+                        TerrainKind.Frost => 2 * Mathf.Pow(.5f + .5f * Mathf.Sin(t * 3 + x * 17 + y * 31), 10) - 1,
+                        TerrainKind.Mist => Mathf.Sin(t * 1.4f + u * 6),
+                        TerrainKind.Thorns => Mathf.Sin(t * 2 - v * 5),
+                        _ => Mathf.Sin(t * 2.4f + r * 4)
+                    };
+                    Color tint = ink;
+                    tint.a = PresentationMath.GroundFade(r) * (Focused ? .75f :
+                        Occupied ? .68f + .07f * light : .60f + .045f * light);
+                    mesh.SetNextVertex(new Vertex {
+                        position = new Vector3(u * rect.width, v * rect.height, Vertex.nearZ),
+                        tint = tint, uv = new Vector2(.08f + .84f * u, .89f - .78f * v)
+                    });
+                    if (x == n || y == n) continue;
+                    int a = y * (n + 1) + x, b = a + n + 1;
+                    mesh.SetNextIndex((ushort)a); mesh.SetNextIndex((ushort)(a + 1)); mesh.SetNextIndex((ushort)b);
+                    mesh.SetNextIndex((ushort)b); mesh.SetNextIndex((ushort)(a + 1)); mesh.SetNextIndex((ushort)(b + 1));
+                }
+                if (Wave >= 1) return;
+                var pen = context.painter2D;
+                Color crest = Color.Lerp(_color, Color.white, .45f);
+                crest.a = .75f * (1 - Wave * Wave);
+                pen.strokeColor = crest;
+                pen.lineWidth = 2;
+                pen.BeginPath();
+                for (int i = 0; i <= 32; i++)
+                {
+                    float angle = i * Mathf.PI / 16;
+                    var point = rect.center + rect.size * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (.25f + .25f * Mathf.Sqrt(Wave));
+                    if (i == 0) pen.MoveTo(point);
+                    else pen.LineTo(point);
+                }
+                pen.Stroke();
             }
         }
 
@@ -390,7 +473,8 @@ namespace RogueLikeGame.UI
             public bool Edge;
             public Rect CombatZone;
             public Vector2 BoardFeet, LocalFeet, Offset;
-            public VisualElement PortraitBox, TerrainBand, RestIcons;
+            public VisualElement PortraitBox, RestIcons;
+            public GroundMark TerrainBand;
 #if UNITY_ASSERTIONS
             public Image UnitImage;
             public Vector2? FrameAnchor;
@@ -418,13 +502,7 @@ namespace RogueLikeGame.UI
 
             public void Refresh(bool preparation)
             {
-                if (TerrainBand != null)
-                {
-                    // Un sol dessiné reste visible sous l'ennemi ; il s'éclaire au survol.
-                    float rest = TerrainBand.Q(className: "terrainFloor") != null ? .8f : 0;
-                    float opacity = _hover || panel.focusController.focusedElement == this ? 1 : rest;
-                    if (TerrainBand.style.opacity.value != opacity) TerrainBand.style.opacity = opacity;
-                }
+                if (TerrainBand != null) TerrainBand.Focused = _hover || panel.focusController.focusedElement == this;
                 if (!preparation) return;
                 bool over = ClassListContains("hoverDrop") || ClassListContains("itemOver");
                 bool valid = ClassListContains("dropValid") || ClassListContains("itemValid");
@@ -522,7 +600,7 @@ namespace RogueLikeGame.UI
         {
             var tile = Add(camp, new RuneSlot(), "tile onboard " + (enemy ? "foe " : "") + classes);
             foreach (var cell in _terrain)
-                if ((cell.Side == CombatSide.Enemy) == enemy && cell.Row == row && cell.Column == column)
+                if (_preparingBoard && (cell.Side == CombatSide.Enemy) == enemy && cell.Row == row && cell.Column == column)
                 {
                     tile.Terrain = cell.Kind;
                     if (enemy && classes == "watch" && EnemyAt(row, column).Placement is UnitPlacement p)
@@ -562,15 +640,7 @@ namespace RogueLikeGame.UI
                         if (layer.userData is TerrainCell terrain && terrain.Side == CombatSide.Enemy &&
                             terrain.Row == row && terrain.Column == column)
                         {
-                            tile.TerrainBand = layer;
-                            layer.style.opacity = layer.Q(className: "terrainFloor") != null ? .8f : 0;
-                            var marker = _terrainIcons.Children().First(m => m.userData == layer);
-                            marker.style.display = DisplayStyle.None;
-                            var icon = Add(icons, new Image { image = marker.Q<Image>()?.image,
-                                pickingMode = PickingMode.Ignore }, "enemyTerrainIcon");
-                            icon.style.width = icon.style.height = size;
-                            icon.style.borderTopColor = icon.style.borderBottomColor =
-                                icon.style.borderLeftColor = icon.style.borderRightColor = TerrainStyle(tile.Terrain).color;
+                            tile.TerrainBand = (GroundMark)layer;
                             break;
                         }
                 }

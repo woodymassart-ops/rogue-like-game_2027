@@ -186,6 +186,7 @@ namespace RogueLikeGame.UI
             _audio.Update();
             PumpOnline();
             TickDecor();
+            AnimateGround();
             if (_replay != null && !_shooting && _relicOverlay == null) UpdateReplay();
             else if (_replay == null) _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();

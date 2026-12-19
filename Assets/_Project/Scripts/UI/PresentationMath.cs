@@ -4,6 +4,13 @@ namespace RogueLikeGame.UI
 {
     public static class PresentationMath
     {
+        // Rayon normalisé dans le plan du sol. Le contour du sprite s'efface avant le bord.
+        public static float GroundFade(float radius)
+        {
+            float t = Math.Clamp((1 - radius) / .42f, 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
         public static (float life, float shield, int step) HealthTrack(int health, int maximum, int shield, int width)
         {
             float capacity = Math.Max(1L, Math.Max(maximum, (long)health + shield));

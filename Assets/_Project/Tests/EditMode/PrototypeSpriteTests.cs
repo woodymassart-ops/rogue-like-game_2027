@@ -110,6 +110,7 @@ namespace RogueLikeGame.Tests.EditMode
                 string key = PrototypeGlyphs.TerrainIconPath(kind);
                 Assert.IsNotNull(key, kind.ToString());
                 CheckIcon(key, PrototypeGlyphs.TerrainIcon(kind), 64);
+                Assert.IsNotNull(PrototypeGlyphs.TerrainFloor(kind), kind.ToString());
             }
         }
 

@@ -354,7 +354,6 @@
 /* Bilan : gains en icônes, titre de fin de partie. */
 .gains { justify-content: center; }
 .gainText { margin: 0 20px 0 4px; padding: 0; }
-.terrainBand { border-width: 4px; border-radius: 20px; }
 .summary.ending { width: 720px; max-width: 96%; padding: 26px 36px; justify-content: flex-start; }
 .ending .scoreLine { justify-content: space-between; min-height: 28px; border-bottom-width: 1px; border-bottom-color: #514266; }
 .ending .scoreTip { color: #87e8ef; margin: 2px 0; }
@@ -755,8 +754,7 @@
 }
 .tile .unitMarks, .tile .dotWeapon, .tile .dotAdornment { opacity: 0; }
 .enemyRestIcons { position: absolute; bottom: 50%; }
-.enemyRestIcons .itemFrame, .enemyTerrainIcon { margin-bottom: 2px; border-width: 1px; }
-.enemyTerrainIcon { background-color: #18132a; border-radius: 6px; }
+.enemyRestIcons .itemFrame { margin-bottom: 2px; border-width: 1px; }
 .tile:hover .enemyRestIcons, .tile:focus .enemyRestIcons { opacity: 0; }
 .tile:hover .unitMarks, .tile:hover .dotWeapon, .tile:hover .dotAdornment,
 .tile:focus .unitMarks, .tile:focus .dotWeapon, .tile:focus .dotAdornment { opacity: 1; }

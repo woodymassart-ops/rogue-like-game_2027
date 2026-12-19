@@ -5,6 +5,15 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class PresentationMathTests
     {
+        [Test]
+        public void GroundMaskKeepsCenterAndFadesToTransparent()
+        {
+            Assert.AreEqual(1f, PresentationMath.GroundFade(.5f));
+            Assert.AreEqual(.5f, PresentationMath.GroundFade(.79f), .001f);
+            Assert.AreEqual(0f, PresentationMath.GroundFade(1f));
+            Assert.AreEqual(0f, PresentationMath.GroundFade(1.42f));
+        }
+
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(4)]
