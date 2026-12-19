@@ -26,7 +26,7 @@ namespace RogueLikeGame.UI
 
         private void StartShots()
         {
-            if (_shotFolder == null) return;
+            if (_shotFolder == null) { StartAutoplay(); return; }
             _traceBoot = true;
             _shooting = true;
             _options.ShowOrder = false;

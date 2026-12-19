@@ -38,6 +38,7 @@ namespace RogueLikeGame.UI
                 {
                     int count = availableCard ? RunEngine.ChoiceCount(n) : 0;
                     var panel = ui.VisitPage(art, card[0], "", count);
+                    if (ui._report != null) ui._autoVisitor = player;
                     var p = ui.State.Players[player];
                     var header = Box(panel,"row");
                     Text(header,"Voile  ","gold");
@@ -235,6 +236,7 @@ namespace RogueLikeGame.UI
                         ? ui._session.Run.Engine.MysteryWithAbsentPartner(ui.State, choices[0], mask, gifts, targets, donations)
                         : Command.Mystery(ui.State.Round,choices[0],choices[1],mask,gifts,targets,donations);
                     var result = ui._session.Run.Send(command);
+                    if (ui._report != null) ui.LogCommand(command, result);
                     if (!result.Success) { ui._audio.Play(Sound.ShopDenied); player = mask = 0; Render(result.Error); return; }
                     ui._audio.CommandSound(CommandKind.ResolveMystery);
                     Result();

@@ -199,6 +199,7 @@ namespace RogueLikeGame.UI
             bool cardsLayout = visit is Visit.Offering or Visit.Treasure or Visit.Merchant &&
                 choices >= 3 && !_mobile;
             var list = VisitPage(kind, title, story, choices, cardsLayout);
+            if (_report != null) _autoVisitor = seat;
             if (trade) _merchantPromptRound = State.Round;
             if (visit == Visit.Treasure) _relicPromptRound = State.Round;
             if (receipt.Length > 0) VisitLine(list, trade ? "Light" : "PlanTreasure", receipt);
@@ -318,6 +319,7 @@ namespace RogueLikeGame.UI
                         PlayerId = seat, Round = State.Round, Slot = slot } :
                         trade ? Command.BuyMerchantSlot(seat, State.Round, slot) : Command.ChooseLoot(seat, State.Round, slot);
                     var result = _session.Run.Send(command);
+                    if (_report != null) LogCommand(command, result);
                     if (result.Code == CommandError.Pending)
                     {
                         _session.Page.SetEnabled(false);

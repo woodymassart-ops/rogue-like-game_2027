@@ -47,8 +47,10 @@ namespace RogueLikeGame.UI
             _traceBoot = false;
             // Une perte de focus peut suspendre le Player dès la première trame,
             // avant le lancement différé de Shots. Le délai temps réel continue alors à courir.
-            _shotFolder = ShotFolder(Environment.GetCommandLineArgs());
-            if (_shotFolder != null) Application.runInBackground = true;
+            var args = Environment.GetCommandLineArgs();
+            _shotFolder = ShotFolder(args);
+            _autoCamp = _shotFolder == null && args.Contains("-autoplay") ? CampProfile.New() : null;
+            if (_shotFolder != null || _autoCamp != null) Application.runInBackground = true;
             StopWatchdog();
             Application.quitting -= StopWatchdog;
             _watchdog = new BootWatchdog();
@@ -367,7 +369,7 @@ namespace RogueLikeGame.UI
                     RunEngine.UpkeepUnits(State, Player), RivalTables.DuoUpkeep, RivalTables.ProtectedIncome), "detail"));
                 Tooltip(strip, true, false, () => Text(_tip, T("ui.hud.veil", State.Veil) + " · " +
                     T("ui.hud.lueurs", Player.Lueurs) + "\n" + T("ui.glossary"), "detail wrap"));
-                _forecastHelp = !_shooting && PlayerPrefs.GetInt(ForecastSeenKey) == 0;
+                _forecastHelp = _autoCamp == null && !_shooting && PlayerPrefs.GetInt(ForecastSeenKey) == 0;
             }
             else if (LowVeil)
             {
@@ -486,6 +488,7 @@ namespace RogueLikeGame.UI
             NoteFusionSources(command);
             if (command.Kind == CommandKind.Ready) RememberStock();
             var result = _session.Run.Send(command);
+            if (_report != null) LogCommand(command, result);
             if (result.Code == CommandError.Pending)
             {
                 if (command.Kind == CommandKind.Ready) _session.Page.SetEnabled(false);

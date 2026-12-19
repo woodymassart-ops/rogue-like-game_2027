@@ -80,7 +80,7 @@ namespace RogueLikeGame.UI
 
         private void CheckPreparationDiscovery()
         {
-            if (_shooting || State == null) return;
+            if (_autoCamp != null || _shooting || State == null) return;
             if (_lesson == Lesson.Off)
             {
                 if (Player.Rank > 1) PreparationHint("rank");
@@ -99,7 +99,7 @@ namespace RogueLikeGame.UI
 
         private void CheckCombatDiscovery()
         {
-            if (_shooting || _replay == null) return;
+            if (_autoCamp != null || _shooting || _replay == null) return;
             foreach (var topic in DiscoveryBanners.CombatTopics(_replay))
                 TriggerDiscovery(topic);
             if (_discoveryBanner == null && _discoveryQueue.Count > 0) ShowNextDiscoveryBanner();

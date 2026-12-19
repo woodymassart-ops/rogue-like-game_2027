@@ -17,6 +17,7 @@ namespace RogueLikeGame.UI
 
         private static CampProfile ReadCamp()
         {
+            if (_autoCamp != null) return _autoCamp;
             if (!PlayerPrefs.HasKey(CampKey)) return CampProfile.New();
             try
             {
@@ -31,6 +32,7 @@ namespace RogueLikeGame.UI
 
         private static bool WriteCamp(CampProfile profile)
         {
+            if (_autoCamp != null) { _autoCamp = profile; return true; }
             try
             {
                 PlayerPrefs.SetString(CampKey, JsonUtility.ToJson(profile));
@@ -182,7 +184,7 @@ namespace RogueLikeGame.UI
                 Text(panel, "Archives non versées · profil indisponible", "error");
                 return;
             }
-            if (!_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
+            if (_autoCamp == null && !_shooting && SoloRun.MatchesSave(PlayerPrefs.GetString(SaveKey), _session.Run.RunId)) ForgetSave();
             receiptLabel.text = UiText.T(paid ? "ui.end.balance" : "ui.end.paid",
                 paid ? profile.LastGain : score.Archives, profile.Archives);
 

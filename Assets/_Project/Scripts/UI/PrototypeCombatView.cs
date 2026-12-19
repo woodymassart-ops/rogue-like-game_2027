@@ -206,7 +206,7 @@ namespace RogueLikeGame.UI
             if (keys?.uKey.wasPressedThisFrame == true) RequestHold(_session.Run.Remote ? Me : 0);
             if (keys?.oKey.wasPressedThisFrame == true && _duo && !_session.Run.Remote) RequestHold(1);
             if (_peer?.Synchronizing == true) return;
-            if (TickCombat(Time.unscaledDeltaTime)) FinishReplay();
+            if (TickCombat(Time.unscaledDeltaTime) && (_report == null || _endCaptured)) FinishReplay();
         }
 
         private VisualElement _forecast;
@@ -812,6 +812,11 @@ namespace RogueLikeGame.UI
         private void FinishReplay()
         {
             if (_replay == null) return;
+            if (_report != null)
+            {
+                _autoNormal = _clock;
+                _combatSeconds = Time.realtimeSinceStartupAsDouble - _combatStart;
+            }
             _replay = null;
             int round = State.Round;
             int previousXp = State.HeroXp;
@@ -1089,7 +1094,7 @@ namespace RogueLikeGame.UI
                 bool skipped = false;
                 var encounter = ui.State.History.Rounds.Last();
                 if (encounter.Room == RoomKind.Combat && !ui._session.Run.LevelUp &&
-                    !ui.Player.RelicPending && !ui._shooting && !ui._reduced &&
+                    !ui.Player.RelicPending && _autoCamp == null && !ui._shooting && !ui._reduced &&
                     (ui._session.Run.Income > 0 || ui.State.HeroXp > previousXp))
                 {
                     const string key = "Seen.RoundReward";

@@ -41,7 +41,7 @@ namespace RogueLikeGame.UI
         private void LoadOptions(VisualElement root)
         {
             _optionsRoot = root;
-            if (_shotFolder == null)
+            if (_shotFolder == null && _autoCamp == null)
             {
                 _options = LocalOptions.Load(PlayerPrefs.GetInt);
                 for (int i = 0; i < _options.Volumes.Length; i++)
@@ -51,7 +51,7 @@ namespace RogueLikeGame.UI
                     PlayerPrefs.SetInt(TutorialKey, PlayerPrefs.GetInt("Manor.Peikko.Done"));
             }
             ResolveDisplay(_options);
-            if (_shotFolder == null && !Application.isMobilePlatform &&
+            if (_shotFolder == null && _autoCamp == null && !Application.isMobilePlatform &&
                 (CurrentSize != new Vector2Int(_options.Width, _options.Height) || Screen.fullScreenMode != Modes[_options.Mode]))
                 Screen.SetResolution(_options.Width, _options.Height, Modes[_options.Mode]);
             ApplyLocal();
