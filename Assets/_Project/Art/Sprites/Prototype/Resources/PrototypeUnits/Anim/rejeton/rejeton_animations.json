@@ -1,0 +1,289 @@
+{
+  "character": "rejeton",
+  "canvas": [
+    82,
+    57
+  ],
+  "anchor": [
+    28,
+    55
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/rejeton_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "rejeton_idle_sheet.png",
+      "frameSize": [
+        82,
+        57
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            14,
+            54,
+            55
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            12,
+            55,
+            55
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            10,
+            56,
+            55
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            14,
+            54,
+            55
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "rejeton_attack_sheet.png",
+      "frameSize": [
+        82,
+        57
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            11,
+            46,
+            52
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            11,
+            51,
+            52
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            11,
+            80,
+            52
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            10,
+            58,
+            52
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            9,
+            55,
+            52
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "rejeton_hit_sheet.png",
+      "frameSize": [
+        82,
+        57
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            4,
+            56,
+            50
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            10,
+            49,
+            50
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "rejeton_death_sheet.png",
+      "frameSize": [
+        82,
+        57
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            9,
+            49,
+            51
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            15,
+            55,
+            51
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            22,
+            66,
+            51
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            19,
+            47,
+            49
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "rejeton_ultimate_sheet.png",
+      "frameSize": [
+        82,
+        57
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            7,
+            54,
+            49
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            3,
+            64,
+            49
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            3,
+            79,
+            49
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            1,
+            69,
+            50
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,289 @@
+{
+  "character": "objet-anime",
+  "canvas": [
+    73,
+    54
+  ],
+  "anchor": [
+    26,
+    52
+  ],
+  "pixelsPerUnit": 1,
+  "facing": "right",
+  "master": "Assets/_Project/Art/Sprites/Prototype/Resources/PrototypeUnits/objet-anime_0.png",
+  "animations": {
+    "idle": {
+      "sheet": "objet-anime_idle_sheet.png",
+      "frameSize": [
+        73,
+        54
+      ],
+      "frameCount": 4,
+      "loop": true,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "idle_0",
+          "ms": 260,
+          "bbox": [
+            2,
+            14,
+            50,
+            52
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "idle_1",
+          "ms": 240,
+          "bbox": [
+            2,
+            21,
+            52,
+            52
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "idle_2",
+          "ms": 260,
+          "bbox": [
+            2,
+            24,
+            56,
+            52
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "idle_3",
+          "ms": 240,
+          "bbox": [
+            2,
+            14,
+            52,
+            52
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "sheet": "objet-anime_attack_sheet.png",
+      "frameSize": [
+        73,
+        54
+      ],
+      "frameCount": 5,
+      "loop": false,
+      "events": {
+        "release": 220
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "attack_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            27,
+            51,
+            53
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "attack_1",
+          "ms": 100,
+          "bbox": [
+            2,
+            11,
+            50,
+            45
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "attack_2",
+          "ms": 90,
+          "bbox": [
+            2,
+            16,
+            59,
+            50
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "attack_3",
+          "ms": 150,
+          "bbox": [
+            2,
+            28,
+            55,
+            54
+          ]
+        },
+        {
+          "index": 4,
+          "pose": "attack_4",
+          "ms": 160,
+          "bbox": [
+            2,
+            19,
+            51,
+            54
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "sheet": "objet-anime_hit_sheet.png",
+      "frameSize": [
+        73,
+        54
+      ],
+      "frameCount": 2,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "hit_0",
+          "ms": 90,
+          "bbox": [
+            2,
+            10,
+            50,
+            49
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "hit_1",
+          "ms": 150,
+          "bbox": [
+            2,
+            6,
+            54,
+            51
+          ]
+        }
+      ]
+    },
+    "death": {
+      "sheet": "objet-anime_death_sheet.png",
+      "frameSize": [
+        73,
+        54
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {},
+      "frames": [
+        {
+          "index": 0,
+          "pose": "death_0",
+          "ms": 120,
+          "bbox": [
+            2,
+            8,
+            52,
+            47
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "death_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            2,
+            52,
+            48
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "death_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            5,
+            59,
+            48
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "death_3",
+          "ms": 700,
+          "bbox": [
+            2,
+            23,
+            67,
+            48
+          ]
+        }
+      ]
+    },
+    "ultimate": {
+      "sheet": "objet-anime_ultimate_sheet.png",
+      "frameSize": [
+        73,
+        54
+      ],
+      "frameCount": 4,
+      "loop": false,
+      "events": {
+        "burst": 460
+      },
+      "frames": [
+        {
+          "index": 0,
+          "pose": "ultimate_0",
+          "ms": 160,
+          "bbox": [
+            2,
+            8,
+            49,
+            42
+          ]
+        },
+        {
+          "index": 1,
+          "pose": "ultimate_1",
+          "ms": 140,
+          "bbox": [
+            2,
+            1,
+            59,
+            44
+          ]
+        },
+        {
+          "index": 2,
+          "pose": "ultimate_2",
+          "ms": 160,
+          "bbox": [
+            2,
+            1,
+            66,
+            43
+          ]
+        },
+        {
+          "index": 3,
+          "pose": "ultimate_3",
+          "ms": 280,
+          "bbox": [
+            2,
+            9,
+            71,
+            43
+          ]
+        }
+      ]
+    }
+  }
+}
