@@ -848,7 +848,6 @@ Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. C
 > #203 · Claude · relu · Fait (1.21.0) — Animations de combat, paquet 3 (lot 5) : rejeton, objet animé, esprit des marées.
 
 ## Plan issu du rapport QA d'Antigravity sur la 1.20 (docs/QA/qa-antigravity-1.20.md), validé par Woody le 19/12
-> #204 · Codex · À faire — Déplacements fluides (trajectoire continue, marche procédurale, idle désynchronisé) + arène projetée dans le sol de chaque salle (rangée du haut hors des murs, colonne gauche hors du candélabre) + QA P3 plaques éjectées / traits parasites + P4 chiffres ancrés sur la tête, « Bloc » lisible + P7 ruban d'altérations du boss, badge N1, libellé « Charge avant l'action » retiré.
 > #205 · Codex · À faire — Impacts : écrasement/étirement à l'impact gradué par palier (crit plus fort), chiffres flottants vivants (crit doré, soin vert, bouclier, DoT, anti-empilement), traînée de dégâts nerveuse et micro-retours sur les plaques (bouclier cassé, mana pleine), ombres douces au sol sous chaque unité (QA game feel 3, 4, 5, 9).
 > #206 · Codex · À faire — Mise en scène : vrais effets de compétences à la place des traits/bulles grises (Painter2D), Ultime non bloquante (aura au sol, vignette légère, plus de gros bandeau noir), morts et passage en phase 2 des boss spectaculaires, retours de terrain conquis / poussées / passifs (QA game feel 2, 6, 7, 8).
 > #207 · Claude · À faire — Cycles de marche dessinés pour les ~20 mêlées les plus vues (auron, fab, thierry, brok, haraald, invite, tavernier, kobold, tronc, elena, guerrier, slime, goule…) (QA game feel 1).
@@ -858,3 +857,11 @@ Quatre autoshots complets hors écran sur copie du lecteur Windows, sorties 0. C
 > #211 · Woody · En attente — Harmonisation du style visuel (deux écoles : pixel fin sombre des épiques/légendaires JDR vs chibi à gros contours des recrues ; proportions des 7 héros ; pièces d'échecs hors style). Décision artistique de Woody avant tout travail (QA art priorités 1 et 3).
 > #212 · Codex · À faire — Mode « joueur automatique » : une IA simple joue des expéditions complètes (boutique, placement, combats, événements, boss) avec journal détaillé et captures à chaque manche ; Antigravity analyse chaque livraison, plusieurs parties par version, et propose de nouvelles tâches (boucle QA itérative demandée par Woody).
 > #213 · Codex (balance-designer) · À faire — Étudier les points de design et d'équilibrage soulevés en section 4 du rapport QA 1.20 et proposer des corrections chiffrées.
+
+> #204 · Codex · relu par Claude · Fait (1.22.0)
+>
+> 19/12 · codex/204-fluidite · Scripts/UI et Tests/EditMode. Projection des trois salles en préparation et combat, horizon remonté et premier plan élargi pour dégager les chandeliers. Trajectoires lissées par distance, marche procédurale (aucune planche walk présente), évitement, miroir et respiration. QA P2/P3/P4/P7. Simulation, données, réseau et équilibrage inchangés.
+>
+> 871/871 EditMode hors éditeur sur les données du projet. Lecteur Windows local hors écran, UI recompilée avec assertions. Quatre parcours complets, sorties 0. Builds/verify204/validated1280 et validated1920, puis variantes -mobileHud. Captures 204-arene-haut et 204-marche-1 à 4. Pieds contrôlés dans les six configurations. Thierry à 1× sur 0,5 s à 60 i/s, aucun palier, maximum 3,34/5,00 px sur PC et 3,83/5,75 px avec HUD mobile. À apprécier en jeu sur appareil réel, notamment les croisements en duo et la retenue en ligne.
+> #214 · Codex · À faire — Cases de terrain intégrées au sol de l arène (marques peintes en perspective, bords adoucis, animation discrète, plus d icône carrée en combat). Demande de Woody 19/12.
+> #215 · Woody · En attente — Repenser les arrière-plans des salles pour l arène hexagonale (sol dégagé et lisible, perspective cohérente) : décision artistique de Woody avant production.

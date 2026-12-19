@@ -20,7 +20,11 @@ namespace RogueLikeGame.UI
             public bool Mini, Boss, ShowHp;
             public Vector2 Home, Pos, Goal;
             public bool Melee, Walking, Flash;
-            public float HitAge = 10, DeathAge = 10, Force, NextFlash, StepTime;
+            public float HitAge = 10, DeathAge = 10, Force, NextFlash, Stride, Turn = 1;
+            public readonly List<Vector2> Path = new();
+            public int Segment, PlannedUntil = -1;
+            public float Elapsed, Duration, Length, Travel;
+            public Vector2 Sidestep, Heading;
             public Strike Attack;
             public (int hp, int max, int shield, int mana, int revision, string status, bool dead) Hud;
             public CombatActor Opponent;
@@ -76,6 +80,12 @@ namespace RogueLikeGame.UI
             _strikes.RemoveAll(s => s.EventIndex >= _previewCursor);
             foreach (var actor in _living)
                 if (actor.Attack?.EventIndex >= _previewCursor) actor.Attack = null;
+            foreach (var a in _living)
+            {
+                a.PlannedUntil = -1;
+                a.Path.Clear();
+                a.Goal = a.Pos;
+            }
             SyncDestinations();
         }
 
@@ -169,6 +179,15 @@ namespace RogueLikeGame.UI
             }
             else _ending += step;
             MoveActors(step);
+            float force = _options.Shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * _shakeForce : 0;
+            _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
+                Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
+            return _ending >= PresentationMath.Settle + PresentationMath.Return;
+        }
+
+        // Les chiffres utilisent la silhouette de la pose qui vient d'être dessinée.
+        private void PlaceImpacts()
+        {
             for (int i = _pops.Count - 1; i >= 0; i--)
             {
                 var pop = _pops[i];
@@ -176,10 +195,6 @@ namespace RogueLikeGame.UI
                 if (_age < .8f) pop.draw();
                 else { pop.root.RemoveFromHierarchy(); _pops.RemoveAt(i); }
             }
-            float force = _options.Shake && !_reduced ? Mathf.Pow(Mathf.Max(0, 1 - _elapsed * 4), 2) * _shakeForce : 0;
-            _stage.style.translate = new Translate(Mathf.Round(force * Mathf.Sin(_elapsed * 91)),
-                Mathf.Round(force * Mathf.Sin(_elapsed * 127)), 0);
-            return _ending >= PresentationMath.Settle + PresentationMath.Return;
         }
 
         private void SyncActors()
@@ -272,9 +287,81 @@ namespace RogueLikeGame.UI
         {
             foreach (var actor in _living)
             {
-                actor.Goal = HexFeet(actor.Piece.Hex);
+                var goal = HexFeet(actor.Piece.Hex);
+                if (goal != actor.Goal && actor.Pos != goal &&
+                    (actor.Path.Count == 0 || actor.PlannedUntil < _replay.Cursor && actor.Path[actor.Path.Count - 1] != goal))
+                    PlanWalk(actor, goal);
+                actor.Goal = goal;
                 var target = _replay.TargetFor(actor.Piece);
                 actor.Target = target != null && _actors.TryGetValue(target.Id, out var other) ? other : null;
+            }
+        }
+
+        // Lire uniquement les déplacements jusqu’à la prochaine action de cet acteur.
+        // La polyligne échantillonnée donne une abscisse curviligne en pixels.
+        private readonly List<Vector2> _waypoints = new();
+
+        private void PlanWalk(CombatActor a, Vector2 goal)
+        {
+            a.PlannedUntil = -1;
+            _waypoints.Clear();
+            _waypoints.Add(a.Pos);
+            _waypoints.Add(goal);
+            var events = _session.Run.Combat.Events;
+            double end = _playTime;
+            for (int i = _replay.Cursor; i < events.Count; i++)
+            {
+                var e = events[i];
+                if (e.Type == CombatEventType.PositionChanged && e.Target == a.Piece.Id) break;
+                if (e.Actor != a.Piece.Id) continue;
+                if (e.Type == CombatEventType.SkillUsed) break;
+                if (e.Type != CombatEventType.UnitMoved) continue;
+                _waypoints.Add(HexFeet(e.Hex));
+                a.PlannedUntil = i + 1;
+                end = _replay.Deadline(i);
+            }
+            var path = a.Path;
+            path.Clear();
+            path.Add(a.Pos);
+            a.Length = a.Travel = a.Elapsed = 0;
+            a.Segment = 1;
+            for (int i = 1; i < _waypoints.Count; i++)
+            {
+                var p = _waypoints[i - 1];
+                var q = _waypoints[i];
+                var u = (q - _waypoints[Mathf.Max(0, i - 2)]) * .5f;
+                var v = (_waypoints[Mathf.Min(i + 1, _waypoints.Count - 1)] - p) * .5f;
+                for (int j = 1; j <= 16; j++)
+                {
+                    float t = j / 16f;
+                    var point = Vector2.Lerp(p, q, t * t * (3 - 2 * t)) + t * (1 - t) * ((1 - t) * u - t * v);
+                    a.Length += Vector2.Distance(path[path.Count - 1], point);
+                    path.Add(point);
+                }
+            }
+            a.Duration = Mathf.Max(a.Length / 230 + PresentationMath.WalkRamp, (float)(end - _playTime) + .46f);
+        }
+
+        private static void AdvanceWalk(CombatActor a, float step)
+        {
+            if (a.Segment >= a.Path.Count) return;
+            a.Elapsed = Mathf.Min(a.Duration, a.Elapsed + step);
+            float left = a.Duration - a.Elapsed;
+            float target = a.Length * PresentationMath.WalkProgress(a.Elapsed, a.Duration);
+            float remaining = target - a.Travel;
+            a.Travel = target;
+            while (a.Segment < a.Path.Count)
+            {
+                var next = a.Path[a.Segment];
+                float length = Vector2.Distance(a.Pos, next);
+                if (remaining < length && left > 0)
+                {
+                    a.Pos = Vector2.MoveTowards(a.Pos, next, remaining);
+                    break;
+                }
+                a.Pos = next;
+                remaining -= length;
+                a.Segment++;
             }
         }
 
@@ -296,22 +383,46 @@ namespace RogueLikeGame.UI
                 var facing = strike?.Contact ?? a.Target;
                 a.Opponent = !returning && a.Melee && facing != null && (!facing.Piece.Dead || a.Connecting) &&
                     a.Piece.Hex.Distance(facing.Piece.Hex) == 1 ? facing : null;
-                if (facing != null) a.Direction = Mathf.Sign(facing.Goal.x - a.Goal.x);
-                a.Approach = a.Connecting && a.Opponent != null ? 1 :
-                    Mathf.MoveTowards(a.Approach, a.Opponent == null ? 0 : 1, step / .24f);
-                Vector2 goal = returning ? a.Home : _ending >= 0 ? a.Pos : a.Goal;
-                float distance = Vector2.Distance(a.Pos, goal);
-                float left = returning ? PresentationMath.Return + PresentationMath.Settle - _ending :
-                    _clock < PresentationMath.Opening ? PresentationMath.Opening - _clock : .32f;
-                float speed = distance / Mathf.Max(step, left + step);
-                if (!returning) speed = HexWidth / .24f;
-                a.Walking = distance > 1;
-                a.Pos = Vector2.MoveTowards(a.Pos, goal, step * speed);
-                if (a.Walking && !_reduced && a.StepTime <= _clock)
+                var previous = a.Pos;
+                if (returning)
                 {
-                    _footDust.Add((a.Pos, _clock, Mathf.Sign(goal.x - a.Pos.x)));
-                    a.StepTime = _clock + .19f;
+                    float left = PresentationMath.Return + PresentationMath.Settle - _ending;
+                    a.Pos = Vector2.Lerp(a.Pos, a.Home, step / Mathf.Max(step, left + step));
                 }
+                else if (_ending < 0) AdvanceWalk(a, step);
+                var motion = a.Pos - previous;
+                a.Walking = motion.sqrMagnitude > .00001f;
+                a.Heading = motion.normalized;
+                float look = facing == null ? a.Direction : facing.Goal.x - a.Goal.x;
+                if (a.Walking && !returning && a.Segment < a.Path.Count)
+                    look = a.Path[Mathf.Min(a.Path.Count - 1, a.Segment + 2)].x - a.Pos.x;
+                else if (returning) look = motion.x;
+                if (Mathf.Abs(look) > .01f && Mathf.Sign(look) != a.Direction)
+                {
+                    a.Turn = Mathf.MoveTowards(a.Turn, .45f, step * 9);
+                    if (a.Turn <= .45f) a.Direction = Mathf.Sign(look);
+                }
+                else a.Turn = Mathf.MoveTowards(a.Turn, 1, step * 9);
+                bool close = a.Opponent != null && Vector2.Distance(a.Pos, a.Goal) < 44;
+                a.Approach = a.Connecting && a.Opponent != null ? 1 :
+                    Mathf.MoveTowards(a.Approach, close ? 1 : 0, step / .24f);
+                float stride = a.Stride;
+                a.Stride += motion.magnitude / (_duo ? 32 : 40);
+                if (!_reduced && (int)a.Stride > (int)stride)
+                    _footDust.Add((a.Pos + a.Sidestep, _clock, a.Direction));
+            }
+            foreach (var a in _living)
+            {
+                Vector2 dodge = default;
+                if (a.Walking && !returning && a.Approach == 0)
+                    foreach (var b in _living)
+                    {
+                        if (a == b || b == a.Opponent || Vector2.Dot(a.Heading, b.Heading) > .6f) continue;
+                        var delta = b.Pos - a.Pos;
+                        float weight = Mathf.Clamp01(1 - delta.magnitude / 82);
+                        dodge += new Vector2(-a.Heading.y, a.Heading.x) * (22 * weight);
+                    }
+                a.Sidestep = Vector2.MoveTowards(a.Sidestep, Vector2.ClampMagnitude(dodge, 22), step * 64);
             }
             for (int i = _footDust.Count - 1; i >= 0; i--)
                 if (_clock - _footDust[i].born > .26f) _footDust.RemoveAt(i);
@@ -333,7 +444,7 @@ namespace RogueLikeGame.UI
                 float charge = a.Piece.Active("ui.status.stunned", _replay.Time) ? 0 : _replay.ActionCharge(a.Piece.Id, _instant);
                 a.Charge.style.width = Length.Percent(100 * charge);
                 var lunge = a.Opponent == null && a.Attack?.Contact == null ? StrikeOffset(a.Attack, a.Attack?.Age ?? 0) : default;
-                a.Foot = a.Pos + lunge + a.Push * PresentationMath.Knockback(a.HitAge, a.Force, _reduced);
+                a.Foot = a.Pos + a.Sidestep + lunge + a.Push * PresentationMath.Knockback(a.HitAge, a.Force, _reduced);
                 bool marked = false;
                 foreach (var s in _strikes)
                     if (s.Age >= 0 && s.Age < s.Wind && s.Slot is SkillSlot.Ultimate or SkillSlot.Periodic &&
@@ -417,8 +528,13 @@ namespace RogueLikeGame.UI
             foreach (var a in _living)
             {
                 var foot = a.Foot + (a.Opponent == null ? a.Shift * a.Approach : a.Shift);
-                foot.x = Mathf.Clamp(foot.x, 8 - a.Shape.xMin, 1272 - a.Shape.xMax);
-                foot.y = Mathf.Clamp(foot.y, 100 - a.Shape.yMin, 650 - a.Shape.yMax);
+                // Garder aussi les grandes poses et la plaque sous la plinthe.
+                float scale = _stage.style.scale.value.value.x;
+                float clearance = a.Boss ? 0 : (a.Plate.height + 24) / scale;
+                float wall = _mobile ? 116 : 82;
+                foot.y = Mathf.Clamp(foot.y, Mathf.Max(BackEdge, wall - a.Shape.yMin + clearance), FrontEdge);
+                float half = FloorHalf(foot.y);
+                foot.x = Mathf.Clamp(foot.x, 640 - half, 640 + half);
                 var offset = foot - a.Home;
                 depthChanged |= a.Root.Offset.y != offset.y;
                 a.Root.Offset = offset;

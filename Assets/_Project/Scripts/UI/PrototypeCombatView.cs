@@ -189,7 +189,11 @@ namespace RogueLikeGame.UI
             if (_replay != null && !_shooting && _relicOverlay == null) UpdateReplay();
             else if (_replay == null) _portraitTime = Time.unscaledTime;
             for (int i = 0; i < _portraitTicks.Count; i++) _portraitTicks[i]();
-            if (_continuous) PlaceMelee();
+            if (_continuous)
+            {
+                PlaceMelee();
+                PlaceImpacts();
+            }
             if (_replay != null && _platesLayer?.panel != null) PlacePlates();
             UpdateUnitBubble();
         }
@@ -212,7 +216,7 @@ namespace RogueLikeGame.UI
             _forecast = Box(_session.Page, "row forecast");
             _forecast.EnableInClassList("planning", preparing);
             if (preparing) _orderToggle = Click(_forecast, OrderCaption(), ToggleOrder, "orderToggle");
-            else Text(_forecast, "Charge avant l’action", "hint");
+            else _forecast.style.display = DisplayStyle.None;
         }
 
         private string OrderCaption() => _options.ShowOrder ? "− Ordre" : "+ Ordre";
@@ -720,6 +724,8 @@ namespace RogueLikeGame.UI
         {
             var idle = Frames(p.Unit.Id)[0];
             int height = idle == null ? 64 : Head(idle.texture) - Feet(idle.texture);
+            // Le replay remet ShieldDelta à zéro dès le groupe suivant.
+            float shieldSpace = p.ShieldDelta != 0 ? 26 : 0;
             void Pop(string value, string kind, int offset, bool awakening = false)
             {
                 bool critical = kind == "damage" && p.Critical;
@@ -733,12 +739,12 @@ namespace RogueLikeGame.UI
                     number.style.left = number.style.right = -80;
                 }
                 if (offset == 0 && p.Tick.HasValue) number.style.color = EffectColor(p.Tick.Value);
-                // Décaler les nombres sur le flanc extérieur pour dégager la tête du voisin.
-                if (_continuous)
+                if (kind == "ward" && !awakening)
                 {
-                    float sign = p.Side == CombatSide.Enemy ? 1 : -1;
-                    number.style.translate = new Translate(sign * (_duo ? 44 : 84), 0);
-                    if (kind == "ward") number.style.fontSize = 19;
+                    number.style.fontSize = 23;
+                    number.style.color = (Color)new Color32(163, 232, 255, 255);
+                    number.style.left = number.style.right = -42;
+                    number.style.unityTextOutlineWidth = 3;
                 }
                 number.pickingMode = PickingMode.Ignore;
                 _animate += () =>
@@ -746,6 +752,12 @@ namespace RogueLikeGame.UI
                     float t = Mathf.Clamp01(_age / .4f);
                     float feet = anchor.y;
                     float top = feet - height * BoardScale / _pixels - 40;
+                    if (_actors.TryGetValue(p.Id, out var owner) && owner.Shape.height > 0)
+                    {
+                        float plate = owner.Boss ? 0 : owner.Plate.height / _stage.style.scale.value.value.x;
+                        top = feet + owner.Shape.yMin - plate - 46 - shieldSpace;
+                        number.style.translate = new Translate(owner.Shape.center.x, 0);
+                    }
                     number.style.top = offset + top - (critical ? 10 : 0) - (_reduced ? 0 : 18 * Mathf.Sin(t * 2.4f));
                     if (critical && !_reduced)
                     {

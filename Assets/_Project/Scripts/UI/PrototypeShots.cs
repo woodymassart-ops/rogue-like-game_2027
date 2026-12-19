@@ -2129,9 +2129,34 @@ namespace RogueLikeGame.UI
             }
         }
 
+        private void CheckFloor()
+        {
+            void Check(Vector2 foot)
+            {
+                if (!(foot.y >= BackEdge - 1 && foot.y <= FrontEdge + 1 &&
+                    Mathf.Abs(foot.x - 640) <= FloorHalf(foot.y) + 1))
+                    throw new InvalidOperationException($"Pieds hors sol · {_scene} duo={_duo} · {foot}");
+            }
+            for (int row = 0; row < (_duo ? 6 : 5); row++)
+            for (int col = 0; col < (_duo ? 8 : 6); col++)
+                Check(HexFeet(HexCoord.At(col, row)));
+            if (_preparingBoard)
+            {
+                foreach (var tile in _stage.Query<RuneSlot>().ToList()) Check(tile.BoardFeet);
+                return;
+            }
+            foreach (var actor in _living)
+            {
+                Check(actor.Root.BoardFeet + actor.Root.Offset);
+                if (!actor.Boss && Vector2.Distance(actor.Head, new Vector2(actor.Plate.center.x, actor.Plate.yMax)) > 32)
+                    throw new InvalidOperationException($"Plaque éloignée · {actor.Piece.Unit.Id}");
+            }
+        }
+
         private IEnumerator PlateShots(Func<string, IEnumerator> capture)
         {
             foreach (int players in new[] { 1, 2 })
+            foreach (int round in new[] { 1, 8, 15 })
             {
                 CreateRun(ReferenceSeed, players);
                 var engine = Data.PrototypeManor.CreateEngine(_database, 22, hero: 0, partner: players == 2 ? 1 : null);
@@ -2139,6 +2164,8 @@ namespace RogueLikeGame.UI
                 _session.Run = new SoloRun(engine, ReferenceSeed, _ => Enumerable.Range(0, 10).Select(i =>
                     new RunEnemy(new UnitPlacement(DataFor(ids[i % 5]).ToDefinition(), CombatSide.Enemy,
                         players == 1 && i >= 5 ? BoardRow.Back : BoardRow.Front, i % (5 * players)), 1)), players);
+                State.Round = round;
+                State.Route = new string('0', round);
                 _lesson = Lesson.Off;
                 for (int seat = 0; seat < players; seat++)
                 {
@@ -2151,13 +2178,20 @@ namespace RogueLikeGame.UI
                         player.Units.Add(new RunUnit { Id = ids[i % 5], Row = i >= 5 ? BoardRow.Back : BoardRow.Front,
                             Column = seat * 5 + i % 5, InstanceId = State.NextUnitId++ });
                 }
-                Prepare();
+                PrepareAt(CurrentScene);
+                CheckFloor();
                 if (players == 2) _session.Run.Send(Command.Ready(0, State.Round));
                 _livingShot = true;
                 Send(Command.Ready(players - 1, State.Round));
                 _livingShot = false;
                 if (_living.Count != 20) throw new InvalidOperationException($"10v10 incomplet · {_living.Count}");
                 yield return null;
+                yield return new WaitForEndOfFrame();
+                if (_scene != CurrentScene || _duo != (players == 2))
+                    throw new InvalidOperationException("Salle ou format incorrect");
+                CheckFloor();
+                yield return capture($"204-arene-haut-{_scene}-{players}");
+                if (round != 1) { Title(); continue; }
                 yield return capture(players == 1 ? "200-plaques-solo" : "200-plaques-duo");
                 if (players == 1)
                 {
@@ -2180,6 +2214,7 @@ namespace RogueLikeGame.UI
                     if (i % 15 != 0) continue;
                     yield return null;
                     yield return new WaitForEndOfFrame();
+                    CheckFloor();
                     CheckZones(_living.Select(a => a.Gauge).ToArray());
                 }
                 Title();
@@ -2282,6 +2317,11 @@ namespace RogueLikeGame.UI
             _livingShot = false;
             SetPlaybackSpeed(1);
             yield return capture("195-solo-repos");
+            yield return capture("204-arene-haut");
+            CombatActor walker = null;
+            Vector2 previous = default;
+            int samples = 0, still = 0, longest = 0;
+            float peak = 0;
             bool shot = false, advance = false, contact = false, returning = false, surround = false;
             float elapsed = 0, next = 0;
             int frame = 0, tick = 0;
@@ -2289,6 +2329,24 @@ namespace RogueLikeGame.UI
             while (!TickCombat(1f / 60))
             {
                 elapsed += 1f / 60;
+                if (walker == null)
+                    walker = _living.FirstOrDefault(a => a.Walking && a.Duration - a.Elapsed > .51f);
+                if (walker != null && samples <= 30)
+                {
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    CheckFloor();
+                    var foot = walker.Home + walker.Root.Offset;
+                    float delta = Vector2.Distance(previous, foot) * _stage.style.scale.value.value.x * _pixels;
+                    still = delta < .01f ? still + 1 : 0;
+                    if (samples > 0 && (delta > 6 || still > 2))
+                        throw new InvalidOperationException($"Marche {walker.Piece.Unit.Id} · image {samples} · {delta:F2} px · arrêt {still}");
+                    if (samples > 0) peak = Mathf.Max(peak, delta);
+                    longest = Mathf.Max(longest, still);
+                    previous = foot;
+                    if (samples % 10 == 0) yield return capture($"204-marche-{samples / 10 + 1}");
+                    samples++;
+                }
                 if (++tick % 6 == 0)
                 {
                     yield return null;
@@ -2336,6 +2394,9 @@ namespace RogueLikeGame.UI
                 }
             }
             yield return null;
+            if (samples != 31) throw new InvalidOperationException("Marche de 0,5 s absente");
+            File.WriteAllText(Path.Combine(_shotFolder, "204-marche.txt"),
+                $"{walker.Piece.Unit.Id} · 30 intervalles à 60 i/s · maximum {peak:F2} px · arrêt maximal {longest} images");
             if (!surround || !shot || !advance || !contact || !returning || elapsed < .7f * _previousSeconds || elapsed > 1.15f * _previousSeconds ||
                 _living.Any(a => a.Root.Offset.magnitude > 1))
                 throw new InvalidOperationException($"Combat vivant · avance {advance}, contact {contact}, retour {returning}, {elapsed}/{_previousSeconds}");

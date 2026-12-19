@@ -119,6 +119,19 @@ namespace RogueLikeGame.UI
             return Math.Max(.01, (seconds - fixedTime) / Math.Max(1, end));
         }
 
+        // Intégrale d'une vitesse constante entre deux rampes linéaires.
+        public const float WalkRamp = .10f;
+        public static float WalkProgress(float elapsed, float duration)
+        {
+            if (elapsed >= duration) return 1;
+            if (elapsed <= 0) return 0;
+            float ramp = Math.Min(WalkRamp, duration / 2);
+            float left = duration - elapsed;
+            float distance = elapsed < ramp ? elapsed * elapsed / (2 * ramp) :
+                left < ramp ? duration - ramp - left * left / (2 * ramp) : elapsed - ramp / 2;
+            return distance / (duration - ramp);
+        }
+
         public static float WalkLift(float time, bool reduced) =>
             reduced ? 0 : 4 * (float)Math.Abs(Math.Sin(time * 16));
 

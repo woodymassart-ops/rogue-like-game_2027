@@ -5,6 +5,26 @@ namespace RogueLikeGame.Tests.EditMode
 {
     public class PresentationMathTests
     {
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(4)]
+        public void WalkRampsOnlyAtTheEnds(int speed)
+        {
+            const float length = 460, duration = 2.1f;
+            float previous = 0;
+            for (int i = 1; i * speed <= 126; i++)
+            {
+                float t = i * speed / 60f;
+                float position = length * PresentationMath.WalkProgress(t, duration);
+                Assert.That(position, Is.GreaterThan(previous));
+                Assert.That((position - previous) * 1.5f / speed, Is.LessThan(6f));
+                if (t >= .18f && t <= 2)
+                    Assert.AreEqual(230 * speed / 60f, position - previous, .001f);
+                previous = position;
+            }
+            Assert.AreEqual(1, PresentationMath.WalkProgress(duration, duration));
+        }
+
         [TestCase(50, 100, 25, 50, 25, 25)]
         [TestCase(75, 100, 50, 60, 40, 25)]
         [TestCase(250, 250, 0, 100, 0, 25)]

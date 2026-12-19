@@ -57,8 +57,11 @@ namespace RogueLikeGame.UI
             _platesLayer.generateVisualContent += ctx =>
             {
                 foreach (var actor in _living)
-                    if (!actor.Boss && Vector2.Distance(actor.Head, new Vector2(actor.Plate.center.x, actor.Plate.yMax)) > 6)
-                        Segment(ctx.painter2D, actor.Head, new Vector2(actor.Plate.center.x, actor.Plate.yMax), 1, PlateGold);
+                {
+                    float gap = actor.Head.y - actor.Plate.yMax;
+                    if (!actor.Boss && gap > 6 && Mathf.Abs(actor.Head.x - actor.Plate.center.x) <= actor.Plate.width / 2)
+                        Segment(ctx.painter2D, actor.Head, actor.Head - Vector2.up * Mathf.Min(24, gap), 1, PlateGold);
+                }
             };
             int width = _mobile ? 256 : 416;
             _bossHud = Strip(_session.Page, 0, _mobile ? 44 : 68, width, _mobile ? 38 : 52, Color.clear);
@@ -113,8 +116,8 @@ namespace RogueLikeGame.UI
             while (info.IsSummon && info.SummonerId >= 0) info = _session.Run.Combat.Units[info.SummonerId];
             bool second = _duo && info.StartColumn >= Gameplay.Run.RunEngine.ColumnsPerPlayer;
             Color32 camp = enemy ? new(255, 77, 109, 255) : second ? new(255, 140, 66, 255) : new(61, 220, 220, 255);
-            int w = boss ? _mobile ? 256 : 416 : mini ? 40 : _mobile ? 68 : 74;
-            int h = boss ? _mobile ? 38 : 52 : mini ? 8 : _mobile ? 21 : 19;
+            int w = boss ? _mobile ? 256 : 416 : mini ? 40 : _mobile && _duo ? 46 : _mobile ? 50 : 74;
+            int h = boss ? _mobile ? 38 : 52 : mini ? 8 : _mobile && _duo ? 17 : _mobile ? 21 : 19;
             if (actor.Gauge == null)
             {
                 var root = actor.Gauge = Strip(boss ? _bossHud : _platesLayer, 0, 0, w, h, Color.clear,
@@ -172,6 +175,7 @@ namespace RogueLikeGame.UI
                 badge.generateVisualContent += ctx =>
                 {
                     var pen = ctx.painter2D;
+                    if (hero && h < 19) return;
                     if (enemy) Triangle(pen, new(5, 1), new(1, 7), new(9, 7), camp);
                     else if (!second) Disc(pen, new(5, 4), 3, camp);
                     else Diamond(pen, 5, 4, camp);
@@ -197,9 +201,15 @@ namespace RogueLikeGame.UI
                             pen.Fill();
                         }
                 };
-                if (hero) PlateText(badge, "N" + State.HeroLevel, 0, h - 14, 18, 13).style.color = (Color)metal;
+                if (hero)
+                {
+                    var level = PlateText(badge, "N" + State.HeroLevel, -1, h - 15, 20, 15, 14);
+                    level.style.color = (Color)PlateGold;
+                    level.style.unityTextOutlineWidth = 1;
+                    level.style.unityTextOutlineColor = (Color)Ink;
+                }
             }
-            int hpHeight = boss ? _mobile ? 7 : 10 : mini ? 4 : _mobile ? 11 : 9;
+            int hpHeight = boss ? _mobile ? 7 : 10 : mini ? 4 : h - 10;
             bool critical = p.Health * 4L <= p.Maximum;
             var hp = Strip(frame, x, y, width, hpHeight, new Color32(57, 25, 45, 255), "hpTrack");
             if (critical)
@@ -266,8 +276,9 @@ namespace RogueLikeGame.UI
             void Chip(string text, EffectKind? kind = null)
             {
                 if (++total > limit) return;
-                var chip = Strip(plate, (boss ? h : 0) + (total - 1) * 16, y, 14, 14, PlateDark, "effectChip");
-                if (kind.HasValue) EffectIconElement(chip, kind.Value, 14);
+                if (boss && total == 1) Strip(plate, h - 3, h, limit * 20 + 26, 19, PlateDark);
+                var chip = Strip(plate, (boss ? h : 0) + (total - 1) * (boss ? 20 : 16), y, boss ? 18 : 14, boss ? 18 : 14, PlateDark, "effectChip");
+                if (kind.HasValue) EffectIconElement(chip, kind.Value, boss ? 18 : 14);
                 PlateText(chip, text, 0, 1, 15, 14, 12, "effectCount").style.unityTextAlign = TextAnchor.LowerRight;
             }
             if (p.Active("ui.status.stunned", _replay.Time)) Chip("!");
@@ -279,9 +290,9 @@ namespace RogueLikeGame.UI
             if (p.Active("ui.status.dodge", _replay.Time)) Chip("E");
             if (p.Active("ui.status.ultshield", _replay.Time)) Chip("U");
             if (total > limit)
-                PlateText(plate, "+" + (total - limit), (boss ? h : 0) + limit * 16, y, 20, 14, 12, "moreEffects")
+                PlateText(plate, "+" + (total - limit), (boss ? h : 0) + limit * (boss ? 20 : 16), y, 20, 14, 12, "moreEffects")
                     .style.backgroundColor = (Color)PlateDark;
-            if (boss) _bossHud.style.height = h + (total == 0 ? 0 : 15);
+            if (boss) _bossHud.style.height = h + (total == 0 ? 0 : 19);
             return total == 0 || boss ? 0 : 15;
         }
 
@@ -303,7 +314,7 @@ namespace RogueLikeGame.UI
             _orderedPlates.AddRange(_living);
             _orderedPlates.Sort((a, b) =>
             {
-                int order = a.Bounds.center.x.CompareTo(b.Bounds.center.x);
+                int order = a.Bounds.yMin.CompareTo(b.Bounds.yMin);
                 return order != 0 ? order : a.Piece.Id.CompareTo(b.Piece.Id);
             });
             for (int i = 0; i < _orderedPlates.Count; i++)
@@ -327,17 +338,31 @@ namespace RogueLikeGame.UI
                 }
                 var rect = a.Plate;
                 float left = Mathf.Round(a.Head.x - rect.width / 2);
-                float top = Mathf.Round(a.Head.y - rect.height - 4);
+                float top = Mathf.Round(a.Head.y - rect.height - 3);
                 float best = float.MaxValue;
+                // Réserver la place des têtes voisines avant de poser la première plaque.
+                float bias = 0;
+                for (int j = i + 1; j < _orderedPlates.Count; j++)
+                {
+                    var b = _orderedPlates[j];
+                    if (b.Boss) continue;
+                    float dx = (b.Bounds.center.x - a.Bounds.center.x) * scale;
+                    float dy = (b.Bounds.yMin - a.Bounds.yMin) * scale;
+                    if (dy > b.Plate.height + 1 || Mathf.Abs(dx) >= rect.width) continue;
+                    // En face à face, les deux plaques partagent le déplacement.
+                    bias = -Mathf.Sign(dx) * Mathf.Min(29, Mathf.Ceil((rect.width + 2 - Mathf.Abs(dx)) / 2));
+                    break;
+                }
                 // Chercher la position libre la plus proche, puis élargir latéralement en mêlée.
-                for (int dx = 0; dx <= pageWidth && dx < best; dx += 6)
+                for (int dx = 0; dx <= 30 && dx <= Mathf.Abs(bias) + best; dx += 3)
                 for (int side = -1; side <= 1; side += 2)
-                for (int dy = 0; dy <= 18; dy += 3)
+                for (int dy = 0; dy <= 20; dy++)
                     TryPosition(dx * side, -dy);
 
                 void TryPosition(int dx, int dy)
                 {
-                    float cost = Mathf.Abs(dx) + Mathf.Abs(dy);
+                    if (dx * dx + (dy - 3) * (dy - 3) > 31 * 31) return;
+                    float cost = Mathf.Abs(dx - bias) + Mathf.Abs(dy);
                     if (cost >= best) return;
                     var candidate = new Rect(left + dx, top + dy, rect.width, rect.height);
                     var screen = new Rect(candidate.position + origin, candidate.size);
@@ -352,12 +377,12 @@ namespace RogueLikeGame.UI
                     if (cost < best) { best = cost; rect = candidate; }
                 }
 
-                // Si toute la rangée est occupée, utiliser la marge basse sans dépasser 18 px.
+                // Si toute la rangée est occupée, utiliser la marge basse sans dépasser la tête de plus de 1 px.
                 if (best == float.MaxValue)
                 {
-                    for (int dx = 0; dx <= pageWidth && dx < best; dx += 3)
+                    for (int dx = 0; dx <= 30 && dx <= Mathf.Abs(bias) + best; dx += 3)
                     for (int side = -1; side <= 1; side += 2)
-                    for (int dy = 3; dy <= 18; dy += 3)
+                    for (int dy = 1; dy <= 4; dy++)
                         TryPosition(dx * side, dy);
                 }
                 if (best == float.MaxValue) rect.position = new Vector2(left, top);

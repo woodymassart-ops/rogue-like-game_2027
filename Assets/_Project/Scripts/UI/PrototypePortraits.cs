@@ -335,12 +335,12 @@ namespace RogueLikeGame.UI
                         hit && clips.hit != null && age < clips.hit.Duration && (!striking || Mathf.Abs(gestureAge - gesture.Wind) > .06f)
                             ? clips.hit.Sample(age) :
                         striking ? motion.Sample(poseTime) :
-                        actor?.Walking == true && walk != null ? walk.Sample(now) : clips.idle.Sample(idleTime);
+                        actor?.Walking == true && walk != null ? walk.Sample(actor.Stride * walk.Duration * .5f) : clips.idle.Sample(idleTime);
                 }
                 else if (castingUlt && gesture.Kind == StrikeKind.Support)
                     texture = RaiseArms(texture, Mathf.RoundToInt((_reduced ? 1 : 3) * strikeHit * (1 - recover)));
                 if (clips == null && actor?.Walking == true && walk != null && !attack && !hit && !dying)
-                    texture = walk.Sample(now);
+                    texture = walk.Sample(actor.Stride * walk.Duration * .5f);
                 int feet = clips == null ? Feet(texture) : texture.height - data.anchor[1];
                 int w = Mathf.RoundToInt(box.contentRect.width * _pixels);
                 int h = Mathf.RoundToInt(box.contentRect.height * _pixels);
@@ -401,8 +401,11 @@ namespace RogueLikeGame.UI
                         fit = target * PresentationMath.IdleScale(id == "chandelier-mere" ? 70 : 68,
                             idleHeight, poseHeight, Mathf.Ceil(60 * BodyScale("auron")));
                     }
+                    if (actor != null) fit *= Perspective(actor.Pos.y);
+                    else if ((parent as RuneSlot ?? parent.parent as RuneSlot) is RuneSlot resting)
+                        fit *= Perspective(resting.BoardFeet.y);
                     var size = new Scale(new Vector3(fit, fit, 1));
-                    if (!box.style.scale.value.Equals(size)) box.style.scale = size;
+                    if (actor == null && !box.style.scale.value.Equals(size)) box.style.scale = size;
                 }
                 if (!onboard && (texture.width > w || texture.height - feet > h))
                 {
@@ -470,10 +473,16 @@ namespace RogueLikeGame.UI
                 if (actor != null)
                 {
                     bool walking = actor.Walking && walk == null && !dying && !attack && !hit;
-                    float bob = walking ? PresentationMath.WalkLift(_clock + phase, _reduced) : 0;
+                    float beat = actor.Stride * Mathf.PI;
+                    float bob = walking ? PresentationMath.WalkLift(beat / 16, _reduced) : 0;
+                    float squashStep = walking && !_reduced ? .045f * Mathf.Max(0, 1 - bob * .65f) : 0;
+                    float breath = !actor.Walking && !attack && !dying && !hit && !_reduced ?
+                        .014f * Mathf.Sin(now * frequency + phase) : 0;
+                    box.style.scale = new Scale(new Vector3(fit * actor.Turn * (1 + squashStep),
+                        fit * (1 + breath - squashStep), 1));
                     lift += Mathf.RoundToInt(bob * _pixels);
                     box.style.rotate = new Rotate(Angle.Degrees(actor.Direction *
-                        (dying && clips?.death == null && !_reduced ? 70 * fall : bob)));
+                        (dying && clips?.death == null && !_reduced ? 70 * fall : walking && !_reduced ? 3 + 1.8f * Mathf.Cos(beat) : 0)));
                     recoil = 0;
                 }
                 bool flare = castingUlt && !_reduced && gestureAge >= .33f && gestureAge < .40f;
@@ -497,11 +506,13 @@ namespace RogueLikeGame.UI
                 if (piece != null && _actors.TryGetValue(piece.Id, out var owner) && owner.Content == parent)
                 {
                     var opaque = Silhouette(texture);
-                    float px = fit * scale / _pixels;
+                    float px = scale / _pixels;
                     float pivot = clips == null ? texture.width * .5f : data.anchor[0];
                     var stretch = image.style.scale.value.value;
+                    stretch.x *= box.style.scale.value.value.x;
+                    stretch.y *= box.style.scale.value.value.y;
                     float x = (facing > 0 ? opaque.xMin - pivot : pivot - opaque.xMax) * Mathf.Abs(stretch.x);
-                    owner.Shape = new Rect(x * px, -((opaque.yMax - feet) * stretch.y + (float)lift / scale) * px,
+                    owner.Shape = new Rect(x * px, -((opaque.yMax - feet) * stretch.y + fit * lift / scale) * px,
                         opaque.width * Mathf.Abs(stretch.x) * px, opaque.height * stretch.y * px);
                 }
                 image.style.opacity = 1 - fall;

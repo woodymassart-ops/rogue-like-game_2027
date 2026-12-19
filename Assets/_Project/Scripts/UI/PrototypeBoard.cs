@@ -108,9 +108,9 @@ namespace RogueLikeGame.UI
                 curtain.sourceRect = new Rect(right ? 663 : 0, 0, 1, 360);
             }
             Layer(_decor, "fond-nuit", -8, -8, 656, 376);
-            _far = Layer(_decor, "loin", 220, 0, 200, 140);
-            _wall = Layer(_decor, "mur", -4, 0, 648, 360);
-            Layer(_decor, "sol", 0, 117, 640, 243);
+            _far = Layer(_decor, "loin", 220, -65, 200, 140);
+            _wall = Layer(_decor, "mur", -4, -65, 648, 360);
+            Layer(_decor, "sol", 0, 52, 640, 308);
             _moon = Box(_decor, "moonBeams");
             _moon.pickingMode = PickingMode.Ignore;
             _moon.generateVisualContent += PaintMoon;
@@ -125,6 +125,7 @@ namespace RogueLikeGame.UI
                     _mist[i] = Layer(_decor, "ambiance/brume", spots[i].x, spots[i].y, 96, 24);
             }
             _foreground = Layer(_decor, "premier-plan", -12, 0, 664, 360);
+            _foreground.style.scale = new Scale(new Vector3(1.17f, 1, 1));
             for (int i = 0; i < _flames.Length; i++)
             {
                 var parent = i < wallCount ? _wall : _foreground;
@@ -441,15 +442,40 @@ namespace RogueLikeGame.UI
         private static bool HitSlot(VisualElement cell, Vector2 point) => cell is RuneSlot
             ? cell.ContainsPoint(cell.WorldToLocal(point)) : cell.worldBound.Contains(point);
 
-        private float HexWidth => _duo ? 132 : 168;
-        private float HexPitch => (_mobile ? 296f : 400f) / (_duo ? 5 : 4);
-
-        private Vector2 HexFeet(HexCoord h) => new Vector2(
-            640 + (h.X + (h.R % 2 == 0 ? -.25f : .25f) - (_duo ? 3.5f : 2.5f)) * HexWidth,
-            (_mobile ? 322 : 232) + h.R * HexPitch);
-
+        // Repère du plateau 1280 × 720. La jonction mur/sol est à 52 × 2 dans le décor.
+        private float HexWidth => _duo ? 120 : 154;
         private int CombatPitch => _mobile ? 38 : 54;
+        private float BackEdge => (_preparingBoard ? (_mobile ? 260 : 208) : (_mobile ? 322 : 250))
+            + (_scene == ManorScene.Bibliotheque ? 10 : _scene == ManorScene.Crypte ? -6 : 0);
+        private float FrontEdge => _preparingBoard ? 610 : _mobile ? 618 : 640;
+        private float FloorHalf(float y)
+        {
+            float depth = Mathf.InverseLerp(BackEdge, FrontEdge, y);
+            // En préparation les deux panneaux latéraux limitent la largeur utile.
+            if (_preparingBoard) return Mathf.Lerp(474, 486, depth);
+            return _scene switch
+            {
+                ManorScene.Bibliotheque => Mathf.Lerp(442, 494, depth),
+                ManorScene.Crypte => Mathf.Lerp(478, 512, depth),
+                _ => Mathf.Lerp(454, 512, depth)
+            };
+        }
 
+        private float Perspective(float y) => Mathf.Lerp(_preparingBoard ? .987f : .958f,
+            _preparingBoard ? 1.012f : 1.04f, Mathf.InverseLerp(BackEdge, FrontEdge, y));
+
+        private Vector2 ProjectFloor(float lateral, float depth)
+        {
+            float squeeze = _preparingBoard ? .025f : .08f;
+            float y = Mathf.Lerp(BackEdge, FrontEdge, depth * (1 - squeeze * (1 - depth)));
+            return new Vector2(640 + lateral * FloorHalf(y), y);
+        }
+
+        private Vector2 HexFeet(HexCoord h) => ProjectFloor(
+            (h.X + (h.R % 2 == 0 ? -.25f : .25f) - (_duo ? 3.5f : 2.5f)) / (_duo ? 4.1f : 3.1f),
+            h.R / (_duo ? 5f : 4f));
+
+        // Les adresses de réserve restent distinctes, même avec dix emplacements par siège.
         private Vector2Int CaseFeet(bool enemy, BoardRow row, int column)
         {
             int depth = column % 5, lane = column / 5;
@@ -460,7 +486,7 @@ namespace RogueLikeGame.UI
                 int combatX = _duo ? (front ? 288 : 136) - 76 * lane : (front ? 242 : enemy ? 151 : 116) + (depth % 2 == 0 ? 22 : -22);
                 if (_duo && _mobile) combatX += depth % 2 == 0 ? 10 : -22;
                 int combatY = (_mobile ? 161 - depth : 116 - 2 * depth) + CombatPitch * depth;
-                return new Vector2Int(enemy ? 640 - combatX : combatX, combatY);
+                return ProjectSlot(combatX, combatY);
             }
             int x, y;
             // Même quinconce pour les deux camps, indépendant de la rotation et des déplacements.
@@ -479,10 +505,17 @@ namespace RogueLikeGame.UI
             else
             {
                 // Les huit files mobiles tiennent entre la réserve et les commandes.
-                x = _mobile ? (front ? 297 : 205) - 46 * lane : (front ? 278 : 166) - 48 * lane - 2 * depth;
+                x = _mobile ? (front ? 297 : 205) - 46 * lane : (front ? 278 : 171) - 48 * lane - 2 * depth;
                 y = 132 + 34 * depth + 17 * lane;
             }
-            return new Vector2Int(enemy ? 640 - x : x, y);
+            return ProjectSlot(x, y);
+
+            Vector2Int ProjectSlot(int file, int line)
+            {
+                float t = Mathf.InverseLerp(BackEdge, FrontEdge, line * Logical);
+                float lateral = (enemy ? 1 : -1) * Mathf.Min(.99f, (320 - file) * Logical / 480);
+                return Vector2Int.RoundToInt(ProjectFloor(lateral, t) / Logical);
+            }
         }
 
         private RuneSlot Tile(VisualElement camp, bool enemy, BoardRow row, int column, string classes)
